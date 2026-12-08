@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as Orbit } from "three-stdlib";
 import * as T from "three";
 import { ProceduralBikeAdapter } from "../engine/bike";
@@ -9,6 +9,11 @@ import { release, type AssetAdapter, type Unit } from "../engine/sceneTypes";
 import type { AssemblyPart } from "../data/assembly";
 import { home, locate, patch, useView } from "../state";
 
+import {
+  LIGHTING_RIG as rig,
+  RENDERER_CONFIG as renderer,
+  INTERACTION_STATES as interaction,
+} from "../engine/materials";
 const defaultAdapter = new ProceduralBikeAdapter();
 interface Props {
   parts: AssemblyPart[];
@@ -96,9 +101,19 @@ function Model({
       if (u.spin && s.spin) mesh.rotation.z -= dt * 0.9;
       mesh.visible = !!bench || !s.filter || system.get(u.id) === s.filter;
       const selected = bench ? u.id === s.detail : s.highlight.includes(u.id);
-      mesh.material.emissive.setHex(
-        selected ? 0x196558 : mesh.userData.hover ? 0x285e67 : 0x000000,
-      );
+      const state = selected
+        ? s.workTarget && !bench
+          ? interaction.target
+          : interaction.selected
+        : interaction.hover;
+      mesh.material.emissive.set(state.emissive.color);
+      const strength = state.emissive.intensity;
+      mesh.material.emissiveIntensity =
+        selected || mesh.userData.hover
+          ? typeof strength === "number"
+            ? strength
+            : strength[1]
+          : 0;
     }
     const orbit = refs.current;
     if (!orbit || !units.length) return;
@@ -143,18 +158,25 @@ function Model({
   });
   return (
     <>
-      <hemisphereLight args={["#e6ffff", "#718288", 2.0]} />
+      <ambientLight
+        color={rig.ambient.color}
+        intensity={rig.ambient.intensity}
+      />
       <directionalLight
-        position={[2, 5, 4]}
-        intensity={3.1}
-        shadow-bias={-0.0004}
+        position={rig.key.position}
+        intensity={rig.key.intensity}
+        color={rig.key.color}
         castShadow
+        shadow-bias={rig.key.shadowBias}
       />
-      <directionalLight
-        position={[-3, 2, -3]}
-        color="#78c7ed"
-        intensity={2.1}
-      />
+      {[rig.fill, rig.rim].map((light) => (
+        <directionalLight
+          key={light.color}
+          position={light.position}
+          color={light.color}
+          intensity={light.intensity}
+        />
+      ))}
       {units.map((u, i) => (
         <primitive
           key={u.id + i}
@@ -203,13 +225,27 @@ export function Viewport(props: Props) {
       <Canvas
         onCreated={({ gl }) => {
           gl.info.autoReset = false;
+          gl.toneMappingExposure = renderer.gl.toneMappingExposure;
         }}
         shadows
-        dpr={[1, 2]}
+        dpr={renderer.dpr}
         camera={{ position: [1, 1.9, 6], fov: 40, near: 0.02, far: 70 }}
         gl={{ antialias: true, alpha: true }}
         fallback={<p>浏览器需要启用 WebGL 才能显示模型。</p>}
       >
+        <Environment frames={1} resolution={rig.environment.resolution}>
+          {rig.lightformers.map((l, i) => (
+            <Lightformer
+              key={i}
+              form={l.form}
+              position={[...l.position]}
+              scale={[...l.scale]}
+              target={[...l.target]}
+              intensity={l.intensity}
+              color={l.color}
+            />
+          ))}
+        </Environment>
         <Model
           key={props.bench?.id ?? props.parts.map((p) => p.partId).join("/")}
           {...props}

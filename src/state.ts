@@ -3,6 +3,7 @@ import { AssemblyResolver, hydraulic } from "./data/assembly";
 import type { SystemId } from "./data/schema";
 interface ViewState {
   brake: string;
+  workTarget: boolean;
   selected: string;
   highlight: string[];
   filter: SystemId | "";
@@ -19,6 +20,7 @@ interface ViewState {
 }
 const initial: ViewState = {
   brake: hydraulic,
+  workTarget: false,
   selected: "frame_main",
   highlight: [],
   filter: "",
@@ -35,8 +37,9 @@ const initial: ViewState = {
 };
 export const useView = create<ViewState>(() => initial);
 export const patch = (v: Partial<ViewState>) => useView.setState(v);
-export function locate(ids: string[], explosion?: number) {
+export function locate(ids: string[], explosion?: number, workTarget = false) {
   patch({
+    workTarget,
     highlight: ids,
     selected: ids[0],
     filter: "",

@@ -2,13 +2,14 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Vec3 } from "../data/schema";
 
+import { MATERIALS, PART_MATERIAL_MAP } from "./materials";
 export const palette = {
-  alloy: "#43a79b",
+  alloy: "#9099a3",
   steel: "#c1cfce",
   rubber: "#242c32",
   graphite: "#495863",
-  brass: "#d9a04e",
-  bright: "#ed9c55",
+  brass: "#a7aeb9",
+  bright: "#b7c0cf",
 };
 export const v = (p: Vec3) => new T.Vector3(...p);
 export const radial = (
@@ -33,7 +34,7 @@ export class Fabricator {
     const geo = raw.index ? raw.toNonIndexed() : raw;
     if (geo !== raw) raw.dispose();
     geo.applyMatrix4(new T.Matrix4().compose(v(p), q, v(scale)));
-    geo.deleteAttribute("uv");
+
     const rgb = new T.Color(color),
       values = new Float32Array(geo.attributes.position.count * 3);
     for (let i = 0; i < values.length; i += 3) rgb.toArray(values, i);
@@ -197,12 +198,20 @@ export class Fabricator {
     const geometry = mergeGeometries(this.surfaces)!;
     this.surfaces.forEach((g) => g.dispose());
     this.surfaces = [];
+    const key =
+      PART_MATERIAL_MAP[id] ??
+      (id.includes("levers")
+        ? "engineeringPolymer"
+        : "anodizedAluminumGraphite");
+    const recipe = MATERIALS[key].params;
+    // Baked vertex colours already distinguish sub-surfaces within this draw call.
     const mesh = new T.Mesh(
       geometry,
-      new T.MeshStandardMaterial({
+      new T.MeshPhysicalMaterial({
+        ...recipe,
+        color: 0xffffff,
+        side: T.FrontSide,
         vertexColors: true,
-        metalness: 0.42,
-        roughness: 0.42,
       }),
     );
     mesh.name = id;
