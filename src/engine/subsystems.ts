@@ -131,14 +131,22 @@ detail(
     }
   },
 );
-// The two service ports share one selectable boundary, keeping the bench at 14 units.
+// Match both service ports to their independent knowledge records.
 detail(
   "bleed_port_cap",
-  "注油口与油管接头",
+  "注油口",
   "专业技师边界。油液按型号匹配。发现渗漏、手感绵软或持续失压时停骑送修。",
   [-0.35, 0.35, 0],
   (f) => {
     f.rod([-0.22, 0.56, -0.21], [-0.29, 0.72, -0.22], 0.032, brass);
+  },
+);
+detail(
+  "banjo_hose_entry",
+  "油管接头",
+  "专业维修边界。发现渗油时停骑检查。",
+  [0.35, 0.35, 0],
+  (f) => {
     f.cable(
       [
         [0.22, 0.55, -0.2],

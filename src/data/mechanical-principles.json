@@ -1,44 +1,102 @@
 [
   {
-    "titleZh": "制动力与密封圈回弹",
-    "highlightPartIds": ["brake_caliper_front"],
-    "body": "手指推主缸活塞，封闭油路把压力传到卡钳。不同活塞面积改变输出力和位移；卸压时矩形密封圈微量回弹，盘片重新获得间隙。",
-    "topic": "液压传递",
-    "formula": "p = F / A"
+    "principleId": "principle.hydraulic_disc_pascal_seal",
+    "titleZh": "油压碟刹：帕斯卡增力、密封圈回弹与开放式油路",
+    "coreMechanismZh": "刹把小活塞对制动液施压，封闭油路把压力传到卡钳较大的活塞，压力乘有效面积形成更大的夹持力。活塞推进时矩形密封圈微量变形，释压后恢复原形并带回活塞。开放式油仓通过补偿孔和膜片适应来令片磨耗、油液体积变化，但空气进入主油路会改变手感。与之不同，机械单边线拉卡钳由一侧活塞推动来令片，先让活动片接触碟片，再把碟片少量推向固定片完成夹持；长期间隙不当会让碟片承受反复侧向挠曲，但不能把所有碟片偏摆都归因于此。",
+    "analogyZh": "像用同一根密封水管推两个大号活塞：小端按得浅，大端能出更大的力。密封圈则像被轻轻扭歪的橡胶垫，松手后自己回正；它不是把来令片大力弹开的弹簧。",
+    "highlightPartIds": ["brake_levers_hoses", "l2.brake.piston_left", "l2.brake.piston_right", "l2.brake.piston_seal_left", "l2.brake.piston_seal_right", "l2.brake.brake_pad_left", "l2.brake.brake_pad_right", "l2.brake.bleed_port_cap"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "来令片回位全靠中间那片金属弹片。", "correctionZh": "弹片主要撑开和定位来令片，液压活塞的微量回退主要来自密封圈弹性恢复。"},
+      {"misconceptionZh": "开放式油路就是油管直接和空气连通，进空气也无所谓。", "correctionZh": "油仓有补偿结构，但主压力油路仍须保持规定油液状态；进气、漏油会导致手感与制动力异常。"},
+      {"misconceptionZh": "矿物油和 DOT 油只是颜色不同，可以应急混加。", "correctionZh": "两者化学体系与密封材料要求不同，必须按原厂指定油液，不得混用。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.disc_pad_inspect_replace", "stepIndexes": [4, 6], "explanationZh": "新片更厚，要先平稳推回活塞；装轮后缓慢捏刹，让活塞重新建立工作位置。"},
+      {"guideId": "repair.disc_brake_rub", "stepIndexes": [4, 5], "explanationZh": "活塞能自由回退才有间隙，卡钳居中则以碟片和两片的实际位置为基准。"}
+    ],
+    "visualCueZh": "剖视显示刹把油仓、油管、两侧活塞与密封圈；分三帧演示释压、推进时密封圈变形、释压回弹。"
   },
   {
-    "titleZh": "齿比与变速微调",
-    "highlightPartIds": ["cassette"],
-    "body": "牙盘每转一圈送出固定链节；后齿越多，同样踏频下车轮转数越少。微调筒改变线管有效长度，使导轮重新对齐目标齿片。",
-    "topic": "链条传动",
-    "formula": "i = 前齿数 / 后齿数"
+    "principleId": "principle.gear_ratio_chain_indexing",
+    "titleZh": "齿轮比、链条连贯性与后变速微调",
+    "coreMechanismZh": "前盘齿数与所选飞轮齿数共同决定曲柄一圈带动后轮多少圈；大飞轮提供更轻爬坡档，小飞轮提供更高速度档。换挡时指拨改变内线张力，后拨横向移动导轮，把链条引向相邻飞轮。微调改变有效线管长度，从而小幅改变后拨静止位置；限位只阻止越界。链条只要先在正确齿面与导轮路线上啮合，后续链节会顺着这个方向继续走。",
+    "analogyZh": "齿轮比像不同长度的脚踏杠杆组合，微调像把导向滑轮向左或向右挪一点；链条连贯性则像一列车厢，首节进入正确轨道，后面的车厢才有条件依次跟上。",
+    "highlightPartIds": ["crankset_1x", "chain_1x", "cassette", "rear_derailleur", "shifter_cable"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "任何跳齿都靠拧紧微调解决。", "correctionZh": "尾勾弯曲、线路阻力、链条死目、飞轮磨耗和拉线比不匹配都可能跳齿，先排结构再调索引。"},
+      {"misconceptionZh": "限位螺丝越紧，链条越不容易掉。", "correctionZh": "限位只定义两端边界，过紧会妨碍正常进入最大或最小飞轮，不能代替正确张力与链条状态。"},
+      {"misconceptionZh": "新链条装上旧飞轮一定更顺。", "correctionZh": "旧飞轮若已随旧链磨耗，新链反而可能在负载下跳齿，需要成套评估。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.rear_derailleur_indexing", "stepIndexes": [1, 2, 3, 4], "explanationZh": "先保证链条、尾勾和限位边界正确，再用小幅微调对齐导轮，避免用调节掩盖机械损伤。"},
+      {"guideId": "repair.chain_drop_quicklink", "stepIndexes": [2, 5], "explanationZh": "复位和接链都要先建立正确链条路线，再慢转确认整圈连贯，不靠猛踩强迫啮合。"}
+    ],
+    "visualCueZh": "以同一曲柄转角对比大/小飞轮的后轮转角，叠加导轮横向移动和微调改变线张力的箭头。"
   },
   {
-    "titleZh": "塔基与单向啮合",
-    "highlightPartIds": ["wheel_rear_rim_hub"],
-    "body": "踩踏时棘爪顶住齿圈把力矩传给轮壳；滑行时轮壳超越塔基，棘爪越过齿背。拆锁环时需要抵住飞轮，防止其沿空转方向转动。",
-    "topic": "单向机构",
-    "formula": "驱动 → 接合"
+    "principleId": "principle.freehub_ratchet_pawl",
+    "titleZh": "卡飞与塔基：单向棘轮、棘爪和滑行",
+    "coreMechanismZh": "卡式飞轮通过花键套在塔基上，锁环提供轴向夹紧。踩踏时棘爪与棘轮齿的传力面咬合，塔基随花鼓驱动轮组；滑行时花鼓相对塔基反向转动，棘爪被斜面压下并越过齿峰，于是出现连续棘轮声。飞轮片上的宽键槽确定角向，锁环并不是棘轮机构本身。",
+    "analogyZh": "像只能单向推动的棘轮扳手：往工作方向推就带动螺母，回程时内部越齿而空回。棘轮声是回程越齿，不是‘链条在飞轮里滑动’。",
+    "highlightPartIds": ["cassette", "wheel_rear_rim_hub", "chain_1x"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "卡飞和旋飞都能用同一个拆飞套筒直接拆。", "correctionZh": "两者固定和棘轮位置不同，先识别结构；本数据包的拆飞流程只针对卡式飞轮。"},
+      {"misconceptionZh": "飞轮片能装上塔基就说明兼容。", "correctionZh": "花键外形相似不等于速别、宽度和锁环都匹配，需核对完整塔基制式。"},
+      {"misconceptionZh": "往塔基里多灌链条油能让棘爪更顺。", "correctionZh": "不合适的油可能吸附污物或影响棘爪动作，塔基保养按轮组原厂流程和指定介质。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.cassette_removal_installation", "stepIndexes": [3, 4, 5, 6], "explanationZh": "拆飞只松开锁环并保持工具同轴；复装按宽键槽和原厂顺序。装飞轮时锁环是旋入而非松开，塔基不会向拆飞方向空脱，因此不需要链条扳手反向固定，避免把飞轮与塔基两个问题混在一起。"},
+      {"guideId": "repair.cassette_removal_installation", "stepIndexes": [1, 7], "explanationZh": "卷轮会同时影响飞轮、后刹和轮组，清除异物后需复查整个传力链，而不是只看塔基还能否转动。"}
+    ],
+    "visualCueZh": "剖开塔基，分别用咬合面和越齿斜面两色显示踩踏传力与滑行空回，飞轮锁环单独爆炸。"
   },
   {
-    "titleZh": "碗组预紧与把立锁紧",
-    "highlightPartIds": ["headset_assembly"],
-    "body": "先松把立侧螺栓，顶盖才可沿舵管压紧轴承堆栈。消除旷量且转向顺畅后，对正把立并按本体规格锁紧侧螺栓。",
-    "topic": "轴向载荷",
-    "formula": "预紧 → 夹紧"
+    "principleId": "principle.headset_preload_clamp",
+    "titleZh": "碗组：轴向预紧与把立夹紧的载荷分离",
+    "coreMechanismZh": "无牙碗组先用顶盖与花心螺丝沿舵管轴向压紧上下轴承、垫圈和把立堆叠，刚好消除晃量；随后把立舵管夹提供径向摩擦夹持，固定车把与前叉的相对位置。把立夹紧后，顶盖主要保留预紧状态，不再承担转向夹持的全部任务。过松有敲击，过紧会转向涩并加速轴承损伤。散珠轴承由独立滚珠与滚道接触，培林轴承把滚动体、内外圈和密封集成为可更换单元；两者都需要正确预紧。开口紧迫环（split compression ring）利用斜面把轴向压紧转化为对舵管的定心与夹持，开口允许环体受压缩小。太阳花芯常用于金属舵管，膨胀吊芯常用于碳纤维舵管，均须按舵管和吊芯原厂要求安装，不能互换混用。",
+    "analogyZh": "像先把一叠垫片轻轻压到没有缝隙，再用夹子把整叠固定。‘压掉缝隙’与‘夹住不让转’是两只手的不同工作，不是越用力越好。",
+    "highlightPartIds": ["headset_assembly", "stem", "handlebar_grips", "suspension_fork"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "顶盖拧得越紧，车把越牢。", "correctionZh": "车把转向固定主要靠把立舵管夹，顶盖过紧只会给轴承和吊芯增加不必要载荷。"},
+      {"misconceptionZh": "把立不松也能直接调碗组预紧。", "correctionZh": "把立夹紧时顶盖不能按正常方式调整下方堆叠，应先松舵管夹。"},
+      {"misconceptionZh": "车头咯噔一定就是碗组松。", "correctionZh": "轮轴、碟片、卡钳和吊芯等也能产生类似声音，应通过触感和分项检查定位。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.headset_preload_align", "stepIndexes": [1, 2, 3, 5], "explanationZh": "先识别晃量，再松把立、轻调顶盖，最后按原厂扭矩夹紧，正是按载荷分离的顺序操作。"}
+    ],
+    "visualCueZh": "用轴向箭头显示顶盖预紧路径，用径向箭头显示把立夹紧路径；同步演示过松、合适、过紧三种转向状态。"
   },
   {
-    "titleZh": "预张力与轮圈拿龙",
-    "highlightPartIds": ["wheel_front_rim_hub"],
-    "body": "预拉紧的辐条维持轮圈形状。轮胎触地受载时，接地区附近辐条张力下降。调节左右侧张力差会横移轮圈，需要同时复检圆度和整体张力。",
-    "topic": "轮组受力",
-    "formula": "左侧拉力 ⇄ 右侧拉力"
+    "principleId": "principle.spoke_tension_truing",
+    "titleZh": "辐条预张力承载与拿龙纠偏",
+    "coreMechanismZh": "轮圈不是硬撑在一根根松杆上，而是被多根已预张紧的辐条悬挂在花鼓周围。载荷经过轮组时，各辐条张力重新分配。拿龙通过小量改变条帽位置来调整局部辐条有效长度和张力，从而移动轮圈；侧摆与径跳相互关联，后轮左右侧因碟片和飞轮空间还可能有不同目标张力。",
+    "analogyZh": "轮组像一张预紧的索网，轮圈是索网外圈。把某一小段索网轻轻重分配张力，外圈会移动；只猛拉一根索，往往只是让局部过紧并把问题推到别处。",
+    "highlightPartIds": ["wheel_front_rim_hub", "wheel_rear_rim_hub"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "轮圈摆了就只对反方向最松的一根辐条大力拧紧。", "correctionZh": "应在偏摆区内相邻、成组、小幅调整，并同时观察径跳、同侧张力和碟形。"},
+      {"misconceptionZh": "后轮两侧辐条张力读数相同才算调得好。", "correctionZh": "后轮常为碟片和飞轮空间采用非对称碟形，两侧设计张力可不同，应按轮组原厂范围。"},
+      {"misconceptionZh": "轮圈裂了也能靠调辐条暂时拉正。", "correctionZh": "裂纹、断条和严重折弯属于结构问题，调张力不能恢复轮圈强度。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.wheel_truing_basics", "stepIndexes": [1, 2, 3, 4, 5], "explanationZh": "先排除轴承和胎圈，再检查结构、标记偏摆、成组微调并释放扭转，才能判断张力变化而非追逐移动参照。"}
+    ],
+    "visualCueZh": "显示辐条预张力箭头与载荷下的张力增减，再用局部轮圈位移动画连接条帽微调与左右侧补偿。"
   },
   {
-    "titleZh": "双三角与碟片传力",
-    "highlightPartIds": ["brake_rotor_front"],
-    "body": "车架前三角与后三角共同约束轮轴位置，管件承受轴向力和弯矩。刹车时摩擦轨的切向力沿碟片支撑梁传到花鼓；装配方向遵循盘体箭头。",
-    "topic": "力矩路径",
-    "formula": "M = F × r"
+    "principleId": "principle.frame_triangle_rotor_load",
+    "titleZh": "车架双三角桁架与碟片支撑梁传力",
+    "coreMechanismZh": "车架前后三角让上管、下管、立管和后叉主要以轴向拉压共同承载，三角几何比开口四边形更抗形状改变。碟片制动带受到切向摩擦力后，力矩沿支撑臂传到六钉或 Center Lock 安装区，再进入花鼓、辐条和车架；卡钳反力则由安装座传入前叉或后叉。碟片安装方向影响支撑臂的实际受力路径。采用前倾支撑臂抗剪设计的碟片，正确方向让制动载荷沿预定拉压与剪切路径传入中心；装反会改变力臂和局部弯曲、剪切状态，反复制动时可能让支撑臂或连接处过早损伤，极端情况下可能断裂。",
+    "analogyZh": "三角车架像桁架桥，杆件主要拉或压；碟片像一圈抓住轮缘的制动带，抓住外圈后，力要沿轮辐一样的支撑臂回到中心，而不是在摩擦面凭空消失。",
+    "highlightPartIds": ["frame_main", "brake_rotor_front", "brake_rotor_rear", "l2.brake.brake_rotor_disc", "l2.brake.rotor_fixing_bolts_6bolt", "wheel_front_rim_hub", "wheel_rear_rim_hub"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "碟片只要能装上花鼓，旋转方向不重要。", "correctionZh": "支撑臂按设计方向传递制动力，必须遵循碟片方向标记与原厂说明。"},
+      {"misconceptionZh": "六颗碟片螺丝随便逐个拧紧就行。", "correctionZh": "交叉分次锁紧让安装面均匀贴合，品牌与结构对应的扭矩也不能混用。"},
+      {"misconceptionZh": "车架只有管子本身承受刹车力，卡钳安装座不影响安全。", "correctionZh": "卡钳反力经安装座传入车架或前叉，安装座裂纹和螺栓松动同样属于结构安全问题。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.disc_brake_rub", "stepIndexes": [1, 5, 6], "explanationZh": "轮组和卡钳安装位置构成传力与间隙的共同基准，必须先就位再居中，锁紧后再复查是否移位。"},
+      {"guideId": "repair.wheel_truing_basics", "stepIndexes": [1, 2], "explanationZh": "花鼓、辐条、轮圈与碟片处在同一传力系统，偏摆诊断先排除轴承和结构损伤，不能只调外圈。"}
+    ],
+    "visualCueZh": "双三角用拉/压两色显示轴向力，碟片用切向箭头沿支撑臂追踪到花鼓，再从卡钳安装座显示反力进入车架。"
   }
 ]

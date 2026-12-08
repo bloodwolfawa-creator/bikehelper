@@ -8,7 +8,12 @@ import {
   Wrench,
   Search,
 } from "lucide-react";
-import { hydraulic, mechanical, type AssemblyPart } from "../data/assembly";
+import {
+  AssemblyResolver,
+  hydraulic,
+  mechanical,
+  type AssemblyPart,
+} from "../data/assembly";
 import { systemNames } from "../data/catalog";
 import {
   L2SubsystemRegistry,
@@ -22,6 +27,38 @@ import principles from "../data/mechanical-principles.json";
 import type { PartKnowledgeEntry, RepairStep } from "../data/schema";
 import { changeBrake, locate, openBench, patch, useView } from "../state";
 
+function KnowledgeCard({ info }: { info: PartKnowledgeEntry }) {
+  return (
+    <>
+      {" "}
+      <p>{info?.summaryZh}</p>
+      <p>{info?.workingPrincipleZh}</p>
+      <h3>自检要点</h3>
+      <p>{info?.wearAndInspectionZh.join(" ")}</p>
+      <details>
+        <summary>进阶规格与扭矩</summary>
+        <p className="mono">
+          {info?.advancedSpecs.commonStandards.join(" · ")}
+        </p>
+        <p>{info?.advancedSpecs.compatibilityTipsZh.join(" ")}</p>
+        {info?.advancedSpecs.torqueSpecs.length ? (
+          info.advancedSpecs.torqueSpecs.map((t) => (
+            <p key={t.fastenerZh + t.applicableSpec}>
+              {t.applicableSpec} · {t.fastenerZh} ·{" "}
+              <span className="mono">{t.rangeNm ?? "以本体刻字为准"}</span>{" "}
+              {t.toolSize} {t.tighteningPattern} {t.safetyNoteZh}{" "}
+              <a href={t.sourceDocRef.url}>
+                {t.sourceDocRef.publisher} · {t.sourceDocRef.docCodeOrTitle}
+              </a>
+            </p>
+          ))
+        ) : (
+          <p>此预设未指定紧固件型号，扭矩以本体刻字或原厂手册为准。</p>
+        )}
+      </details>
+    </>
+  );
+}
 function benchFor(id: string, brake: string) {
   return (
     brake === hydraulic &&
@@ -46,26 +83,7 @@ export function Explorer({
       <div className="eyeline">{systemNames[p.systemId]} / 部件百科</div>
       <h2>{p.nameZh}</h2>
       {terms && <small>{p.nameEn}</small>}
-      <p>{info?.summaryZh}</p>
-      <h3>自检要点</h3>
-      <p>{info?.wearAndInspectionZh.join(" ")}</p>
-      <details>
-        <summary>进阶规格与扭矩</summary>
-        <p className="mono">
-          {info?.advancedSpecs.commonStandards.join(" · ")}
-        </p>
-        {info?.advancedSpecs.torqueSpecs.length ? (
-          info.advancedSpecs.torqueSpecs.map((t) => (
-            <p key={t.fastenerZh}>
-              {t.applicableSpec} · {t.fastenerZh} ·{" "}
-              <span className="mono">{t.rangeNm ?? "以本体刻字为准"}</span>{" "}
-              <a href={t.sourceDocRef.url}>型号出处</a>
-            </p>
-          ))
-        ) : (
-          <p>此预设未指定紧固件型号，扭矩以本体刻字或原厂手册为准。</p>
-        )}
-      </details>
+      {info && <KnowledgeCard info={info} />}
       {detail && (
         <button className="primary" onClick={() => openBench(detail.id)}>
           <ScanLine />
@@ -126,11 +144,14 @@ export function DetailPanel({ bench }: { bench: L2SubsystemDefinition }) {
     <>
       <div className="eyeline">L2 / 零件工作台</div>
       <h2>{part?.label ?? bench.title}</h2>
-      <p>
-        {entry?.summaryZh ??
-          part?.description ??
-          "移动捏刹把滑块，观察活塞和来令片从两侧接近碟片。偏心示意放大了间隙变化。"}
-      </p>
+      {entry ? (
+        <KnowledgeCard info={entry as PartKnowledgeEntry} />
+      ) : (
+        <p>
+          {part?.description ??
+            "移动捏刹把滑块，观察活塞和来令片从两侧接近碟片。偏心示意放大了间隙变化。"}
+        </p>
+      )}
       <h3>
         零件目录 <em>{bench.parts.length}</em>
       </h3>
@@ -150,10 +171,35 @@ export function DetailPanel({ bench }: { bench: L2SubsystemDefinition }) {
   );
 }
 function resolved(ids: string[], parts: AssemblyPart[]) {
-  return ids.map(
-    (id) => parts.find((p) => p.baseId === id || p.partId === id)?.partId ?? id,
-  );
+  const parent = (id: string) =>
+    id.startsWith("l2.brake.")
+      ? id.includes("rotor")
+        ? "brake_rotor_front"
+        : "brake_caliper_front"
+      : id;
+  return [
+    ...new Set(
+      ids
+        .map(parent)
+        .map(
+          (id) => parts.find((p) => p.baseId === id || p.partId === id)?.partId,
+        )
+        .filter((id): id is string => !!id),
+    ),
+  ];
 }
+function focusDetail(ids: string[]) {
+  openBench(L2SubsystemRegistry[0].id);
+  patch({ detail: ids.find((id) => id.startsWith("l2.brake.")) ?? "" });
+}
+const alignment: Record<string, string> = {
+  "repair.disc_brake_rub": hydraulic,
+  "repair.mechanical_disc_cable_centering": mechanical,
+};
+const categories = (id: string) =>
+  symptoms
+    .filter((s) => s.possibleCauses.some((c) => c.recommendedGuideId === id))
+    .map((s) => s.category);
 export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
   const brake = useView((s) => s.brake);
   const [query, setQuery] = useState(""),
@@ -162,22 +208,28 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
     [index, setIndex] = useState(0);
   const requested = guides.find((g) => g.guideId === active);
   const guide =
-    requested?.variant && requested.variant !== brake
-      ? guides.find((g) => g.variant === brake)
+    requested &&
+    alignment[requested.guideId] &&
+    alignment[requested.guideId] !== brake
+      ? guides.find((g) => alignment[g.guideId] === brake)
       : requested;
+  const current = Math.min(index, (guide?.steps.length ?? 1) - 1);
   function visit(g: (typeof guides)[number], i: number) {
     const step = g.steps[i];
     setIndex(i);
     setActive(g.guideId);
-    if (g.variant && g.variant !== brake) changeBrake(g.variant);
-    const ids =
-      g.variant && g.variant !== brake
-        ? step.highlightPartIds
-        : resolved(step.highlightPartIds, parts);
-    locate(ids, step.targetExplodeLevel);
+    const variant = alignment[g.guideId];
+    if (variant && variant !== brake) changeBrake(variant);
+    const ids = resolved(
+      step.highlightPartIds,
+      variant && variant !== brake
+        ? AssemblyResolver({ "slot.brakes": variant })
+        : parts,
+    );
+    locate(ids, step.targetExplodeLevel, true);
   }
   if (guide) {
-    const step: RepairStep = guide.steps[index];
+    const step: RepairStep = guide.steps[current];
     return (
       <>
         <button className="back" onClick={() => setActive("")}>
@@ -185,6 +237,10 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
           全部指南
         </button>
         <h2>{guide.titleZh}</h2>
+        <small>
+          {guide.difficulty === "beginner" ? "入门" : "进阶"} · 约{" "}
+          {guide.estimatedMinutes} 分钟
+        </small>
         <p className="warning">
           <ShieldAlert />
           {guide.globalSafetyBannerZh}
@@ -195,27 +251,40 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
         </div>
         <div className="step">
           <small>
-            步骤 {index + 1} / {guide.steps.length}
+            步骤 {current + 1} / {guide.steps.length}
           </small>
-          <progress value={index + 1} max={guide.steps.length} />
+          <progress value={current + 1} max={guide.steps.length} />
           <h3>{step.titleZh}</h3>
           <p>{step.actionZh}</p>
+          {step.requiredTools?.length && (
+            <small>{step.requiredTools.join(" · ")}</small>
+          )}
+          {step.pitfallWarningZh && (
+            <p className="note">{step.pitfallWarningZh}</p>
+          )}
+          {step.stopAndShopConditionZh && (
+            <p className="warning">{step.stopAndShopConditionZh}</p>
+          )}
         </div>
-        {step.enterL2SubsystemId && brake === hydraulic && (
-          <button onClick={() => openBench(step.enterL2SubsystemId!)}>
-            <ScanLine />
-            观察内部结构
-          </button>
-        )}
-        {index === guide.steps.length - 1 && (
+        {step.highlightPartIds.some((id) => id.startsWith("l2.")) &&
+          brake === hydraulic && (
+            <button onClick={() => focusDetail(step.highlightPartIds)}>
+              <ScanLine />
+              观察内部结构
+            </button>
+          )}
+        {current === guide.steps.length - 1 && (
           <p className="note">修后复检 · {guide.postRepairCheckZh.join(" ")}</p>
         )}
         <div className="row">
-          <button disabled={!index} onClick={() => visit(guide, index - 1)}>
+          <button disabled={!current} onClick={() => visit(guide, current - 1)}>
             上一步
           </button>
-          {index < guide.steps.length - 1 ? (
-            <button className="primary" onClick={() => visit(guide, index + 1)}>
+          {current < guide.steps.length - 1 ? (
+            <button
+              className="primary"
+              onClick={() => visit(guide, current + 1)}
+            >
               下一步
               <ArrowRight />
             </button>
@@ -228,9 +297,14 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
       </>
     );
   }
-  const ids = symptoms
-    .filter((s) => s.titleZh.includes(query.trim()))
-    .flatMap((s) => s.possibleCauses.map((c) => c.recommendedGuideId));
+  const matched = symptoms.filter(
+    (s) =>
+      s.titleZh.includes(query.trim()) ||
+      s.possibleCauses.some((c) => c.causeZh.includes(query.trim())),
+  );
+  const ids = matched.flatMap((s) =>
+    s.possibleCauses.map((c) => c.recommendedGuideId),
+  );
   return (
     <>
       <div className="eyeline">维修指南 / 症状反查</div>
@@ -256,15 +330,35 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
           </option>
         ))}
       </select>
+      {query.trim() &&
+        matched
+          .filter((s) => !category || s.category === category)
+          .map((sym) => (
+            <details key={sym.symptomId}>
+              <summary>{sym.titleZh}</summary>
+              {sym.possibleCauses.map((c) => (
+                <p key={c.causeZh}>
+                  {c.causeZh}{" "}
+                  <button
+                    onClick={() => locate(resolved(c.targetPartIds, parts))}
+                  >
+                    定位部件
+                  </button>
+                </p>
+              ))}
+            </details>
+          ))}
       <div className="part-list">
         {guides
           .filter(
             (g) =>
-              (!category || g.category === category) &&
+              (!category || categories(g.guideId).includes(category)) &&
               (g.titleZh.includes(query.trim()) || ids.includes(g.guideId)),
           )
           .sort(
-            (a, b) => Number(b.variant === brake) - Number(a.variant === brake),
+            (a, b) =>
+              Number(alignment[b.guideId] === brake) -
+              Number(alignment[a.guideId] === brake),
           )
           .map((g) => (
             <button key={g.guideId} onClick={() => visit(g, 0)}>
@@ -277,11 +371,11 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
   );
 }
 export function InspectionPanel({ parts }: { parts: AssemblyPart[] }) {
-  const [id, setId] = useState(inspections[0].id),
+  const [id, setId] = useState(inspections[0].checklistId),
     [checked, setChecked] = useState<Record<string, boolean>>({});
-  const list = inspections.find((l) => l.id === id)!,
+  const list = inspections.find((l) => l.checklistId === id)!,
     key = (v: string) => id + "/" + v;
-  const count = list.items.filter((i) => checked[key(i.id)]).length;
+  const count = list.items.filter((i) => checked[key(i.itemId)]).length;
   return (
     <>
       <div className="eyeline">检车清单 / 场景</div>
@@ -292,33 +386,47 @@ export function InspectionPanel({ parts }: { parts: AssemblyPart[] }) {
         onChange={(e) => setId(e.target.value)}
       >
         {inspections.map((l) => (
-          <option key={l.id} value={l.id}>
+          <option key={l.checklistId} value={l.checklistId}>
             {l.titleZh}
           </option>
         ))}
       </select>
+      <p>{list.scenarioZh}</p>
       <h3>
         已通过 {count} / {list.items.length}
       </h3>
       <progress max={list.items.length} value={count} />
-      <p className="warning">安全红线项有异常时，停骑并排除故障。</p>
+      <p className="warning">{list.globalSafetyBannerZh}</p>
+      {count === list.items.length && <p>{list.completionNoteZh}</p>}
       {list.items.map((i) => (
-        <div className="check" key={i.id}>
+        <div className="check" key={i.itemId}>
           <input
-            aria-label={"通过" + i.titleZh}
+            aria-label={
+              "通过" + systemNames[i.category as keyof typeof systemNames]
+            }
             type="checkbox"
-            checked={!!checked[key(i.id)]}
+            checked={!!checked[key(i.itemId)]}
             onChange={(e) => {
-              setChecked({ ...checked, [key(i.id)]: e.target.checked });
+              setChecked({ ...checked, [key(i.itemId)]: e.target.checked });
               locate(resolved(i.targetPartIds, parts), 0);
             }}
           />
           <button onClick={() => locate(resolved(i.targetPartIds, parts), 0)}>
-            <small>
+            <small
+              className={
+                i.severity === "safety_critical"
+                  ? "bh-tag bh-tag--must"
+                  : "bh-tag bh-tag--nice"
+              }
+            >
               {i.severity === "safety_critical" ? "安全红线" : "体验项"}
             </small>
-            <strong>{i.titleZh}</strong>
+            <strong>
+              {systemNames[i.category as keyof typeof systemNames]}
+            </strong>
             <span>{i.actionZh}</span>
+            <span>通过条件 · {i.passCriteriaZh}</span>
+            <span>异常处理 · {i.failActionZh}</span>
           </button>
         </div>
       ))}
@@ -332,21 +440,39 @@ export function PrinciplePanel({ parts }: { parts: AssemblyPart[] }) {
     cable = active === 0 && brake === mechanical;
   return (
     <>
-      <div className="eyeline">原理图解 / {p.topic}</div>
-      <h2>{cable ? "拉线与悬臂夹紧" : p.titleZh}</h2>
-      <div className="formula">
-        {cable ? "拉线 → 悬臂 → 活动片" : p.formula}
+      <div className="eyeline">
+        原理图解 / {active + 1} / {principles.length}
       </div>
+      <h2>{cable ? "拉线与悬臂夹紧" : p.titleZh}</h2>
+
       <p>
         {cable
           ? "刹把收紧钢索，悬臂转动并推动单侧来令片。盘片轻微挠曲，接触固定片后产生夹紧力；固定片间隙过大时行程会变长。"
-          : p.body}
+          : p.coreMechanismZh}
       </p>
+      <details>
+        <summary>原理与维修的联系</summary>
+        <p>{p.visualCueZh}</p>
+        <p>{p.analogyZh}</p>
+        {p.commonMisconceptionsZh.map((m) => (
+          <p key={m.misconceptionZh}>
+            <strong>{m.misconceptionZh}</strong>
+            <br />
+            {m.correctionZh}
+          </p>
+        ))}
+        {p.whyThisRepair.map((link) => (
+          <p key={link.guideId}>
+            {guides.find((g) => g.guideId === link.guideId)?.titleZh} ·{" "}
+            {link.explanationZh}
+          </p>
+        ))}
+      </details>
       <button
         className="primary"
         onClick={() =>
           active === 0 && !cable
-            ? openBench(L2SubsystemRegistry[0].id)
+            ? focusDetail(p.highlightPartIds)
             : locate(resolved(p.highlightPartIds, parts), 0.24)
         }
       >

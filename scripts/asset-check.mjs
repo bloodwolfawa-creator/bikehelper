@@ -54,6 +54,76 @@ const server = await createServer({
   appType: "custom",
 });
 try {
+  const { AssemblyResolver, hydraulic, mechanical } =
+    await server.ssrLoadModule("/src/data/assembly.ts");
+  const { brakeBench } = await server.ssrLoadModule(
+    "/src/engine/subsystems.ts",
+  );
+  const data = async (name) =>
+    (await server.ssrLoadModule("/src/data/" + name + ".json")).default;
+  const [parts, guides, symptoms, checks, principles] = await Promise.all(
+    [
+      "parts-knowledge",
+      "repair-maintenance-guides",
+      "symptom-mappings",
+      "inspection-checklists",
+      "mechanical-principles",
+    ].map(data),
+  );
+  const expected = new Set(
+    [hydraulic, mechanical]
+      .flatMap((brakes) =>
+        AssemblyResolver({ "slot.brakes": brakes }).map((p) => p.partId),
+      )
+      .concat(brakeBench.parts.map((p) => p.id)),
+  );
+  assert.equal(parts.length, expected.size);
+  assert.deepEqual(new Set(parts.map((p) => p.partId)), expected);
+  const guideIds = new Set(guides.map((g) => g.guideId));
+  const target = (ids) => {
+    assert(ids.length > 0);
+    for (const id of ids) assert(expected.has(id), "Unknown part " + id);
+  };
+  const link = (id) => assert(guideIds.has(id), "Unknown guide " + id);
+  for (const p of parts) p.relatedGuideIds.forEach(link);
+  for (const g of guides)
+    g.steps.forEach((s, i) => {
+      assert.equal(s.stepIndex, i + 1);
+      target(s.highlightPartIds);
+    });
+  for (const s of symptoms)
+    for (const c of s.possibleCauses) {
+      target(c.targetPartIds);
+      link(c.recommendedGuideId);
+    }
+  for (const list of checks)
+    for (const item of list.items) {
+      target(item.targetPartIds);
+      if (item.recommendedGuideId) link(item.recommendedGuideId);
+    }
+  for (const p of principles) {
+    target(p.highlightPartIds);
+    for (const ref of p.whyThisRepair) {
+      link(ref.guideId);
+      const g = guides.find((g) => g.guideId === ref.guideId);
+      for (const i of ref.stepIndexes)
+        assert(g.steps.some((s) => s.stepIndex === i));
+    }
+  }
+  console.log(
+    parts.length +
+      " part bindings, " +
+      guides.length +
+      " guides, " +
+      guides.flatMap((g) => g.steps).length +
+      " steps, " +
+      symptoms.length +
+      " symptoms, " +
+      checks.flatMap((c) => c.items).length +
+      " inspection items and " +
+      principles.length +
+      " principles verified.",
+  );
   const { GlbAssetAdapter } = await server.ssrLoadModule(
     "/src/engine/GlbAssetAdapter.ts",
   );

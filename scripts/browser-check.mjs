@@ -53,30 +53,43 @@ try {
   await slider("捏刹把", 85);
   await click("偏心 0.3 mm 示意");
   await click("外壳剖视");
-  await click("左液压活塞");
+  for (const name of ["注油口", "油管接头", "左液压活塞"]) {
+    await click(name);
+    assert(await page.getByRole("heading", { name, exact: true }).isVisible());
+    assert(
+      await page
+        .getByText("进阶规格与扭矩", { exact: true })
+        .last()
+        .isVisible(),
+    );
+  }
   await ready("desktop L2");
   if (process.env.SAVE_PREVIEWS)
     await page.screenshot({ path: "../bikehelper-brake.png" });
   await click("返回整车");
   await click("修车与保养");
   await page.getByRole("textbox", { name: "搜索故障症状" }).fill("蹭碟");
-  await click("油压卡钳居中");
+  await click("油压碟刹蹭碟排查与卡钳居中");
   await click("下一步");
   await click("观察内部结构");
   await click("返回整车");
-  await page.getByRole("heading", { name: "检查间隙" }).waitFor();
+  await page.getByRole("heading", { name: "检查来令片、间隙与污染" }).waitFor();
   await click("上一步");
   await click("全部指南");
   await page.getByRole("textbox", { name: "搜索故障症状" }).fill("");
-  await click("线拉卡钳与闸程");
+  await click("机械单边线拉碟刹固线、调闸程与调碟");
   await click("下一步");
-  await page.getByRole("heading", { name: "校准固定片" }).waitFor();
+  await page.getByRole("heading", { name: "释放旧线并预设微调" }).waitFor();
   await slider("拉动线碟悬臂", 78);
   await ready("cable brake");
   await click("复位视角");
   await ready("mechanical whole bike");
   await click("安全检车");
-  for (const opt of ["departure", "crash", "descent"]) {
+  for (const opt of [
+    "inspection.pre_ride_full",
+    "inspection.post_crash",
+    "inspection.pre_descent",
+  ]) {
     await page.getByLabel("检车场景").selectOption(opt);
     await page.getByRole("checkbox").first().check();
     assert.match(
@@ -86,7 +99,7 @@ try {
   }
   await click("机械原理");
   await page.getByRole("heading", { name: "拉线与悬臂夹紧" }).waitFor();
-  await click("碗组预紧与把立锁紧");
+  await click("碗组：轴向预紧与把立夹紧的载荷分离");
   await click("在模型上查看");
   await click("槽位配置");
   await click("双活塞油压碟刹");

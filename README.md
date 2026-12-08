@@ -12,10 +12,10 @@
 
 ## 集成入口
 
-- NERE-5 的语义色、字体与网格映射到 `src/styles/tokens.css`，布局和移动断点在 `workshop.css`。
+- NERE-5 的终版语义色、字体与网格位于 `src/styles/tokens.css`，Tailwind 由 `tailwind.preset.js` 映射，材质与灯光读取 `src/engine/materials.ts`。布局和移动断点在 `workshop.css`。
 - NERE-6 的五组 JSON 位于 `src/data/`，部件知识、症状与维修步骤契约在 `schema.ts`。指南使用 `highlightPartIds`、`targetExplodeLevel` 和可选的 `enterL2SubsystemId` 驱动视口。新包须保留现有 ID 或同步更新映射。无确定型号时显示原厂手册提示。
 - `AssemblyResolver` 按七个槽位解析当前部件。默认模型全部由 `src/engine/bike.ts` 生成。外部模型通过 `GlbAssetAdapter` 传给 `Viewport.adapter`，为每个活动 partId 提供 GLB 地址、节点名、分段位移及来源与授权元数据。
-- `src/engine/subsystems.ts` 注册 L2 的父部件、零件、爆炸方向和夹紧控制器。当前 14 个选择单元中，注油口和油管接头合并为一个专业维修边界。偏心对比为放大的示意，不能用于测量实车间隙。
+- `src/engine/subsystems.ts` 注册 L2 的父部件、零件、爆炸方向和夹紧控制器。当前 15 个选择单元逐一绑定知识包，注油口和油管接头分别可选。偏心对比为放大的示意，不能用于测量实车间隙。
 
 ## 维修资料
 
