@@ -1,0 +1,119 @@
+[
+  {
+    "symptomId": "inner_tube",
+    "titleZh": "轮胎没气、气嘴漏气",
+    "category": "wheelset",
+    "possibleCauses": [
+      {
+        "causeZh": "爆胎与换内胎",
+        "likelihood": "medium",
+        "targetPartIds": ["tires_tubes"],
+        "recommendedGuideId": "repair.inner_tube"
+      }
+    ]
+  },
+  {
+    "symptomId": "hydraulic_center",
+    "titleZh": "推车沙沙响、蹭碟",
+    "category": "braking",
+    "possibleCauses": [
+      {
+        "causeZh": "油压卡钳居中",
+        "likelihood": "medium",
+        "targetPartIds": ["wheel_front_rim_hub"],
+        "recommendedGuideId": "repair.hydraulic_center"
+      }
+    ]
+  },
+  {
+    "symptomId": "cable_center",
+    "titleZh": "线碟拖滞、刹把到底",
+    "category": "braking",
+    "possibleCauses": [
+      {
+        "causeZh": "线拉卡钳与闸程",
+        "likelihood": "medium",
+        "targetPartIds": ["brake_levers_mechanical"],
+        "recommendedGuideId": "repair.cable_center"
+      }
+    ]
+  },
+  {
+    "symptomId": "pad_wear",
+    "titleZh": "刹车变薄、尖叫、制动弱",
+    "category": "braking",
+    "possibleCauses": [
+      {
+        "causeZh": "检查与更换来令片",
+        "likelihood": "medium",
+        "targetPartIds": ["brake_rotor_front"],
+        "recommendedGuideId": "repair.pad_wear"
+      }
+    ]
+  },
+  {
+    "symptomId": "index",
+    "titleZh": "上档慢、咔咔响、跳齿",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {
+        "causeZh": "后变速精准微调",
+        "likelihood": "medium",
+        "targetPartIds": ["rear_derailleur"],
+        "recommendedGuideId": "repair.index"
+      }
+    ]
+  },
+  {
+    "symptomId": "quicklink",
+    "titleZh": "掉链、断链、僵节",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {
+        "causeZh": "掉链与快扣复位",
+        "likelihood": "medium",
+        "targetPartIds": ["rear_derailleur"],
+        "recommendedGuideId": "repair.quicklink"
+      }
+    ]
+  },
+  {
+    "symptomId": "cassette_service",
+    "titleZh": "飞轮松、飞轮更换",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {
+        "causeZh": "拆飞与飞轮复装",
+        "likelihood": "medium",
+        "targetPartIds": ["cassette"],
+        "recommendedGuideId": "repair.cassette_service"
+      }
+    ]
+  },
+  {
+    "symptomId": "rain",
+    "titleZh": "雨后链条干涩、生锈",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {
+        "causeZh": "日常与雨后保养",
+        "likelihood": "medium",
+        "targetPartIds": ["chain_1x"],
+        "recommendedGuideId": "repair.rain"
+      }
+    ]
+  },
+  {
+    "symptomId": "true_wheel",
+    "titleZh": "轮圈左右摆、轮胎上下跳",
+    "category": "wheelset",
+    "possibleCauses": [
+      {
+        "causeZh": "辐条与轮圈拿龙",
+        "likelihood": "medium",
+        "targetPartIds": ["wheel_front_rim_hub"],
+        "recommendedGuideId": "repair.true_wheel"
+      }
+    ]
+  }
+]

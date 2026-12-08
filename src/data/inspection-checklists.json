@@ -1,0 +1,174 @@
+[
+  {
+    "id": "departure",
+    "titleZh": "出行前全车检车",
+    "items": [
+      {
+        "id": "check.0",
+        "titleZh": "前轮与胎唇",
+        "targetPartIds": ["wheel_front_rim_hub"],
+        "actionZh": "确认轮轴锁紧、胎唇安全线均匀；转轮检查偏摆和断条。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.1",
+        "titleZh": "前叉与把组",
+        "targetPartIds": ["headset_assembly"],
+        "actionZh": "捏前刹推拉车身，触摸头管接缝检查旷量。抬前轮转把，检查卡滞。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.2",
+        "titleZh": "前后刹负载测试",
+        "targetPartIds": ["brake_levers_hoses"],
+        "actionZh": "分别捏前后刹推车，确认有负载时各轮仍能制动，刹把保有余量。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.3",
+        "titleZh": "车架与坐垫",
+        "targetPartIds": ["frame_main"],
+        "actionZh": "沿焊缝与管材检查裂纹，确认座夹夹紧、座管插入深度合规。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.4",
+        "titleZh": "曲柄与脚踏",
+        "targetPartIds": ["crankset_1x"],
+        "actionZh": "轻推曲柄检查横向间隙，检查脚踏与链条是否牢靠。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.5",
+        "titleZh": "后轮与飞轮",
+        "targetPartIds": ["wheel_rear_rim_hub"],
+        "actionZh": "确认后轴锁紧，转轮观察偏摆与齿片松动。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.6",
+        "titleZh": "全档位试变",
+        "targetPartIds": ["rear_derailleur"],
+        "actionZh": "架起后轮，轻转曲柄逐档检查，上大飞时导轮与辐条应有安全距离。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.7",
+        "titleZh": "坐姿舒适度",
+        "targetPartIds": ["saddle"],
+        "actionZh": "确认坐垫角度与位置适合行程。",
+        "severity": "ride_experience"
+      }
+    ]
+  },
+  {
+    "id": "crash",
+    "titleZh": "摔车后应急检车",
+    "items": [
+      {
+        "id": "check.8",
+        "titleZh": "撞击位置",
+        "targetPartIds": ["frame_main"],
+        "actionZh": "逐一检查撞击点、前叉与车架接头；裂纹、变形或疑似碳件损伤须停骑送检。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.9",
+        "titleZh": "车把对正",
+        "targetPartIds": ["stem"],
+        "actionZh": "从上方对齐把立与前轮，检查松动、变形或转向受阻。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.0",
+        "titleZh": "前轮与胎唇",
+        "targetPartIds": ["wheel_front_rim_hub"],
+        "actionZh": "确认轮轴锁紧、胎唇安全线均匀；转轮检查偏摆和断条。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.5",
+        "titleZh": "后轮与飞轮",
+        "targetPartIds": ["wheel_rear_rim_hub"],
+        "actionZh": "确认后轴锁紧，转轮观察偏摆与齿片松动。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.1",
+        "titleZh": "前叉与把组",
+        "targetPartIds": ["headset_assembly"],
+        "actionZh": "捏前刹推拉车身，触摸头管接缝检查旷量。抬前轮转把，检查卡滞。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.2",
+        "titleZh": "前后刹负载测试",
+        "targetPartIds": ["brake_levers_hoses"],
+        "actionZh": "分别捏前后刹推车，确认有负载时各轮仍能制动，刹把保有余量。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.10",
+        "titleZh": "后拨尾钩",
+        "targetPartIds": ["rear_derailleur"],
+        "actionZh": "从后方检查导轮和尾钩，确认链条未卷入辐条。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.7",
+        "titleZh": "坐姿舒适度",
+        "targetPartIds": ["saddle"],
+        "actionZh": "确认坐垫角度与位置适合行程。",
+        "severity": "ride_experience"
+      }
+    ]
+  },
+  {
+    "id": "descent",
+    "titleZh": "放坡前安全检车",
+    "items": [
+      {
+        "id": "check.0",
+        "titleZh": "前轮与胎唇",
+        "targetPartIds": ["wheel_front_rim_hub"],
+        "actionZh": "确认轮轴锁紧、胎唇安全线均匀；转轮检查偏摆和断条。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.5",
+        "titleZh": "后轮与飞轮",
+        "targetPartIds": ["wheel_rear_rim_hub"],
+        "actionZh": "确认后轴锁紧，转轮观察偏摆与齿片松动。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.2",
+        "titleZh": "前后刹负载测试",
+        "targetPartIds": ["brake_levers_hoses"],
+        "actionZh": "分别捏前后刹推车，确认有负载时各轮仍能制动，刹把保有余量。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.1",
+        "titleZh": "前叉与把组",
+        "targetPartIds": ["headset_assembly"],
+        "actionZh": "捏前刹推拉车身，触摸头管接缝检查旷量。抬前轮转把，检查卡滞。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.11",
+        "titleZh": "避震与行李",
+        "targetPartIds": ["suspension_fork"],
+        "actionZh": "确认避震处于适合下坡的模式，绑带余端远离车轮与碟片。",
+        "severity": "safety_critical"
+      },
+      {
+        "id": "check.12",
+        "titleZh": "把套与姿态",
+        "targetPartIds": ["handlebar_grips"],
+        "actionZh": "静止握把，确认手指能平稳控制刹把。",
+        "severity": "ride_experience"
+      }
+    ]
+  }
+]

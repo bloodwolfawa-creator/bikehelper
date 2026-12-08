@@ -1,0 +1,14 @@
+:root {
+  --bg: #101b20;
+  --panel: #19282d;
+  --raised: #22343a;
+  --line: #35474b;
+  --text: #e8f2ee;
+  --subtle: #a0b4b5;
+  --accent: #84dec8;
+  --ink: #102b27;
+  --warn: #ffc689;
+  --grid: rgba(146, 197, 191, 0.075);
+  --mono: ui-monospace, Consolas, monospace;
+  --sans: Inter, "Microsoft YaHei", system-ui, sans-serif;
+}

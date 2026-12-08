@@ -1,0 +1,80 @@
+import { create } from "zustand";
+import { AssemblyResolver, hydraulic } from "./data/assembly";
+import type { SystemId } from "./data/schema";
+interface ViewState {
+  brake: string;
+  selected: string;
+  highlight: string[];
+  filter: SystemId | "";
+  explosion: number;
+  bench: string;
+  detail: string;
+  spread: number;
+  pressure: number;
+  offset: boolean;
+  cut: boolean;
+  spin: boolean;
+  focus: number;
+  cameraId: string;
+}
+const initial: ViewState = {
+  brake: hydraulic,
+  selected: "frame_main",
+  highlight: [],
+  filter: "",
+  explosion: 0,
+  bench: "",
+  detail: "",
+  spread: 0,
+  pressure: 0,
+  offset: false,
+  cut: false,
+  spin: false,
+  focus: 0,
+  cameraId: "",
+};
+export const useView = create<ViewState>(() => initial);
+export const patch = (v: Partial<ViewState>) => useView.setState(v);
+export function locate(ids: string[], explosion?: number) {
+  patch({
+    highlight: ids,
+    selected: ids[0],
+    filter: "",
+    bench: "",
+    cameraId: ids[0],
+    focus: useView.getState().focus + 1,
+    ...(explosion !== undefined ? { explosion } : {}),
+  });
+}
+export function home() {
+  patch({ cameraId: "", focus: useView.getState().focus + 1 });
+}
+export function changeBrake(brake: string) {
+  const s = useView.getState(),
+    from = AssemblyResolver({ "slot.brakes": s.brake }),
+    to = AssemblyResolver({ "slot.brakes": brake });
+  const mapId = (id: string) =>
+    to.find((p) => p.baseId === from.find((old) => old.partId === id)?.baseId)
+      ?.partId ?? id;
+  patch({
+    brake,
+    bench: "",
+    detail: "",
+    pressure: 0,
+    selected: mapId(s.selected),
+    highlight: s.highlight.map(mapId),
+    cameraId: mapId(s.cameraId),
+    focus: s.focus + 1,
+  });
+}
+export function openBench(id: string) {
+  patch({
+    bench: id,
+    detail: "",
+    spread: 0,
+    pressure: 0,
+    cut: true,
+    offset: false,
+  });
+  home();
+}

@@ -1,0 +1,317 @@
+[
+  {
+    "partId": "frame_main",
+    "summaryZh": "双三角车架把前轮、踩踏和后轮的载荷传到管件与接点。",
+    "workingPrincipleZh": "双三角车架把前轮、踩踏和后轮的载荷传到管件与接点。",
+    "wearAndInspectionZh": ["查看头管、五通和焊缝周围有无裂纹或异常折痕。"],
+    "advancedSpecs": {
+      "commonStandards": ["几何角度"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "headset_assembly",
+    "summaryZh": "碗组轴承允许舵管平顺转动，顶盖提供初始轴向预紧。",
+    "workingPrincipleZh": "碗组轴承允许舵管平顺转动，顶盖提供初始轴向预紧。",
+    "wearAndInspectionZh": ["握住前刹轻摇车身，用手触摸头管接缝感受旷量。"],
+    "advancedSpecs": {
+      "commonStandards": ["轴承预紧原理"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "stem",
+    "summaryZh": "把立夹住舵管和车把，将手上的转向力传到前叉。",
+    "workingPrincipleZh": "把立夹住舵管和车把，将手上的转向力传到前叉。",
+    "wearAndInspectionZh": ["检查前轮是否和把立对正，面板间隙按把立说明确认。"],
+    "advancedSpecs": {
+      "commonStandards": ["舵管夹紧"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "handlebar_grips",
+    "summaryZh": "抬升与后掠改变手腕和上身姿态，把套提供握持摩擦。",
+    "workingPrincipleZh": "抬升与后掠改变手腕和上身姿态，把套提供握持摩擦。",
+    "wearAndInspectionZh": ["握住把套轻扭，确认把套与堵头牢固。"],
+    "advancedSpecs": {
+      "commonStandards": ["把宽/抬升/后掠参数"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "saddle",
+    "summaryZh": "坐弓在座管夹头内承受体重，可沿允许刻线调节前后位置。",
+    "workingPrincipleZh": "坐弓在座管夹头内承受体重，可沿允许刻线调节前后位置。",
+    "wearAndInspectionZh": ["查看坐弓变形、夹头松动及外露刻线。"],
+    "advancedSpecs": {
+      "commonStandards": ["坐弓夹紧方式"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "seatpost_clamp",
+    "summaryZh": "座管把骑手重量传给车架，座管夹通过摩擦固定高度。",
+    "workingPrincipleZh": "座管把骑手重量传给车架，座管夹通过摩擦固定高度。",
+    "wearAndInspectionZh": ["确认最低插入标记隐藏并满足车架最小插入深度。"],
+    "advancedSpecs": {
+      "commonStandards": ["最低插入安全线警示"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "suspension_fork",
+    "summaryZh": "前叉内管在外管中滑动，弹簧承重，阻尼控制回弹速度。",
+    "workingPrincipleZh": "前叉内管在外管中滑动，弹簧承重，阻尼控制回弹速度。",
+    "wearAndInspectionZh": ["擦净内管，检查划伤、持续渗油和异常旷量。"],
+    "advancedSpecs": {
+      "commonStandards": ["行程"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "brake_levers_hoses",
+    "summaryZh": "刹把主缸把手指的力转换成油压，经油管传给卡钳。",
+    "workingPrincipleZh": "刹把主缸把手指的力转换成油压，经油管传给卡钳。",
+    "wearAndInspectionZh": [
+      "逐一捏住两把检查压力是否保持，有无漏油和行程突变。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": ["刹把行程调节"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "brake_caliper_front",
+    "summaryZh": "前卡钳的左右活塞推出来令片，前轮制动力通过前叉传给车架。",
+    "workingPrincipleZh": "前卡钳的左右活塞推出来令片，前轮制动力通过前叉传给车架。",
+    "wearAndInspectionZh": ["观察盘片两侧透光缝隙，检查活塞回位与油迹。"],
+    "advancedSpecs": {
+      "commonStandards": ["液压双活塞夹紧原理"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "brake_caliper_rear",
+    "summaryZh": "后卡钳夹紧盘片，后轮减速时反力经安装座进入后三角。",
+    "workingPrincipleZh": "后卡钳夹紧盘片，后轮减速时反力经安装座进入后三角。",
+    "wearAndInspectionZh": ["车轮装正后转轮听周期擦响，避免接触刚用过的热盘。"],
+    "advancedSpecs": {
+      "commonStandards": ["蹭碟居中校准原理"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "brake_rotor_front",
+    "summaryZh": "前碟片的外环通过支撑梁把摩擦力矩传入花鼓。",
+    "workingPrincipleZh": "前碟片的外环通过支撑梁把摩擦力矩传入花鼓。",
+    "wearAndInspectionZh": ["冷却后检查裂纹、方向箭头与摩擦轨磨耗。"],
+    "advancedSpecs": {
+      "commonStandards": ["180mm 常见前碟"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "brake_rotor_rear",
+    "summaryZh": "后碟片与后花鼓同步旋转，刹车时其摩擦轨从两片之间通过。",
+    "workingPrincipleZh": "后碟片与后花鼓同步旋转，刹车时其摩擦轨从两片之间通过。",
+    "wearAndInspectionZh": ["观察转动时盘面是否左右摆动，确认紧固件齐全。"],
+    "advancedSpecs": {
+      "commonStandards": ["160mm 常见后碟"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "crankset_1x",
+    "summaryZh": "曲柄把踏力转为扭矩，正负齿交替贴合链条内外节。",
+    "workingPrincipleZh": "曲柄把踏力转为扭矩，正负齿交替贴合链条内外节。",
+    "wearAndInspectionZh": ["检查曲柄间隙、牙齿损伤及齿盘固定情况。"],
+    "advancedSpecs": {
+      "commonStandards": ["正负齿防掉链原理"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "bottom_bracket",
+    "summaryZh": "中轴两侧轴承支撑曲柄轴并让它绕五通旋转。",
+    "workingPrincipleZh": "中轴两侧轴承支撑曲柄轴并让它绕五通旋转。",
+    "wearAndInspectionZh": ["侧推曲柄感受间隙，空转检查卡滞。"],
+    "advancedSpecs": {
+      "commonStandards": ["BSA 螺纹"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "pedals",
+    "summaryZh": "脚踏轴承让踏面随脚掌转动，踏轴固定在曲柄端。",
+    "workingPrincipleZh": "脚踏轴承让踏面随脚掌转动，踏轴固定在曲柄端。",
+    "wearAndInspectionZh": ["核对左右标记，左踏为反牙，检查平台裂纹。"],
+    "advancedSpecs": {
+      "commonStandards": ["左脚踏反牙"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "chain_1x",
+    "summaryZh": "链节绕过牙盘、飞轮和导轮，将踏力传至后轮。",
+    "workingPrincipleZh": "链节绕过牙盘、飞轮和导轮，将踏力传至后轮。",
+    "wearAndInspectionZh": ["查找僵节、裂片和未就位的快扣，用匹配量尺查磨耗。"],
+    "advancedSpecs": {
+      "commonStandards": ["链条拉伸度检查"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "cassette",
+    "summaryZh": "不同齿数的飞轮片改变传动比，花键把扭矩传给塔基。",
+    "workingPrincipleZh": "不同齿数的飞轮片改变传动比，花键把扭矩传给塔基。",
+    "wearAndInspectionZh": ["检查锁环松动和特定齿片负载跳齿。"],
+    "advancedSpecs": {
+      "commonStandards": ["齿比范围"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "rear_derailleur",
+    "summaryZh": "后拨横向导链，导轮笼收放链条余量并维持张力。",
+    "workingPrincipleZh": "后拨横向导链，导轮笼收放链条余量并维持张力。",
+    "wearAndInspectionZh": ["从车后观察尾钩和导轮笼，受撞偏斜时停用。"],
+    "advancedSpecs": {
+      "commonStandards": ["H/L 限位"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "后拨 B 轴固定螺栓",
+          "applicableSpec": "Shimano RD-M5100 型号示例",
+          "rangeNm": "10–12 N·m",
+          "toolSize": "按螺栓头匹配",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MARD001-06 p.9",
+            "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=9",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "shifter_cable",
+    "summaryZh": "指拨分档控制拉线长度，线管为内线提供反作用支撑。",
+    "workingPrincipleZh": "指拨分档控制拉线长度，线管为内线提供反作用支撑。",
+    "wearAndInspectionZh": ["检查线管端帽就位、内线锈蚀和外皮破损。"],
+    "advancedSpecs": {
+      "commonStandards": ["拉线比"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "wheel_front_rim_hub",
+    "summaryZh": "前轮辐条预张力把花鼓与轮圈连为整体，桶轴固定花鼓。",
+    "workingPrincipleZh": "前轮辐条预张力把花鼓与轮圈连为整体，桶轴固定花鼓。",
+    "wearAndInspectionZh": ["抬轮转动观察偏摆，横向推轮检查轴承旷量。"],
+    "advancedSpecs": {
+      "commonStandards": ["32 孔交叉编织张力"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "wheel_rear_rim_hub",
+    "summaryZh": "后花鼓内单向机构在踩踏时接合，滑行时允许飞轮与轮壳相对转动。",
+    "workingPrincipleZh": "后花鼓内单向机构在踩踏时接合，滑行时允许飞轮与轮壳相对转动。",
+    "wearAndInspectionZh": ["抓住轮圈左右推，检查轴承松动与断辐条。"],
+    "advancedSpecs": {
+      "commonStandards": ["塔基接口"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "tires_tubes",
+    "summaryZh": "胎唇定位在轮圈上，内胎充气后由外胎约束和承重。",
+    "workingPrincipleZh": "胎唇定位在轮圈上，内胎充气后由外胎约束和承重。",
+    "wearAndInspectionZh": ["沿两侧检查胎唇安全线、割伤、鼓包与胎压。"],
+    "advancedSpecs": {
+      "commonStandards": ["外胎旋转方向箭头"],
+      "compatibilityTipsZh": ["按本体型号核对接口和紧固规格。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "brake_levers_mechanical",
+    "summaryZh": "刹把拉紧内线，外管提供反作用力。",
+    "workingPrincipleZh": "刹把拉紧内线，外管提供反作用力。",
+    "wearAndInspectionZh": ["检查端帽、拉线磨损和微调筒锁紧。"],
+    "advancedSpecs": {
+      "commonStandards": ["单活动片 · PM"],
+      "compatibilityTipsZh": ["需与刹把拉线比匹配。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "brake_caliper_mechanical_front",
+    "summaryZh": "钢索转动悬臂，活动片将盘片推向固定片。",
+    "workingPrincipleZh": "钢索转动悬臂，活动片将盘片推向固定片。",
+    "wearAndInspectionZh": ["检查悬臂回到止点、固线位置与固定片间隙。"],
+    "advancedSpecs": {
+      "commonStandards": ["单活动片 · PM"],
+      "compatibilityTipsZh": ["需与刹把拉线比匹配。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "brake_caliper_mechanical_rear",
+    "summaryZh": "钢索转动悬臂，活动片将盘片推向固定片。",
+    "workingPrincipleZh": "钢索转动悬臂，活动片将盘片推向固定片。",
+    "wearAndInspectionZh": ["检查悬臂回到止点、固线位置与固定片间隙。"],
+    "advancedSpecs": {
+      "commonStandards": ["单活动片 · PM"],
+      "compatibilityTipsZh": ["需与刹把拉线比匹配。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": []
+  }
+]

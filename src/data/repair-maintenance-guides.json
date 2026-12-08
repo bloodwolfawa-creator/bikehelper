@@ -1,0 +1,348 @@
+[
+  {
+    "guideId": "repair.inner_tube",
+    "titleZh": "爆胎与换内胎",
+    "category": "wheelset",
+    "variant": null,
+    "difficulty": "intermediate",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["撬胎棒", "气筒", "备用内胎"],
+    "globalSafetyBannerZh": "外胎鼓包、胎唇损伤或轮轴无法锁紧时停骑。",
+    "steps": [
+      {
+        "stepIndex": 1,
+        "titleZh": "定位漏点",
+        "actionZh": "卸轮前记住轮轴安装方式，放净空气。从气嘴对侧退一边胎唇。卸轮后给油碟插入垫块。",
+        "highlightPartIds": ["tires_tubes"],
+        "targetExplodeLevel": 0.12
+      },
+      {
+        "stepIndex": 2,
+        "titleZh": "找出扎物",
+        "actionZh": "把漏点对应到外胎与胎垫，用布缓慢扫过内侧找尖物。成对小孔常提示撞击夹胎。",
+        "highlightPartIds": ["wheel_front_rim_hub"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 3,
+        "titleZh": "装胎装轮",
+        "actionZh": "新内胎略充气放入，手推胎唇就位。先低压检查两侧安全线，再按轮胎与轮圈共同允许范围充气。",
+        "highlightPartIds": ["tires_tubes"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 4,
+        "titleZh": "确认固定",
+        "actionZh": "将轮轴完全就位并按轴体说明紧固。转轮，确认轮轴牢靠、制动正常。",
+        "highlightPartIds": ["wheel_front_rim_hub"],
+        "targetExplodeLevel": 0
+      }
+    ],
+    "postRepairCheckZh": [
+      "将轮轴完全就位并按轴体说明紧固。转轮，确认轮轴牢靠、制动正常。"
+    ]
+  },
+  {
+    "guideId": "repair.hydraulic_center",
+    "titleZh": "油压卡钳居中",
+    "category": "braking",
+    "variant": "hydraulic_disc_2piston_pm",
+    "difficulty": "intermediate",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["内六角", "扭矩扳手"],
+    "globalSafetyBannerZh": "漏油、裂盘或制动力不足时停骑。",
+    "steps": [
+      {
+        "stepIndex": 1,
+        "titleZh": "确认轮轴",
+        "actionZh": "确认轮组完全坐正。转动观察是全圈蹭还是某个角度蹭，等碟片冷却。",
+        "highlightPartIds": ["wheel_front_rim_hub"],
+        "targetExplodeLevel": 0.12
+      },
+      {
+        "stepIndex": 2,
+        "titleZh": "检查间隙",
+        "actionZh": "在卡钳后放白纸观察透光；周期性偏摆先处理盘片问题。",
+        "highlightPartIds": ["brake_caliper_front"],
+        "targetExplodeLevel": 0.56,
+        "enterL2SubsystemId": "hydraulic_disc"
+      },
+      {
+        "stepIndex": 3,
+        "titleZh": "找正卡钳",
+        "actionZh": "轻松两颗安装螺栓至可横移，捏住刹把，交替带紧。放开确认间隙，依手册扭矩锁紧。",
+        "highlightPartIds": ["brake_caliper_front"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 4,
+        "titleZh": "低速复检",
+        "actionZh": "转轮确认无持续摩擦，再推车分别试前后刹，最后在空旷平地低速试刹。",
+        "highlightPartIds": ["brake_rotor_front"],
+        "targetExplodeLevel": 0
+      }
+    ],
+    "postRepairCheckZh": [
+      "转轮确认无持续摩擦，再推车分别试前后刹，最后在空旷平地低速试刹。"
+    ]
+  },
+  {
+    "guideId": "repair.cable_center",
+    "titleZh": "线拉卡钳与闸程",
+    "category": "braking",
+    "variant": "mechanical_disc_single_piston",
+    "difficulty": "intermediate",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["内六角", "扭矩扳手"],
+    "globalSafetyBannerZh": "拉线散股、悬臂不回位或刹把触把时停骑。",
+    "steps": [
+      {
+        "stepIndex": 1,
+        "titleZh": "检查回位",
+        "actionZh": "握放刹把确认线管端帽就位，悬臂能回到初始止点。",
+        "highlightPartIds": ["brake_levers_mechanical"],
+        "targetExplodeLevel": 0.12
+      },
+      {
+        "stepIndex": 2,
+        "titleZh": "校准固定片",
+        "actionZh": "按该卡钳说明调整固定片，留出转动间隙，令盘片平行通过卡钳。",
+        "highlightPartIds": ["brake_caliper_mechanical_front"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 3,
+        "titleZh": "固定内线",
+        "actionZh": "保持悬臂在原位，将内线放入固线槽，消除松弛并依型号扭矩锁紧。",
+        "highlightPartIds": ["brake_caliper_mechanical_front"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 4,
+        "titleZh": "校验闸程",
+        "actionZh": "微调线张力并锁紧锁母，错开有槽调节筒的开口。分别测试自由转动与刹把余量。",
+        "highlightPartIds": ["brake_levers_mechanical"],
+        "targetExplodeLevel": 0
+      }
+    ],
+    "postRepairCheckZh": [
+      "微调线张力并锁紧锁母，错开有槽调节筒的开口。分别测试自由转动与刹把余量。"
+    ]
+  },
+  {
+    "guideId": "repair.pad_wear",
+    "titleZh": "检查与更换来令片",
+    "category": "braking",
+    "variant": null,
+    "difficulty": "intermediate",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["塑料推片工具", "匹配来令片"],
+    "globalSafetyBannerZh": "漏油、污染或低于该型号磨限时停骑。",
+    "steps": [
+      {
+        "stepIndex": 1,
+        "titleZh": "冷却并检查",
+        "actionZh": "等碟片冷却后测量摩擦轨与摩擦层，逐项对照本型号手册。",
+        "highlightPartIds": ["brake_rotor_front"],
+        "targetExplodeLevel": 0.12
+      },
+      {
+        "stepIndex": 2,
+        "titleZh": "取片并复位",
+        "actionZh": "卸轮，按销型卸保险件与定位销。液压系统按手册用清洁塑料工具平推活塞；线碟按说明退开调片器。",
+        "highlightPartIds": ["brake_caliper_front"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 3,
+        "titleZh": "安装复检",
+        "actionZh": "清洁双手，装配匹配的新片、弹片与防脱件。装轮后恢复正常行程，按原厂要求磨合。",
+        "highlightPartIds": ["brake_caliper_front"],
+        "targetExplodeLevel": 0
+      }
+    ],
+    "postRepairCheckZh": [
+      "清洁双手，装配匹配的新片、弹片与防脱件。装轮后恢复正常行程，按原厂要求磨合。"
+    ]
+  },
+  {
+    "guideId": "repair.index",
+    "titleZh": "后变速精准微调",
+    "category": "drivetrain",
+    "variant": null,
+    "difficulty": "intermediate",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["维修架", "抹布"],
+    "globalSafetyBannerZh": "尾钩变形、链条靠近辐条或带载跳齿时停止试骑。",
+    "steps": [
+      {
+        "stepIndex": 1,
+        "titleZh": "检查传动",
+        "actionZh": "检查尾钩与后拨是否歪斜，线管是否松脱。区分换档迟缓与同一齿片上跳齿。",
+        "highlightPartIds": ["rear_derailleur"],
+        "targetExplodeLevel": 0.12
+      },
+      {
+        "stepIndex": 2,
+        "titleZh": "微调张力",
+        "actionZh": "架起后轮，轻踩逐档测试。常规后拨上大飞慢时小幅旋出微调筒；下小飞慢时旋入。",
+        "highlightPartIds": ["shifter_cable"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 3,
+        "titleZh": "遍历档位",
+        "actionZh": "逐档检查两端行程。限位螺丝只限定端点，勿用来补偿中间档偏移。",
+        "highlightPartIds": ["cassette"],
+        "targetExplodeLevel": 0
+      }
+    ],
+    "postRepairCheckZh": [
+      "逐档检查两端行程。限位螺丝只限定端点，勿用来补偿中间档偏移。"
+    ]
+  },
+  {
+    "guideId": "repair.quicklink",
+    "titleZh": "掉链与快扣复位",
+    "category": "drivetrain",
+    "variant": null,
+    "difficulty": "intermediate",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["手套", "快扣钳", "匹配快扣"],
+    "globalSafetyBannerZh": "链片扭曲、链长不合或无法确认快扣锁合时停骑。",
+    "steps": [
+      {
+        "stepIndex": 1,
+        "titleZh": "卸除张力",
+        "actionZh": "停车架稳，按型号释放稳链器，前推导轮笼。手指远离牙盘啮合处。",
+        "highlightPartIds": ["rear_derailleur"],
+        "targetExplodeLevel": 0.12
+      },
+      {
+        "stepIndex": 2,
+        "titleZh": "检查链路",
+        "actionZh": "将链条对准正负齿，检查上下导轮之间是否走在导板正确一侧。断链需核对链长及速别。",
+        "highlightPartIds": ["chain_1x"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 3,
+        "titleZh": "锁合与试转",
+        "actionZh": "按快扣方向和手册锁合，检查两侧销轴完全到位，再慢慢转动曲柄检查僵节。",
+        "highlightPartIds": ["crankset_1x"],
+        "targetExplodeLevel": 0
+      }
+    ],
+    "postRepairCheckZh": [
+      "按快扣方向和手册锁合，检查两侧销轴完全到位，再慢慢转动曲柄检查僵节。"
+    ]
+  },
+  {
+    "guideId": "repair.cassette_service",
+    "titleZh": "拆飞与飞轮复装",
+    "category": "drivetrain",
+    "variant": null,
+    "difficulty": "intermediate",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["匹配锁环套筒", "链条扳手", "扭矩扳手"],
+    "globalSafetyBannerZh": "塔基花键损坏、卷入异物或锁环无法正确起牙时停止操作。",
+    "steps": [
+      {
+        "stepIndex": 1,
+        "titleZh": "识别接口",
+        "actionZh": "先区分卡式飞轮和旋式飞轮，核对塔基、锁环和工具。此流程针对卡式。",
+        "highlightPartIds": ["cassette"],
+        "targetExplodeLevel": 0.12
+      },
+      {
+        "stepIndex": 2,
+        "titleZh": "卸下飞轮",
+        "actionZh": "卸后轮，卡稳锁环工具，以链条扳手抵住齿片，按手册方向松锁环，依序收好垫圈。",
+        "highlightPartIds": ["wheel_rear_rim_hub"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 3,
+        "titleZh": "对位装回",
+        "actionZh": "按对应花键装回全部齿片及垫圈。锁环先用手起牙，再按锁环规格紧固。装轮试遍各档。",
+        "highlightPartIds": ["cassette"],
+        "targetExplodeLevel": 0
+      }
+    ],
+    "postRepairCheckZh": [
+      "按对应花键装回全部齿片及垫圈。锁环先用手起牙，再按锁环规格紧固。装轮试遍各档。"
+    ]
+  },
+  {
+    "guideId": "repair.rain",
+    "titleZh": "日常与雨后保养",
+    "category": "drivetrain",
+    "variant": null,
+    "difficulty": "intermediate",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["干布", "链条油", "量链尺"],
+    "globalSafetyBannerZh": "清洗后制动异常时先查污染和油路。",
+    "steps": [
+      {
+        "stepIndex": 1,
+        "titleZh": "清洁干燥",
+        "actionZh": "用湿布去除泥沙再擦干，避免高压水冲入轴承。制动与传动分别用布。",
+        "highlightPartIds": ["chain_1x"],
+        "targetExplodeLevel": 0.12
+      },
+      {
+        "stepIndex": 2,
+        "titleZh": "滴油并擦净",
+        "actionZh": "遮挡碟片，逐节向滚子滴专用链条油，依说明静置后擦净外侧。",
+        "highlightPartIds": ["chain_1x"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 3,
+        "titleZh": "检查磨耗",
+        "actionZh": "用适配链条的量尺多点检查，按速别与制造商使用限值决定更换。",
+        "highlightPartIds": ["cassette"],
+        "targetExplodeLevel": 0
+      }
+    ],
+    "postRepairCheckZh": [
+      "用适配链条的量尺多点检查，按速别与制造商使用限值决定更换。"
+    ]
+  },
+  {
+    "guideId": "repair.true_wheel",
+    "titleZh": "辐条与轮圈拿龙",
+    "category": "wheelset",
+    "variant": null,
+    "difficulty": "intermediate",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["合口辐条扳手", "调圈台", "张力计"],
+    "globalSafetyBannerZh": "断条、轮圈裂纹、严重变形或无合适工具时交车店。",
+    "steps": [
+      {
+        "stepIndex": 1,
+        "titleZh": "辨别偏摆",
+        "actionZh": "确认轮轴和胎唇就位，转轮观察轮圈而非外胎。区分左右偏摆与上下跳动。",
+        "highlightPartIds": ["wheel_front_rim_hub"],
+        "targetExplodeLevel": 0.12
+      },
+      {
+        "stepIndex": 2,
+        "titleZh": "检查张力",
+        "actionZh": "缓慢比较同侧临近辐条，寻找异常松弛。左右两侧设计张力可能不同。",
+        "highlightPartIds": ["wheel_rear_rim_hub"],
+        "targetExplodeLevel": 0.56
+      },
+      {
+        "stepIndex": 3,
+        "titleZh": "理解校正",
+        "actionZh": "偏摆处两侧辐条的拉力差会改变轮圈横向位置。调圈台上小幅调整后复测偏摆、圆度、居中与张力。",
+        "highlightPartIds": ["wheel_front_rim_hub"],
+        "targetExplodeLevel": 0
+      }
+    ],
+    "postRepairCheckZh": [
+      "偏摆处两侧辐条的拉力差会改变轮圈横向位置。调圈台上小幅调整后复测偏摆、圆度、居中与张力。"
+    ]
+  }
+]

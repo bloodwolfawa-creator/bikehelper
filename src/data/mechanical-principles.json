@@ -1,0 +1,44 @@
+[
+  {
+    "titleZh": "制动力与密封圈回弹",
+    "highlightPartIds": ["brake_caliper_front"],
+    "body": "手指推主缸活塞，封闭油路把压力传到卡钳。不同活塞面积改变输出力和位移；卸压时矩形密封圈微量回弹，盘片重新获得间隙。",
+    "topic": "液压传递",
+    "formula": "p = F / A"
+  },
+  {
+    "titleZh": "齿比与变速微调",
+    "highlightPartIds": ["cassette"],
+    "body": "牙盘每转一圈送出固定链节；后齿越多，同样踏频下车轮转数越少。微调筒改变线管有效长度，使导轮重新对齐目标齿片。",
+    "topic": "链条传动",
+    "formula": "i = 前齿数 / 后齿数"
+  },
+  {
+    "titleZh": "塔基与单向啮合",
+    "highlightPartIds": ["wheel_rear_rim_hub"],
+    "body": "踩踏时棘爪顶住齿圈把力矩传给轮壳；滑行时轮壳超越塔基，棘爪越过齿背。拆锁环时需要抵住飞轮，防止其沿空转方向转动。",
+    "topic": "单向机构",
+    "formula": "驱动 → 接合"
+  },
+  {
+    "titleZh": "碗组预紧与把立锁紧",
+    "highlightPartIds": ["headset_assembly"],
+    "body": "先松把立侧螺栓，顶盖才可沿舵管压紧轴承堆栈。消除旷量且转向顺畅后，对正把立并按本体规格锁紧侧螺栓。",
+    "topic": "轴向载荷",
+    "formula": "预紧 → 夹紧"
+  },
+  {
+    "titleZh": "预张力与轮圈拿龙",
+    "highlightPartIds": ["wheel_front_rim_hub"],
+    "body": "预拉紧的辐条维持轮圈形状。轮胎触地受载时，接地区附近辐条张力下降。调节左右侧张力差会横移轮圈，需要同时复检圆度和整体张力。",
+    "topic": "轮组受力",
+    "formula": "左侧拉力 ⇄ 右侧拉力"
+  },
+  {
+    "titleZh": "双三角与碟片传力",
+    "highlightPartIds": ["brake_rotor_front"],
+    "body": "车架前三角与后三角共同约束轮轴位置，管件承受轴向力和弯矩。刹车时摩擦轨的切向力沿碟片支撑梁传到花鼓；装配方向遵循盘体箭头。",
+    "topic": "力矩路径",
+    "formula": "M = F × r"
+  }
+]
