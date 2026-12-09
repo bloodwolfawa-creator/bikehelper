@@ -149,9 +149,9 @@
     "workingPrincipleZh": "曲柄提供力臂，盘片窄宽齿交替嵌入链条宽窄链节；单盘系统依靠齿形、后拨张力和正确链线共同防掉链。",
     "wearAndInspectionZh": ["检查盘齿尖钩、缺齿、曲柄松动与左右框量；链条已过度磨耗时须同时评估盘片和飞轮。", "盘钉与曲柄固定处出现异响时先停用排查，不靠持续加力掩盖松动。"],
     "advancedSpecs": {
-      "commonStandards": ["1x narrow-wide 单盘", "V1 32T 示例；盘片安装接口与链线按曲柄型号"],
+      "commonStandards": ["1x narrow-wide 单盘", "V1 32T 示例；盘片安装接口与链线按曲柄型号", "已核验扭矩绑定型号：Shimano FC-M5100-1（1×11 两片式曲柄）"],
       "compatibilityTipsZh": ["链条速别、盘片接口、轴心和中轴必须匹配；盘片齿数改变会改变链长需求与齿轮比。"],
-      "torqueSpecs": [{"fastenerZh": "曲柄与盘片紧固件", "applicableSpec": "[待搜索者核验] 未指定曲柄与盘片型号", "rangeNm": null, "toolSize": "以曲柄和盘片原厂手册为准", "safetyNoteZh": "不同轴心结构的预紧与锁紧逻辑不同，不能混用通用数值。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Torque Specifications and Concepts", "url": "https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts", "verificationStatus": "pending_searcher_check"}}]
+      "torqueSpecs": [{"fastenerZh": "左曲柄预紧盖", "applicableSpec": "Shimano FC-M5100-1（1×11 两片式曲柄）", "rangeNm": "0.7–1.5 N·m", "toolSize": "按 FC-M5100-1 原厂说明", "safetyNoteZh": "预紧盖只负责消除轴向间隙，不是把曲柄锁死的螺栓。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MAFC002-11 p.23", "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=23", "verificationStatus": "verified_primary"}}, {"fastenerZh": "左曲柄夹紧螺栓", "applicableSpec": "Shimano FC-M5100-1（1×11 两片式曲柄）", "rangeNm": "12–14 N·m", "toolSize": "按 FC-M5100-1 原厂说明", "tighteningPattern": "两颗螺栓交替分次锁紧。", "safetyNoteZh": "不得与预紧盖扭矩混用。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MAFC002-11 p.23", "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=23", "verificationStatus": "verified_primary"}}, {"fastenerZh": "单盘盘片螺栓", "applicableSpec": "Shimano FC-M5100-1（1×11 两片式曲柄）", "rangeNm": "12–14 N·m", "toolSize": "按 FC-M5100-1 原厂说明", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MAFC002-11 p.29–30", "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=29", "verificationStatus": "verified_primary"}}, {"fastenerZh": "直装盘锁环", "applicableSpec": "Shimano FC-M8100-1 直装盘参考值，仅限锁环", "rangeNm": "35–50 N·m", "toolSize": "对应直装盘锁环工具", "safetyNoteZh": "仅适用于直装盘锁环；盘片螺栓与曲柄夹紧螺栓不可套用此值。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MAFC002-11", "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf", "verificationStatus": "verified_primary"}}]
     },
     "relatedGuideIds": ["repair.chain_drop_quicklink", "repair.routine_post_rain_maintenance"]
   },
@@ -183,11 +183,16 @@
     "partId": "chain_1x",
     "summaryZh": "链条（chain）由内外链片、滚子和销轴组成，在盘片与飞轮间传递张力。",
     "workingPrincipleZh": "滚子与齿面啮合，链节铰接让链条绕过盘片和后拨导轮；魔术扣（quick link）提供可拆连接，但必须与速别和品牌要求匹配。",
-    "wearAndInspectionZh": ["用链条磨耗尺检查伸长，并观察死目、翘片、脱销、锈蚀；磨耗阈值以链条与整车传动原厂说明为准。", "断链或打链复位只作应急；链片变形、销轴松脱或严重磨耗时更换，不继续重载骑行。"],
+    "wearAndInspectionZh": ["用链条磨耗尺检查伸长，并观察死目、翘片、脱销、锈蚀。已核验替换阈值按链型、量规与单位分别成立：Park Tool（CC-2/CC-4）5–10 速 0.75%、11–12 速 0.5%、单速 1.0%（CC-2 不适配 SRAM Flattop/T-Type）；SRAM Eagle 0.8%；KMC 专用量规 > 0.8 mm（毫米）；Shimano TL-CN42 量齿完全落入即换。百分比与毫米不是同一口径，不能互相换算。", "断链或打链复位只作应急；链片变形、销轴松脱或严重磨耗时更换，不继续重载骑行。"],
     "advancedSpecs": {
-      "commonStandards": ["1x 传动链条", "魔术扣速别、方向和可重复拆装次数按制造商规定"],
-      "compatibilityTipsZh": ["链条与飞轮速别必须匹配；旧链条与严重磨耗飞轮混用可能跳齿。"],
-      "torqueSpecs": []
+      "commonStandards": ["1x 传动链条，12.7 mm（1/2 英寸）节距", "魔术扣速别、方向和可重复拆装次数按制造商规定", "已核验魔术扣：Shimano SM-CN900-11 / SM-CN910-12 与 SRAM PowerLock 均为单次使用（拆下即换），带箭头者上链段指向车头；KMC MissingLink 的 NR 款拆下即换，R 可复用款全球站给 3–5 次、欧洲站允许随同一条链反复开合，换新链须配新扣"],
+      "compatibilityTipsZh": ["链条与飞轮速别必须匹配；旧链条与严重磨耗飞轮混用可能跳齿。", "Shimano 加强连接销链条（如 CN-HG601-11）截链须避开原加强销，重连必须使用专用连接销；不得将推出的普通铰链销压回充当连接销。", "硬尾 1× 单盘量链：新链绕牙盘和最大飞轮（不过后拨）找到重叠零点后，Shimano 硬尾快扣方案从零点加 4 或 5 个半英寸节距再加 1 个 QUICK-LINK（两端留内链节；连接销方案加 5 或 6 节）；Park Tool 专用 1×（≥42T）从最短可相接位置再加 4 个铆钉间距（2 英寸）。两法起点不同，须完整选其一，不得混用。"],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {"claimZh": "链条磨耗替换阈值：Park Tool（CC-2/CC-4）5–10 速 0.75%、11–12 速 0.5%、单速 1.0%（CC-2 不适配 SRAM Flattop/T-Type）；SRAM Eagle 0.8%；KMC 专用量规 > 0.8 mm；Shimano TL-CN42 量齿完全落入即换。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Chain Wear Indicator / Chain Checker（CC-2、CC-4）使用说明", "url": "https://www.parktool.com/en-us/products/detail/CC-4", "verificationStatus": "verified_primary"}},
+        {"claimZh": "硬尾 1× 单盘量链：绕牙盘与最大飞轮（不过后拨）找重叠零点，Shimano 硬尾快扣方案加 4 或 5 个半英寸节距 + 1 个 QUICK-LINK（连接销加 5 或 6 节）。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.13–14", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=13", "verificationStatus": "verified_primary"}},
+        {"claimZh": "魔术扣与连接销：Shimano SM-CN900-11 / SM-CN910-12 与 SRAM PowerLock 单次使用（拆下即换）；KMC MissingLink NR 拆下即换、R 可复用款 3–5 次；Shimano 加强连接销链条重连须用专用销。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-CN0001-07（11 速链条经销商手册）", "url": "https://si.shimano.com/en/pdfs/dm/CN0001/DM-CN0001-07-ENG.pdf", "verificationStatus": "verified_primary"}}
+      ]
     },
     "relatedGuideIds": ["repair.chain_drop_quicklink", "repair.routine_post_rain_maintenance", "repair.rear_derailleur_indexing"]
   },
@@ -207,11 +212,14 @@
     "partId": "rear_derailleur",
     "summaryZh": "后变速器（rear derailleur）移动导链轮并维持链条张力，使链条在不同飞轮片间切换。",
     "workingPrincipleZh": "指拨通过内线改变后拨位置，限位螺丝限制最大与最小飞轮方向的行程，B 张力调整上导轮与大飞轮的关系。",
-    "wearAndInspectionZh": ["检查尾勾是否弯曲、导轮是否松旷、链条是否正确穿过导轮挡板；摔车后先查结构再调线。", "仅在确认尾勾、链条、限位正常后使用微调；异响或跳齿不能一律靠拧微调解决。"],
+    "wearAndInspectionZh": ["检查尾勾是否弯曲、导轮是否松旷、链条是否正确穿过导轮挡板；摔车后先查结构再调线。", "仅在确认尾勾、链条、限位正常后使用微调；异响或跳齿不能一律靠拧微调解决。", "B 间隙按本预设口径核对：链条挂 51T，转动 B 螺钉使后拨外导板内侧刻线与 51T 最高齿齿尖对齐（Shimano DM-MARD001-06 p.21–22）。不要把旧手册的 6–12 mm 当作 RD-M5100-SGS 的标准；Park Tool 的 5–6 mm 只是通用示例。"],
     "advancedSpecs": {
-      "commonStandards": ["机械后拨与对应速别指拨", "RD-M5100 参数仅适用于该型号已核验安装说明"],
+      "commonStandards": ["机械后拨与对应速别指拨", "RD-M5100 参数仅适用于该型号已核验安装说明", "V1 预设 Shimano RD-M5100-SGS，适配 11–51T 飞轮"],
       "compatibilityTipsZh": ["指拨拉线比、后拨速别、飞轮范围与链条必须匹配；不同系列不能只看档数。"],
-      "torqueSpecs": [{"fastenerZh": "后拨固定螺栓", "applicableSpec": "Shimano RD-M5100 对应安装说明", "rangeNm": "10–12 N·m", "toolSize": "按 RD-M5100 原厂说明", "safetyNoteZh": "不得套用于其他后拨或尾勾螺栓。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.9", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=9", "verificationStatus": "verified_primary"}}]
+      "torqueSpecs": [{"fastenerZh": "B 轴安装螺栓", "applicableSpec": "Shimano RD-M5100 对应安装说明", "rangeNm": "10–12 N·m", "toolSize": "按 RD-M5100 原厂说明", "safetyNoteZh": "不得套用于其他后拨或尾勾螺栓。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.9", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=9", "verificationStatus": "verified_primary"}}, {"fastenerZh": "变速拉线固线螺栓", "applicableSpec": "Shimano RD-M5100 对应安装说明", "rangeNm": "6–7 N·m", "toolSize": "按 RD-M5100 原厂说明", "safetyNoteZh": "内线须落在指定线槽与压线片下，不能靠过度锁紧补偿走错线。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.18", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=18", "verificationStatus": "verified_primary"}}, {"fastenerZh": "尾勾固定到车架的螺栓", "applicableSpec": "[待搜索者核验] 未指定车架与尾勾型号", "rangeNm": null, "toolSize": "以车架与尾勾原厂手册为准", "safetyNoteZh": "尾勾型号未定型前不提供通用扭矩。SRAM UDH 尾钩螺栓为左旋 25 N·m，仅适用于 UDH 规格，不得套用于其他尾钩。", "sourceDocRef": {"publisher": "车架/尾钩制造商", "docCodeOrTitle": "对应车架与尾钩原厂安装说明 [待搜索者核验]", "url": "", "verificationStatus": "pending_searcher_check"}}],
+      "verifiedRefs": [
+        {"claimZh": "后拨 B 间隙：链条挂 51T，转动 B 螺钉使后拨外导板内侧刻线与 51T 最高齿齿尖对齐。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.21–22", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=21", "verificationStatus": "verified_primary"}}
+      ]
     },
     "relatedGuideIds": ["repair.rear_derailleur_indexing", "repair.chain_drop_quicklink"]
   },
@@ -223,7 +231,7 @@
     "advancedSpecs": {
       "commonStandards": ["机械变速内线与压缩率受控的变速外线管", "后拨/指拨拉线比按对应速别系统"],
       "compatibilityTipsZh": ["变速线管与刹车线管结构和承压要求不同，不可混用。"],
-      "torqueSpecs": [{"fastenerZh": "后拨固线螺丝", "applicableSpec": "[待搜索者核验] 未指定后拨型号", "rangeNm": null, "toolSize": "以对应后拨原厂手册为准", "safetyNoteZh": "内线须落在指定线槽与压线片下，不能靠过度锁紧补偿走错线。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "对应后拨经销商手册 [待搜索者核验]", "url": "https://si.shimano.com/en/dm/MARD001", "verificationStatus": "pending_searcher_check"}}]
+      "torqueSpecs": [{"fastenerZh": "后拨拉线固线螺栓", "applicableSpec": "Shimano RD-M5100 对应安装说明", "rangeNm": "6–7 N·m", "toolSize": "按 RD-M5100 原厂说明", "safetyNoteZh": "内线须落在指定线槽与压线片下，不能靠过度锁紧补偿走错线。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.18", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=18", "verificationStatus": "verified_primary"}}]
     },
     "relatedGuideIds": ["repair.rear_derailleur_indexing"]
   },

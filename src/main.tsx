@@ -26,7 +26,8 @@ import {
   PrinciplePanel,
   RepairPanel,
 } from "./ui/Panels";
-import { changeBrake, home, patch, useView } from "./state";
+import { TopicEntryCard, TopicPanel } from "./ui/Topics";
+import { changeBrake, navigate, useView } from "./state";
 import "./styles/workshop.css";
 const modes = [
   { label: "结构探索", icon: Box },
@@ -35,19 +36,14 @@ const modes = [
   { label: "机械原理", icon: BookOpen },
 ];
 function App() {
-  const [mode, setMode] = useState(0),
-    [slots, setSlots] = useState(false),
+  const [slots, setSlots] = useState(false),
     [terms, setTerms] = useState(true);
-  const brake = useView((s) => s.brake),
+  const mode = useView((s) => s.mode),
+    topic = useView((s) => s.topic),
+    brake = useView((s) => s.brake),
     benchId = useView((s) => s.bench),
     parts = useMemo(() => AssemblyResolver({ "slot.brakes": brake }), [brake]);
   const bench = L2SubsystemRegistry.find((b) => b.id === benchId);
-  function navigate(i: number) {
-    setMode(i);
-    setSlots(false);
-    patch({ bench: "", highlight: [], filter: "", explosion: 0 });
-    home();
-  }
   return (
     <>
       <header>
@@ -60,7 +56,10 @@ function App() {
             <button
               key={label}
               aria-current={mode === i ? "page" : undefined}
-              onClick={() => navigate(i)}
+              onClick={() => {
+                navigate(i);
+                setSlots(false);
+              }}
             >
               <Icon />
               {label}
@@ -145,8 +144,11 @@ function App() {
           )}
           <div hidden={slots}>
             <div hidden={!!bench}>
-              {mode === 0 ? (
+              {topic ? (
+                <TopicPanel parts={parts} />
+              ) : mode === 0 ? (
                 <>
+                  <TopicEntryCard />
                   <Explorer parts={parts} terms={terms} />
                   <label className="terms">
                     <input
@@ -158,7 +160,10 @@ function App() {
                   </label>
                 </>
               ) : mode === 1 ? (
-                <RepairPanel parts={parts} />
+                <>
+                  <TopicEntryCard />
+                  <RepairPanel parts={parts} />
+                </>
               ) : mode === 2 ? (
                 <InspectionPanel parts={parts} />
               ) : (

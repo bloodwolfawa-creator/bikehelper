@@ -73,6 +73,13 @@ export interface PartNodeSpec {
   asset: AssetBindingSpec;
 }
 
+export interface SourceDocRef {
+  publisher: string;
+  docCodeOrTitle: string;
+  url: string;
+  verificationStatus: "verified_primary" | "pending_searcher_check";
+}
+
 export interface TorqueSpecRecord {
   fastenerZh: string;
   applicableSpec: string;
@@ -80,12 +87,13 @@ export interface TorqueSpecRecord {
   toolSize: string;
   tighteningPattern?: string;
   safetyNoteZh?: string;
-  sourceDocRef: {
-    publisher: string;
-    docCodeOrTitle: string;
-    url: string;
-    verificationStatus: "verified_primary" | "pending_searcher_check";
-  };
+  sourceDocRef: SourceDocRef;
+}
+
+/** A prose fact that has been checked against a primary document. */
+export interface VerifiedClaim {
+  claimZh: string;
+  sourceDocRef: SourceDocRef;
 }
 
 export interface PartKnowledgeEntry {
@@ -97,6 +105,7 @@ export interface PartKnowledgeEntry {
     commonStandards: string[];
     compatibilityTipsZh: string[];
     torqueSpecs: TorqueSpecRecord[];
+    verifiedRefs?: VerifiedClaim[];
   };
   relatedGuideIds: string[];
 }
@@ -137,4 +146,27 @@ export interface RepairGuideFlow {
   globalSafetyBannerZh: string;
   steps: RepairStep[];
   postRepairCheckZh: string[];
+  verifiedRefs?: VerifiedClaim[];
+}
+
+/**
+ * A curated cross-system entry point. Everything the panel shows is resolved
+ * from these ids, so adding a topic is a data change, not a code change.
+ */
+export interface TopicDefinition {
+  topicId: string;
+  titleZh: string;
+  taglineZh: string;
+  systemId: SystemId;
+  focusPartIds: string[];
+  principleIds: string[];
+  guideIds: string[];
+  symptomIds: string[];
+  inspectionItemIds: string[];
+  extensionSlots: Array<{
+    slotId: string;
+    titleZh: string;
+    status: "reserved";
+    noteZh: string;
+  }>;
 }

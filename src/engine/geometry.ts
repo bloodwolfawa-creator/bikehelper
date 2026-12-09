@@ -68,11 +68,11 @@ export class Fabricator {
   ring(p: Vec3, r: number, tube: number, color: string, segments = 72) {
     this.add(new T.TorusGeometry(r, tube, 8, segments), p, color);
   }
-  cable(points: Vec3[], radius: number, color: string) {
+  cable(points: Vec3[], radius: number, color: string, segments = 36) {
     this.add(
       new T.TubeGeometry(
         new T.CatmullRomCurve3(points.map(v)),
-        36,
+        segments,
         radius,
         6,
         false,
@@ -81,7 +81,73 @@ export class Fabricator {
       color,
     );
   }
-  gear(p: Vec3, r: number, teeth: number, color: string) {
+  /** A chamfered bar from a to b whose depth axis stays as close to +Z as possible. */
+  bar(a: Vec3, b: Vec3, w: number, d: number, color: string) {
+    const delta = v(b).sub(v(a)),
+      y = delta.clone().normalize(),
+      x = new T.Vector3().crossVectors(y, new T.Vector3(0, 0, 1));
+    if (x.lengthSq() < 1e-8) x.set(1, 0, 0);
+    x.normalize();
+    const z = new T.Vector3().crossVectors(x, y);
+    this.add(
+      new T.BoxGeometry(w, delta.length(), d),
+      v(a).lerp(v(b), 0.5).toArray(),
+      color,
+      new T.Quaternion().setFromRotationMatrix(
+        new T.Matrix4().makeBasis(x, y, z),
+      ),
+    );
+  }
+  /** A chamfered bar from a to b: `w` across, `d` deep, single flat bevel on every edge. */
+  beam(
+    a: Vec3,
+    b: Vec3,
+    w: number,
+    d: number,
+    color: string,
+    bevel = 0.008,
+  ) {
+    const delta = v(b).sub(v(a)),
+      y = delta.clone().normalize(),
+      x = new T.Vector3().crossVectors(y, new T.Vector3(0, 0, 1));
+    if (x.lengthSq() < 1e-8) x.set(1, 0, 0);
+    x.normalize();
+    const z = new T.Vector3().crossVectors(x, y);
+    const hw = w / 2 - bevel,
+      hl = delta.length() / 2 - bevel,
+      core = d - bevel * 2,
+      shape = new T.Shape();
+    shape.moveTo(-hw, -hl);
+    shape.lineTo(hw, -hl);
+    shape.lineTo(hw, hl);
+    shape.lineTo(-hw, hl);
+    shape.closePath();
+    const geo = new T.ExtrudeGeometry(shape, {
+      depth: core,
+      bevelEnabled: true,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      bevelSegments: 1,
+    });
+    geo.translate(0, 0, -core / 2);
+    this.add(
+      geo,
+      v(a).lerp(v(b), 0.5).toArray(),
+      color,
+      new T.Quaternion().setFromRotationMatrix(
+        new T.Matrix4().makeBasis(x, y, z),
+      ),
+    );
+  }
+  gear(
+    p: Vec3,
+    r: number,
+    teeth: number,
+    color: string,
+    depth = 0.009,
+    bore = 0.62,
+    spoke = 0.074,
+  ) {
     const shape = new T.Shape();
     for (let i = 0; i < teeth * 4; i++) {
       const angle = (i * tau) / (teeth * 4),
@@ -93,11 +159,11 @@ export class Fabricator {
     }
     shape.closePath();
     const hole = new T.Path();
-    hole.absarc(0, 0, r * 0.62, 0, tau, true);
+    hole.absarc(0, 0, r * bore, 0, tau, true);
     shape.holes.push(hole);
     this.add(
       new T.ExtrudeGeometry(shape, {
-        depth: 0.009,
+        depth,
         bevelEnabled: false,
         curveSegments: 18,
       }),
@@ -105,7 +171,44 @@ export class Fabricator {
       color,
     );
     for (let i = 0; i < 5; i++)
-      this.rod(p, radial(...p, r * 0.78, (i * tau) / 5), r * 0.074, color);
+      this.rod(p, radial(...p, r * 0.78, (i * tau) / 5), r * spoke, color);
+  }
+  /** Extrude an XY-plane outline, centred on `p`, optionally rotated about Z. */
+  plate(
+    shape: T.Shape,
+    depth: number,
+    p: Vec3,
+    color: string,
+    angle = 0,
+    bevel = 0,
+  ) {
+    const geo = new T.ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: bevel > 0,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      bevelSegments: 2,
+      curveSegments: 20,
+    });
+    geo.translate(0, 0, -depth / 2);
+    this.add(
+      geo,
+      p,
+      color,
+      new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), angle),
+    );
+  }
+  /** A hex bolt head whose axis runs along Z. */
+  bolt(p: Vec3, r: number, length: number, color: string) {
+    this.add(
+      new T.CylinderGeometry(r, r, length, 6),
+      p,
+      color,
+      new T.Quaternion().setFromAxisAngle(
+        new T.Vector3(1, 0, 0),
+        Math.PI / 2,
+      ),
+    );
   }
   sleeve(p: Vec3, outer: number, inner: number, depth: number, color: string) {
     const shape = new T.Shape(),

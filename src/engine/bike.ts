@@ -1,4 +1,6 @@
 import { Fabricator, palette, radial, tau } from "./geometry";
+import { boneShape, buildChain, slotPath, stadiumShape } from "./chain";
+import type { Sprocket } from "./chain";
 import type { Vec3 } from "../data/schema";
 import type { AssemblyPart } from "../data/assembly";
 import type { AssetAdapter, Unit } from "./sceneTypes";
@@ -12,6 +14,40 @@ const bb: Vec3 = [-0.3, 0.71, 0],
   seat: Vec3 = [-0.62, 1.63, 0],
   head: Vec3 = [0.78, 1.78, 0],
   crown: Vec3 = [0.9, 1.55, 0];
+
+/* --- Drivetrain -----------------------------------------------------------
+   One chain pitch drives every sprocket radius, so the chain, the 11–51T
+   cassette, the 32T ring and the two 11T pulleys all mesh at the same scale. */
+const CHAIN_PITCH = 0.0266;
+const pitchRadius = (teeth: number) =>
+  CHAIN_PITCH / (2 * Math.sin(Math.PI / teeth));
+const COGS = [51, 45, 38, 32, 28, 24, 21, 18, 15, 13, 11];
+const RING_TEETH = 32,
+  PULLEY_TEETH = 11;
+/** The chain runs on the 51T cog, so that plane is the chain line. */
+const CHAIN_Z = 0.086;
+const cogZ = (i: number) => CHAIN_Z - 0.003 + i * 0.0085;
+const R_COG = pitchRadius(COGS[0]),
+  R_RING = pitchRadius(RING_TEETH),
+  R_PULLEY = pitchRadius(PULLEY_TEETH);
+
+/** Guide pulley sits clear below the largest cog's outer edge. */
+const GUIDE: [number, number] = [
+  rear + Math.cos(-1.815) * (R_COG * 1.05 + 0.012 + R_PULLEY),
+  axle + Math.sin(-1.815) * (R_COG * 1.05 + 0.012 + R_PULLEY),
+];
+/** Long-cage (SGS) pulley spacing, angled down and forward. */
+const TENSION: [number, number] = [
+  GUIDE[0] + 0.19 * Math.cos(-0.9076),
+  GUIDE[1] + 0.19 * Math.sin(-0.9076),
+];
+/** Chain travel order: cassette → chainring → tension pulley → guide pulley. */
+const CHAIN_LOOP: Sprocket[] = [
+  { c: [rear, axle], r: R_COG, dir: -1 },
+  { c: [bb[0], bb[1]], r: R_RING, dir: -1 },
+  { c: TENSION, r: R_PULLEY, dir: -1 },
+  { c: GUIDE, r: R_PULLEY, dir: 1 },
+];
 type Recipe = (f: Fabricator) => void;
 function wheel(f: Fabricator, x: number) {
   f.ring([x, axle, 0], radius - 0.062, 0.034, graphite);
@@ -176,7 +212,15 @@ function recipes(isCable: boolean): Record<string, Recipe> {
     brake_rotor_front: (f) => f.rotor([front, axle, -0.09], 0.211),
     brake_rotor_rear: (f) => f.rotor([rear, axle, -0.09], 0.188),
     crankset_1x(f) {
-      f.gear([bb[0], bb[1], 0.118], 0.193, 32, steel);
+      f.gear(
+        [bb[0], bb[1], CHAIN_Z - 0.004],
+        R_RING * 1.05,
+        RING_TEETH,
+        steel,
+        0.008,
+        0.62,
+        0.03,
+      );
       for (const s of [-1, 1])
         f.rod(
           [bb[0], bb[1], s * 0.15],
@@ -200,79 +244,150 @@ function recipes(isCable: boolean): Record<string, Recipe> {
       }
     },
     cassette(f) {
-      for (let i = 0; i < 11; i++)
+      for (let i = 0; i < COGS.length; i++)
         f.gear(
-          [rear, axle, 0.086 + i * 0.009],
-          0.216 - i * 0.014,
-          42 - i * 3,
-          steel,
+          [rear, axle, cogZ(i)],
+          pitchRadius(COGS[i]) * 1.05,
+          COGS[i],
+          i % 2 ? alloy : steel,
+          0.006,
+          0.45,
         );
-    },
-    rear_derailleur(f) {
-      f.rod([rear, axle, 0.12], [rear - 0.076, 0.61, 0.18], 0.035, graphite);
-      f.oval([rear - 0.07, 0.64, 0.18], [0.082, 0.072, 0.052], graphite);
       f.rod(
-        [rear - 0.05, 0.6, 0.18],
-        [rear + 0.09, 0.46, 0.17],
+        [rear, axle, cogZ(COGS.length - 1) + 0.006],
+        [rear, axle, cogZ(COGS.length - 1) + 0.016],
         0.026,
         graphite,
       );
-      for (const [x, y] of [
-        [rear - 0.05, 0.6],
-        [rear + 0.09, 0.46],
-      ])
-        f.gear([x, y, 0.18], 0.065, 11, brass);
     },
-    chain_1x(f) {
-      const path: Vec3[] = [
-        [rear, 0.998, 0.159],
-        [-0.3, 0.898, 0.13],
-        [-0.16, 0.834, 0.13],
-        [-0.105, 0.71, 0.13],
-        [-0.18, 0.56, 0.13],
-        [-0.3, 0.524, 0.13],
-        [rear + 0.09, 0.401, 0.18],
-        [rear + 0.024, 0.46, 0.18],
-        [rear - 0.102, 0.58, 0.18],
-        [rear - 0.067, 0.662, 0.177],
-        [rear - 0.135, 0.816, 0.16],
-        [rear - 0.12, 0.94, 0.16],
-        [rear, 0.998, 0.159],
+    rear_derailleur(f) {
+      const [gx, gy] = GUIDE,
+        [tx, ty] = TENSION;
+      const P: Vec3 = [gx + 0.016, gy + 0.05, 0.126],
+        B: Vec3 = [rear - 0.024, 0.798, 0.215];
+      const armLen = Math.hypot(P[0] - B[0], P[1] - B[1]),
+        px = (B[1] - P[1]) / armLen,
+        py = (P[0] - B[0]) / armLen,
+        off = 0.021;
+      const along = (t: number, s: number, z: number): Vec3 => [
+        B[0] + (P[0] - B[0]) * t + s * off * px,
+        B[1] + (P[1] - B[1]) * t + s * off * py,
+        z,
       ];
-      for (let i = 1; i < path.length; i++) {
-        const a = path[i - 1],
-          b = path[i],
-          n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.034);
-        for (let k = 0; k < n; k++) {
-          const mix = (j: number): Vec3 => [
-            a[0] + ((b[0] - a[0]) * j) / n,
-            a[1] + ((b[1] - a[1]) * j) / n,
-            a[2] + ((b[2] - a[2]) * j) / n,
-          ];
-          f.rod(
-            mix(k),
-            mix(k + 0.94),
-            k % 2 ? 0.012 : 0.009,
-            k % 2 ? steel : graphite,
-            undefined,
-            6,
-          );
-        }
+      /** Centre-line z of the parallelogram arm at parameter t. */
+      const armZ = (t: number) =>
+        B[2] - 0.004 + t * (P[2] + 0.006 - (B[2] - 0.004));
+
+      // Frame hanger — deliberately small. The mass of the derailleur hangs
+      // below it, not on it.
+      f.bar([rear, axle, 0.114], [B[0], B[1], 0.2], 0.034, 0.013, alloy);
+      f.rod([B[0], B[1], 0.196], [B[0], B[1], 0.252], 0.017, steel);
+
+      // B-knuckle: the chunky mounting seat, with the B-tension screw on its
+      // back face and the B-axle bolt head on the outside.
+      f.beam(
+        [B[0] - 0.044, B[1] + 0.009, B[2]],
+        [B[0] + 0.044, B[1] - 0.009, B[2]],
+        0.07,
+        0.058,
+        alloy,
+        0.009,
+      );
+      f.rod([B[0], B[1], 0.186], [B[0], B[1], 0.246], 0.028, alloy);
+      f.bolt([B[0], B[1], 0.25], 0.016, 0.014, bright);
+      f.rod(
+        [B[0] - 0.034, B[1] + 0.015, 0.214],
+        [B[0] - 0.05, B[1] + 0.018, 0.214],
+        0.019,
+        alloy,
+      );
+      f.rod(
+        [B[0] - 0.046, B[1] + 0.016, 0.214],
+        [B[0] - 0.07, B[1] + 0.022, 0.214],
+        0.011,
+        bright,
+        0.011,
+        6,
+      );
+
+      // Slant parallelogram: two wide chamfered arms running from the
+      // B-knuckle down and inboard to the P-knuckle.
+      for (const s of [-1, 1]) {
+        f.beam(
+          along(0, s, armZ(0)),
+          along(1, s, armZ(1)),
+          0.031,
+          0.046,
+          alloy,
+          0.008,
+        );
+        f.bolt(along(0, s, B[2] + 0.022), 0.011, 0.012, bright);
+        f.bolt(along(1, s, P[2] + 0.032), 0.011, 0.012, bright);
+      }
+      // H / L limit screws stand proud of the outer arm, side by side.
+      for (const t of [0.34, 0.5])
+        f.bolt(along(t, 1, armZ(t) + 0.032), 0.0115, 0.026, bright);
+
+      // P-knuckle: the cylindrical pivot drum, its clutch cover and lever.
+      f.rod([P[0], P[1], 0.102], [P[0], P[1], 0.152], 0.031, alloy);
+      f.rod([P[0], P[1], 0.152], [P[0], P[1], 0.162], 0.025, steel);
+      f.box([P[0] - 0.044, P[1] + 0.014, 0.13], [0.052, 0.014, 0.02], bright, 0.42);
+      f.plate(
+        stadiumShape([gx, gy], 0.034, [P[0], P[1]], 0.026),
+        0.008,
+        [0, 0, CHAIN_Z + 0.019],
+        alloy,
+      );
+
+      // Cable anchor arm and its pinch bolt.
+      f.bar([P[0] + 0.02, P[1] + 0.012, 0.14], [P[0] + 0.058, P[1] + 0.03, 0.146], 0.016, 0.012, steel);
+      f.bolt([P[0] + 0.052, P[1] + 0.027, 0.152], 0.011, 0.012, bright);
+
+      // Cage: solid inner plate, skeletonised outer plate. Both are kept
+      // narrower than the pulleys' wrap radius so the chain's S-path between
+      // the two pulleys stays readable from the drive side.
+      const mid: Vec3 = [(gx + tx) / 2, (gy + ty) / 2, 0],
+        cageAngle = Math.atan2(ty - gy, tx - gx),
+        span = Math.hypot(tx - gx, ty - gy);
+      const outer = boneShape(span, 0.036, 0.027);
+      outer.holes.push(slotPath(span - 0.09, 0.012));
+      f.plate(boneShape(span, 0.036, 0.027), 0.005, [mid[0], mid[1], CHAIN_Z - 0.011], graphite, cageAngle);
+      f.plate(outer, 0.005, [mid[0], mid[1], CHAIN_Z + 0.011], bright, cageAngle);
+
+      for (const [x, y] of [
+        [gx, gy],
+        [tx, ty],
+      ]) {
+        f.gear([x, y, CHAIN_Z - 0.003], R_PULLEY * 1.06, PULLEY_TEETH, steel, 0.006, 0.4, 0.05);
+        f.rod([x, y, CHAIN_Z - 0.009], [x, y, CHAIN_Z + 0.009], 0.02, graphite);
+        f.bolt([x, y, CHAIN_Z + 0.016], 0.011, 0.008, bright);
       }
     },
     shifter_cable(f) {
-      f.box([0.84, 1.97, 0.39], [0.079, 0.047, 0.064], rubber);
+      const bar = (t: number): Vec3 => [0.9 - 0.05 * t, 1.975 + 0.04 * t, 0.18 + 0.26 * t];
+      f.rod(bar(0.36), bar(0.52), 0.034, graphite);
+      f.box([0.874, 1.946, 0.292], [0.07, 0.05, 0.056], graphite, 0.16);
+      f.oval([0.866, 1.93, 0.318], [0.032, 0.026, 0.03], rubber);
+      f.box([0.842, 1.916, 0.352], [0.07, 0.012, 0.028], alloy, 0.5);
+      f.box([0.905, 1.928, 0.27], [0.045, 0.011, 0.022], alloy, -0.3);
+      f.rod([0.888, 1.955, 0.262], [0.9, 1.925, 0.238], 0.011, brass, 0.011, 8);
       f.cable(
         [
-          [0.84, 1.97, 0.39],
-          [1.04, 1.76, 0.22],
-          [0.65, 1.68, 0.07],
-          [-0.64, 1.56, 0.06],
-          [rear - 0.14, 0.83, 0.13],
-          [rear - 0.08, 0.65, 0.18],
+          [0.9, 1.925, 0.238],
+          [1.02, 1.83, 0.15],
+          [0.9, 1.74, 0.09],
+          [0.564, 1.566, 0.076],
+          [0.24, 1.245, 0.0805],
+          [-0.084, 0.924, 0.085],
+          [-0.25, 0.775, 0.11],
+          [-0.825, 0.825, 0.088],
+          [-1.2, 0.868, 0.15],
+          [-1.33, 0.78, 0.16],
+          [GUIDE[0] + 0.016 + 0.058, GUIDE[1] + 0.05 + 0.03, 0.146],
         ],
-        0.007,
+        0.0065,
         graphite,
+        96,
       );
     },
     wheel_front_rim_hub: (f) => wheel(f, front),
@@ -405,6 +520,19 @@ export class ProceduralBikeAdapter implements AssetAdapter {
           origin: pivot ?? [0, 0, 0],
           spin: !!pivot,
         });
+      }
+      if (p.baseId === "chain_1x") {
+        // Four instanced meshes — outer plates, inner plates, rollers, pins —
+        // share one part id so the chain stays a single selectable unit.
+        const [major, minor] = travel.chain_1x;
+        for (const mesh of buildChain({
+          id: p.partId,
+          z: CHAIN_Z,
+          pitch: CHAIN_PITCH,
+          circles: CHAIN_LOOP,
+        }))
+          units.push({ mesh, id: p.partId, major, minor, origin: [0, 0, 0] });
+        continue;
       }
       if (p.baseId === "tires_tubes") {
         for (const x of [front, rear])

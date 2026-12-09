@@ -105,6 +105,14 @@ try {
   await click("双活塞油压碟刹");
   await click("关闭槽位配置");
   await click("结构探索");
+  await page.getByRole("button", { name: /变速与链条专题/ }).click();
+  await page.getByRole("heading", { name: "变速与链条专题" }).waitFor();
+  await click("聚焦传动系统并隔离高亮");
+  await ready("topic drivetrain isolation");
+  await click("后变速异响、跳齿与微调");
+  await page.getByRole("heading", { name: "清洁并检查链条与后拨路线" }).waitFor();
+  await click("全部指南");
+  await click("结构探索");
   await page.setViewportSize({ width: 390, height: 844 });
   await ready("mobile L1");
   assert(

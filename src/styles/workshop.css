@@ -456,3 +456,77 @@ a {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* --- 专题入口卡片与专题视图 ------------------------------------------- */
+.topic-card,
+.topic-check {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  justify-content: stretch;
+  align-items: start;
+  background: var(--bh-surface-solid-1);
+  border: 1px solid var(--bh-hairline-strong);
+  border-left: 2px solid var(--bh-accent);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+.topic-card[aria-pressed="true"] {
+  background: var(--bh-surface-solid-3);
+}
+.topic-card strong {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.topic-card span,
+.topic-check span {
+  color: var(--bh-text-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.topic-card small {
+  color: var(--bh-accent);
+  letter-spacing: 0.09em;
+  font-size: 11px;
+}
+.topic-card em {
+  color: var(--bh-text-2);
+}
+.topic-check {
+  border-left-color: var(--bh-hairline-strong);
+}
+.topic-check small {
+  color: var(--bh-alert-danger-text);
+}
+.topic-check__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bh-accent) !important;
+}
+.topic-check__go svg {
+  width: 14px;
+  height: 14px;
+}
+.slot-card h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.slot-card h4 span {
+  font: 11px var(--bh-font-mono);
+  color: var(--bh-text-2);
+}
+.slot-card p {
+  margin: 0;
+  color: var(--bh-text-2);
+  font-size: 13px;
+}
+details summary svg {
+  vertical-align: middle;
+  margin-right: 6px;
+  width: 14px;
+  height: 14px;
+  color: var(--bh-accent);
+}

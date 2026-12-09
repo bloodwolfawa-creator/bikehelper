@@ -18,5 +18,6 @@ export function release(units: Unit[]) {
     mesh.removeFromParent();
     mesh.geometry.dispose();
     mesh.material.dispose();
+    if (mesh instanceof T.InstancedMesh) mesh.dispose();
   }
 }

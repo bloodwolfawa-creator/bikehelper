@@ -35,6 +35,7 @@ function Model({
     last: -1,
     following: false,
   });
+  const hovered = useRef("");
   const { size, gl } = useThree();
   const vectors = useMemo(
     () => ({
@@ -109,7 +110,7 @@ function Model({
       mesh.material.emissive.set(state.emissive.color);
       const strength = state.emissive.intensity;
       mesh.material.emissiveIntensity =
-        selected || mesh.userData.hover
+        selected || hovered.current === u.id
           ? typeof strength === "number"
             ? strength
             : strength[1]
@@ -181,16 +182,18 @@ function Model({
         <primitive
           key={u.id + i}
           castShadow
-          receiveShadow
+          // Chain plates are far thinner than a shadow-map texel; receiving
+          // shadows on them only produces acne.
+          receiveShadow={!(u.mesh instanceof T.InstancedMesh)}
           object={u.mesh}
           dispose={null}
           onPointerOver={(e: { stopPropagation: () => void }) => {
             e.stopPropagation();
-            u.mesh.userData.hover = true;
+            hovered.current = u.id;
             onHover(u.id);
           }}
           onPointerOut={() => {
-            u.mesh.userData.hover = false;
+            hovered.current = "";
             onHover("");
           }}
           onClick={(e: { stopPropagation: () => void; delta: number }) => {

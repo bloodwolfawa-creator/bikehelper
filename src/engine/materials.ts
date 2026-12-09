@@ -162,6 +162,59 @@ export const MATERIALS = {
     },
   },
 
+  /* --- 后拨 / 指拨机身：哑光阳极铝（低金属度保漫反射） --------------------
+     后拨是本车最复杂的小机械，必须靠漫反射撑出体积感。金属度接近 1 时机身
+     只剩环境反射，在深色画布上会塌成一块黑砖，平行四边形连杆、H/L 限位
+     螺丝与稳链器拨杆全部读不出来。 */
+  derailleurBody: {
+    params: {
+      color: '#ffffff',
+      metalness: 0.3,
+      roughness: 0.46,
+      envMapIntensity: ENV_INTENSITY,
+    },
+    note: '实际颜色由顶点色（alloy / steel / bright）决定，这里只负责把金属度压低。',
+  },
+
+  /* --- 链条（真实滚子链的四类零件，分开取材质才有"金属链条"的层次） -------
+     外链片是链条的视觉签名：亮拉丝银钢。内外片必须留出明显明度差，否则
+     内外片交替的"节"感会糊成一条银色带子。 */
+  chainPlateBright: {
+    params: {
+      color: '#eef2f7',
+      metalness: 0.38,
+      roughness: 0.3,
+      envMapIntensity: ENV_INTENSITY * 1.15,
+    },
+    note: '外链片：亮拉丝银钢。metalness 刻意远低于 1：纯金属在暗棚里只剩环境反射，链片会沉成黑豆；留出漫反射才读得出 8 字收腰轮廓。',
+  },
+  chainPlateDark: {
+    params: {
+      color: '#6b7686',
+      metalness: 0.38,
+      roughness: 0.46,
+      envMapIntensity: ENV_INTENSITY,
+    },
+    note: '内链片：深钛灰。与外链片形成明度差，内外片交替的节距节奏才读得出来。',
+  },
+  chainRoller: {
+    params: {
+      color: '#a3adba',
+      metalness: 0.6,
+      roughness: 0.36,
+      envMapIntensity: ENV_INTENSITY,
+    },
+  },
+  chainPin: {
+    params: {
+      color: '#f8fafc',
+      metalness: 0.5,
+      roughness: 0.24,
+      envMapIntensity: ENV_INTENSITY * 1.2,
+    },
+    note: '销轴端面：比链片更亮更光滑，铆接圆点在每节两端才能"点亮"。',
+  },
+
   /* --- 半透明剖视外壳（卡钳外半壳体） ------------------------------------
      默认走"廉价配方"：transparent + 低 opacity + 关 depthWrite + clearcoat。
      原因：MeshPhysicalMaterial.transmission 会触发一次额外的全场景渲染
@@ -225,8 +278,8 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   pedals: 'matteCarbonRubber',
   chain_1x: 'blackOxideSteel',
   cassette: 'blackOxideSteel',
-  rear_derailleur: 'anodizedAluminumGraphite',
-  shifter_cable: 'blackOxideSteel',
+  rear_derailleur: 'derailleurBody',
+  shifter_cable: 'derailleurBody',
   // 5. 轮组
   wheel_front_rim_hub: 'anodizedAluminumGraphite',
   wheel_rear_rim_hub: 'anodizedAluminumGraphite',

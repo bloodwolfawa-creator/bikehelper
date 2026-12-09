@@ -83,10 +83,13 @@
       {"stepIndex": 2, "titleZh": "检查线管、内线与尾勾", "actionZh": "沿走线检查线管端帽、急弯、压扁、锈蚀与散丝，确认固线落在正确线槽。由后方观察尾勾和导轮是否明显偏斜，检查后拨固定处是否松动。", "pitfallWarningZh": "不要徒手掰尾勾校正；尾勾对位需要专用工具和规格。", "stopAndShopConditionZh": "尾勾或后拨明显弯曲、后拨与辐条干涉时交专业车店。", "highlightPartIds": ["shifter_cable", "rear_derailleur", "frame_main"], "targetExplodeLevel": 0.5},
       {"stepIndex": 3, "titleZh": "在最小与最大飞轮检查限位", "actionZh": "不按指拨时观察后拨导轮相对最小飞轮的位置，再慢速变到最大飞轮，确认 H/L 限位能防止链条越出两侧。限位判断以对应后拨原厂说明为准。", "pitfallWarningZh": "限位不是日常微调工具；不确定当前限位状态时不要大幅旋转螺丝。", "stopAndShopConditionZh": "继续按指拨会把链条或后拨推入辐条时立即停止。", "highlightPartIds": ["rear_derailleur", "cassette", "chain_1x"], "targetExplodeLevel": 0.65},
       {"stepIndex": 4, "titleZh": "用微调修正中间档位", "actionZh": "先在中间飞轮档位转动曲柄，每次小幅转动指拨微调，再逐档测试。向大飞轮方向换挡迟缓通常需增加线张力，向小飞轮方向迟缓或链条有向大飞轮爬升倾向通常需减小线张力。", "pitfallWarningZh": "每次只改一点并重新测试整片飞轮，不要把微调完全旋出；症状方向也受线路摩擦和结构变形影响。", "highlightPartIds": ["shifter_cable", "rear_derailleur", "cassette"], "targetExplodeLevel": 0.45},
-      {"stepIndex": 5, "titleZh": "检查 B 张力与全档位表现", "actionZh": "在最大飞轮检查上导轮与飞轮的关系，并按对应后拨原厂说明核对 B 张力设置。《押后手册》的 6–12 mm 仅为手册经验范围 [待搜索者核验]，不替代具体后拨原厂尺寸。依次测试所有档位，在轻负载下换挡，听是否仍有爬齿、跳齿或拖链。", "pitfallWarningZh": "B 张力不能补偿错误拉线比、尾勾弯曲或链条长度错误；不同后拨不共用固定间隙值。", "highlightPartIds": ["rear_derailleur", "cassette", "chain_1x"], "targetExplodeLevel": 0.55},
+      {"stepIndex": 5, "titleZh": "检查 B 张力与全档位表现", "actionZh": "在最大飞轮检查上导轮与飞轮的关系。本预设 Shimano RD-M5100-SGS（11–51T）的已核验口径是：链条挂 51T，转动 B 螺钉使后拨外导板内侧刻线与 51T 最高齿齿尖对齐（Shimano DM-MARD001-06 p.21–22）。不要把旧手册的 6–12 mm 当作本预设的标准；Park Tool 的 5–6 mm 只是通用示例。依次测试所有档位，在轻负载下换挡，听是否仍有爬齿、跳齿或拖链。", "pitfallWarningZh": "B 张力不能补偿错误拉线比、尾勾弯曲或链条长度错误；不同后拨不共用固定间隙值。", "highlightPartIds": ["rear_derailleur", "cassette", "chain_1x"], "targetExplodeLevel": 0.55},
       {"stepIndex": 6, "titleZh": "路试并回查异常", "actionZh": "在安全区域从轻负载开始逐档骑行，再逐步增加正常踩踏负载。若只有新换链条后跳齿、所有微调方向都无法兼顾或异响随摔车出现，回到飞轮磨耗、兼容性和尾勾检查。", "pitfallWarningZh": "路试时避免猛踩跳档，不把手指靠近后拨与辐条。", "highlightPartIds": ["rear_derailleur", "cassette", "chain_1x"], "targetExplodeLevel": 0.1}
     ],
-    "postRepairCheckZh": ["所有档位均能进入且不越出最小、最大飞轮，后拨与辐条无干涉。", "链条无死目和错误穿线，线管端帽与固线位置可靠。", "正常负载路试无持续跳齿；剩余异响已按磨耗、兼容或尾勾原因继续处理。"]
+    "postRepairCheckZh": ["所有档位均能进入且不越出最小、最大飞轮，后拨与辐条无干涉。", "链条无死目和错误穿线，线管端帽与固线位置可靠。", "正常负载路试无持续跳齿；剩余异响已按磨耗、兼容或尾勾原因继续处理。"],
+    "verifiedRefs": [
+      {"claimZh": "后拨 B 间隙：链条挂 51T，转动 B 螺钉使后拨外导板内侧刻线与 51T 最高齿齿尖对齐。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.21–22", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=21", "verificationStatus": "verified_primary"}}
+    ]
   },
   {
     "guideId": "repair.chain_drop_quicklink",
@@ -98,12 +101,16 @@
     "steps": [
       {"stepIndex": 1, "titleZh": "停车卸张力并判断损伤", "actionZh": "停止踩踏，把车移到安全位置。不要强转曲柄；松开后拨张力，观察链条卡在盘片内侧、外侧还是飞轮与车架间，并检查链节、后拨和尾勾。", "pitfallWarningZh": "手套能防油污但不能防卷入；手指不要放在链条与齿片咬合点。", "stopAndShopConditionZh": "链片弯曲、销轴脱出、后拨卷入辐条或尾勾开裂时停止复位。", "highlightPartIds": ["chain_1x", "crankset_1x", "cassette", "rear_derailleur"], "dimOtherParts": true, "targetExplodeLevel": 0.35},
       {"stepIndex": 2, "titleZh": "利用链条连贯性复位", "actionZh": "向车架方向拉动后拨导链架释放张力，先把链条挂回正确的盘片齿与后拨导轮，再慢转手转曲柄让链条逐渐啮合。若卡在飞轮与车架间，不硬拉，必要时拆轮释放。", "pitfallWarningZh": "不要靠高速倒转或猛踩把链条‘弹’回去；复位后必须查明掉链原因。", "highlightPartIds": ["chain_1x", "crankset_1x", "rear_derailleur"], "targetExplodeLevel": 0.45},
-      {"stepIndex": 3, "titleZh": "检查魔术扣与链条连贯性", "actionZh": "逐节转动链条，检查魔术扣是否完全扣合、方向是否正确、链节能否自由屈伸。若拆卸原魔术扣，使用匹配速别的新件，除非原厂明确允许重复使用。", "pitfallWarningZh": "魔术扣不是任意速别通用件，半扣合或装反都可能在负载下脱开。《押后手册》的 3–5 次拆装仅作手册经验记录 [待搜索者核验]，实际寿命和可否复用以对应制造商说明为准。", "highlightPartIds": ["chain_1x"], "dimOtherParts": true, "targetExplodeLevel": 0.8},
-      {"stepIndex": 4, "titleZh": "断链时移除损坏链节", "actionZh": "确认链条型号及原厂允许的截链位置，用打链器把损坏链节完整移除，使两端成为所选连接方式要求的内外链片。顶针接近目标位置时按《押后手册》的“紧—松—紧”节奏小心推进，稍退再进以减小卡滞；这不是允许顶出原厂禁止重复使用的销轴。新链长度按单盘传动与后拨原厂方法设定，不把旧磨耗链长度直接当标准。", "pitfallWarningZh": "有些销轴和链节位置禁止重复打链；打链器顶针必须对准销轴，不要顶在链片上。", "stopAndShopConditionZh": "剩余链条长度不足、链片多处变形或型号无法确认时不要勉强接合。", "requiredTools": ["打链器"], "highlightPartIds": ["chain_1x", "crankset_1x", "cassette"], "targetExplodeLevel": 0.75},
-      {"stepIndex": 5, "titleZh": "用新魔术扣连接并锁定", "actionZh": "按链条速别、品牌和方向装入新魔术扣两端，把链条正确绕过盘片、飞轮和后拨后拉紧锁定；可用魔术扣钳辅助。目视检查两侧销轴完全进入锁定槽。", "pitfallWarningZh": "不要用不匹配的旧魔术扣凑速别，也不要将连接点留在齿片上强行踩踏锁定。", "requiredTools": ["魔术扣钳", "匹配速别的新魔术扣"], "highlightPartIds": ["chain_1x", "rear_derailleur"], "targetExplodeLevel": 0.65},
+      {"stepIndex": 3, "titleZh": "检查魔术扣与链条连贯性", "actionZh": "逐节转动链条，检查魔术扣是否完全扣合、方向是否正确、链节能否自由屈伸。已核验口径：Shimano SM-CN900-11 / SM-CN910-12 与 SRAM PowerLock 均为单次使用（拆下即换），带箭头者上链段指向车头；KMC MissingLink 的 NR 款拆下即换，R 可复用款全球站给 3–5 次、欧洲站允许随同一条链反复开合。换新链须配新扣。", "pitfallWarningZh": "魔术扣不是任意速别通用件，半扣合或装反都可能在负载下脱开；能否重复使用以对应制造商说明为准。", "highlightPartIds": ["chain_1x"], "dimOtherParts": true, "targetExplodeLevel": 0.8},
+      {"stepIndex": 4, "titleZh": "断链时移除损坏链节", "actionZh": "确认链条型号及原厂允许的截链位置，用打链器把损坏链节完整移除，使两端成为所选连接方式要求的内外链片。顶针接近目标位置时按《押后手册》的“紧—松—紧”节奏小心推进，稍退再进以减小卡滞。Shimano 加强连接销链条（如 CN-HG601-11）截链须避开原加强销，重连必须使用专用连接销，不得将推出的普通铰链销压回充当连接销。", "pitfallWarningZh": "有些销轴和链节位置禁止重复打链；打链器顶针必须对准销轴，不要顶在链片上。", "stopAndShopConditionZh": "剩余链条长度不足、链片多处变形或型号无法确认时不要勉强接合。", "requiredTools": ["打链器"], "highlightPartIds": ["chain_1x", "crankset_1x", "cassette"], "targetExplodeLevel": 0.75},
+      {"stepIndex": 5, "titleZh": "按量链口径定长并用新魔术扣连接", "actionZh": "硬尾 1× 单盘量链：新链绕牙盘和最大飞轮（不过后拨）找到重叠零点后，Shimano 硬尾快扣方案从零点加 4 或 5 个半英寸节距再加 1 个 QUICK-LINK（两端留内链节；连接销方案加 5 或 6 节）；Park Tool 专用 1×（≥42T）从最短可相接位置再加 4 个铆钉间距（2 英寸）。两法起点不同，须完整选其一，不得混用。按链条速别、品牌和方向装入新魔术扣两端，把链条正确绕过盘片、飞轮和后拨后拉紧锁定；可用魔术扣钳辅助。目视检查两侧销轴完全进入锁定槽。", "pitfallWarningZh": "不要用不匹配的旧魔术扣凑速别，也不要将连接点留在齿片上强行踩踏锁定。", "requiredTools": ["魔术扣钳", "匹配速别的新魔术扣"], "highlightPartIds": ["chain_1x", "rear_derailleur"], "targetExplodeLevel": 0.65},
       {"stepIndex": 6, "titleZh": "检查死目并限制返程负载", "actionZh": "慢转整圈链条，逐个屈伸连接附近链节；轻微打链过紧可按原厂链条维修方法处理，不能自由屈伸则更换链节或链条。随后逐档轻转检查。", "pitfallWarningZh": "不要横向猛掰链条掩盖死目；返程避免冲刺、站立摇车和重载换挡，并尽快更换受损链条。", "highlightPartIds": ["chain_1x", "rear_derailleur", "cassette"], "targetExplodeLevel": 0.5}
     ],
-    "postRepairCheckZh": ["魔术扣完全锁定且方向、速别正确，连接处无死目、翘片或脱销。", "链条路线正确，整圈转动不卡链，后拨与飞轮无结构损伤。", "仅将应急接链用于低负载安全返程，随后更换受损件并查明掉链原因。"]
+    "postRepairCheckZh": ["魔术扣完全锁定且方向、速别正确，连接处无死目、翘片或脱销。", "链条路线正确，整圈转动不卡链，后拨与飞轮无结构损伤。", "仅将应急接链用于低负载安全返程，随后更换受损件并查明掉链原因。"],
+    "verifiedRefs": [
+      {"claimZh": "魔术扣：Shimano SM-CN900-11 / SM-CN910-12 与 SRAM PowerLock 单次使用（拆下即换），带箭头者上链段指向车头；KMC MissingLink NR 拆下即换，R 可复用款全球站 3–5 次、欧洲站允许随同一条链反复开合。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-CN0001-07（11 速链条经销商手册）", "url": "https://si.shimano.com/en/pdfs/dm/CN0001/DM-CN0001-07-ENG.pdf", "verificationStatus": "verified_primary"}},
+      {"claimZh": "硬尾 1× 单盘量链：绕牙盘与最大飞轮（不过后拨）找重叠零点，Shimano 硬尾快扣方案加 4 或 5 个半英寸节距 + 1 个 QUICK-LINK；连接销方案加 5 或 6 节。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.13–14", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=13", "verificationStatus": "verified_primary"}}
+    ]
   },
   {
     "guideId": "repair.cassette_removal_installation",
@@ -117,11 +124,14 @@
       {"stepIndex": 2, "titleZh": "拆下后轮并整理轮轴件", "actionZh": "链条移到便于操作的位置，按轮轴结构拆下后轮。把快拆或筒轴零件按顺序放在干净托盘，避免弹簧、垫圈丢失；传统快拆两端锥形弹簧按“小头朝向轮组中间、大头朝外”的方向复装，轮组平放时保护碟片。", "pitfallWarningZh": "拆飞时工具承受较大力，手指不要放在可能滑脱的齿片边缘。", "highlightPartIds": ["wheel_rear_rim_hub", "cassette", "brake_rotor_rear"], "targetExplodeLevel": 0.45},
       {"stepIndex": 3, "titleZh": "让拆飞套筒完全啮合", "actionZh": "将匹配锁环的套筒垂直插到底；若原厂结构允许，可装回快拆杆或筒轴并适度锁紧，让轮轴把套筒保持在同轴位置，避免受力时倾斜。确认大号扳手或活扳手有稳定支撑，固定端朝上便于向下安全施力。", "pitfallWarningZh": "套筒未到底或规格不符会打花锁环，不能用加长杆盲目加力。", "requiredTools": ["拆飞套筒", "大号扳手"], "highlightPartIds": ["cassette", "wheel_rear_rim_hub"], "targetExplodeLevel": 0.7},
       {"stepIndex": 4, "titleZh": "固定飞轮并松开锁环", "actionZh": "把链条扳手牢固包在能稳定受力且不伤手的大飞轮片上；《押后手册》示例为普通卡飞选第二大飞轮片、部分 12 速结构选最大飞轮片 [待搜索者核验]，实际以能充分包覆且不打滑为准。固定飞轮后按锁环规定旋向松开。锁环松开后，先稳住套筒再逐件取下锁环和飞轮。", "pitfallWarningZh": "普通飞轮片很锋利，保持手掌和衣物远离齿尖；不要边转飞轮边让工具错位。", "requiredTools": ["链条扳手", "拆飞套筒", "大号扳手"], "highlightPartIds": ["cassette", "wheel_rear_rim_hub"], "targetExplodeLevel": 0.85},
-      {"stepIndex": 5, "titleZh": "按顺序清洁检查飞轮与塔基", "actionZh": "按拆下顺序摆放飞轮片和垫片，记录塔基上唯一宽度不同的防呆键槽与飞轮对应宽键的位置。清洁后检查齿形、锁环螺纹、塔基花键和棘轮区域，不把车用链条油灌入塔基。", "pitfallWarningZh": "飞轮片可能有方向、分组和垫片要求，不能洗净后凭大小猜装。", "stopAndShopConditionZh": "塔基花键咬坏、棘爪抱滑或锁环滑牙时停止安装。", "highlightPartIds": ["cassette", "wheel_rear_rim_hub"], "dimOtherParts": true, "targetExplodeLevel": 0.9},
+      {"stepIndex": 5, "titleZh": "按顺序清洁检查飞轮与塔基", "actionZh": "按拆下顺序摆放飞轮片和垫片，记录塔基上唯一宽度不同的防呆键槽与飞轮对应宽键的位置。清洁后检查齿形、锁环螺纹、塔基花键和棘轮区域。日常清洁勿将普通 WD-40 直接喷入轴承或塔基；检修按该花鼓手册选用润滑剂与施用位置。", "pitfallWarningZh": "飞轮片可能有方向、分组和垫片要求，不能洗净后凭大小猜装。", "stopAndShopConditionZh": "塔基花键咬坏、棘爪抱滑或锁环滑牙时停止安装。", "highlightPartIds": ["cassette", "wheel_rear_rim_hub"], "dimOtherParts": true, "targetExplodeLevel": 0.9},
       {"stepIndex": 6, "titleZh": "对准宽键槽复装并锁紧", "actionZh": "按原厂爆炸图把飞轮片和垫片依次对准塔基宽键槽，装飞轮不需要链条扳手；确认全部坐平后用手旋入锁环，再用匹配套筒与扭矩工具按对应飞轮原厂扭矩锁紧。", "pitfallWarningZh": "锁环阻力异常时退出检查错牙，不用扭矩扳手强行越过错牙。", "requiredTools": ["拆飞套筒", "扭矩扳手", "飞轮原厂说明"], "highlightPartIds": ["cassette", "wheel_rear_rim_hub"], "targetExplodeLevel": 0.65},
       {"stepIndex": 7, "titleZh": "装轮并检查卷轮后的制动", "actionZh": "按原顺序复装轮轴件和后轮，确认飞轮无异常晃动、塔基传动和滑行正常。转轮检查碟片，轻捏后刹恢复并验证卡钳状态，再检查链条与后拨。", "pitfallWarningZh": "卷轮可能造成卡钳移位、活塞推进或碟片偏摆，不能只看飞轮就结束。", "highlightPartIds": ["wheel_rear_rim_hub", "cassette", "brake_rotor_rear", "brake_caliper_rear"], "targetExplodeLevel": 0.15}
     ],
-    "postRepairCheckZh": ["飞轮片与垫片顺序正确，锁环按对应原厂要求锁紧，飞轮无异常晃动。", "塔基踩踏传力与滑行棘轮功能正常，轮轴安装可靠。", "卷轮异物完全清除，后刹、碟片、链条和后拨均复查正常。"]
+    "postRepairCheckZh": ["飞轮片与垫片顺序正确，锁环按对应原厂要求锁紧，飞轮无异常晃动。", "塔基踩踏传力与滑行棘轮功能正常，轮轴安装可靠。", "卷轮异物完全清除，后刹、碟片、链条和后拨均复查正常。"],
+    "verifiedRefs": [
+      {"claimZh": "日常清洁勿将普通 WD-40 直接喷入轴承或塔基；检修按该花鼓手册选用润滑剂与施用位置。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "UM-2UK0A-005 p.5", "url": "https://si.shimano.com/en/um/2UK0A", "verificationStatus": "verified_primary"}}
+    ]
   },
   {
     "guideId": "repair.routine_post_rain_maintenance",
@@ -132,13 +142,16 @@
     "globalSafetyBannerZh": "润滑只落在链条销轴与滚子区域，严禁沾到来令片和碟片。避免高压水直冲轴承、前叉密封和油压刹车；保养以脏污、雨水和链条声音为触发，不把固定公里数当硬性阈值。《押后手册》的约 250 km 仅作手册保养节奏示例 [待搜索者核验]，实际频率随路况、油品和骑行环境调整。",
     "steps": [
       {"stepIndex": 1, "titleZh": "先做快速安全巡查", "actionZh": "洗车或上油前检查轮胎、轮轴、刹车、把立、座管和传动是否松动或损伤。雨后若曾摔车，先执行摔车检车而不是直接润滑。", "pitfallWarningZh": "润滑油不能解决裂纹、框量或刹车失效。", "highlightPartIds": ["frame_main", "brake_caliper_front", "brake_caliper_rear", "wheel_front_rim_hub", "wheel_rear_rim_hub"], "targetExplodeLevel": 0.1},
-      {"stepIndex": 2, "titleZh": "温和清除泥沙", "actionZh": "用湿布、软刷和中性清洁用品清除车架、前叉外管、轮组和传动表面泥沙，避免高压水直接冲击花鼓、中轴、碗组和前叉密封。清洁时遮蔽碟片与来令片。", "pitfallWarningZh": "不要把含油除锈剂喷向整车或刹车；WD-40 如需用于表面除锈，只能先蘸在布或纸上局部擦拭并彻底擦净 [待搜索者核验]，严禁直喷轴承、花鼓、塔基、碟片或来令片，也不要让溶剂进入轴承与油封。", "highlightPartIds": ["frame_main", "suspension_fork", "wheel_front_rim_hub", "wheel_rear_rim_hub"], "targetExplodeLevel": 0.2},
+      {"stepIndex": 2, "titleZh": "温和清除泥沙", "actionZh": "用湿布、软刷和中性清洁用品清除车架、前叉外管、轮组和传动表面泥沙，避免高压水直接冲击花鼓、中轴、碗组和前叉密封。清洁时遮蔽碟片与来令片。日常链条润滑应使用链条专用润滑剂；普通 WD-40 仅作应急或局部除锈，并须擦净余量。", "pitfallWarningZh": "日常清洁勿将普通 WD-40 直接喷入轴承或塔基；检修按该花鼓手册选用润滑剂与施用位置。也不要让溶剂进入轴承与油封。", "highlightPartIds": ["frame_main", "suspension_fork", "wheel_front_rim_hub", "wheel_rear_rim_hub"], "targetExplodeLevel": 0.2},
       {"stepIndex": 3, "titleZh": "擦净链条、飞轮与导轮", "actionZh": "一手握布包住链条下段，另一手慢转曲柄擦去旧油和泥沙；用软刷清理飞轮齿间、盘片和后拨导轮。若使用链条清洗剂，按产品说明彻底清理残留并等待干燥。", "pitfallWarningZh": "手指和布不要进入盘片或飞轮咬合点；不必为普通保养随意拆魔术扣。", "highlightPartIds": ["chain_1x", "cassette", "crankset_1x", "rear_derailleur"], "dimOtherParts": true, "targetExplodeLevel": 0.45},
       {"stepIndex": 4, "titleZh": "在链条关节处少量上油", "actionZh": "确认链条干燥后，以下段链条为工作区，从可识别的起点逐滴把链条油加到销轴与滚子附近，慢转一整圈确保每个关节都覆盖。按环境选用干式或湿式链条油。", "pitfallWarningZh": "不要把油瓶挤压成连续油流，也不要在碟片、来令片、轮胎或轮圈附近喷油。", "requiredTools": ["链条专用润滑油"], "highlightPartIds": ["chain_1x"], "dimOtherParts": true, "targetExplodeLevel": 0.7},
       {"stepIndex": 5, "titleZh": "渗透后擦掉浮油", "actionZh": "按油品说明等待渗透，慢转曲柄数次，再用干净布包住链条轻擦，直到链片外侧只留薄层。顺手擦净盘片和飞轮上的多余油。", "pitfallWarningZh": "链条外部油越多不等于润滑越好，厚浮油会吸附沙土并加速磨耗。", "highlightPartIds": ["chain_1x", "crankset_1x", "cassette"], "targetExplodeLevel": 0.45},
-      {"stepIndex": 6, "titleZh": "复查磨耗和功能", "actionZh": "用链条磨耗尺记录状态，检查魔术扣与死目；慢速逐档变速，轻捏前后刹，确认无油污染和异常声响。发现磨耗超原厂限或持续跳齿时进入对应修理流程。需要调整座垫时，分别确认座管高度、座垫前后位置、倾角和座管夹绕车架轴线的朝向这四个调节自由度；松座弓夹前先记录原位置，按座管与座弓原厂顺序和扭矩复紧。", "pitfallWarningZh": "雨后首次骑行先在安全区域试刹，制动面上的水膜会短暂改变制动力；座弓夹未按原厂顺序锁紧前不得试坐或骑行，碳纤维接触面不得套用铝合金扭矩。", "highlightPartIds": ["chain_1x", "rear_derailleur", "brake_caliper_front", "brake_caliper_rear", "saddle", "seatpost_clamp"], "targetExplodeLevel": 0.2}
+      {"stepIndex": 6, "titleZh": "复查磨耗和功能", "actionZh": "用链条磨耗尺记录状态并对照已核验阈值（Park Tool CC-2/CC-4：5–10 速 0.75%、11–12 速 0.5%、单速 1.0%，CC-2 不适配 SRAM Flattop/T-Type；SRAM Eagle 0.8%；KMC 专用量规 > 0.8 mm；Shimano TL-CN42 量齿完全落入即换），同时检查魔术扣与死目；慢速逐档变速，轻捏前后刹，确认无油污染和异常声响。发现磨耗超原厂限或持续跳齿时进入对应修理流程。需要调整座垫时，分别确认座管高度、座垫前后位置、倾角和座管夹绕车架轴线的朝向这四个调节自由度；松座弓夹前先记录原位置，按座管与座弓原厂顺序和扭矩复紧。", "pitfallWarningZh": "雨后首次骑行先在安全区域试刹，制动面上的水膜会短暂改变制动力；座弓夹未按原厂顺序锁紧前不得试坐或骑行，碳纤维接触面不得套用铝合金扭矩。", "highlightPartIds": ["chain_1x", "rear_derailleur", "brake_caliper_front", "brake_caliper_rear", "saddle", "seatpost_clamp"], "targetExplodeLevel": 0.2}
     ],
-    "postRepairCheckZh": ["链条关节得到润滑，链片外侧无明显浮油，传动表面无残砂。", "碟片与来令片保持无油，前后刹车低速测试正常。", "各档变速正常，链条磨耗和任何结构异常已记录并继续处理。"]
+    "postRepairCheckZh": ["链条关节得到润滑，链片外侧无明显浮油，传动表面无残砂。", "碟片与来令片保持无油，前后刹车低速测试正常。", "各档变速正常，链条磨耗和任何结构异常已记录并继续处理。"],
+    "verifiedRefs": [
+      {"claimZh": "日常清洁勿将普通 WD-40 直接喷入轴承或塔基；检修按该花鼓手册选用润滑剂与施用位置。日常链条润滑应使用链条专用润滑剂。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "UM-2UK0A-005 p.5", "url": "https://si.shimano.com/en/um/2UK0A", "verificationStatus": "verified_primary"}}
+    ]
   },
   {
     "guideId": "repair.wheel_truing_basics",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,6 +26,29 @@ import inspections from "../data/inspection-checklists.json";
 import principles from "../data/mechanical-principles.json";
 import type { PartKnowledgeEntry, RepairStep } from "../data/schema";
 import { changeBrake, locate, openBench, patch, useView } from "../state";
+
+// JSON imports widen `verificationStatus` to string, so accept the loose shape.
+type LooseClaim = {
+  claimZh: string;
+  sourceDocRef: { publisher: string; docCodeOrTitle: string; url: string };
+};
+
+function VerifiedRefs({ refs }: { refs?: LooseClaim[] }) {
+  if (!refs?.length) return null;
+  return (
+    <details>
+      <summary>一手核验口径</summary>
+      {refs.map((r) => (
+        <p key={r.claimZh}>
+          {r.claimZh}{" "}
+          <a href={r.sourceDocRef.url}>
+            {r.sourceDocRef.publisher} · {r.sourceDocRef.docCodeOrTitle}
+          </a>
+        </p>
+      ))}
+    </details>
+  );
+}
 
 function KnowledgeCard({ info }: { info: PartKnowledgeEntry }) {
   return (
@@ -56,6 +79,7 @@ function KnowledgeCard({ info }: { info: PartKnowledgeEntry }) {
           <p>此预设未指定紧固件型号，扭矩以本体刻字或原厂手册为准。</p>
         )}
       </details>
+      <VerifiedRefs refs={info?.advancedSpecs.verifiedRefs} />
     </>
   );
 }
@@ -202,6 +226,7 @@ const categories = (id: string) =>
     .map((s) => s.category);
 export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
   const brake = useView((s) => s.brake);
+  const requestedId = useView((s) => s.guide);
   const [query, setQuery] = useState(""),
     [category, setCategory] = useState(""),
     [active, setActive] = useState(""),
@@ -218,6 +243,7 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
     const step = g.steps[i];
     setIndex(i);
     setActive(g.guideId);
+    patch({ guide: g.guideId });
     const variant = alignment[g.guideId];
     if (variant && variant !== brake) changeBrake(variant);
     const ids = resolved(
@@ -228,11 +254,22 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
     );
     locate(ids, step.targetExplodeLevel, true);
   }
+  // A topic or another panel can request a guide by id; open it at step one.
+  useEffect(() => {
+    const g = guides.find((x) => x.guideId === requestedId);
+    if (g && g.guideId !== active) visit(g, 0);
+  }, [requestedId]);
   if (guide) {
     const step: RepairStep = guide.steps[current];
     return (
       <>
-        <button className="back" onClick={() => setActive("")}>
+        <button
+          className="back"
+          onClick={() => {
+            setActive("");
+            patch({ guide: "" });
+          }}
+        >
           <ArrowLeft />
           全部指南
         </button>
@@ -276,6 +313,7 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
         {current === guide.steps.length - 1 && (
           <p className="note">修后复检 · {guide.postRepairCheckZh.join(" ")}</p>
         )}
+        <VerifiedRefs refs={guide.verifiedRefs} />
         <div className="row">
           <button disabled={!current} onClick={() => visit(guide, current - 1)}>
             上一步
@@ -371,8 +409,12 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
   );
 }
 export function InspectionPanel({ parts }: { parts: AssemblyPart[] }) {
+  const requestedId = useView((s) => s.checklist);
   const [id, setId] = useState(inspections[0].checklistId),
     [checked, setChecked] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    if (requestedId && requestedId !== id) setId(requestedId);
+  }, [requestedId]);
   const list = inspections.find((l) => l.checklistId === id)!,
     key = (v: string) => id + "/" + v;
   const count = list.items.filter((i) => checked[key(i.itemId)]).length;
@@ -383,7 +425,10 @@ export function InspectionPanel({ parts }: { parts: AssemblyPart[] }) {
       <select
         value={id}
         aria-label="检车场景"
-        onChange={(e) => setId(e.target.value)}
+        onChange={(e) => {
+          setId(e.target.value);
+          patch({ checklist: e.target.value });
+        }}
       >
         {inspections.map((l) => (
           <option key={l.checklistId} value={l.checklistId}>

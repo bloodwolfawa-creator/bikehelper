@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { AssemblyResolver, hydraulic } from "./data/assembly";
-import type { SystemId } from "./data/schema";
+import type { SystemId, TopicDefinition } from "./data/schema";
 interface ViewState {
+  mode: number;
+  guide: string;
+  topic: string;
+  checklist: string;
   brake: string;
   workTarget: boolean;
   selected: string;
@@ -19,6 +23,10 @@ interface ViewState {
   cameraId: string;
 }
 const initial: ViewState = {
+  mode: 0,
+  guide: "",
+  topic: "",
+  checklist: "",
   brake: hydraulic,
   workTarget: false,
   selected: "frame_main",
@@ -80,4 +88,38 @@ export function openBench(id: string) {
     offset: false,
   });
   home();
+}
+/** Switch the sidebar to another top-level mode and clear every per-mode view. */
+export function navigate(mode: number) {
+  patch({
+    mode,
+    guide: "",
+    topic: "",
+    checklist: "",
+    bench: "",
+    highlight: [],
+    filter: "",
+    explosion: 0,
+  });
+  home();
+}
+/** Isolate a topic's system in the 3D view and highlight the parts it is about. */
+export function focusTopic(topic: TopicDefinition) {
+  patch({
+    topic: topic.topicId,
+    bench: "",
+    workTarget: false,
+    filter: topic.systemId,
+    highlight: topic.focusPartIds,
+    selected: topic.focusPartIds[0],
+    explosion: 0,
+    cameraId: "",
+    focus: useView.getState().focus + 1,
+  });
+}
+export function openGuide(guideId: string) {
+  patch({ mode: 1, topic: "", guide: guideId });
+}
+export function openChecklist(checklistId: string) {
+  patch({ mode: 2, topic: "", checklist: checklistId });
 }

@@ -42,7 +42,7 @@
     "commonMisconceptionsZh": [
       {"misconceptionZh": "卡飞和旋飞都能用同一个拆飞套筒直接拆。", "correctionZh": "两者固定和棘轮位置不同，先识别结构；本数据包的拆飞流程只针对卡式飞轮。"},
       {"misconceptionZh": "飞轮片能装上塔基就说明兼容。", "correctionZh": "花键外形相似不等于速别、宽度和锁环都匹配，需核对完整塔基制式。"},
-      {"misconceptionZh": "往塔基里多灌链条油能让棘爪更顺。", "correctionZh": "不合适的油可能吸附污物或影响棘爪动作，塔基保养按轮组原厂流程和指定介质。"}
+      {"misconceptionZh": "往塔基里多灌链条油或喷普通 WD-40 能让棘爪更顺。", "correctionZh": "日常清洁勿将普通 WD-40 直接喷入轴承或塔基；检修按该花鼓手册选用润滑剂与施用位置。不合适的介质可能吸附污物或影响棘爪动作。"}
     ],
     "whyThisRepair": [
       {"guideId": "repair.cassette_removal_installation", "stepIndexes": [3, 4, 5, 6], "explanationZh": "拆飞只松开锁环并保持工具同轴；复装按宽键槽和原厂顺序。装飞轮时锁环是旋入而非松开，塔基不会向拆飞方向空脱，因此不需要链条扳手反向固定，避免把飞轮与塔基两个问题混在一起。"},

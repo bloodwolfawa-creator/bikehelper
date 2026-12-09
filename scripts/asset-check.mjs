@@ -61,13 +61,14 @@ try {
   );
   const data = async (name) =>
     (await server.ssrLoadModule("/src/data/" + name + ".json")).default;
-  const [parts, guides, symptoms, checks, principles] = await Promise.all(
+  const [parts, guides, symptoms, checks, principles, topics] = await Promise.all(
     [
       "parts-knowledge",
       "repair-maintenance-guides",
       "symptom-mappings",
       "inspection-checklists",
       "mechanical-principles",
+      "topics",
     ].map(data),
   );
   const expected = new Set(
@@ -110,6 +111,32 @@ try {
         assert(g.steps.some((s) => s.stepIndex === i));
     }
   }
+  // Every prose fact marked verified against a primary document must name one.
+  const claims = [
+    ...parts.flatMap((p) => p.advancedSpecs.verifiedRefs ?? []),
+    ...guides.flatMap((g) => g.verifiedRefs ?? []),
+  ];
+  for (const c of claims) {
+    assert(c.claimZh.trim(), "Empty verified claim");
+    assert(c.sourceDocRef.publisher.trim(), "Empty publisher for " + c.claimZh);
+    if (c.sourceDocRef.verificationStatus === "verified_primary")
+      assert(c.sourceDocRef.url.trim(), "No source URL for " + c.claimZh);
+  }
+  const symptomIds = new Set(symptoms.map((s) => s.symptomId));
+  const principleIds = new Set(principles.map((p) => p.principleId));
+  const itemIds = new Set(checks.flatMap((c) => c.items.map((i) => i.itemId)));
+  for (const t of topics) {
+    target(t.focusPartIds);
+    for (const id of t.principleIds)
+      assert(principleIds.has(id), "Unknown principle " + id);
+    for (const id of t.guideIds) link(id);
+    for (const id of t.symptomIds)
+      assert(symptomIds.has(id), "Unknown symptom " + id);
+    for (const id of t.inspectionItemIds)
+      assert(itemIds.has(id), "Unknown inspection item " + id);
+    for (const slot of t.extensionSlots)
+      assert(slot.slotId && slot.titleZh && slot.noteZh, "Incomplete slot");
+  }
   console.log(
     parts.length +
       " part bindings, " +
@@ -120,9 +147,13 @@ try {
       symptoms.length +
       " symptoms, " +
       checks.flatMap((c) => c.items).length +
-      " inspection items and " +
+      " inspection items, " +
       principles.length +
-      " principles verified.",
+      " principles, " +
+      topics.length +
+      " topics and " +
+      claims.length +
+      " primary-source claims verified.",
   );
   const { GlbAssetAdapter } = await server.ssrLoadModule(
     "/src/engine/GlbAssetAdapter.ts",
