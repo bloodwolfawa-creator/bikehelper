@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Box3, BoxGeometry, Mesh, Vector3 } from "three";
 import { createServer } from "vite";
 
 // Three's FileLoader emits a browser progress event even for a data URL.
@@ -157,7 +158,7 @@ try {
         const key = parts.map((p) => p.id).join("/");
         if (tested.has(key)) continue;
         tested.add(key);
-        const units = buildBench({ ...bench, parts }, selection);
+        const units = buildBench(bench, selection);
         try {
           const bound = new Set(
             units.flatMap((u) => [
@@ -185,12 +186,27 @@ try {
       }));
     assert.equal(parts.length, 12);
     const origin = [0, 0, 0];
+    const { pickDetail, subPartWorldBox, updateHighlight } = await server.ssrLoadModule(
+      "/src/engine/subsystems/interaction.ts",
+    );
+    const { INTERACTION_STATES: states } = await server.ssrLoadModule("/src/engine/materials.ts");
+    const groups = [
+      ...rearDerailleur("rear_derailleur", origin, origin),
+      ...shifterCable("shifter_cable", origin, origin),
+    ];
+    // Leave one mesh on the unit itself, sharing an original subgroup material.
+    const loose = new Mesh(new BoxGeometry(), groups[0].materials[0]);
+    groups[0].mesh.add(loose);
+    const disposals = new Map();
+    function track(material) {
+      if (disposals.has(material)) return;
+      disposals.set(material, 0);
+      material.addEventListener("dispose", () => disposals.set(material, disposals.get(material) + 1));
+    }
+    groups.flatMap(u => u.materials).forEach(track);
     const units = buildBench({
-      parts,
-      buildGroups: () => [
-        ...rearDerailleur("rear_derailleur", origin, origin),
-        ...shifterCable("shifter_cable", origin, origin),
-      ],
+      parts: [...parts, { id: "conditional", availableWhen: () => false }],
+      buildGroups: () => groups,
     });
     try {
       const bindings = units.flatMap((u) => u.subParts);
@@ -203,9 +219,46 @@ try {
           b.object.position.toArray().every((v, i) => v === b.origin[i]),
         ),
       );
+      const seen = new Set();
+      for (const unit of units) {
+        const meshes = [];
+        unit.mesh.traverse(object => { if (object.isMesh) meshes.push(object); });
+        assert.deepEqual(new Set(unit.materials), new Set(meshes.flatMap(mesh => mesh.material)));
+        unit.materials.forEach(track);
+        for (const binding of unit.subParts) {
+          const owned = meshes.filter(mesh => pickDetail(mesh, unit.id) === binding.id);
+          assert(owned.length > 0, binding.id);
+          assert.deepEqual(new Set(binding.materials), new Set(owned.flatMap(mesh => mesh.material)));
+          for (const material of binding.materials) {
+            assert(!seen.has(material), "Material shared between pick targets: " + binding.id);
+            seen.add(material);
+          }
+          for (const selected of [true, false]) {
+            updateHighlight(unit, selected ? binding.id : "", selected ? "" : binding.id, false);
+            const strength = (selected ? states.selected : states.hover).emissive.intensity;
+            for (const mesh of meshes)
+              assert.equal(mesh.material.emissiveIntensity, owned.includes(mesh) ? strength : 0, binding.id);
+          }
+        }
+      }
+      updateHighlight(units[0], units[0].id, "", false);
+      assert.equal(loose.material.emissiveIntensity, states.selected.emissive.intensity);
+      assert(units[0].subParts.every(p => p.materials.every(m => m.emissiveIntensity === 0)));
+
+      const pulley = bindings.find(b => b.id.endsWith(".guide_pulley_group")).object;
+      const cage = bindings.find(b => b.id.endsWith(".cage_and_pulleys_group")).object;
+      assert.equal(pulley.parent, cage);
+      const center = () => subPartWorldBox(pulley, new Box3()).getCenter(new Vector3());
+      const before = center();
+      units[0].mesh.position.x += 4;
+      cage.position.y += 2;
+      pulley.position.z += 0.5;
+      assert(center().distanceTo(before.add(new Vector3(4, 2, 0.5))) < 1e-6,
+        "Focus must use current assembly and cage transforms before the next render");
     } finally {
       release(units);
     }
+    assert([...disposals.values()].every(count => count === 1), "Each owned material must be disposed once");
   }
   const { changeSlot, useView } = await server.ssrLoadModule("/src/state.ts");
   changeSlot("slot.drivetrain_front", "crankset_2x_36_26t");

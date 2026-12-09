@@ -994,7 +994,9 @@ function batchAssembly(unit: Unit) {
   root.clear();
   for (const [material, geometries] of batches) {
     const merged = mergeGeometries(geometries)!;
-    root.add(new T.Mesh(merged, material));
+    const mesh = new T.Mesh(merged, material);
+    mesh.receiveShadow = true;
+    root.add(mesh);
     geometries.forEach(g => g.dispose());
   }
   return unit;

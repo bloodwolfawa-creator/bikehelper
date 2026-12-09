@@ -5,6 +5,7 @@ import type { OrbitControls as Orbit } from "three-stdlib";
 import * as T from "three";
 import { ProceduralBikeAdapter } from "../engine/bike";
 import { buildBench, type L2SubsystemDefinition } from "../engine/subsystems";
+import { pickDetail, subPartWorldBox, updateHighlight } from "../engine/subsystems/interaction";
 import { release, type AssetAdapter, type Unit } from "../engine/sceneTypes";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { AssemblyPart } from "../data/assembly";
@@ -13,19 +14,7 @@ import { home, locate, selectDetail, useView } from "../state";
 import {
   LIGHTING_RIG as rig,
   RENDERER_CONFIG as renderer,
-  INTERACTION_STATES as interaction,
 } from "../engine/materials";
-function pickDetail(
-  event: ThreeEvent<MouseEvent | PointerEvent>,
-  fallback: string,
-) {
-  let object: T.Object3D | null = event.object;
-  while (object) {
-    if (object.userData.detailId) return String(object.userData.detailId);
-    object = object.parent;
-  }
-  return fallback;
-}
 
 // Only silhouette-producing L1 components need a shadow pass.
 const shadowCasters = new Set([
@@ -140,22 +129,8 @@ function Model({
       if (u.arm) mesh.rotation.z = a.pressure * 0.43;
       if (u.spin && s.spin) mesh.rotation.z -= dt * 0.9;
       mesh.visible = !!bench || !s.filter || system.get(u.id) === s.filter;
-      const selected = bench ? u.id === s.detail : s.highlight.includes(u.id);
-      const state = selected
-        ? s.workTarget && !bench
-          ? interaction.target
-          : interaction.selected
-        : interaction.hover;
-      const strength = state.emissive.intensity;
-      for (const material of u.materials) {
-        material.emissive.set(state.emissive.color);
-        material.emissiveIntensity =
-          selected || hovered.current === u.id
-            ? typeof strength === "number"
-              ? strength
-              : strength[1]
-            : 0;
-      }
+      const selectedId = bench ? s.detail : s.highlight.includes(u.id) ? u.id : "";
+      updateHighlight(u, selectedId, hovered.current, s.workTarget && !bench);
     }
     const orbit = refs.current;
     if (!orbit || !units.length) return;
@@ -173,7 +148,7 @@ function Model({
               ?.subParts?.find((p) => p.id === s.cameraId)
           : undefined;
       if (child) {
-        box.setFromObject(child.object).getCenter(target);
+        subPartWorldBox(child.object, box).getCenter(target);
       } else if (unit) {
         unit.box.getCenter(point);
         target.copy(point).add(unit.mesh.position);
@@ -244,9 +219,9 @@ function Model({
           receiveShadow={!(u.mesh instanceof T.InstancedMesh)}
           object={u.mesh}
           dispose={null}
-          onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+          onPointerMove={(e: ThreeEvent<PointerEvent>) => {
             e.stopPropagation();
-            hovered.current = pickDetail(e, u.id);
+            hovered.current = pickDetail(e.object, u.id);
             onHover(hovered.current);
           }}
           onPointerOut={() => {
@@ -256,7 +231,7 @@ function Model({
           onClick={(e: ThreeEvent<MouseEvent>) => {
             e.stopPropagation();
             if (e.delta > 5) return;
-            if (bench) selectDetail(pickDetail(e, u.id));
+            if (bench) selectDetail(pickDetail(e.object, u.id));
             else locate([u.id]);
           }}
         />

@@ -1,4 +1,4 @@
-import type { Object3D } from "three";
+import type { MeshStandardMaterial, Object3D } from "three";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
 import type { Fabricator } from "../geometry";
@@ -42,6 +42,7 @@ export interface L2SubsystemDefinition {
 export interface SubPartBinding {
   id: string;
   object: Object3D;
+  materials: MeshStandardMaterial[];
   origin: Vec3;
   axis: Vec3;
 }
