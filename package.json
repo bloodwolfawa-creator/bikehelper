@@ -1,0 +1,32 @@
+{
+  "name": "bikehelper",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test:browser": "node scripts/browser-check.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "10.1.2",
+    "@react-three/fiber": "9.1.2",
+    "lucide-react": "0.511.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "three": "0.177.0",
+    "zustand": "5.0.5"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.6",
+    "@types/react-dom": "19.1.5",
+    "@types/three": "0.177.0",
+    "autoprefixer": "10.4.21",
+    "playwright-core": "1.55.0",
+    "postcss": "8.5.6",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.3",
+    "vite": "6.4.1"
+  }
+}

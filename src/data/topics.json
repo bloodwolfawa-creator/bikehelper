@@ -1,0 +1,57 @@
+[
+  {
+    "topicId": "topic.shifting_and_chain",
+    "titleZh": "变速与链条专题",
+    "taglineZh": "指拨、拉线、后拨、导轮、链条与飞轮如何协同，以及换挡、掉链和链条保养该怎么做。",
+    "systemId": "drivetrain",
+    "focusPartIds": [
+      "rear_derailleur",
+      "chain_1x",
+      "shifter_cable",
+      "cassette",
+      "crankset_1x"
+    ],
+    "principleIds": [
+      "principle.gear_ratio_chain_indexing",
+      "principle.freehub_ratchet_pawl"
+    ],
+    "guideIds": [
+      "repair.rear_derailleur_indexing",
+      "repair.chain_drop_quicklink",
+      "repair.routine_post_rain_maintenance"
+    ],
+    "symptomIds": [
+      "symptom.shift_to_large_slow",
+      "symptom.shift_to_small_slow",
+      "symptom.chain_skip_load",
+      "symptom.chain_drop",
+      "symptom.chain_stiff_link",
+      "symptom.drivetrain_noisy",
+      "symptom.crank_play_creak",
+      "symptom.freehub_abnormal"
+    ],
+    "inspectionItemIds": [
+      "pre.drivetrain",
+      "pre.shifting",
+      "pre.crank_pedals",
+      "crash.derailleur",
+      "crash.chain_crank",
+      "descent.chain_derailleur",
+      "descent.bags_controls"
+    ],
+    "extensionSlots": [
+      {
+        "slotId": "topic.chain.deep_knowledge",
+        "titleZh": "链条深度知识",
+        "status": "reserved",
+        "noteZh": "预留位：链型与节距、内外链片与销轴结构、窄宽齿配合、链线与链长换算等深度内容接入后在此展开。"
+      },
+      {
+        "slotId": "topic.shifting.deep_knowledge",
+        "titleZh": "变速系统深度知识",
+        "status": "reserved",
+        "noteZh": "预留位：拉线比、阻尼稳链器、H/L 限位与 B 张力的量化推导接入后在此展开。"
+      }
+    ]
+  }
+]

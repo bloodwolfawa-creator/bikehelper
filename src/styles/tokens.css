@@ -1,0 +1,899 @@
+/* ==========================================================================
+   BikeHelper Design Tokens — v1.0
+   "Precision Mechanical Blueprint Workshop"
+   --------------------------------------------------------------------------
+   落地方式：整份文件原样拷入 `src/styles/tokens.css`，在 `src/main.tsx`
+   最顶部 `import './styles/tokens.css'`，并确保它在 Tailwind 的 `@tailwind base`
+   之前或之后均可（全部为 :root 自定义属性 + 无冲突类名 `bh-*`）。
+
+   设计立场（改动前请先读）：
+   1. 界面是 3D 机械主体的"测量仪器外壳"，不是装饰层。任何新增颜色必须先回答
+      "它承担什么语义"，答不上来就不加。
+   2. 语义色与身份色严格隔离：青=交互/选中/通过，橙=3D 当前作业目标，
+      红=安全红线，琥珀=碳纤维警告，紫=专业技师边界。五大系统**不分配色相**，
+      只用形状字形 + 序号区分（见 --bh-sys-* 说明），避免与上述语义抢色。
+   3. 所有工程数值（扭矩 / 工具规格 / 磨耗阈值 / 胎压）必须走 `.bh-num` 等宽
+      tabular-nums 排版，这是本产品"可靠仪表"质感的主要来源。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 基础色阶（Primitives）—— 尽量不直接引用，优先用第 2 节语义 Token
+   -------------------------------------------------------------------------- */
+:root {
+  /* 石墨蓝灰（背景与表面，越靠下越深） */
+  --bh-graphite-950: #07090d;
+  --bh-graphite-900: #0b0e13;
+  --bh-graphite-850: #0e1116;
+  --bh-graphite-800: #12161d;
+  --bh-graphite-750: #171c24;
+  --bh-graphite-700: #1d232d;
+  --bh-graphite-600: #252c38;
+  --bh-graphite-500: #2f3847;
+  --bh-graphite-400: #3d4859;
+
+  /* 冷钢灰（文字与描边） */
+  --bh-steel-100: #f1f5f9;
+  --bh-steel-200: #dbe3ec;
+  --bh-steel-300: #b6c1cf;
+  --bh-steel-400: #94a3b8;
+  --bh-steel-500: #6b7888;
+  --bh-steel-600: #4a5565;
+  --bh-steel-700: #333c49;
+
+  /* 精密工程青（交互 / 选中 / 通过） */
+  --bh-cyan-300: #7dd3fc;
+  --bh-cyan-400: #38bdf8;
+  --bh-cyan-500: #0ea5e9;
+  --bh-cyan-900: #082f49;
+
+  /* 阳极氧化橙（3D 当前作业目标 / 爆炸导引线） */
+  --bh-anodized-300: #fdba74;
+  --bh-anodized-400: #fb923c;
+  --bh-anodized-500: #f97316;
+  --bh-anodized-900: #431407;
+
+  /* 警示红（安全红线 / 停骑 / 严禁） */
+  --bh-red-300: #fca5a5;
+  --bh-red-400: #f87171;
+  --bh-red-500: #ef4444;
+  --bh-red-900: #450a0a;
+
+  /* 琥珀（碳纤维扭矩警告 / 过拧风险） */
+  --bh-amber-300: #fcd34d;
+  --bh-amber-400: #fbbf24;
+  --bh-amber-500: #f59e0b;
+  --bh-amber-900: #451a03;
+
+  /* 紫（专业技师边界 / 交车店） */
+  --bh-violet-300: #c4b5fd;
+  --bh-violet-400: #a78bfa;
+  --bh-violet-500: #8b5cf6;
+  --bh-violet-900: #2e1065;
+}
+
+/* --------------------------------------------------------------------------
+   2. 语义 Token —— 组件层只允许引用这一节
+   -------------------------------------------------------------------------- */
+:root {
+  /* --- 画布与基准网格 --------------------------------------------------- */
+  /* 3D 视口底色：中心略亮的径向渐变，模拟工作室顶灯落在地面上的光斑 */
+  --bh-canvas: radial-gradient(
+    118% 88% at 50% 36%,
+    #1a2029 0%,
+    #12161d 46%,
+    #0b0e13 100%
+  );
+  /* 2D 兜底网格（3D 场景未就绪 / 加载骨架 / 截图占位时使用） */
+  --bh-grid-minor: rgba(148, 163, 184, 0.045);
+  --bh-grid-major: rgba(148, 163, 184, 0.09);
+  --bh-grid-size-minor: 8px;
+  --bh-grid-size-major: 40px;
+  /* 3D 地面网格颜色（传给 Drei <Grid> 的 cellColor / sectionColor） */
+  --bh-grid3d-cell: #252c38;
+  --bh-grid3d-section: #3d4859;
+
+  /* --- 磨砂玻璃 HUD 面板层次（由下至上：1 底板 → 3 浮起） ---------------- */
+  --bh-surface-1: linear-gradient(180deg, rgba(29, 35, 45, 0.74), rgba(18, 22, 29, 0.74));
+  --bh-surface-2: linear-gradient(180deg, rgba(37, 44, 56, 0.82), rgba(23, 28, 36, 0.82));
+  --bh-surface-3: linear-gradient(180deg, rgba(47, 56, 71, 0.9), rgba(29, 35, 45, 0.9));
+  --bh-surface-solid-1: #12161d;
+  --bh-surface-solid-2: #171c24;
+  --bh-surface-solid-3: #1d232d;
+  --bh-glass-blur: saturate(140%) blur(18px);
+  --bh-glass-blur-strong: saturate(150%) blur(28px);
+
+  /* --- 描边（发丝线是本系统的默认边界，不要用粗边框分区） ---------------- */
+  --bh-hairline: rgba(148, 163, 184, 0.16);
+  --bh-hairline-strong: rgba(148, 163, 184, 0.28);
+  --bh-hairline-subtle: rgba(148, 163, 184, 0.09);
+
+  /* --- 文字 ------------------------------------------------------------- */
+  --bh-text-1: var(--bh-steel-100); /* 主文 / 标题 */
+  --bh-text-2: #a8b3c4;             /* 正文次级 / 说明 */
+  --bh-text-3: var(--bh-steel-500); /* 标签 / 单位 / 出处 */
+  --bh-text-disabled: var(--bh-steel-600);
+  --bh-text-on-accent: #04121c;
+
+  /* --- 语义色：交互 ----------------------------------------------------- */
+  --bh-accent: var(--bh-cyan-400);
+  --bh-accent-strong: var(--bh-cyan-500);
+  --bh-accent-soft: rgba(56, 189, 248, 0.12);
+  --bh-accent-soft-strong: rgba(56, 189, 248, 0.2);
+  --bh-accent-border: rgba(56, 189, 248, 0.45);
+  --bh-accent-ring: rgba(56, 189, 248, 0.35);
+
+  /* --- 语义色：3D 作业目标（与交互青严格分工，不可混用） ---------------- */
+  /* 用途：当前拆装步骤的目标零件、爆炸导引虚线、相机飞行落点标记 */
+  --bh-target: var(--bh-anodized-500);
+  --bh-target-soft: rgba(249, 115, 22, 0.13);
+  --bh-target-border: rgba(249, 115, 22, 0.45);
+
+  /* --- 警示体系：三语义严格隔离，色相不可互换、不可复用为装饰 ----------- */
+  /* DANGER = 安全红线：停骑 / 严禁 / 磨耗报废。唯一允许用红的地方。 */
+  --bh-alert-danger: var(--bh-red-500);
+  --bh-alert-danger-text: var(--bh-red-300);
+  --bh-alert-danger-bg: rgba(239, 68, 68, 0.11);
+  --bh-alert-danger-border: rgba(239, 68, 68, 0.42);
+
+  /* CARBON = 碳纤维警告：扭矩上限更低 / 严禁套用铝合金扭矩 / 需专用吊芯 */
+  --bh-alert-carbon: var(--bh-amber-500);
+  --bh-alert-carbon-text: var(--bh-amber-300);
+  --bh-alert-carbon-bg: rgba(245, 158, 11, 0.11);
+  --bh-alert-carbon-border: rgba(245, 158, 11, 0.42);
+
+  /* PRO = 专业技师边界：油路排气换油 / 断条拿龙 / 结构开裂 → 交车店 */
+  --bh-alert-pro: var(--bh-violet-400);
+  --bh-alert-pro-text: var(--bh-violet-300);
+  --bh-alert-pro-bg: rgba(167, 139, 250, 0.11);
+  --bh-alert-pro-border: rgba(167, 139, 250, 0.42);
+
+  /* NOTE = 中性提示：普通避坑 / 小技巧。用钢灰，不占用任何警示色相。 */
+  --bh-alert-note: var(--bh-steel-400);
+  --bh-alert-note-bg: rgba(148, 163, 184, 0.08);
+  --bh-alert-note-border: rgba(148, 163, 184, 0.24);
+
+  /* --- 五大系统身份：不分配色相 -----------------------------------------
+     理由：安全红/琥珀/紫/青/橙已被语义占满，再给 5 个系统配色会产生
+     "彩虹仪表盘"，直接摧毁安全警示的显著性（这正是新手最容易漏看红线的原因）。
+     系统身份 = 形状字形 + 两位序号 + 中文名；被隔离/激活时统一染交互青。
+     3D 高亮色同样统一：选中=青描边，作业目标=橙，隔离系统=其余部件降为幽灵态。 */
+  --bh-sys-frame_cockpit: var(--bh-steel-300);
+  --bh-sys-suspension: var(--bh-steel-300);
+  --bh-sys-braking: var(--bh-steel-300);
+  --bh-sys-drivetrain: var(--bh-steel-300);
+  --bh-sys-wheelset: var(--bh-steel-300);
+}
+
+/* --------------------------------------------------------------------------
+   3. 排版与工程数字体系
+   -------------------------------------------------------------------------- */
+:root {
+  --bh-font-sans: "Inter", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei UI",
+    "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --bh-font-mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", "Roboto Mono",
+    ui-monospace, "Menlo", "Consolas", monospace;
+
+  /* 字阶（中文正文最小 13px，再小只允许用于英文单位/角标） */
+  --bh-fs-2xs: 0.6875rem; /* 11px  单位角标 / 角标序号 */
+  --bh-fs-xs: 0.75rem;    /* 12px  标签 / 出处 / 英文术语 */
+  --bh-fs-sm: 0.8125rem;  /* 13px  密集列表 / 徽章 */
+  --bh-fs-base: 0.875rem; /* 14px  中文正文基准 */
+  --bh-fs-md: 1rem;       /* 16px  面板标题 / 移动端正文 */
+  --bh-fs-lg: 1.25rem;    /* 20px  视图标题 */
+  --bh-fs-xl: 1.5rem;     /* 24px  大数字 / 环形仪读数 */
+  --bh-fs-2xl: 2rem;      /* 32px  爆炸度读数 */
+
+  --bh-lh-tight: 1.25;
+  --bh-lh-snug: 1.45;
+  --bh-lh-body: 1.65; /* 中文正文行高，低于 1.55 会明显发挤 */
+  --bh-ls-label: 0.08em; /* 全大写英文标签 / 序号 */
+  --bh-ls-body: 0.01em;
+
+  --bh-fw-regular: 400;
+  --bh-fw-medium: 500;
+  --bh-fw-semibold: 600;
+}
+
+/* --------------------------------------------------------------------------
+   4. 间距 / 圆角 / 厚度
+   -------------------------------------------------------------------------- */
+:root {
+  --bh-space-1: 0.25rem; /*  4px */
+  --bh-space-2: 0.5rem;  /*  8px */
+  --bh-space-3: 0.75rem; /* 12px */
+  --bh-space-4: 1rem;    /* 16px */
+  --bh-space-5: 1.25rem; /* 20px */
+  --bh-space-6: 1.5rem;  /* 24px */
+  --bh-space-8: 2rem;    /* 32px */
+  --bh-space-10: 2.5rem; /* 40px */
+
+  /* 圆角刻意偏小：机械零件没有大倒角，大圆角会让界面显得像消费级 App */
+  --bh-radius-xs: 2px;
+  --bh-radius-sm: 4px;
+  --bh-radius-md: 6px;
+  --bh-radius-lg: 10px; /* 仅用于悬浮面板外轮廓 */
+  --bh-radius-pill: 999px;
+
+  --bh-border-w: 1px;
+  --bh-border-w-strong: 1.5px;
+
+  /* 触控热区下限（移动端降级时所有可点击元素不得低于此值） */
+  --bh-touch-min: 44px;
+}
+
+/* --------------------------------------------------------------------------
+   5. 阴影与高光
+   -------------------------------------------------------------------------- */
+:root {
+  /* 面板上缘 1px 内高光 + 外部深阴影，是"磨砂金属板"质感的来源 */
+  --bh-shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --bh-shadow-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --bh-shadow-3: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.55);
+  --bh-shadow-hud: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 20px 48px rgba(0, 0, 0, 0.6);
+  --bh-glow-accent: 0 0 0 3px var(--bh-accent-ring);
+  --bh-glow-target: 0 0 0 3px rgba(249, 115, 22, 0.32);
+}
+
+/* --------------------------------------------------------------------------
+   6. 动效 —— 机械质感 = 快、无回弹、缓出
+   -------------------------------------------------------------------------- */
+:root {
+  --bh-ease-mech: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --bh-ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+  --bh-ease-in-out: cubic-bezier(0.45, 0, 0.2, 1);
+  --bh-dur-1: 120ms; /* 悬停 / 按下 */
+  --bh-dur-2: 200ms; /* 面板展开 / 标签切换 */
+  --bh-dur-3: 320ms; /* 抽屉 / 视图切换 */
+  --bh-dur-explode: 620ms; /* 爆炸插值过渡（3D 侧由 useFrame 驱动） */
+  --bh-dur-camera: 900ms; /* 相机飞行 */
+}
+
+/* --------------------------------------------------------------------------
+   7. 布局契约
+   -------------------------------------------------------------------------- */
+:root {
+  --bh-topbar-h: 56px;
+  --bh-panel-w: 384px; /* 右侧工作面板 */
+  --bh-panel-w-collapsed: 0px;
+  --bh-panel-inset: 16px;
+  --bh-hud-max-w: 760px;
+  --bh-hud-bottom: 24px;
+  --bh-mobile-canvas-ratio: 56%; /* 移动端 3D 视口占屏高比例 */
+  --bh-sheet-peek: 96px;
+  --bh-sheet-half: 52%;
+  --bh-sheet-full: 92%;
+  /* 3D 视口安全区：相机取景与标注必须避开这些区域，否则会被 HUD 遮挡 */
+  --bh-safe-top: 72px;
+  --bh-safe-bottom: 168px;
+  --bh-safe-right: 416px;
+}
+
+/* --------------------------------------------------------------------------
+   8. Z 层级（禁止在组件里写裸数字）
+   -------------------------------------------------------------------------- */
+:root {
+  --bh-z-canvas: 0;
+  --bh-z-overlay: 10; /* 3D 空间标注 / 引线 */
+  --bh-z-hud: 20; /* 底部工作台 */
+  --bh-z-panel: 30; /* 右侧面板 / 移动端抽屉 */
+  --bh-z-topbar: 40;
+  --bh-z-popover: 50; /* 槽位配置抽屉 / 术语表 */
+  --bh-z-banner: 60; /* 置顶安全红线横幅 */
+  --bh-z-toast: 70;
+}
+
+/* ==========================================================================
+   9. 原子类 —— 可直接用在 JSX 里
+   ========================================================================== */
+
+/* --- 工程数字：所有扭矩 / 工具 / 阈值 / 胎压必须套用 ---------------------- */
+.bh-num {
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+  letter-spacing: -0.01em;
+}
+
+/* 数值 + 单位组合：数值主色、单位降一级字号与亮度，便于快速扫读 */
+.bh-spec {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--bh-fs-sm);
+  line-height: 1.3;
+  color: var(--bh-text-1);
+  white-space: nowrap;
+}
+.bh-spec__value {
+  font-weight: var(--bh-fw-medium);
+}
+.bh-spec__unit {
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+  letter-spacing: 0.02em;
+}
+
+/* 规格胶囊：用于工具徽章条 / 扭矩条目 */
+.bh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border: var(--bh-border-w) solid var(--bh-hairline-strong);
+  border-radius: var(--bh-radius-sm);
+  background: rgba(148, 163, 184, 0.06);
+  color: var(--bh-text-2);
+  font-size: var(--bh-fs-sm);
+  white-space: nowrap;
+}
+.bh-chip--mono {
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--bh-text-1);
+}
+
+/* --- 序号 / 层级徽章 ----------------------------------------------------- */
+.bh-index {
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-2xs);
+  letter-spacing: var(--bh-ls-label);
+  color: var(--bh-text-3);
+  text-transform: uppercase;
+}
+.bh-level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: var(--bh-radius-xs);
+  border: var(--bh-border-w) solid var(--bh-accent-border);
+  background: var(--bh-accent-soft);
+  color: var(--bh-accent);
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-2xs);
+  font-weight: var(--bh-fw-semibold);
+  letter-spacing: 0.04em;
+}
+.bh-level--reserved {
+  border-style: dashed;
+  border-color: var(--bh-hairline-strong);
+  background: transparent;
+  color: var(--bh-text-3);
+}
+
+/* --- 面板 ----------------------------------------------------------------- */
+.bh-panel {
+  position: relative;
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-lg);
+  background: var(--bh-surface-1);
+  backdrop-filter: var(--bh-glass-blur);
+  -webkit-backdrop-filter: var(--bh-glass-blur);
+  box-shadow: var(--bh-shadow-2);
+  color: var(--bh-text-1);
+}
+.bh-panel--raised {
+  background: var(--bh-surface-2);
+  box-shadow: var(--bh-shadow-3);
+}
+.bh-panel--hud {
+  background: var(--bh-surface-2);
+  backdrop-filter: var(--bh-glass-blur-strong);
+  -webkit-backdrop-filter: var(--bh-glass-blur-strong);
+  box-shadow: var(--bh-shadow-hud);
+}
+
+/* 蓝图角标：面板四角 8px L 形刻线，本系统的签名细节 */
+.bh-corners::before,
+.bh-corners::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  border: 0 solid var(--bh-hairline-strong);
+}
+.bh-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+  border-top-left-radius: var(--bh-radius-lg);
+}
+.bh-corners::after {
+  right: -1px;
+  bottom: -1px;
+  border-right-width: 1.5px;
+  border-bottom-width: 1.5px;
+  border-bottom-right-radius: var(--bh-radius-lg);
+}
+
+/* --- 警示块：三种语义各一个类，禁止自造第四种 ---------------------------- */
+.bh-alert {
+  display: flex;
+  gap: var(--bh-space-3);
+  padding: var(--bh-space-3) var(--bh-space-4);
+  border: var(--bh-border-w) solid var(--bh-alert-note-border);
+  border-left-width: 3px;
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-alert-note-bg);
+  color: var(--bh-text-2);
+  font-size: var(--bh-fs-base);
+  line-height: var(--bh-lh-snug);
+}
+.bh-alert__title {
+  display: block;
+  margin-bottom: 0.125rem;
+  font-size: var(--bh-fs-xs);
+  font-weight: var(--bh-fw-semibold);
+  letter-spacing: 0.06em;
+  color: var(--bh-text-1);
+}
+.bh-alert__icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+}
+.bh-alert--danger {
+  border-color: var(--bh-alert-danger-border);
+  border-left-color: var(--bh-alert-danger);
+  background: var(--bh-alert-danger-bg);
+}
+.bh-alert--danger .bh-alert__title,
+.bh-alert--danger .bh-alert__icon {
+  color: var(--bh-alert-danger-text);
+}
+.bh-alert--carbon {
+  border-color: var(--bh-alert-carbon-border);
+  border-left-color: var(--bh-alert-carbon);
+  background: var(--bh-alert-carbon-bg);
+}
+.bh-alert--carbon .bh-alert__title,
+.bh-alert--carbon .bh-alert__icon {
+  color: var(--bh-alert-carbon-text);
+}
+.bh-alert--pro {
+  border-color: var(--bh-alert-pro-border);
+  border-left-color: var(--bh-alert-pro);
+  background: var(--bh-alert-pro-bg);
+}
+.bh-alert--pro .bh-alert__title,
+.bh-alert--pro .bh-alert__icon {
+  color: var(--bh-alert-pro-text);
+}
+
+/* 专业边界斜纹：让"交车店"块在不看文字时也能被识别 */
+.bh-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(167, 139, 250, 0.1) 0 2px,
+    transparent 2px 8px
+  );
+}
+
+/* 置顶安全红线横幅：唯一允许跨全宽常驻的警示 */
+.bh-safety-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--bh-space-3);
+  padding: var(--bh-space-2) var(--bh-space-4);
+  border: var(--bh-border-w) solid var(--bh-alert-danger-border);
+  border-radius: var(--bh-radius-md);
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.18), rgba(239, 68, 68, 0.07));
+  color: var(--bh-alert-danger-text);
+  font-size: var(--bh-fs-sm);
+  line-height: var(--bh-lh-snug);
+}
+
+/* --- 按钮 ----------------------------------------------------------------- */
+.bh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: var(--bh-border-w) solid var(--bh-hairline-strong);
+  border-radius: var(--bh-radius-md);
+  background: rgba(148, 163, 184, 0.06);
+  color: var(--bh-text-1);
+  font-family: var(--bh-font-sans);
+  font-size: var(--bh-fs-base);
+  font-weight: var(--bh-fw-medium);
+  cursor: pointer;
+  transition: background var(--bh-dur-1) var(--bh-ease-mech),
+    border-color var(--bh-dur-1) var(--bh-ease-mech),
+    color var(--bh-dur-1) var(--bh-ease-mech);
+}
+.bh-btn:hover {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: var(--bh-hairline-strong);
+}
+.bh-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--bh-glow-accent);
+}
+.bh-btn--primary {
+  border-color: var(--bh-accent-border);
+  background: var(--bh-accent-soft-strong);
+  color: var(--bh-cyan-300);
+}
+.bh-btn--primary:hover {
+  background: rgba(56, 189, 248, 0.28);
+}
+/* 3D 作业目标按钮（如"切入 L2 观察内部"）用橙，与青色的导航类按钮区分 */
+.bh-btn--target {
+  border-color: var(--bh-target-border);
+  background: var(--bh-target-soft);
+  color: var(--bh-anodized-300);
+}
+.bh-btn--target:hover {
+  background: rgba(249, 115, 22, 0.22);
+}
+.bh-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--bh-text-2);
+}
+.bh-btn--ghost:hover {
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--bh-text-1);
+}
+.bh-btn--sm {
+  min-height: 1.875rem;
+  padding: 0 0.625rem;
+  font-size: var(--bh-fs-sm);
+}
+
+/* --- 模式 Tab（顶部四大模式） --------------------------------------------- */
+.bh-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--bh-topbar-h);
+  padding: 0 0.875rem;
+  border: 0;
+  background: transparent;
+  color: var(--bh-text-3);
+  font-family: var(--bh-font-sans);
+  font-size: var(--bh-fs-base);
+  font-weight: var(--bh-fw-medium);
+  cursor: pointer;
+  transition: color var(--bh-dur-1) var(--bh-ease-mech);
+}
+.bh-tab:hover {
+  color: var(--bh-text-1);
+}
+.bh-tab[aria-selected="true"] {
+  color: var(--bh-text-1);
+}
+/* 选中态用底部 2px 刻线 + 上方序号高亮，而不是整块填色 */
+.bh-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.5rem 0 0.5rem;
+  height: 2px;
+  background: var(--bh-accent);
+  border-radius: 2px 2px 0 0;
+}
+.bh-tab[aria-selected="true"] .bh-index {
+  color: var(--bh-accent);
+}
+
+/* --- 系统过滤胶囊：形状字形 + 序号 + 名称，激活时染青 -------------------- */
+.bh-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 2rem;
+  padding: 0 0.6875rem;
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-pill);
+  background: rgba(148, 163, 184, 0.05);
+  color: var(--bh-text-2);
+  font-size: var(--bh-fs-sm);
+  cursor: pointer;
+  transition: all var(--bh-dur-1) var(--bh-ease-mech);
+}
+.bh-capsule:hover {
+  border-color: var(--bh-hairline-strong);
+  color: var(--bh-text-1);
+}
+.bh-capsule[aria-pressed="true"] {
+  border-color: var(--bh-accent-border);
+  background: var(--bh-accent-soft);
+  color: var(--bh-cyan-300);
+}
+.bh-capsule__glyph {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  flex: none;
+  color: currentColor;
+}
+
+/* --- 爆炸滑块：刻线 + 三档刻度标签 ---------------------------------------- */
+.bh-slider {
+  position: relative;
+  height: 2.75rem;
+  display: flex;
+  align-items: center;
+}
+.bh-slider__track {
+  position: relative;
+  flex: 1;
+  height: 0.375rem;
+  border-radius: var(--bh-radius-pill);
+  background: rgba(148, 163, 184, 0.16);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.bh-slider__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--bh-slider-value, 0%);
+  border-radius: var(--bh-radius-pill);
+  background: linear-gradient(90deg, var(--bh-cyan-500), var(--bh-cyan-400));
+}
+/* 50% 处的"总成/细拆"分界刻线，是两阶爆炸的语义锚点 */
+.bh-slider__notch {
+  position: absolute;
+  top: -0.3125rem;
+  bottom: -0.3125rem;
+  width: 1px;
+  background: var(--bh-hairline-strong);
+}
+.bh-slider__thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--bh-slider-value, 0%);
+  width: 1.25rem;
+  height: 1.25rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--bh-cyan-400);
+  border-radius: var(--bh-radius-sm);
+  background: var(--bh-graphite-800);
+  box-shadow: var(--bh-shadow-2);
+  cursor: grab;
+}
+.bh-slider__thumb:active {
+  cursor: grabbing;
+  box-shadow: var(--bh-glow-accent);
+}
+.bh-slider__scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+}
+.bh-slider__scale span[data-active="true"] {
+  color: var(--bh-cyan-300);
+}
+
+/* --- 开关（剖视 / 术语 / 变体切换） --------------------------------------- */
+.bh-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--bh-fs-sm);
+  color: var(--bh-text-2);
+  cursor: pointer;
+}
+.bh-switch__track {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  border: var(--bh-border-w) solid var(--bh-hairline-strong);
+  border-radius: var(--bh-radius-pill);
+  background: rgba(148, 163, 184, 0.1);
+  transition: all var(--bh-dur-1) var(--bh-ease-mech);
+}
+.bh-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--bh-steel-400);
+  transition: all var(--bh-dur-1) var(--bh-ease-mech);
+}
+.bh-switch[aria-checked="true"] .bh-switch__track {
+  border-color: var(--bh-accent-border);
+  background: var(--bh-accent-soft-strong);
+}
+.bh-switch[aria-checked="true"] .bh-switch__thumb {
+  left: calc(100% - 0.875rem - 2px);
+  background: var(--bh-cyan-400);
+}
+
+/* --- 步骤进度条 ----------------------------------------------------------- */
+.bh-steps {
+  display: flex;
+  gap: 3px;
+}
+.bh-steps__seg {
+  flex: 1;
+  height: 3px;
+  border-radius: var(--bh-radius-pill);
+  background: rgba(148, 163, 184, 0.18);
+  transition: background var(--bh-dur-2) var(--bh-ease-mech);
+}
+.bh-steps__seg[data-state="done"] {
+  background: var(--bh-cyan-500);
+}
+.bh-steps__seg[data-state="current"] {
+  background: var(--bh-target);
+}
+
+/* --- 检车清单条目 --------------------------------------------------------- */
+.bh-check-item {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr auto;
+  align-items: start;
+  gap: var(--bh-space-3);
+  padding: var(--bh-space-3);
+  border: var(--bh-border-w) solid transparent;
+  border-radius: var(--bh-radius-md);
+  cursor: pointer;
+  transition: all var(--bh-dur-1) var(--bh-ease-mech);
+}
+.bh-check-item:hover {
+  background: rgba(148, 163, 184, 0.06);
+}
+.bh-check-item[data-focused="true"] {
+  border-color: var(--bh-accent-border);
+  background: var(--bh-accent-soft);
+}
+.bh-check-item[data-verdict="fail"] {
+  border-color: var(--bh-alert-danger-border);
+  background: var(--bh-alert-danger-bg);
+}
+.bh-check-item__box {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.125rem;
+  border: 1.5px solid var(--bh-hairline-strong);
+  border-radius: var(--bh-radius-xs);
+}
+.bh-check-item[data-verdict="pass"] .bh-check-item__box {
+  border-color: var(--bh-accent);
+  background: var(--bh-accent);
+  box-shadow: inset 0 0 0 2px var(--bh-graphite-800);
+}
+
+/* 标签：安全红线（必过） vs 体验项 —— 这是本视图最重要的信息分层 */
+.bh-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: var(--bh-radius-xs);
+  font-size: var(--bh-fs-2xs);
+  font-weight: var(--bh-fw-medium);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.bh-tag--must {
+  border: var(--bh-border-w) solid var(--bh-alert-danger-border);
+  background: var(--bh-alert-danger-bg);
+  color: var(--bh-alert-danger-text);
+}
+.bh-tag--nice {
+  border: var(--bh-border-w) solid var(--bh-hairline-strong);
+  background: transparent;
+  color: var(--bh-text-3);
+}
+
+/* --- 双栏对照表（原理视图：油碟/线碟、散珠/培林） ------------------------- */
+.bh-compare {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--bh-fs-sm);
+}
+.bh-compare th,
+.bh-compare td {
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: var(--bh-border-w) solid var(--bh-hairline-subtle);
+}
+.bh-compare thead th {
+  font-size: var(--bh-fs-xs);
+  font-weight: var(--bh-fw-semibold);
+  letter-spacing: 0.06em;
+  color: var(--bh-text-3);
+  border-bottom-color: var(--bh-hairline-strong);
+}
+.bh-compare tbody th {
+  width: 34%;
+  font-weight: var(--bh-fw-medium);
+  color: var(--bh-text-2);
+}
+.bh-compare td {
+  color: var(--bh-text-1);
+  line-height: var(--bh-lh-snug);
+}
+
+/* --- 公式块（原理卡片） --------------------------------------------------- */
+.bh-formula {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: var(--bh-space-3);
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-md);
+  background: rgba(7, 9, 13, 0.5);
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-md);
+  color: var(--bh-cyan-300);
+}
+
+/* --- 环形进度仪（检车视图） ---------------------------------------------- */
+.bh-ring {
+  --bh-ring-size: 84px;
+  --bh-ring-track: rgba(148, 163, 184, 0.16);
+  --bh-ring-value: var(--bh-accent);
+  width: var(--bh-ring-size);
+  height: var(--bh-ring-size);
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--bh-ring-value) calc(var(--bh-ring-pct, 0) * 1%),
+    var(--bh-ring-track) 0
+  );
+  display: grid;
+  place-items: center;
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%);
+  mask: radial-gradient(circle, transparent 62%, #000 63%);
+}
+
+/* --- 3D 空间标注（引线 + 标签） ------------------------------------------ */
+.bh-callout {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.4375rem;
+  border: var(--bh-border-w) solid var(--bh-accent-border);
+  border-radius: var(--bh-radius-xs);
+  background: rgba(11, 14, 19, 0.82);
+  color: var(--bh-text-1);
+  font-size: var(--bh-fs-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bh-callout--target {
+  border-color: var(--bh-target-border);
+  color: var(--bh-anodized-300);
+}
+
+/* ==========================================================================
+   10. 无障碍与降级
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bh-dur-1: 0ms;
+    --bh-dur-2: 0ms;
+    --bh-dur-3: 0ms;
+    --bh-dur-explode: 0ms;
+    --bh-dur-camera: 0ms;
+  }
+}
+
+/* backdrop-filter 不可用时（低端安卓 WebView）退回实色，避免文字对比度塌陷 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bh-panel,
+  .bh-panel--raised,
+  .bh-panel--hud {
+    background: var(--bh-surface-solid-2);
+  }
+}

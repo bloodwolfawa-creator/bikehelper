@@ -1,0 +1,273 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import type { OrbitControls as Orbit } from "three-stdlib";
+import * as T from "three";
+import { ProceduralBikeAdapter } from "../engine/bike";
+import { buildBench, type L2SubsystemDefinition } from "../engine/subsystems";
+import { release, type AssetAdapter, type Unit } from "../engine/sceneTypes";
+import type { AssemblyPart } from "../data/assembly";
+import { home, locate, patch, useView } from "../state";
+
+import {
+  LIGHTING_RIG as rig,
+  RENDERER_CONFIG as renderer,
+  INTERACTION_STATES as interaction,
+} from "../engine/materials";
+const defaultAdapter = new ProceduralBikeAdapter();
+interface Props {
+  parts: AssemblyPart[];
+  bench?: L2SubsystemDefinition;
+  adapter?: AssetAdapter;
+}
+function Model({
+  parts,
+  bench,
+  adapter = defaultAdapter,
+  onHover,
+  onError,
+}: { onHover: (s: string) => void; onError: (s: string) => void } & Props) {
+  const [units, setUnits] = useState<Unit[]>([]);
+  const refs = useRef<Orbit>(null);
+  const animation = useRef({
+    explosion: 0,
+    pressure: 0,
+    last: -1,
+    following: false,
+  });
+  const hovered = useRef("");
+  const { size, gl } = useThree();
+  const vectors = useMemo(
+    () => ({
+      target: new T.Vector3(),
+      eye: new T.Vector3(),
+      direction: new T.Vector3(),
+      box: new T.Box3(),
+      point: new T.Vector3(),
+    }),
+    [],
+  );
+  const system = useMemo(
+    () => new Map(parts.map((p) => [p.partId, p.systemId])),
+    [parts],
+  );
+  useEffect(() => {
+    let cancelled = false,
+      owned: Unit[] = [];
+    setUnits([]);
+    onHover("");
+    onError("");
+    const load = async () => {
+      const result = bench ? buildBench(bench) : await adapter.load(parts);
+      if (cancelled) {
+        release(result);
+        return;
+      }
+      owned = result;
+      setUnits(result);
+      animation.current.last = -1;
+    };
+    load().catch((e) => {
+      if (!cancelled) onError(String(e));
+    });
+    return () => {
+      cancelled = true;
+      release(owned);
+    };
+  }, [parts, bench, adapter, onHover, onError]);
+  useEffect(() => {
+    home();
+  }, [size.width, size.height]);
+  useFrame(({ camera }, dt) => {
+    const s = useView.getState(),
+      a = animation.current,
+      t = 1 - Math.exp(-Math.min(dt, 0.1) * 12);
+    a.explosion = T.MathUtils.lerp(
+      a.explosion,
+      bench ? s.spread : s.explosion,
+      t,
+    );
+    a.pressure = T.MathUtils.lerp(a.pressure, s.pressure, t);
+    const first = bench ? a.explosion : Math.min(1, 2 * a.explosion),
+      second = bench ? 0 : Math.max(0, 2 * a.explosion - 1);
+    for (const u of units) {
+      const { mesh, origin, major, minor } = u;
+      mesh.position.set(
+        origin[0] + major[0] * first + minor[0] * second,
+        origin[1] + major[1] * first + minor[1] * second,
+        origin[2] + major[2] * first + minor[2] * second,
+      );
+      if (bench) bench.animate(u, a.pressure, s.offset, s.cut);
+      if (u.arm) mesh.rotation.z = a.pressure * 0.43;
+      if (u.spin && s.spin) mesh.rotation.z -= dt * 0.9;
+      mesh.visible = !!bench || !s.filter || system.get(u.id) === s.filter;
+      const selected = bench ? u.id === s.detail : s.highlight.includes(u.id);
+      const state = selected
+        ? s.workTarget && !bench
+          ? interaction.target
+          : interaction.selected
+        : interaction.hover;
+      const strength = state.emissive.intensity;
+      for (const material of u.materials) {
+        material.emissive.set(state.emissive.color);
+        material.emissiveIntensity =
+          selected || hovered.current === u.id
+            ? typeof strength === "number"
+              ? strength
+              : strength[1]
+            : 0;
+      }
+    }
+    const orbit = refs.current;
+    if (!orbit || !units.length) return;
+    if (a.last !== s.focus) {
+      a.last = s.focus;
+      a.following = true;
+    }
+    if (a.following) {
+      const { target, eye, direction, box, point } = vectors;
+      const unit = units.find((u) => u.id === s.cameraId);
+      if (unit) {
+        unit.box.getCenter(point);
+        target.copy(point).add(unit.mesh.position);
+      } else target.set(0, bench ? -0.08 : 1.04, 0);
+      const aspect = size.width / Math.max(1, size.height);
+      const height = bench ? 2.45 : 2.9,
+        width = bench ? 2.5 : 5.35;
+      let distance = Math.max(height, width / aspect) * 1.43;
+      if (unit) {
+        box.copy(unit.box);
+        distance = Math.max(
+          1.55,
+          box.getSize(point).length() * 1.35,
+          1.6 / aspect,
+        );
+      }
+      direction.set(bench ? 0.6 : 0.23, bench ? 0.22 : 0.19, 1).normalize();
+      eye.copy(target).addScaledVector(direction, distance);
+      camera.position.lerp(eye, t);
+      orbit.target.lerp(target, t);
+      orbit.update();
+      if (
+        camera.position.distanceTo(eye) < 0.008 &&
+        orbit.target.distanceTo(target) < 0.006
+      )
+        a.following = false;
+    }
+    // Report the previous complete WebGL render for the performance acceptance check.
+    gl.domElement.dataset.calls = String(gl.info.render.calls);
+    gl.info.reset();
+    gl.domElement.dataset.geometries = String(gl.info.memory.geometries);
+  });
+  return (
+    <>
+      <ambientLight
+        color={rig.ambient.color}
+        intensity={rig.ambient.intensity}
+      />
+      <directionalLight
+        position={rig.key.position}
+        intensity={rig.key.intensity}
+        color={rig.key.color}
+        castShadow
+        shadow-bias={rig.key.shadowBias}
+      />
+      {[rig.fill, rig.rim].map((light) => (
+        <directionalLight
+          key={light.color}
+          position={light.position}
+          color={light.color}
+          intensity={light.intensity}
+        />
+      ))}
+      {units.map((u, i) => (
+        <primitive
+          key={u.id + i}
+          castShadow
+          // Chain plates are far thinner than a shadow-map texel; receiving
+          // shadows on them only produces acne.
+          receiveShadow={!(u.mesh instanceof T.InstancedMesh)}
+          object={u.mesh}
+          dispose={null}
+          onPointerOver={(e: { stopPropagation: () => void }) => {
+            e.stopPropagation();
+            hovered.current = u.id;
+            onHover(u.id);
+          }}
+          onPointerOut={() => {
+            hovered.current = "";
+            onHover("");
+          }}
+          onClick={(e: { stopPropagation: () => void; delta: number }) => {
+            e.stopPropagation();
+            if (e.delta > 5) return;
+            if (bench) patch({ detail: u.id });
+            else locate([u.id]);
+          }}
+        />
+      ))}
+      <OrbitControls
+        ref={refs}
+        makeDefault
+        enableDamping
+        minDistance={0.65}
+        maxDistance={18}
+        onStart={() => {
+          animation.current.following = false;
+        }}
+      />
+    </>
+  );
+}
+export function Viewport(props: Props) {
+  const [hover, setHover] = useState(""),
+    [error, setError] = useState("");
+  // drei re-bakes the environment cube map whenever the children array changes
+  // identity, which would fire on every hover state update here.
+  const environment = useMemo(
+    () => (
+      <Environment frames={1} resolution={rig.environment.resolution}>
+        {rig.lightformers.map((l, i) => (
+          <Lightformer
+            key={i}
+            form={l.form}
+            position={[...l.position]}
+            scale={[...l.scale]}
+            target={[...l.target]}
+            intensity={l.intensity}
+            color={l.color}
+          />
+        ))}
+      </Environment>
+    ),
+    [],
+  );
+  const label =
+    props.bench?.parts.find((p) => p.id === hover)?.label ??
+    props.parts.find((p) => p.partId === hover)?.nameZh;
+  return (
+    <div className="canvas-wrap">
+      <Canvas
+        onCreated={({ gl }) => {
+          gl.info.autoReset = false;
+          gl.toneMappingExposure = renderer.gl.toneMappingExposure;
+        }}
+        shadows
+        dpr={renderer.dpr}
+        camera={{ position: [1, 1.9, 6], fov: 40, near: 0.02, far: 70 }}
+        gl={{ antialias: true, alpha: true }}
+        fallback={<p>浏览器需要启用 WebGL 才能显示模型。</p>}
+      >
+        {environment}
+        <Model
+          key={props.bench?.id ?? props.parts.map((p) => p.partId).join("/")}
+          {...props}
+          onHover={setHover}
+          onError={setError}
+        />
+      </Canvas>
+      {label && <output className="hover-label">{label}</output>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}

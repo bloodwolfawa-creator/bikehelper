@@ -1,0 +1,430 @@
+[
+  {
+    "partId": "frame_main",
+    "summaryZh": "车架主三角（main frame triangle）把前三角与后下叉、后上叉连成承力骨架，是各总成的安装基准。",
+    "workingPrincipleZh": "头管、上管、下管和立管构成三角形，受力时主要沿管材传递拉力与压力；后叉把驱动和制动载荷送回主三角，相比四边形更不易变形。",
+    "wearAndInspectionZh": ["在良好光线下检查焊缝、头管、五通、后叉勾爪及受撞击凹陷处；发现裂纹、发白、褶皱或明显变形立即停骑。", "碳纤维车架出现分层、软点、异常敲击声或深划伤时不得继续骑行，交由具备资质的机构检查。"],
+    "advancedSpecs": {
+      "commonStandards": ["V1 硬尾铝合金山地车架（hardtail alloy MTB frame）", "头管、五通、勾爪与碟刹座规格须分别核对"],
+      "compatibilityTipsZh": ["头管决定碗组与前叉舵管接口，五通决定中轴制式，勾爪决定轮组轴制；不能仅按轮径判断兼容。"],
+      "torqueSpecs": [{"fastenerZh": "车架附件及后拨尾勾紧固件", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以本体刻字和原厂手册为准", "safetyNoteZh": "不得把铝合金零件扭矩套用于碳纤维接触面或尾勾。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Torque Specifications and Concepts（通用概念，具体数值以对应型号原厂手册为准）", "url": "https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.routine_post_rain_maintenance"]
+  },
+  {
+    "partId": "headset_assembly",
+    "summaryZh": "碗组（headset）让前叉舵管能在车架头管内顺畅转向，同时承受轴向预紧与骑行冲击。",
+    "workingPrincipleZh": "上下轴承支承舵管；顶盖与花心螺丝先消除轴向间隙，把立夹紧舵管后才固定这一预紧状态。预紧与夹紧是两个先后独立的功能。",
+    "wearAndInspectionZh": ["握住前刹并前后摇车，手指放在上盖与头管接缝处，感知是否出现相对移动或敲击。", "抬起车头轻摆车把，转向应无卡点、涩滞；过松会晃，过紧会损伤轴承并影响操控。"],
+    "advancedSpecs": {
+      "commonStandards": ["无牙碗组（threadless headset）", "直管或锥形舵管、隐藏式或外置轴承须按车架匹配"],
+      "compatibilityTipsZh": ["轴承角度、上下碗外径、舵管直径和紧迫环须成套匹配；碳纤维舵管使用专用膨胀吊芯。"],
+      "torqueSpecs": [{"fastenerZh": "顶盖花心螺丝（top-cap preload bolt）", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以本体刻字和原厂手册为准", "safetyNoteZh": "顶盖只用于消除间隙，不靠大力锁死来固定车把；把立夹紧后再拧顶盖不能有效调整碗组。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Threadless Headset Service", "url": "https://www.parktool.com/en-us/blog/repair-help/threadless-headset-service", "verificationStatus": "verified_primary"}}]
+    },
+    "relatedGuideIds": ["repair.headset_preload_align"]
+  },
+  {
+    "partId": "stem",
+    "summaryZh": "把立（stem）连接车把与前叉舵管，既确定 cockpit reach，也把转向输入传到前轮。",
+    "workingPrincipleZh": "把立前盖夹住车把，后部夹住舵管；两组螺栓分别提供摩擦夹持。碗组预紧完成后，才按顺序和扭矩锁紧舵管夹螺栓。",
+    "wearAndInspectionZh": ["检查把立、前盖、车把接触区有无裂纹、压痕、滑移标记错位；摔车扭转后必须复检。", "车把与前轮不正时先确认碗组状态，再松把立舵管夹校正，不要硬扳已锁死的车把。"],
+    "advancedSpecs": {
+      "commonStandards": ["无牙把立（threadless stem）", "车把夹径与舵管夹径必须分别匹配"],
+      "compatibilityTipsZh": ["碳纤维车把或舵管须使用制造商规定的装配膏和扭矩；不可为阻止滑移擅自加力。"],
+      "torqueSpecs": [{"fastenerZh": "把立舵管夹与前盖螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以螺栓旁刻字和原厂手册为准", "tighteningPattern": "前盖按制造商顺序交替均匀锁紧，保持规定间隙；舵管夹在预紧完成后交替锁紧。", "safetyNoteZh": "不得把一组螺栓的扭矩套到另一组，也不得跨材料套用。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Torque Specifications and Concepts", "url": "https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.headset_preload_align"]
+  },
+  {
+    "partId": "handlebar_grips",
+    "summaryZh": "车把与把套（handlebar and grips）提供支撑、转向和制动变速控制界面。",
+    "workingPrincipleZh": "车把将手臂输入转为把立的转向力矩；把套通过材料摩擦或锁环固定，避免手掌与硬管直接滑动。",
+    "wearAndInspectionZh": ["检查车把是否弯曲、开裂或有深度压伤；碳纤维车把受撞击或前盖压伤后应专业检查。", "锁环把套应无转动，把堵应完整；把套松转会削弱紧急支撑。"],
+    "advancedSpecs": {
+      "commonStandards": ["直把/小燕把（flat/riser bar）", "锁环把套（lock-on grips）或滑套式把套（slip-on grips）"],
+      "compatibilityTipsZh": ["车把夹径、把套内径、刹把与指拨位置需共同确认；碳纤维表面禁止用油性润滑剂辅助装把套。"],
+      "torqueSpecs": [{"fastenerZh": "锁环把套、刹把及指拨夹环螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以本体刻字和原厂手册为准", "safetyNoteZh": "过度锁紧可压坏碳纤维车把；控制件角度应在安全位置按原厂要求固定。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Torque Specifications and Concepts", "url": "https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "saddle",
+    "summaryZh": "座垫（saddle）通过座弓与座管夹头连接，为坐骨提供支撑并允许前后、倾角调整。",
+    "workingPrincipleZh": "夹头夹住座弓，分散骑手体重；前后位置和角度改变压力分布，而不只是改变外观。",
+    "wearAndInspectionZh": ["检查座弓、底板与蒙皮连接，出现弯弓、裂纹或固定松动应停用。", "调整后确认座弓没有超过制造商的前后标尺限位。"],
+    "advancedSpecs": {
+      "commonStandards": ["双轨座弓（twin-rail saddle）", "圆形金属座弓与碳纤维座弓夹具不可默认互换"],
+      "compatibilityTipsZh": ["座弓截面与夹头需匹配；碳纤维座弓不能用金属轨经验扭矩。"],
+      "torqueSpecs": [{"fastenerZh": "座管夹头座弓螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以座管本体刻字和原厂手册为准", "safetyNoteZh": "按夹头结构交替均匀锁紧，避免单侧先锁死造成偏载。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Torque Specifications and Concepts", "url": "https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.routine_post_rain_maintenance"]
+  },
+  {
+    "partId": "seatpost_clamp",
+    "summaryZh": "座管与座管夹（seatpost and clamp）固定座高，座管上通常有最低插入与最高伸出标记。",
+    "workingPrincipleZh": "座管夹让车架座管口产生均匀夹持力，以摩擦固定座管；插入深度还为座管和车架提供足够搭接。",
+    "wearAndInspectionZh": ["每次调座高都检查最高伸出线（maximum insertion mark）不可露出，并核对车架最低插入要求。", "座管异常下滑、卡死或碳纤维表面压伤时停止继续加力，检查规格与装配要求。"],
+    "advancedSpecs": {
+      "commonStandards": ["外置座管夹或内置楔块（external clamp/integrated wedge）", "圆形座管或升降座管（dropper post）"],
+      "compatibilityTipsZh": ["座管直径须与车架匹配；金属与碳纤维装配介质不同，升降座管夹持力过大会影响伸缩。"],
+      "torqueSpecs": [{"fastenerZh": "座管夹或内置楔块螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以车架或座管原厂手册为准", "safetyNoteZh": "不得以持续加扭矩解决座管下滑；先排查口径、污染和装配介质。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Torque Specifications and Concepts", "url": "https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.routine_post_rain_maintenance"]
+  },
+  {
+    "partId": "suspension_fork",
+    "summaryZh": "避震前叉（suspension fork）支承前轮，通过弹簧与阻尼机构吸收冲击并保持轮胎接地。",
+    "workingPrincipleZh": "内管沿外桶衬套滑动，空气或钢簧提供弹力，阻尼油路控制压缩和回弹速度；锁死只改变阻尼，不应掩盖设定错误。",
+    "wearAndInspectionZh": ["检查内管划伤、油迹、密封圈积泥与前叉桥裂纹；明显漏油、卡滞或异常框量应停用检修。", "用行程圈检查行程和回弹，按原厂说明核对气压、预压与回弹，不把示例气压当通用值。"],
+    "advancedSpecs": {
+      "commonStandards": ["V1 120 mm 空气避震、15×110 mm Boost 示例预设", "舵管、轴制与 Post Mount 规格需分别核对"],
+      "compatibilityTipsZh": ["轮组轴制、碟片安装座允许直径、舵管与头管必须匹配；避震保养周期按原厂手册。"],
+      "torqueSpecs": [{"fastenerZh": "前叉筒轴杆及下部维护螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以对应前叉原厂维修手册为准", "safetyNoteZh": "气室和阻尼器维护涉及高压与专用油液，本数据包不指导开膛维修。", "sourceDocRef": {"publisher": "前叉制造商", "docCodeOrTitle": "对应型号原厂手册", "url": "", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.routine_post_rain_maintenance"]
+  },
+  {
+    "partId": "brake_levers_hoses",
+    "summaryZh": "油压刹把与油管（hydraulic brake lever and hose）把手指输入转换为封闭油路中的压力。",
+    "workingPrincipleZh": "刹把活塞推动制动液，压力沿油管传到卡钳；开放式油仓补偿来令片磨耗和热膨胀。矿物油与 DOT 油体系不得混用。",
+    "wearAndInspectionZh": ["检查油管折弯、磨损、接头渗油与刹把松旷；刹把突然变软、行程到底或明显漏油时禁止骑行。", "无来令片或无碟片隔离时不得空捏刹把，以免活塞过度推出。"],
+    "advancedSpecs": {
+      "commonStandards": ["开放式油压碟刹（open-system hydraulic disc brake）", "矿物油或 DOT 制动液以具体品牌型号为准"],
+      "compatibilityTipsZh": ["油管接头、橄榄头、油针和制动液不能仅凭外观混配；换油排空气需对应原厂流程。"],
+      "torqueSpecs": [{"fastenerZh": "油管接头与刹把夹环螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以对应型号原厂手册为准", "safetyNoteZh": "漏油、进气或需要排空气时交专业车店；不得混加不同体系制动液。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MBHB001-07（仅作液压系统原厂入口，具体接头参数须核对型号）", "url": "https://si.shimano.com/en/pdfs/dm/MBHB001/DM-MBHB001-07-ENG.pdf#page=4", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.disc_brake_rub", "repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "brake_caliper_front",
+    "summaryZh": "前油压卡钳（front hydraulic brake caliper）用双活塞把来令片压向碟片，将轮组动能转为热。",
+    "workingPrincipleZh": "油压同时推动两侧活塞，活塞密封圈受压变形，释压后弹性回缩带来令片微退；卡钳安装座决定它与碟片的相对位置。",
+    "wearAndInspectionZh": ["检查卡钳渗油、活塞两侧回弹是否一致、来令片间隙及固定螺栓；污染来令片不能只靠表面擦拭恢复。", "转动前轮听蹭碟并观察碟片摆动；严重碟片变形、活塞卡滞或漏油交专业车店。"],
+    "advancedSpecs": {
+      "commonStandards": ["双活塞油压卡钳（two-piston hydraulic caliper）", "Shimano/Tektro Post Mount 卡钳固定参数按已核验范围使用"],
+      "compatibilityTipsZh": ["卡钳安装座、碟片直径与转接座必须匹配；来令片形状和刹车油体系按卡钳型号。"],
+      "torqueSpecs": [{"fastenerZh": "Post Mount 卡钳固定螺栓", "applicableSpec": "Shimano / Tektro 已核验对应卡钳安装范围", "rangeNm": "6–8 N·m", "toolSize": "按对应型号原厂手册", "safetyNoteZh": "其他品牌或安装结构先查原厂；不能据此推断来令片销或油管接头扭矩。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MBHB001-07 p.4", "url": "https://si.shimano.com/en/pdfs/dm/MBHB001/DM-MBHB001-07-ENG.pdf#page=4", "verificationStatus": "verified_primary"}}]
+    },
+    "relatedGuideIds": ["repair.disc_brake_rub", "repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "brake_caliper_rear",
+    "summaryZh": "后油压卡钳（rear hydraulic brake caliper）与前卡钳工作原理相同，但安装位置、走线和碟片规格可能不同。",
+    "workingPrincipleZh": "刹把油压推动双活塞夹持后碟片，后下叉或后上叉的安装座把制动力传入车架；居中不当会产生周期或持续摩擦。",
+    "wearAndInspectionZh": ["转轮检查蹭碟、漏油与来令片余量，确认后轮完全就位后再判断卡钳是否偏移。", "发现车架碟刹座裂纹、卡钳漏油或严重碟片变形立即停骑送修。"],
+    "advancedSpecs": {
+      "commonStandards": ["双活塞油压卡钳", "Post Mount 前后规格不可仅凭卡钳外观判断"],
+      "compatibilityTipsZh": ["前后碟片直径、转接座与车架允许值需分别确认。"],
+      "torqueSpecs": [{"fastenerZh": "Post Mount 卡钳固定螺栓", "applicableSpec": "Shimano / Tektro 已核验对应卡钳安装范围", "rangeNm": "6–8 N·m", "toolSize": "按对应型号原厂手册", "safetyNoteZh": "完成居中后锁紧并再次转轮复查；锁紧动作可能带动卡钳偏移。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MBHB001-07 p.4", "url": "https://si.shimano.com/en/pdfs/dm/MBHB001/DM-MBHB001-07-ENG.pdf#page=4", "verificationStatus": "verified_primary"}}]
+    },
+    "relatedGuideIds": ["repair.disc_brake_rub", "repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "brake_rotor_front",
+    "summaryZh": "前碟片（front brake rotor）提供摩擦界面，并通过支撑臂把制动力传到花鼓。",
+    "workingPrincipleZh": "来令片夹住制动带产生摩擦力矩；碟片上的支撑结构需按旋转方向正确安装，制动热再由碟片和空气扩散。",
+    "wearAndInspectionZh": ["检查制动带裂纹、烧伤变色、油污和偏摆；Shimano 对应手册规定厚度 ≤1.5 mm 时停用。", "不要用手触摸制动带；油污染或厚度不明时先清洁并测量，严重变形交车店。"],
+    "advancedSpecs": {
+      "commonStandards": ["六钉（6-bolt）或 Center Lock 碟片", "直径与前后叉允许范围匹配"],
+      "compatibilityTipsZh": ["六钉和 Center Lock 锁紧结构不同，不能互用扭矩；碟片旋转箭头必须与车轮前进旋转方向一致。"],
+      "torqueSpecs": [{"fastenerZh": "六钉碟片固定螺栓", "applicableSpec": "Shimano 六钉碟片对应已核验范围", "rangeNm": "2–4 N·m", "toolSize": "按碟片与螺栓原厂手册", "tighteningPattern": "分次按对角交叉顺序锁紧。", "safetyNoteZh": "SRAM/Avid 六钉规格不同，应使用其原厂数值。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MBHB001-07 p.4", "url": "https://si.shimano.com/en/pdfs/dm/MBHB001/DM-MBHB001-07-ENG.pdf#page=4", "verificationStatus": "verified_primary"}}, {"fastenerZh": "Center Lock 碟片锁环", "applicableSpec": "Shimano 对应 Center Lock 已核验范围", "rangeNm": "40 N·m", "toolSize": "对应锁环工具", "safetyNoteZh": "不可与六钉碟片参数混用。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MBHB001-07 p.4", "url": "https://si.shimano.com/en/pdfs/dm/MBHB001/DM-MBHB001-07-ENG.pdf#page=4", "verificationStatus": "verified_primary"}}]
+    },
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
+    "partId": "brake_rotor_rear",
+    "summaryZh": "后碟片（rear brake rotor）将后卡钳的夹持力变为轮组制动力矩，规格和偏摆需独立检查。",
+    "workingPrincipleZh": "摩擦界面把转动能量变为热，六钉或锁环把力矩传到花鼓；碟片偏摆会在每圈特定位置碰触来令片。",
+    "wearAndInspectionZh": ["观察制动带厚度、裂纹、污染和摆动，Shimano 对应手册规定 ≤1.5 mm 停用。", "拆装后轮后若新出现蹭碟，先确认轮组完全入座、轴已锁紧，再调卡钳。"],
+    "advancedSpecs": {
+      "commonStandards": ["六钉或 Center Lock", "直径与车架允许范围匹配"],
+      "compatibilityTipsZh": ["不同品牌六钉扭矩不同；后轮未装正时调卡钳会造成错误基准。", "碟片旋转箭头必须与车轮前进旋转方向一致。"],
+      "torqueSpecs": [{"fastenerZh": "六钉碟片固定螺栓", "applicableSpec": "Shimano 六钉碟片对应已核验范围", "rangeNm": "2–4 N·m", "toolSize": "按碟片与螺栓原厂手册", "tighteningPattern": "分次按对角交叉顺序锁紧。", "safetyNoteZh": "SRAM/Avid 六钉规格不同，须单独核对。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MBHB001-07 p.4", "url": "https://si.shimano.com/en/pdfs/dm/MBHB001/DM-MBHB001-07-ENG.pdf#page=4", "verificationStatus": "verified_primary"}}]
+    },
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
+    "partId": "crankset_1x",
+    "summaryZh": "1x 牙盘曲柄组（1x crankset）把踩踏力经盘片和链条传给后轮，窄宽齿帮助留住链条。",
+    "workingPrincipleZh": "曲柄提供力臂，盘片窄宽齿交替嵌入链条宽窄链节；单盘系统依靠齿形、后拨张力和正确链线共同防掉链。",
+    "wearAndInspectionZh": ["检查盘齿尖钩、缺齿、曲柄松动与左右框量；链条已过度磨耗时须同时评估盘片和飞轮。", "盘钉与曲柄固定处出现异响时先停用排查，不靠持续加力掩盖松动。"],
+    "advancedSpecs": {
+      "commonStandards": ["1x narrow-wide 单盘", "V1 32T 示例；盘片安装接口与链线按曲柄型号", "已核验扭矩绑定型号：Shimano FC-M5100-1（1×11 两片式曲柄）"],
+      "compatibilityTipsZh": ["链条速别、盘片接口、轴心和中轴必须匹配；盘片齿数改变会改变链长需求与齿轮比。"],
+      "torqueSpecs": [{"fastenerZh": "左曲柄预紧盖", "applicableSpec": "Shimano FC-M5100-1（1×11 两片式曲柄）", "rangeNm": "0.7–1.5 N·m", "toolSize": "按 FC-M5100-1 原厂说明", "safetyNoteZh": "预紧盖只负责消除轴向间隙，不是把曲柄锁死的螺栓。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MAFC002-11 p.23", "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=23", "verificationStatus": "verified_primary"}}, {"fastenerZh": "左曲柄夹紧螺栓", "applicableSpec": "Shimano FC-M5100-1（1×11 两片式曲柄）", "rangeNm": "12–14 N·m", "toolSize": "按 FC-M5100-1 原厂说明", "tighteningPattern": "两颗螺栓交替分次锁紧。", "safetyNoteZh": "不得与预紧盖扭矩混用。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MAFC002-11 p.23", "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=23", "verificationStatus": "verified_primary"}}, {"fastenerZh": "单盘盘片螺栓", "applicableSpec": "Shimano FC-M5100-1（1×11 两片式曲柄）", "rangeNm": "12–14 N·m", "toolSize": "按 FC-M5100-1 原厂说明", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MAFC002-11 p.29–30", "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=29", "verificationStatus": "verified_primary"}}, {"fastenerZh": "直装盘锁环", "applicableSpec": "Shimano FC-M8100-1 直装盘参考值，仅限锁环", "rangeNm": "35–50 N·m", "toolSize": "对应直装盘锁环工具", "safetyNoteZh": "仅适用于直装盘锁环；盘片螺栓与曲柄夹紧螺栓不可套用此值。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MAFC002-11", "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf", "verificationStatus": "verified_primary"}}]
+    },
+    "relatedGuideIds": ["repair.chain_drop_quicklink", "repair.routine_post_rain_maintenance"]
+  },
+  {
+    "partId": "bottom_bracket",
+    "summaryZh": "中轴（bottom bracket）支承曲柄轴心，使曲柄相对车架五通低阻转动。",
+    "workingPrincipleZh": "轴承承受径向和轴向载荷；螺纹或压配结构与五通定位，正确预紧消除间隙而不过度压迫轴承。",
+    "wearAndInspectionZh": ["抓住两侧曲柄径向摇晃，应无松动；卸下链条后转动轴心，检查沙感、卡点和异响。", "压配五通反复异响或轴承松旷需要专业工具检查，不能盲目敲击。"],
+    "advancedSpecs": {
+      "commonStandards": ["V1 BSA 73 mm 螺纹五通示例", "其他压配、外挂轴承制式不可混称"],
+      "compatibilityTipsZh": ["五通宽度、壳径、轴心直径与曲柄接口共同决定兼容；拆装方向按具体制式。"],
+      "torqueSpecs": [{"fastenerZh": "中轴杯及轴心预紧件", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以对应型号原厂手册和专用工具为准", "safetyNoteZh": "螺纹中轴左右旋向可能不同；不得仅凭 BSA 名称套用其他部件扭矩。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Torque Specifications and Concepts", "url": "https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.routine_post_rain_maintenance"]
+  },
+  {
+    "partId": "pedals",
+    "summaryZh": "脚踏（pedals）把鞋底的踩踏力送入曲柄，其轴心螺纹用于抵抗转动中的松脱趋势。",
+    "workingPrincipleZh": "脚踏轴承支承轴心旋转；左右脚踏旋向相反，安装时应从曲柄外侧按规定方向拧入。左脚踏为反牙（左旋），从车左侧看逆时针拧紧；右脚踏正牙，顺时针拧紧。两侧均朝车头方向转扳手为拧紧；错牙强拧会毁坏曲柄螺纹。",
+    "wearAndInspectionZh": ["检查轴心松旷、框量、脚踏本体裂纹和防滑钉缺失；螺纹滑丝或曲柄螺纹损伤应停用。", "安装前清洁并按要求处理螺纹，先用手顺畅旋入，避免错牙。"],
+    "advancedSpecs": {
+      "commonStandards": ["平踏（flat pedals）或锁踏（clipless pedals）", "常见螺纹接口须以曲柄和脚踏实际规格核对"],
+      "compatibilityTipsZh": ["左右标识 L/R 不可装反；拆装工具接触面因型号而异。"],
+      "torqueSpecs": [{"fastenerZh": "脚踏轴螺纹", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以脚踏原厂手册为准", "safetyNoteZh": "先手动旋入防错牙，左右旋向按本体标识与原厂说明。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Torque Specifications and Concepts", "url": "https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.routine_post_rain_maintenance"]
+  },
+  {
+    "partId": "chain_1x",
+    "summaryZh": "链条（chain）由内外链片、滚子和销轴组成，在盘片与飞轮间传递张力。",
+    "workingPrincipleZh": "滚子与齿面啮合，链节铰接让链条绕过盘片和后拨导轮；魔术扣（quick link）提供可拆连接，但必须与速别和品牌要求匹配。",
+    "wearAndInspectionZh": ["用链条磨耗尺检查伸长，并观察死目、翘片、脱销、锈蚀。已核验替换阈值按链型、量规与单位分别成立：Park Tool（CC-2/CC-4）5–10 速 0.75%、11–12 速 0.5%、单速 1.0%（CC-2 不适配 SRAM Flattop/T-Type）；SRAM Eagle 0.8%；KMC 专用量规 > 0.8 mm（毫米）；Shimano TL-CN42 量齿完全落入即换。百分比与毫米不是同一口径，不能互相换算。", "断链或打链复位只作应急；链片变形、销轴松脱或严重磨耗时更换，不继续重载骑行。"],
+    "advancedSpecs": {
+      "commonStandards": ["1x 传动链条，12.7 mm（1/2 英寸）节距", "魔术扣速别、方向和可重复拆装次数按制造商规定", "已核验魔术扣：Shimano SM-CN900-11 / SM-CN910-12 与 SRAM PowerLock 均为单次使用（拆下即换），带箭头者上链段指向车头；KMC MissingLink 的 NR 款拆下即换，R 可复用款全球站给 3–5 次、欧洲站允许随同一条链反复开合，换新链须配新扣"],
+      "compatibilityTipsZh": ["链条与飞轮速别必须匹配；旧链条与严重磨耗飞轮混用可能跳齿。", "Shimano 加强连接销链条（如 CN-HG601-11）截链须避开原加强销，重连必须使用专用连接销；不得将推出的普通铰链销压回充当连接销。", "硬尾 1× 单盘量链：新链绕牙盘和最大飞轮（不过后拨）找到重叠零点后，Shimano 硬尾快扣方案从零点加 4 或 5 个半英寸节距再加 1 个 QUICK-LINK（两端留内链节；连接销方案加 5 或 6 节）；Park Tool 专用 1×（≥42T）从最短可相接位置再加 4 个铆钉间距（2 英寸）。两法起点不同，须完整选其一，不得混用。"],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {"claimZh": "链条磨耗替换阈值：Park Tool（CC-2/CC-4）5–10 速 0.75%、11–12 速 0.5%、单速 1.0%（CC-2 不适配 SRAM Flattop/T-Type）；SRAM Eagle 0.8%；KMC 专用量规 > 0.8 mm；Shimano TL-CN42 量齿完全落入即换。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "Chain Wear Indicator / Chain Checker（CC-2、CC-4）使用说明", "url": "https://www.parktool.com/en-us/products/detail/CC-4", "verificationStatus": "verified_primary"}},
+        {"claimZh": "硬尾 1× 单盘量链：绕牙盘与最大飞轮（不过后拨）找重叠零点，Shimano 硬尾快扣方案加 4 或 5 个半英寸节距 + 1 个 QUICK-LINK（连接销加 5 或 6 节）。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.13–14", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=13", "verificationStatus": "verified_primary"}},
+        {"claimZh": "魔术扣与连接销：Shimano SM-CN900-11 / SM-CN910-12 与 SRAM PowerLock 单次使用（拆下即换）；KMC MissingLink NR 拆下即换、R 可复用款 3–5 次；Shimano 加强连接销链条重连须用专用销。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-CN0001-07（11 速链条经销商手册）", "url": "https://si.shimano.com/en/pdfs/dm/CN0001/DM-CN0001-07-ENG.pdf", "verificationStatus": "verified_primary"}}
+      ]
+    },
+    "relatedGuideIds": ["repair.chain_drop_quicklink", "repair.routine_post_rain_maintenance", "repair.rear_derailleur_indexing"]
+  },
+  {
+    "partId": "cassette",
+    "summaryZh": "卡式飞轮（cassette）叠装在塔基上，以不同齿数提供后变速档位。",
+    "workingPrincipleZh": "锁环把飞轮片压在塔基上，花键确定角向位置；骑行时塔基棘爪传力，滑行时棘轮越齿发出棘轮声。",
+    "wearAndInspectionZh": ["检查齿形尖钩、飞轮片松动、锁环状态与塔基咬合；新链跳齿可能意味着飞轮也已磨耗。", "飞轮片顺序与垫片位置须按原厂爆炸图，不能靠外观猜装。"],
+    "advancedSpecs": {
+      "commonStandards": ["卡式飞轮与塔基（cassette and freehub body）", "HG、Micro Spline、XD 等塔基不可默认互换"],
+      "compatibilityTipsZh": ["速别、塔基制式、飞轮片组与锁环需匹配；拆飞套筒和链条扳手规格按飞轮结构选择。"],
+      "torqueSpecs": [{"fastenerZh": "飞轮锁环（cassette lockring）", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "匹配拆飞套筒与扭矩工具，以原厂手册为准", "safetyNoteZh": "锁环、塔基与飞轮型号未确定前不提供通用扭矩。", "sourceDocRef": {"publisher": "飞轮制造商", "docCodeOrTitle": "对应型号原厂手册", "url": "", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.cassette_removal_installation", "repair.routine_post_rain_maintenance"]
+  },
+  {
+    "partId": "rear_derailleur",
+    "summaryZh": "后变速器（rear derailleur）移动导链轮并维持链条张力，使链条在不同飞轮片间切换。",
+    "workingPrincipleZh": "指拨通过内线改变后拨位置，限位螺丝限制最大与最小飞轮方向的行程，B 张力调整上导轮与大飞轮的关系。",
+    "wearAndInspectionZh": ["检查尾勾是否弯曲、导轮是否松旷、链条是否正确穿过导轮挡板；摔车后先查结构再调线。", "仅在确认尾勾、链条、限位正常后使用微调；异响或跳齿不能一律靠拧微调解决。", "B 间隙按本预设口径核对：链条挂 51T，转动 B 螺钉使后拨外导板内侧刻线与 51T 最高齿齿尖对齐（Shimano DM-MARD001-06 p.21–22）。不要把旧手册的 6–12 mm 当作 RD-M5100-SGS 的标准；Park Tool 的 5–6 mm 只是通用示例。"],
+    "advancedSpecs": {
+      "commonStandards": ["机械后拨与对应速别指拨", "RD-M5100 参数仅适用于该型号已核验安装说明", "V1 预设 Shimano RD-M5100-SGS，适配 11–51T 飞轮"],
+      "compatibilityTipsZh": ["指拨拉线比、后拨速别、飞轮范围与链条必须匹配；不同系列不能只看档数。"],
+      "torqueSpecs": [{"fastenerZh": "B 轴安装螺栓", "applicableSpec": "Shimano RD-M5100 对应安装说明", "rangeNm": "10–12 N·m", "toolSize": "按 RD-M5100 原厂说明", "safetyNoteZh": "不得套用于其他后拨或尾勾螺栓。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.9", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=9", "verificationStatus": "verified_primary"}}, {"fastenerZh": "变速拉线固线螺栓", "applicableSpec": "Shimano RD-M5100 对应安装说明", "rangeNm": "6–7 N·m", "toolSize": "按 RD-M5100 原厂说明", "safetyNoteZh": "内线须落在指定线槽与压线片下，不能靠过度锁紧补偿走错线。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.18", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=18", "verificationStatus": "verified_primary"}}, {"fastenerZh": "尾勾固定到车架的螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以车架与尾勾原厂手册为准", "safetyNoteZh": "尾勾型号未定型前不提供通用扭矩。SRAM UDH 尾钩螺栓为左旋 25 N·m，仅适用于 UDH 规格，不得套用于其他尾钩。", "sourceDocRef": {"publisher": "车架/尾钩制造商", "docCodeOrTitle": "对应型号原厂手册", "url": "", "verificationStatus": "pending_searcher_check"}}],
+      "verifiedRefs": [
+        {"claimZh": "后拨 B 间隙：链条挂 51T，转动 B 螺钉使后拨外导板内侧刻线与 51T 最高齿齿尖对齐。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.21–22", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=21", "verificationStatus": "verified_primary"}}
+      ]
+    },
+    "relatedGuideIds": ["repair.rear_derailleur_indexing", "repair.chain_drop_quicklink"]
+  },
+  {
+    "partId": "shifter_cable",
+    "summaryZh": "变速指拨与线管（shifter and cable housing）通过线张力变化控制后拨位置。",
+    "workingPrincipleZh": "指拨收放内线，外线管提供长度稳定的反力通道；微调螺丝改变有效线管长度，从而小幅改变线张力与后拨静止位置。",
+    "wearAndInspectionZh": ["检查线管端帽、弯折、锈蚀、内线散丝和固线位置；摩擦过大时调微调只能暂时掩盖问题。", "不要在线未固定时反复拨指拨，以免内部卷线或损伤机构。"],
+    "advancedSpecs": {
+      "commonStandards": ["机械变速内线与压缩率受控的变速外线管", "后拨/指拨拉线比按对应速别系统"],
+      "compatibilityTipsZh": ["变速线管与刹车线管结构和承压要求不同，不可混用。"],
+      "torqueSpecs": [{"fastenerZh": "后拨拉线固线螺栓", "applicableSpec": "Shimano RD-M5100 对应安装说明", "rangeNm": "6–7 N·m", "toolSize": "按 RD-M5100 原厂说明", "safetyNoteZh": "内线须落在指定线槽与压线片下，不能靠过度锁紧补偿走错线。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MARD001-06 p.18", "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=18", "verificationStatus": "verified_primary"}}]
+    },
+    "relatedGuideIds": ["repair.rear_derailleur_indexing"]
+  },
+  {
+    "partId": "wheel_front_rim_hub",
+    "summaryZh": "前轮圈与前花鼓（front rim and hub）通过辐条构成轮组，支承载荷并绕前轴转动。",
+    "workingPrincipleZh": "花鼓轴承降低转动阻力，辐条预张力把轮圈悬挂在花鼓周围；轮组居中、轴向锁定和辐条张力共同决定稳定性。",
+    "wearAndInspectionZh": ["抬起前轮转动，观察左右偏摆与上下跳动，并检查轴承框量、辐条松动和轮圈裂纹。", "装轮后确认轮轴完全入勾爪或筒轴正确锁紧；严重偏摆、断条或轮圈裂纹停止骑行。"],
+    "advancedSpecs": {
+      "commonStandards": ["V1 29 英寸前轮示例", "15×110 mm Boost 前轴示例预设；其他快拆/筒轴须另核对"],
+      "compatibilityTipsZh": ["轮圈胎宽、胎唇制式、碟片接口、轴制与前叉须匹配。"],
+      "torqueSpecs": [{"fastenerZh": "前轮筒轴或快拆螺母", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以前叉和轮组原厂说明为准", "safetyNoteZh": "快拆靠凸轮夹紧而非把螺母无限拧紧；筒轴按原厂扭矩。", "sourceDocRef": {"publisher": "前叉/轮组制造商", "docCodeOrTitle": "对应型号原厂手册", "url": "", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.flat_tire_tube", "repair.wheel_truing_basics", "repair.cassette_removal_installation"]
+  },
+  {
+    "partId": "wheel_rear_rim_hub",
+    "summaryZh": "后轮圈与后花鼓（rear rim and hub）承载并传递驱动力，塔基在踩踏和滑行间切换。",
+    "workingPrincipleZh": "链条驱动飞轮与塔基，棘爪咬合作动花鼓；滑行时棘爪越过棘轮齿，辐条再把驱动力与制动力传到轮圈。",
+    "wearAndInspectionZh": ["检查轴承框量、塔基晃动、棘爪异响、辐条与轮圈状态；塔基卡死或抱滑应立即停用。", "后轮拆装后确认飞轮不与车架干涉、链条路线正确、轮轴完全就位。"],
+    "advancedSpecs": {
+      "commonStandards": ["29 英寸后轮与卡式塔基", "轴制、塔基制式与飞轮接口分别匹配"],
+      "compatibilityTipsZh": ["后轮左右辐条张力常因碟片与飞轮空间而不同，不能要求两侧读数相同。"],
+      "torqueSpecs": [{"fastenerZh": "后轮筒轴或快拆螺母", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以车架和轮组原厂说明为准", "safetyNoteZh": "轮组未完全入座时不得靠锁紧轮轴强行拉正。", "sourceDocRef": {"publisher": "车架/轮组制造商", "docCodeOrTitle": "对应型号原厂手册", "url": "", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.flat_tire_tube", "repair.cassette_removal_installation", "repair.wheel_truing_basics"]
+  },
+  {
+    "partId": "tires_tubes",
+    "summaryZh": "外胎与内胎（tire and tube）保持气压并提供接地、缓冲和抓地，胎圈必须均匀坐入轮圈。",
+    "workingPrincipleZh": "内胎气压把外胎胎圈压在轮圈胎床上；胎垫隔开辐条孔，胎面花纹在不同地面提供机械咬合。",
+    "wearAndInspectionZh": ["检查胎侧割口、帘线外露、鼓包、老化裂纹和异物；胎垫移位或胎圈安全线不均匀须重装。", "气压按外胎侧壁允许范围、骑手体重和地形设定；不用‘捏不动’代替气压表。"],
+    "advancedSpecs": {
+      "commonStandards": ["开口胎配内胎（clincher with inner tube）", "美嘴 Schrader / 法嘴 Presta；29 英寸须匹配对应 bead seat diameter"],
+      "compatibilityTipsZh": ["内胎轮径与胎宽范围须覆盖外胎；气嘴孔径与泵头匹配。真空胎补胎规则另按系统说明。"],
+      "torqueSpecs": []
+    },
+    "relatedGuideIds": ["repair.flat_tire_tube"]
+  },
+  {
+    "partId": "brake_levers_mechanical",
+    "summaryZh": "机械碟刹刹把（mechanical disc brake lever）以长行程拉线驱动卡钳悬臂。",
+    "workingPrincipleZh": "刹把收线，内线把位移与拉力送到卡钳；线管端帽与微调螺丝构成稳定基准，锁紧环用于防止微调意外转动。",
+    "wearAndInspectionZh": ["检查刹把夹环、内线散丝、线管破裂和端帽脱出；刹把拉到底仍不能可靠制动时禁止骑行。", "调整前确认走线状态：正常骑行时刹把、微调螺丝与锁环的走线槽（三孔）必须相互错开，严禁对齐成脱线通道；仅在装/拆内线时临时对齐，具体结构按刹把型号识别。"],
+    "advancedSpecs": {
+      "commonStandards": ["长拉线比山地机械碟刹刹把（long-pull mechanical disc lever）", "机械单边活塞线拉碟刹配套"],
+      "compatibilityTipsZh": ["不可默认与短拉线比 V 刹刹把混用；完整系统须核对刹把、卡钳和线管。"],
+      "torqueSpecs": [{"fastenerZh": "机械刹把夹环螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以刹把原厂手册为准", "safetyNoteZh": "夹环过松会转动，过紧会损伤车把；碳纤维车把须另查兼容。", "sourceDocRef": {"publisher": "刹把制造商", "docCodeOrTitle": "对应型号原厂手册", "url": "", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "brake_caliper_mechanical_front",
+    "summaryZh": "前机械单边线拉卡钳（front mechanical single-piston caliper）由活动侧来令片推动碟片贴向固定侧来令片。",
+    "workingPrincipleZh": "内线拉起悬臂，活动活塞推出；固定侧活塞位置由手动调节旋钮设定，两侧间隙需分别管理。",
+    "wearAndInspectionZh": ["检查悬臂回位、固线位置、来令片磨耗与碟片偏摆；碟片长期被单侧推弯会造成蹭碟和磨耗。", "刹把到底、悬臂行程异常或线材滑脱时停止使用并重新排查。"],
+    "advancedSpecs": {
+      "commonStandards": ["单边活塞机械碟刹（single-piston mechanical disc brake）", "固定侧/活动侧调节方式按具体卡钳"],
+      "compatibilityTipsZh": ["卡钳、刹把拉线比、碟片直径与转接座须匹配；不可照搬油压双边活塞的居中逻辑。"],
+      "torqueSpecs": [{"fastenerZh": "机械卡钳固定与固线螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以对应卡钳原厂手册为准", "safetyNoteZh": "固线必须压在规定线槽内，不能用过度锁紧弥补错误走线。", "sourceDocRef": {"publisher": "卡钳制造商", "docCodeOrTitle": "对应型号原厂手册", "url": "", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering", "repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "brake_caliper_mechanical_rear",
+    "summaryZh": "后机械单边线拉卡钳（rear mechanical single-piston caliper）通过悬臂和固定侧调节完成制动。",
+    "workingPrincipleZh": "活动侧来令片先把碟片推向固定侧，双侧接触后建立夹持力；后轮未装正或碟片偏摆会破坏调好的间隙。",
+    "wearAndInspectionZh": ["检查固线、悬臂回位、固定侧来令片间隙与卡钳固定；后轮重装后必须复查。", "发现卡钳座裂纹、线材严重锈蚀或制动不足立即停骑。"],
+    "advancedSpecs": {
+      "commonStandards": ["单边活塞机械碟刹", "前后卡钳与转接座不可凭外观互换"],
+      "compatibilityTipsZh": ["确认车架允许碟片直径、刹把拉线比和来令片型号。"],
+      "torqueSpecs": [{"fastenerZh": "机械卡钳固定与固线螺栓", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以对应卡钳原厂手册为准", "safetyNoteZh": "调后按低速、渐进方式验证制动，不直接高速测试。", "sourceDocRef": {"publisher": "卡钳制造商", "docCodeOrTitle": "对应型号原厂手册", "url": "", "verificationStatus": "pending_searcher_check"}}]
+    },
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering", "repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "l2.brake.caliper_body_outer",
+    "summaryZh": "卡钳外侧壳体（outer caliper body）容纳外侧活塞与油路，并与内侧壳体形成夹持结构。",
+    "workingPrincipleZh": "壳体承受活塞反力并保持缸孔位置，外侧油路把压力送至活塞背面。",
+    "wearAndInspectionZh": ["观察壳体裂纹、螺纹损伤与渗油；壳体损伤不可通过加力锁紧补救。"],
+    "advancedSpecs": {"commonStandards": ["双活塞油压卡钳壳体"], "compatibilityTipsZh": ["壳体与密封件、活塞按完整卡钳型号配套。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "l2.brake.caliper_body_inner",
+    "summaryZh": "卡钳内侧壳体（inner caliper body）支承内侧活塞并与安装座、转接座建立位置关系。",
+    "workingPrincipleZh": "内侧缸孔与外侧共同对准碟片中心，壳体刚度维持两来令片的夹持姿态。",
+    "wearAndInspectionZh": ["检查结合面渗油、安装耳裂纹和螺纹状态；持续漏油时停用。"],
+    "advancedSpecs": {"commonStandards": ["双活塞油压卡钳壳体"], "compatibilityTipsZh": ["安装座与碟片直径需匹配，卡钳本体不可自行拆壳。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.piston_left",
+    "summaryZh": "左侧活塞（left brake piston）把油压转为来令片的直线推力。",
+    "workingPrincipleZh": "压力乘活塞有效面积得到推力；活塞外圆与密封圈配合，在释压后微量回退。",
+    "wearAndInspectionZh": ["观察是否卡滞、偏斜、破损或有油迹；活塞维护须按原厂专用流程。"],
+    "advancedSpecs": {"commonStandards": ["液压卡钳活塞"], "compatibilityTipsZh": ["材质和直径按卡钳型号，不可互换不同系统零件。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "l2.brake.piston_right",
+    "summaryZh": "右侧活塞（right brake piston）与左侧协同夹住碟片。",
+    "workingPrincipleZh": "同一油路压力在两侧活塞上形成推力，理想状态两侧间隙相近；污染会造成动作不同步。",
+    "wearAndInspectionZh": ["比较两侧推进和回缩是否一致；单侧明显不动、漏油或破裂时交专业车店。"],
+    "advancedSpecs": {"commonStandards": ["液压卡钳活塞"], "compatibilityTipsZh": ["不要用金属锐器撬活塞或在无防护时捏刹把。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "l2.brake.piston_seal_left",
+    "summaryZh": "左活塞密封圈（left piston seal）既封油，也通过弹性变形实现活塞回退。",
+    "workingPrincipleZh": "活塞推进时密封圈被微量扭转，释压后恢复形状，把活塞拉回并留下工作间隙。",
+    "wearAndInspectionZh": ["密封圈老化、割伤或油液不匹配会漏油或回弹异常；本应用不指导用户自行拆换。"],
+    "advancedSpecs": {"commonStandards": ["矩形截面弹性密封圈（square-section piston seal）"], "compatibilityTipsZh": ["矿物油与 DOT 油会要求不同密封材料，严禁混液。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "l2.brake.piston_seal_right",
+    "summaryZh": "右活塞密封圈（right piston seal）保持油压并控制右侧活塞回弹。",
+    "workingPrincipleZh": "密封圈不是弹簧片；它靠装配预压和截面变形储存少量弹性能，回退量虽小却足以避免持续夹紧。",
+    "wearAndInspectionZh": ["若右侧来令片持续贴碟且伴随渗油，应停用并检查密封和活塞。"],
+    "advancedSpecs": {"commonStandards": ["矩形截面弹性密封圈"], "compatibilityTipsZh": ["使用对应卡钳维修套件与指定制动液。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.brake_pad_left",
+    "summaryZh": "左来令片（left brake pad）由背板和摩擦材料组成，是消耗件。",
+    "workingPrincipleZh": "活塞经背板压紧摩擦层，摩擦层与碟片产生受控制动力并承受高温。",
+    "wearAndInspectionZh": ["Shimano 对应手册规定摩擦层 ≤0.5 mm 更换；同时检查油污、偏磨和背板变形。"],
+    "advancedSpecs": {"commonStandards": ["树脂或金属烧结来令片，按卡钳与使用条件选择"], "compatibilityTipsZh": ["形状、背板、散热结构与卡钳型号匹配；新片需按原厂要求磨合。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "l2.brake.brake_pad_right",
+    "summaryZh": "右来令片（right brake pad）与左片成对夹持碟片，应同步检查。",
+    "workingPrincipleZh": "摩擦层传递剪切力，背板把载荷传给活塞与卡钳；两侧厚度差可反映活塞动作或卡钳位置异常。",
+    "wearAndInspectionZh": ["摩擦层 ≤0.5 mm、油污染、开裂或异常偏磨时更换并查明原因。"],
+    "advancedSpecs": {"commonStandards": ["成对使用的卡钳来令片"], "compatibilityTipsZh": ["左右通常成组更换，不能只换一片而保留严重偏磨原因。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "l2.brake.pad_spreader_spring",
+    "summaryZh": "来令片撑开弹片（pad spreader spring）位于两片来令片之间，帮助分离并保持位置。",
+    "workingPrincipleZh": "弹片提供小力让背板相互分开；真正控制液压活塞回退的主要是活塞密封圈。",
+    "wearAndInspectionZh": ["检查弹片变形、锈蚀和方向；装反会阻碍插销或造成来令片偏斜。"],
+    "advancedSpecs": {"commonStandards": ["来令片分离弹片"], "compatibilityTipsZh": ["形状与方向按卡钳原厂爆炸图。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "l2.brake.pad_retaining_pin",
+    "summaryZh": "来令片固定销（pad retaining pin）穿过来令片与弹片，防止其从卡钳脱落。",
+    "workingPrincipleZh": "固定销提供机械限位，卡扣或螺纹结构防脱；它不承担卡钳安装座的定位功能。",
+    "wearAndInspectionZh": ["确认销体完整、卡扣或螺纹正常且末端固定；缺销不得骑行。"],
+    "advancedSpecs": {"commonStandards": ["插销式或螺纹式来令片固定结构"], "compatibilityTipsZh": ["不同卡钳的销、卡扣与扭矩不同，按型号核对。"], "torqueSpecs": [{"fastenerZh": "螺纹式来令片固定销", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以对应卡钳原厂手册为准", "safetyNoteZh": "不可把卡钳固定螺栓 6–8 N·m 套到来令片销。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "对应型号原厂手册", "url": "https://si.shimano.com/en/dm/MBHB001", "verificationStatus": "pending_searcher_check"}}]},
+    "relatedGuideIds": ["repair.disc_pad_inspect_replace"]
+  },
+  {
+    "partId": "l2.brake.caliper_mount_bolts",
+    "summaryZh": "卡钳安装螺栓（caliper mounting bolts）把卡钳固定在前叉、车架或转接座上。",
+    "workingPrincipleZh": "螺栓提供夹紧力，安装面承受制动反力；适当松开后卡钳可横向移动以完成居中。",
+    "wearAndInspectionZh": ["检查螺栓、螺纹和安装面，锁紧后再次转轮确认位置未偏移。"],
+    "advancedSpecs": {"commonStandards": ["Post Mount 安装结构"], "compatibilityTipsZh": ["已核验 6–8 N·m 只限指定 Shimano/Tektro 范围。"], "torqueSpecs": [{"fastenerZh": "Post Mount 卡钳固定螺栓", "applicableSpec": "Shimano / Tektro 已核验对应安装范围", "rangeNm": "6–8 N·m", "toolSize": "按对应型号原厂手册", "safetyNoteZh": "其他品牌或转接结构另查原厂。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MBHB001-07 p.4", "url": "https://si.shimano.com/en/pdfs/dm/MBHB001/DM-MBHB001-07-ENG.pdf#page=4", "verificationStatus": "verified_primary"}}]},
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.brake_rotor_disc",
+    "summaryZh": "L2 碟片实体（brake rotor disc）展示制动带、支撑臂与安装区的传力关系。",
+    "workingPrincipleZh": "制动带接受摩擦，支撑臂把切向力传到安装区；碟片方向错误会改变支撑受力。",
+    "wearAndInspectionZh": ["检查制动带厚度、裂纹、污染和偏摆；Shimano 对应手册 ≤1.5 mm 停用。"],
+    "advancedSpecs": {"commonStandards": ["六钉或 Center Lock 碟片"], "compatibilityTipsZh": ["安装方向、直径和固定制式按前后叉与花鼓。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.rotor_fixing_bolts_6bolt",
+    "summaryZh": "六钉碟片螺栓（6-bolt rotor bolts）以多点夹紧固定碟片。",
+    "workingPrincipleZh": "六个紧固点共同传递制动力矩，交叉分次锁紧避免碟片安装面受力不均。",
+    "wearAndInspectionZh": ["检查松动、滑牙与锈蚀；重新安装需按碟片品牌扭矩和顺序。"],
+    "advancedSpecs": {"commonStandards": ["六钉碟片固定"], "compatibilityTipsZh": ["Shimano 与 SRAM/Avid 参数不同，不能通用。"], "torqueSpecs": [{"fastenerZh": "六钉碟片固定螺栓", "applicableSpec": "Shimano 对应六钉碟片", "rangeNm": "2–4 N·m", "toolSize": "按对应碟片原厂手册", "tighteningPattern": "对角交叉分次锁紧。", "safetyNoteZh": "SRAM/Avid 对应规格为 6.2 N·m，应使用其原厂资料，不与本值混用。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "DM-MBHB001-07 p.4", "url": "https://si.shimano.com/en/pdfs/dm/MBHB001/DM-MBHB001-07-ENG.pdf#page=4", "verificationStatus": "verified_primary"}}]},
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.bleed_port_cap",
+    "summaryZh": "注油口螺塞（bleed port cap）封闭卡钳维护接口，是排空气与换油操作的连接点。",
+    "workingPrincipleZh": "拆下螺塞后可接注油工具，正常骑行时螺塞与密封结构保持油路封闭。",
+    "wearAndInspectionZh": ["检查渗油、螺纹和密封；需要开启接口即属于专业油路服务范围。"],
+    "advancedSpecs": {"commonStandards": ["卡钳注油/排空气接口"], "compatibilityTipsZh": ["接头、油液与流程按卡钳原厂；本数据包不提供排空气步骤。"], "torqueSpecs": [{"fastenerZh": "注油口螺塞", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以对应卡钳原厂手册为准", "safetyNoteZh": "不得套用卡钳安装螺栓扭矩。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "对应型号原厂手册", "url": "https://si.shimano.com/en/dm/MBHB001", "verificationStatus": "pending_searcher_check"}}]},
+    "relatedGuideIds": []
+  },
+  {
+    "partId": "l2.brake.banjo_hose_entry",
+    "summaryZh": "油管入口/班卓接头（banjo hose entry）把油管制动液导入卡钳，并允许按结构设定出线方向。",
+    "workingPrincipleZh": "空心螺栓与密封垫圈形成通道并封油，接头角度影响油管弯曲与车架间隙。",
+    "wearAndInspectionZh": ["检查接头渗油、垫圈压伤和油管折弯；拆装后需要相应油路排气流程。"],
+    "advancedSpecs": {"commonStandards": ["班卓式或固定式油管入口"], "compatibilityTipsZh": ["密封垫、空心螺栓与接头按型号使用，不重复混装不明垫圈。"], "torqueSpecs": [{"fastenerZh": "油管入口接头", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以对应卡钳原厂手册为准", "safetyNoteZh": "接头漏油、进气或需拆装时交专业车店。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "对应型号原厂手册", "url": "https://si.shimano.com/en/dm/MBHB001", "verificationStatus": "pending_searcher_check"}}]},
+    "relatedGuideIds": []
+  }
+]

@@ -1,0 +1,206 @@
+[
+  {
+    "symptomId": "symptom.tire_repeated_soft",
+    "titleZh": "轮胎总是慢慢变软，或者刚换内胎又没气",
+    "category": "wheelset",
+    "possibleCauses": [
+      {"causeZh": "外胎内仍有玻璃、钢丝或棘刺，新旧内胎在同一位置被扎", "likelihood": "high", "targetPartIds": ["tires_tubes"], "recommendedGuideId": "repair.flat_tire_tube"},
+      {"causeZh": "胎垫移位、辐条孔锐边或气嘴根部造成内胎破损", "likelihood": "medium", "targetPartIds": ["tires_tubes", "wheel_front_rim_hub", "wheel_rear_rim_hub"], "recommendedGuideId": "repair.flat_tire_tube"},
+      {"causeZh": "气嘴未关好、气嘴损伤或胎压不足导致夹胎", "likelihood": "medium", "targetPartIds": ["tires_tubes"], "recommendedGuideId": "repair.flat_tire_tube"}
+    ]
+  },
+  {
+    "symptomId": "symptom.tire_bead_bulge",
+    "titleZh": "充气后外胎局部鼓包或胎圈安全线忽高忽低",
+    "category": "wheelset",
+    "possibleCauses": [
+      {"causeZh": "胎圈未完全坐入胎床，局部内胎可能从胎圈下露出", "likelihood": "high", "targetPartIds": ["tires_tubes", "wheel_front_rim_hub", "wheel_rear_rim_hub"], "recommendedGuideId": "repair.flat_tire_tube"},
+      {"causeZh": "胎侧破损、帘线断裂或外胎鼓包", "likelihood": "medium", "targetPartIds": ["tires_tubes"], "recommendedGuideId": "repair.flat_tire_tube"},
+      {"causeZh": "内胎在胎腔内折叠或被胎圈夹住", "likelihood": "medium", "targetPartIds": ["tires_tubes"], "recommendedGuideId": "repair.flat_tire_tube"}
+    ]
+  },
+  {
+    "symptomId": "symptom.wheel_wobble",
+    "titleZh": "转轮时轮圈左右摆，骑行感觉车轮发飘",
+    "category": "wheelset",
+    "possibleCauses": [
+      {"causeZh": "辐条张力不均或轮圈偏摆", "likelihood": "high", "targetPartIds": ["wheel_front_rim_hub", "wheel_rear_rim_hub"], "recommendedGuideId": "repair.wheel_truing_basics"},
+      {"causeZh": "花鼓轴承框量、轮轴未装正或快拆/筒轴未锁紧", "likelihood": "high", "targetPartIds": ["wheel_front_rim_hub", "wheel_rear_rim_hub"], "recommendedGuideId": "repair.wheel_truing_basics"},
+      {"causeZh": "断条、轮圈裂纹或严重撞击变形", "likelihood": "medium", "targetPartIds": ["wheel_front_rim_hub", "wheel_rear_rim_hub"], "recommendedGuideId": "repair.wheel_truing_basics"},
+      {"causeZh": "外胎胎圈未坐正被误判为轮圈偏摆", "likelihood": "medium", "targetPartIds": ["tires_tubes"], "recommendedGuideId": "repair.flat_tire_tube"}
+    ]
+  },
+  {
+    "symptomId": "symptom.hydraulic_disc_rub",
+    "titleZh": "松开刹把后仍听到碟片沙沙摩擦",
+    "category": "braking",
+    "possibleCauses": [
+      {"causeZh": "卡钳相对碟片偏移，两侧间隙不均", "likelihood": "high", "targetPartIds": ["brake_caliper_front", "brake_caliper_rear", "brake_rotor_front", "brake_rotor_rear"], "recommendedGuideId": "repair.disc_brake_rub"},
+      {"causeZh": "拆装轮组后轮轴未完全就位，改变了碟片位置", "likelihood": "high", "targetPartIds": ["wheel_front_rim_hub", "wheel_rear_rim_hub"], "recommendedGuideId": "repair.disc_brake_rub"},
+      {"causeZh": "碟片偏摆或来令片过厚、装偏", "likelihood": "medium", "targetPartIds": ["l2.brake.brake_rotor_disc", "l2.brake.brake_pad_left", "l2.brake.brake_pad_right"], "recommendedGuideId": "repair.disc_pad_inspect_replace"},
+      {"causeZh": "活塞污染或密封回弹异常造成单侧来令片不回位", "likelihood": "low", "targetPartIds": ["l2.brake.piston_left", "l2.brake.piston_right", "l2.brake.piston_seal_left", "l2.brake.piston_seal_right"], "recommendedGuideId": "repair.disc_brake_rub"}
+    ]
+  },
+  {
+    "symptomId": "symptom.hydraulic_lever_soft",
+    "titleZh": "油压刹把突然变软，捏到底也刹不住",
+    "category": "braking",
+    "possibleCauses": [
+      {"causeZh": "油路进气或漏油，需要专业检查与排空气", "likelihood": "high", "targetPartIds": ["brake_levers_hoses", "l2.brake.banjo_hose_entry", "l2.brake.bleed_port_cap"], "recommendedGuideId": "repair.disc_brake_rub"},
+      {"causeZh": "拆轮或换片后活塞尚未复位到工作位置", "likelihood": "medium", "targetPartIds": ["l2.brake.piston_left", "l2.brake.piston_right"], "recommendedGuideId": "repair.disc_pad_inspect_replace"},
+      {"causeZh": "来令片过度磨耗、脱落或卡钳固定异常", "likelihood": "medium", "targetPartIds": ["l2.brake.brake_pad_left", "l2.brake.brake_pad_right", "l2.brake.pad_retaining_pin"], "recommendedGuideId": "repair.disc_pad_inspect_replace"}
+    ]
+  },
+  {
+    "symptomId": "symptom.brake_squeal",
+    "titleZh": "刹车尖叫、振动或制动力忽强忽弱",
+    "category": "braking",
+    "possibleCauses": [
+      {"causeZh": "碟片或来令片被链条油、润滑剂或手油污染", "likelihood": "high", "targetPartIds": ["brake_rotor_front", "brake_rotor_rear", "l2.brake.brake_pad_left", "l2.brake.brake_pad_right"], "recommendedGuideId": "repair.disc_pad_inspect_replace"},
+      {"causeZh": "新来令片未磨合或摩擦面异常釉化", "likelihood": "medium", "targetPartIds": ["l2.brake.brake_pad_left", "l2.brake.brake_pad_right"], "recommendedGuideId": "repair.disc_pad_inspect_replace"},
+      {"causeZh": "卡钳、碟片或来令片固定不稳，或碟片过度磨耗", "likelihood": "medium", "targetPartIds": ["l2.brake.caliper_mount_bolts", "l2.brake.rotor_fixing_bolts_6bolt", "l2.brake.brake_rotor_disc"], "recommendedGuideId": "repair.disc_brake_rub"}
+    ]
+  },
+  {
+    "symptomId": "symptom.mechanical_long_lever",
+    "titleZh": "机械线碟刹把行程越来越长，释放后还蹭碟",
+    "category": "braking",
+    "possibleCauses": [
+      {"causeZh": "来令片磨耗后间隙增大，固定侧和活动侧需要重新调整", "likelihood": "high", "targetPartIds": ["brake_caliper_mechanical_front", "brake_caliper_mechanical_rear"], "recommendedGuideId": "repair.mechanical_disc_cable_centering"},
+      {"causeZh": "内线在固线处滑移、线管端帽未就位或线材锈蚀", "likelihood": "medium", "targetPartIds": ["brake_levers_mechanical", "brake_caliper_mechanical_front", "brake_caliper_mechanical_rear"], "recommendedGuideId": "repair.mechanical_disc_cable_centering"},
+      {"causeZh": "卡钳悬臂回位不良或碟片偏摆", "likelihood": "medium", "targetPartIds": ["brake_caliper_mechanical_front", "brake_caliper_mechanical_rear", "brake_rotor_front", "brake_rotor_rear"], "recommendedGuideId": "repair.mechanical_disc_cable_centering"}
+    ]
+  },
+  {
+    "symptomId": "symptom.brake_weak",
+    "titleZh": "刹把行程看起来正常，但实际制动力很弱",
+    "category": "braking",
+    "possibleCauses": [
+      {"causeZh": "来令片或碟片油污染、磨耗到限或未磨合", "likelihood": "high", "targetPartIds": ["l2.brake.brake_pad_left", "l2.brake.brake_pad_right", "l2.brake.brake_rotor_disc"], "recommendedGuideId": "repair.disc_pad_inspect_replace"},
+      {"causeZh": "机械线碟拉线比不匹配、内线滑移或卡钳调整错误", "likelihood": "medium", "targetPartIds": ["brake_levers_mechanical", "brake_caliper_mechanical_front", "brake_caliper_mechanical_rear"], "recommendedGuideId": "repair.mechanical_disc_cable_centering"},
+      {"causeZh": "油压系统进气、漏油或活塞卡滞", "likelihood": "medium", "targetPartIds": ["brake_levers_hoses", "l2.brake.piston_left", "l2.brake.piston_right"], "recommendedGuideId": "repair.disc_brake_rub"}
+    ]
+  },
+  {
+    "symptomId": "symptom.shift_to_large_slow",
+    "titleZh": "后变速向大飞轮换挡慢、上不去或要连按两档",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {"causeZh": "变速线张力偏低，后拨位置没有跟上指拨", "likelihood": "high", "targetPartIds": ["shifter_cable", "rear_derailleur"], "recommendedGuideId": "repair.rear_derailleur_indexing"},
+      {"causeZh": "线管锈蚀、弯折或端帽脱出导致内线阻力大", "likelihood": "medium", "targetPartIds": ["shifter_cable"], "recommendedGuideId": "repair.rear_derailleur_indexing"},
+      {"causeZh": "尾勾弯曲、后拨变形或低位限位不当", "likelihood": "medium", "targetPartIds": ["rear_derailleur", "frame_main"], "recommendedGuideId": "repair.rear_derailleur_indexing"},
+      {"causeZh": "链条过短、传动磨耗或 B 张力不合适", "likelihood": "low", "targetPartIds": ["chain_1x", "cassette", "rear_derailleur"], "recommendedGuideId": "repair.rear_derailleur_indexing"}
+    ]
+  },
+  {
+    "symptomId": "symptom.shift_to_small_slow",
+    "titleZh": "后变速向小飞轮掉档慢，链条总在大飞轮侧磨蹭",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {"causeZh": "变速线张力偏高或微调方向不合适", "likelihood": "high", "targetPartIds": ["shifter_cable", "rear_derailleur"], "recommendedGuideId": "repair.rear_derailleur_indexing"},
+      {"causeZh": "内线或线管阻力过大，后拨弹簧无法顺畅拉回", "likelihood": "high", "targetPartIds": ["shifter_cable", "rear_derailleur"], "recommendedGuideId": "repair.rear_derailleur_indexing"},
+      {"causeZh": "高位限位、尾勾位置或后拨安装异常", "likelihood": "medium", "targetPartIds": ["rear_derailleur", "frame_main"], "recommendedGuideId": "repair.rear_derailleur_indexing"}
+    ]
+  },
+  {
+    "symptomId": "symptom.chain_skip_load",
+    "titleZh": "用力踩时链条跳齿，空转却不明显",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {"causeZh": "链条与飞轮磨耗，尤其新链配旧飞轮时更容易在负载下跳齿", "likelihood": "high", "targetPartIds": ["chain_1x", "cassette", "crankset_1x"], "recommendedGuideId": "repair.rear_derailleur_indexing"},
+      {"causeZh": "变速索引不准，链条停留在两个档位之间", "likelihood": "high", "targetPartIds": ["rear_derailleur", "shifter_cable"], "recommendedGuideId": "repair.rear_derailleur_indexing"},
+      {"causeZh": "链条死目、魔术扣未扣好或链片损伤", "likelihood": "medium", "targetPartIds": ["chain_1x"], "recommendedGuideId": "repair.chain_drop_quicklink"},
+      {"causeZh": "塔基棘爪打滑或咬合异常", "likelihood": "low", "targetPartIds": ["wheel_rear_rim_hub", "cassette"], "recommendedGuideId": "repair.cassette_removal_installation"}
+    ]
+  },
+  {
+    "symptomId": "symptom.chain_drop",
+    "titleZh": "链条从牙盘或飞轮上掉下来，有时卡住转不动",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {"causeZh": "颠簸中链条张力不足、后拨阻尼或链条状态异常", "likelihood": "high", "targetPartIds": ["chain_1x", "rear_derailleur", "crankset_1x"], "recommendedGuideId": "repair.chain_drop_quicklink"},
+      {"causeZh": "变速限位或索引不当，链条越过最大/最小飞轮", "likelihood": "high", "targetPartIds": ["rear_derailleur", "cassette"], "recommendedGuideId": "repair.rear_derailleur_indexing"},
+      {"causeZh": "盘齿、尾勾或后拨损伤，或链条长度不合适", "likelihood": "medium", "targetPartIds": ["crankset_1x", "rear_derailleur", "frame_main", "chain_1x"], "recommendedGuideId": "repair.chain_drop_quicklink"}
+    ]
+  },
+  {
+    "symptomId": "symptom.chain_stiff_link",
+    "titleZh": "链条转到固定位置就咔哒一下，某节弯不动",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {"causeZh": "打链后销轴挤压链片形成死目", "likelihood": "high", "targetPartIds": ["chain_1x"], "recommendedGuideId": "repair.chain_drop_quicklink"},
+      {"causeZh": "魔术扣半扣合、速别不匹配或方向错误", "likelihood": "medium", "targetPartIds": ["chain_1x"], "recommendedGuideId": "repair.chain_drop_quicklink"},
+      {"causeZh": "链条锈蚀、链片弯曲或销轴松脱", "likelihood": "medium", "targetPartIds": ["chain_1x"], "recommendedGuideId": "repair.routine_post_rain_maintenance"}
+    ]
+  },
+  {
+    "symptomId": "symptom.drivetrain_noisy",
+    "titleZh": "传动干响、沙响，雨后尤其明显",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {"causeZh": "链条缺油、表面泥沙或旧油粘灰", "likelihood": "high", "targetPartIds": ["chain_1x", "cassette", "crankset_1x"], "recommendedGuideId": "repair.routine_post_rain_maintenance"},
+      {"causeZh": "后拨索引不准，链条持续擦碰相邻飞轮片", "likelihood": "high", "targetPartIds": ["rear_derailleur", "cassette"], "recommendedGuideId": "repair.rear_derailleur_indexing"},
+      {"causeZh": "导轮、盘齿或飞轮磨耗，链条存在死目", "likelihood": "medium", "targetPartIds": ["rear_derailleur", "crankset_1x", "cassette", "chain_1x"], "recommendedGuideId": "repair.rear_derailleur_indexing"}
+    ]
+  },
+  {
+    "symptomId": "symptom.crank_play_creak",
+    "titleZh": "曲柄左右能晃动，踩踏时五通附近咔哒响",
+    "category": "drivetrain",
+    "possibleCauses": [
+      {"causeZh": "曲柄固定或预紧异常，继续骑行可能损伤轴心接口", "likelihood": "high", "targetPartIds": ["crankset_1x", "bottom_bracket"], "recommendedGuideId": "repair.routine_post_rain_maintenance"},
+      {"causeZh": "中轴轴承松旷、磨损或安装框量", "likelihood": "medium", "targetPartIds": ["bottom_bracket"], "recommendedGuideId": "repair.routine_post_rain_maintenance"},
+      {"causeZh": "脚踏、盘钉或座管等相邻部件异响被误判为中轴", "likelihood": "medium", "targetPartIds": ["pedals", "crankset_1x", "seatpost_clamp"], "recommendedGuideId": "repair.routine_post_rain_maintenance"}
+    ]
+  },
+  {
+    "symptomId": "symptom.headset_knock",
+    "titleZh": "捏前刹前后摇车，车头有咯噔声和松动感",
+    "category": "frame_cockpit",
+    "possibleCauses": [
+      {"causeZh": "碗组轴向预紧不足，轴承堆叠存在间隙", "likelihood": "high", "targetPartIds": ["headset_assembly", "stem"], "recommendedGuideId": "repair.headset_preload_align"},
+      {"causeZh": "前轮轴、碟片或卡钳松动，被误判为碗组晃量", "likelihood": "medium", "targetPartIds": ["wheel_front_rim_hub", "brake_rotor_front", "brake_caliper_front"], "recommendedGuideId": "repair.disc_brake_rub"},
+      {"causeZh": "碗组轴承、紧迫环或前叉舵管损伤", "likelihood": "low", "targetPartIds": ["headset_assembly", "suspension_fork"], "recommendedGuideId": "repair.headset_preload_align"}
+    ]
+  },
+  {
+    "symptomId": "symptom.handlebar_misaligned",
+    "titleZh": "车把与前轮不正，摔车后尤其明显",
+    "category": "frame_cockpit",
+    "possibleCauses": [
+      {"causeZh": "把立舵管夹松动后把立发生转动", "likelihood": "high", "targetPartIds": ["stem", "headset_assembly"], "recommendedGuideId": "repair.headset_preload_align"},
+      {"causeZh": "车把在把立前盖内滑移或车把弯曲", "likelihood": "medium", "targetPartIds": ["handlebar_grips", "stem"], "recommendedGuideId": "repair.headset_preload_align"},
+      {"causeZh": "前叉、舵管、轮组或车架受撞击变形", "likelihood": "medium", "targetPartIds": ["suspension_fork", "wheel_front_rim_hub", "frame_main"], "recommendedGuideId": "repair.headset_preload_align"}
+    ]
+  },
+  {
+    "symptomId": "symptom.fork_abnormal",
+    "titleZh": "前叉压不动、回弹异常或锁死后感觉不对",
+    "category": "suspension",
+    "possibleCauses": [
+      {"causeZh": "气压、预压或回弹设定与骑手和地形不匹配", "likelihood": "high", "targetPartIds": ["suspension_fork"], "recommendedGuideId": "repair.routine_post_rain_maintenance"},
+      {"causeZh": "密封处泥沙、内管划伤或润滑状态异常", "likelihood": "medium", "targetPartIds": ["suspension_fork"], "recommendedGuideId": "repair.routine_post_rain_maintenance"},
+      {"causeZh": "阻尼器、气室或衬套故障，需要原厂专业保养", "likelihood": "medium", "targetPartIds": ["suspension_fork"], "recommendedGuideId": "repair.routine_post_rain_maintenance"}
+    ]
+  },
+  {
+    "symptomId": "symptom.freehub_abnormal",
+    "titleZh": "后轮滑行没棘轮声、踩踏空转，或飞轮明显晃动",
+    "category": "wheelset",
+    "possibleCauses": [
+      {"causeZh": "塔基棘爪、棘轮或弹簧污染磨损，出现抱滑或卡死", "likelihood": "high", "targetPartIds": ["wheel_rear_rim_hub", "cassette"], "recommendedGuideId": "repair.cassette_removal_installation"},
+      {"causeZh": "飞轮锁环松动、飞轮片未坐平或塔基花键损伤", "likelihood": "high", "targetPartIds": ["cassette", "wheel_rear_rim_hub"], "recommendedGuideId": "repair.cassette_removal_installation"},
+      {"causeZh": "卷入衣物或绑绳妨碍飞轮和卡钳正常运动", "likelihood": "medium", "targetPartIds": ["cassette", "brake_caliper_rear"], "recommendedGuideId": "repair.cassette_removal_installation"}
+    ]
+  },
+  {
+    "symptomId": "symptom.seatpost_slip",
+    "titleZh": "骑着骑着座垫下滑或左右转动",
+    "category": "frame_cockpit",
+    "possibleCauses": [
+      {"causeZh": "座管夹未按原厂要求锁紧或夹持结构异常", "likelihood": "high", "targetPartIds": ["seatpost_clamp"], "recommendedGuideId": "repair.routine_post_rain_maintenance"},
+      {"causeZh": "座管口径不匹配、表面装配介质错误或座管损伤", "likelihood": "medium", "targetPartIds": ["seatpost_clamp", "frame_main"], "recommendedGuideId": "repair.routine_post_rain_maintenance"},
+      {"causeZh": "升降座管内部故障，不能靠加大外部夹持力解决", "likelihood": "low", "targetPartIds": ["seatpost_clamp"], "recommendedGuideId": "repair.routine_post_rain_maintenance"}
+    ]
+  }
+]
