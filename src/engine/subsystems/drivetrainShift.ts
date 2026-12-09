@@ -23,7 +23,7 @@ const STOP_LEN = 0.038;
 /** Bench spacing: the gap between the two assemblies, and where the 2x front
  *  derailleur's bottom-bracket datum sits. V1 hangs the two 2.2 m apart. */
 const GAP = 0.2;
-const FRONT_BB = new T.Vector3(0.15, 0.1, 0.03);
+const FRONT_BB = new T.Vector3(0.15, -0.02, 0.03);
 const FRONT_SEAT_AXIS = new T.Vector3(-0.32, 0.92, 0).normalize();
 const FRONT_SEAT_LEN = 0.3;
 const CHAIN_PITCH = 0.0266;
