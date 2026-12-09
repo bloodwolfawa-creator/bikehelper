@@ -243,6 +243,21 @@ export const MATERIALS = {
     note: '销轴端面：比链片更亮更光滑，铆接圆点在每节两端才能"点亮"。',
   },
 
+  /* --- 哑光碳纤维（硬叉 / 碳纤维件） --------------------------------------
+     碳纤维件不靠金属反射，靠清漆层的高光带：一层薄 clearcoat 压在低金属度、
+     中等粗糙度的基材上，才有"缎面碳"的层次。 */
+  matteCarbonWeave: {
+    params: {
+      color: '#1c2128',
+      metalness: 0.15,
+      roughness: 0.42,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: ENV_INTENSITY,
+    },
+    note: '实际颜色由顶点色决定（partMaterial 会把 color 置白）；这里只负责把金属度压低、让清漆层去承接环境高光。',
+  },
+
   /* --- 半透明剖视外壳（卡钳外半壳体） ------------------------------------
      默认走"廉价配方"：transparent + 低 opacity + 关 depthWrite + clearcoat。
      原因：MeshPhysicalMaterial.transmission 会触发一次额外的全场景渲染
@@ -312,6 +327,15 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   wheel_front_rim_hub: 'anodizedAluminumGraphite',
   wheel_rear_rim_hub: 'anodizedAluminumGraphite',
   tires_tubes: 'matteCarbonRubber',
+
+  // Stage 4 槽位变体新增部件
+  fork_coil: 'anodizedAluminumGraphite', // 弹簧叉外管；内管与旋钮靠顶点色区分
+  fork_rigid_carbon: 'matteCarbonWeave',
+  seatpost_dropper: 'anodizedAluminumGraphite',
+  dropper_remote: 'engineeringPolymer',
+  wheel_front_275_qr: 'anodizedAluminumGraphite',
+  wheel_rear_275_qr: 'anodizedAluminumGraphite',
+  tires_tubeless: 'matteCarbonRubber',
 
   // L2 液压碟刹 14 零件
   'l2.brake.caliper_body_outer': 'anodizedAluminumGraphite', // 剖视时整体替换为 cutawayShell*
