@@ -226,35 +226,43 @@ export function buildChain(
     mesh.name = id;
     return mesh;
   };
+  // Each plate mesh takes one link in two, two plates per link, so n is exactly
+  // the instance count each of them needs.
   const outer = make(
     extruded(boneShape(p, 0.335 * p, 0.228 * p), PLATE_T * p),
     "chainPlateBright",
-    n * 2,
+    n,
   );
   const inner = make(
     extruded(boneShape(p, 0.315 * p, 0.205 * p), PLATE_T * p),
     "chainPlateDark",
-    n * 2,
+    n,
   );
   const rollers = make(cylZ(0.3 * p, ROLLER_W * p, 12), "chainRoller", n);
   const pinMesh = make(cylZ(0.145 * p, PIN_LEN * p, 10), "chainPin", n);
 
   let o = 0,
+    k = 0,
     r = 0;
   for (let i = 0; i < n; i++) {
     const A = pins[i],
       B = pins[(i + 1) % n],
       angle = Math.atan2(B[1] - A[1], B[0] - A[0]);
     // Even links are inner, odd links are outer — that is what makes the
-    // alternating inner/outer plate pattern of a real roller chain.
-    const target = i % 2 ? outer : inner;
+    // alternating inner/outer plate pattern of a real roller chain. Each plate
+    // mesh keeps its own slot counter, because the two plates of a link are
+    // written side by side into the same mesh.
+    const target = i % 2 ? outer : inner,
+      slot = i % 2 ? o : k;
+    if (i % 2) o += 2;
+    else k += 2;
     q.setFromAxisAngle(zAxis, angle);
     pos.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z + Z_OUTER * p);
     m.compose(pos, q, one);
-    target.setMatrixAt(o++, m);
+    target.setMatrixAt(slot, m);
     pos.z = z - Z_OUTER * p;
     m.compose(pos, q, one);
-    target.setMatrixAt(o++, m);
+    target.setMatrixAt(slot + 1, m);
     pos.set(A[0], A[1], z);
     q.identity();
     m.compose(pos, q, one);

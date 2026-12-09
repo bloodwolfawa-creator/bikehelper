@@ -1,9 +1,21 @@
-import { Fabricator, palette, radial, tau } from "./geometry";
+import * as T from "three";
+import {
+  Fabricator,
+  arcRing,
+  discShape,
+  palette,
+  partMaterial,
+  radial,
+  roundedRect,
+  tau,
+  toothedShape,
+  v,
+} from "./geometry";
 import { boneShape, buildChain, slotPath, stadiumShape } from "./chain";
 import type { Sprocket } from "./chain";
 import type { Vec3 } from "../data/schema";
 import type { AssemblyPart } from "../data/assembly";
-import type { AssetAdapter, Unit } from "./sceneTypes";
+import { localBox, type AssetAdapter, type Unit } from "./sceneTypes";
 
 const { alloy, steel, graphite, rubber, brass, bright } = palette;
 const front = 1.32,
@@ -260,140 +272,716 @@ function recipes(isCable: boolean): Record<string, Recipe> {
         graphite,
       );
     },
-    rear_derailleur(f) {
-      const [gx, gy] = GUIDE,
-        [tx, ty] = TENSION;
-      const P: Vec3 = [gx + 0.016, gy + 0.05, 0.126],
-        B: Vec3 = [rear - 0.024, 0.798, 0.215];
-      const armLen = Math.hypot(P[0] - B[0], P[1] - B[1]),
-        px = (B[1] - P[1]) / armLen,
-        py = (P[0] - B[0]) / armLen,
-        off = 0.021;
-      const along = (t: number, s: number, z: number): Vec3 => [
-        B[0] + (P[0] - B[0]) * t + s * off * px,
-        B[1] + (P[1] - B[1]) * t + s * off * py,
-        z,
-      ];
-      /** Centre-line z of the parallelogram arm at parameter t. */
-      const armZ = (t: number) =>
-        B[2] - 0.004 + t * (P[2] + 0.006 - (B[2] - 0.004));
-
-      // Frame hanger — deliberately small. The mass of the derailleur hangs
-      // below it, not on it.
-      f.bar([rear, axle, 0.114], [B[0], B[1], 0.2], 0.034, 0.013, alloy);
-      f.rod([B[0], B[1], 0.196], [B[0], B[1], 0.252], 0.017, steel);
-
-      // B-knuckle: the chunky mounting seat, with the B-tension screw on its
-      // back face and the B-axle bolt head on the outside.
-      f.beam(
-        [B[0] - 0.044, B[1] + 0.009, B[2]],
-        [B[0] + 0.044, B[1] - 0.009, B[2]],
-        0.07,
-        0.058,
-        alloy,
-        0.009,
-      );
-      f.rod([B[0], B[1], 0.186], [B[0], B[1], 0.246], 0.028, alloy);
-      f.bolt([B[0], B[1], 0.25], 0.016, 0.014, bright);
-      f.rod(
-        [B[0] - 0.034, B[1] + 0.015, 0.214],
-        [B[0] - 0.05, B[1] + 0.018, 0.214],
-        0.019,
-        alloy,
-      );
-      f.rod(
-        [B[0] - 0.046, B[1] + 0.016, 0.214],
-        [B[0] - 0.07, B[1] + 0.022, 0.214],
-        0.011,
-        bright,
-        0.011,
-        6,
-      );
-
-      // Slant parallelogram: two wide chamfered arms running from the
-      // B-knuckle down and inboard to the P-knuckle.
-      for (const s of [-1, 1]) {
-        f.beam(
-          along(0, s, armZ(0)),
-          along(1, s, armZ(1)),
-          0.031,
-          0.046,
-          alloy,
-          0.008,
-        );
-        f.bolt(along(0, s, B[2] + 0.022), 0.011, 0.012, bright);
-        f.bolt(along(1, s, P[2] + 0.032), 0.011, 0.012, bright);
-      }
-      // H / L limit screws stand proud of the outer arm, side by side.
-      for (const t of [0.34, 0.5])
-        f.bolt(along(t, 1, armZ(t) + 0.032), 0.0115, 0.026, bright);
-
-      // P-knuckle: the cylindrical pivot drum, its clutch cover and lever.
-      f.rod([P[0], P[1], 0.102], [P[0], P[1], 0.152], 0.031, alloy);
-      f.rod([P[0], P[1], 0.152], [P[0], P[1], 0.162], 0.025, steel);
-      f.box([P[0] - 0.044, P[1] + 0.014, 0.13], [0.052, 0.014, 0.02], bright, 0.42);
-      f.plate(
-        stadiumShape([gx, gy], 0.034, [P[0], P[1]], 0.026),
-        0.008,
-        [0, 0, CHAIN_Z + 0.019],
-        alloy,
-      );
-
-      // Cable anchor arm and its pinch bolt.
-      f.bar([P[0] + 0.02, P[1] + 0.012, 0.14], [P[0] + 0.058, P[1] + 0.03, 0.146], 0.016, 0.012, steel);
-      f.bolt([P[0] + 0.052, P[1] + 0.027, 0.152], 0.011, 0.012, bright);
-
-      // Cage: solid inner plate, skeletonised outer plate. Both are kept
-      // narrower than the pulleys' wrap radius so the chain's S-path between
-      // the two pulleys stays readable from the drive side.
-      const mid: Vec3 = [(gx + tx) / 2, (gy + ty) / 2, 0],
-        cageAngle = Math.atan2(ty - gy, tx - gx),
-        span = Math.hypot(tx - gx, ty - gy);
-      const outer = boneShape(span, 0.036, 0.027);
-      outer.holes.push(slotPath(span - 0.09, 0.012));
-      f.plate(boneShape(span, 0.036, 0.027), 0.005, [mid[0], mid[1], CHAIN_Z - 0.011], graphite, cageAngle);
-      f.plate(outer, 0.005, [mid[0], mid[1], CHAIN_Z + 0.011], bright, cageAngle);
-
-      for (const [x, y] of [
-        [gx, gy],
-        [tx, ty],
-      ]) {
-        f.gear([x, y, CHAIN_Z - 0.003], R_PULLEY * 1.06, PULLEY_TEETH, steel, 0.006, 0.4, 0.05);
-        f.rod([x, y, CHAIN_Z - 0.009], [x, y, CHAIN_Z + 0.009], 0.02, graphite);
-        f.bolt([x, y, CHAIN_Z + 0.016], 0.011, 0.008, bright);
-      }
-    },
-    shifter_cable(f) {
-      const bar = (t: number): Vec3 => [0.9 - 0.05 * t, 1.975 + 0.04 * t, 0.18 + 0.26 * t];
-      f.rod(bar(0.36), bar(0.52), 0.034, graphite);
-      f.box([0.874, 1.946, 0.292], [0.07, 0.05, 0.056], graphite, 0.16);
-      f.oval([0.866, 1.93, 0.318], [0.032, 0.026, 0.03], rubber);
-      f.box([0.842, 1.916, 0.352], [0.07, 0.012, 0.028], alloy, 0.5);
-      f.box([0.905, 1.928, 0.27], [0.045, 0.011, 0.022], alloy, -0.3);
-      f.rod([0.888, 1.955, 0.262], [0.9, 1.925, 0.238], 0.011, brass, 0.011, 8);
-      f.cable(
-        [
-          [0.9, 1.925, 0.238],
-          [1.02, 1.83, 0.15],
-          [0.9, 1.74, 0.09],
-          [0.564, 1.566, 0.076],
-          [0.24, 1.245, 0.0805],
-          [-0.084, 0.924, 0.085],
-          [-0.25, 0.775, 0.11],
-          [-0.825, 0.825, 0.088],
-          [-1.2, 0.868, 0.15],
-          [-1.33, 0.78, 0.16],
-          [GUIDE[0] + 0.016 + 0.058, GUIDE[1] + 0.05 + 0.03, 0.146],
-        ],
-        0.0065,
-        graphite,
-        96,
-      );
-    },
     wheel_front_rim_hub: (f) => wheel(f, front),
     wheel_rear_rim_hub: (f) => wheel(f, rear),
   };
 }
+
+/* --- Explodable sub-assemblies ---------------------------------------------
+   The rear derailleur and the shifter are built as named, pivoted Groups so a
+   future L2 explode bench only has to move the Groups — the recipes stay put.
+   Every Group carries `userData.subPartId` and its own local pivot. */
+
+type Assembly = (id: string, major: Vec3, minor: Vec3) => Unit[];
+
+function subAssembly(
+  id: string,
+  pivot: Vec3,
+  material: T.MeshPhysicalMaterial,
+  build: (f: Fabricator) => void,
+  parent: Vec3 = [0, 0, 0],
+) {
+  const f = new Fabricator();
+  build(f);
+  const mesh = f.finish(id, material);
+  mesh.geometry.translate(-pivot[0], -pivot[1], -pivot[2]);
+  mesh.castShadow = mesh.receiveShadow = true;
+  const group = new T.Group();
+  group.name = id;
+  group.userData.subPartId = id;
+  // `pivot` is a world-space point; nested groups carry it relative to their parent.
+  group.position.set(
+    pivot[0] - parent[0],
+    pivot[1] - parent[1],
+    pivot[2] - parent[2],
+  );
+  group.add(mesh);
+  return group;
+}
+
+function assemble(id: string, root: T.Group, major: Vec3, minor: Vec3): Unit {
+  const materials = new Set<T.MeshStandardMaterial>();
+  root.traverse((o) => {
+    if (o instanceof T.Mesh) materials.add(o.material as T.MeshStandardMaterial);
+  });
+  return {
+    mesh: root,
+    materials: [...materials],
+    box: localBox(root),
+    id,
+    major,
+    minor,
+    origin: [0, 0, 0],
+  };
+}
+
+const LINK_OFF = 0.026; // half the spacing between the two parallelogram links
+const LINK_HALF = 0.0145; // link half-width, and the radius of its pivot lobes
+const LINK_DEPTH = 0.044; // link thickness along the pivot pins
+
+/** The B axle, and the housing stop the shift cable's barrel adjuster screws into. */
+const RD_B: Vec3 = [rear - 0.024, 0.798, 0.215];
+const RD_STOP = v(RD_B).add(new T.Vector3(0.049, -0.016, -0.043));
+const RD_STOP_DIR = new T.Vector3(0.816, 0.574, -0.065).normalize();
+
+function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
+  const [gx, gy] = GUIDE,
+    [tx, ty] = TENSION;
+  const B = RD_B,
+    P: Vec3 = [gx + 0.016, gy + 0.05, 0.126];
+  const span = Math.hypot(P[0] - B[0], P[1] - B[1]),
+    ax = (P[0] - B[0]) / span,
+    ay = (P[1] - B[1]) / span;
+  /** Across the links, in the plane the links swing in. */
+  const across = new T.Vector3(-ay, ax, 0);
+  const armZ = (t: number) =>
+    B[2] - 0.004 + t * (P[2] + 0.006 - (B[2] - 0.004));
+  const along = (t: number, s: number, z = armZ(t)): Vec3 => [
+    B[0] + ax * span * t + s * LINK_OFF * across.x,
+    B[1] + ay * span * t + s * LINK_OFF * across.y,
+    z,
+  ];
+  const linkVec = v(along(1, 0)).sub(v(along(0, 0))),
+    linkLen = linkVec.length(),
+    linkUp = linkVec.clone().normalize();
+  /** The four pivot pins are parallel; this is their outboard direction. */
+  const pinAxis = new T.Vector3().crossVectors(linkUp, across).normalize();
+  const lift = (p: Vec3 | T.Vector3, d: number) =>
+    v(p as Vec3).addScaledVector(pinAxis, d);
+  const point = (p: T.Vector3): Vec3 => [p.x, p.y, p.z];
+
+  const body = partMaterial("derailleurBody");
+  const brightMetal = partMaterial("derailleurBody", {
+    metalness: 0.72,
+    roughness: 0.32,
+  });
+  const root = new T.Group();
+  root.name = id;
+  root.userData.subPartId = id;
+
+  /* 1 — hanger_group: the frame dropout hook the derailleur threads into. */
+  const hA: Vec3 = [rear, axle, 0.114],
+    hB: Vec3 = [B[0], B[1], 0.198];
+  const hDelta = v(hB).sub(v(hA)),
+    hLen = hDelta.length(),
+    hUp = hDelta.clone().normalize(),
+    hAxis = new T.Vector3(0, 0, 1).addScaledVector(hUp, -hUp.z).normalize(),
+    hSide = new T.Vector3().crossVectors(hUp, hAxis).normalize(),
+    hMid = v(hA).lerp(v(hB), 0.5);
+  /** The B-tension screw pushes against this tab on the hanger. */
+  const btDir = new T.Vector3(-0.94, 0.34, 0).normalize(),
+    btBase = lift(B, -0.008).addScaledVector(btDir, 0.028),
+    btTip = btBase.clone().addScaledVector(btDir, 0.038),
+    tabPos = btTip.clone().addScaledVector(btDir, 0.007);
+  root.add(
+    subAssembly("hanger_group", hA, body, (f) => {
+      f.prism(
+        stadiumShape([0, -hLen / 2], 0.025, [0, hLen / 2], 0.021),
+        0.012,
+        hMid,
+        hAxis,
+        hUp,
+        alloy,
+        0.003,
+      );
+      // Web and stop tab: the hook the B-tension screw seats against.
+      const web = v(hMid)
+        .addScaledVector(hUp, hLen / 2 - 0.012)
+        .lerp(tabPos, 0.5);
+      f.prism(
+        stadiumShape([-0.05, 0], 0.012, [0.05, 0], 0.012),
+        0.011,
+        web,
+        hAxis,
+        hSide,
+        alloy,
+        0.003,
+      );
+      f.prism(roundedRect(0.012, 0.03, 0.004), 0.017, tabPos, hAxis, hUp, alloy, 0.003);
+      // B-axle boss the derailleur threads into.
+      f.rod([B[0], B[1], 0.186], [B[0], B[1], 0.206], 0.019, steel, 0.019, 18);
+      // Hanger fixing screw at the dropout.
+      const s: Vec3 = [rear - 0.006, axle - 0.012, 0.108];
+      f.rod(s, [s[0], s[1], 0.124], 0.0125, steel, 0.0125, 16);
+      f.rod([s[0], s[1], 0.122], [s[0], s[1], 0.129], 0.0082, bright, 0.0082, 6);
+    }),
+  );
+
+  /* 2 — b_knuckle_group: the mounting seat, B axle, B-tension screw and the
+     cable housing stop with its barrel adjuster. */
+  const stopDir = RD_STOP_DIR;
+  const stop = RD_STOP;
+  root.add(
+    subAssembly("b_knuckle_group", B, body, (f) => {
+      const carrier = lift(v(along(0, 0)), 0);
+      f.prism(
+        stadiumShape([-LINK_OFF, 0], 0.02, [LINK_OFF, 0], 0.02),
+        LINK_DEPTH,
+        carrier,
+        pinAxis,
+        linkUp,
+        alloy,
+        0.005,
+      );
+      // B-axle boss with a counterbored main mounting bolt.
+      f.prism(discShape(0.021), 0.058, lift(B, 0), pinAxis, linkUp, alloy, 0.004);
+      f.prism(
+        discShape(0.0165, 0.0105),
+        0.005,
+        lift(B, 0.031),
+        pinAxis,
+        linkUp,
+        steel,
+        0.0012,
+      );
+      f.rod(point(lift(B, 0.028)), point(lift(B, 0.04)), 0.0105, bright, 0.0105, 6);
+      // B-tension adjusting screw on the back face.
+      f.rod(point(btBase), point(btBase.clone().addScaledVector(btDir, 0.014)), 0.0125, alloy, 0.0125, 16);
+      f.rod(point(btBase.clone().addScaledVector(btDir, 0.012)), point(btTip), 0.0052, bright, 0.0052, 12);
+      for (let i = 0; i < 4; i++) {
+        const c = btBase.clone().addScaledVector(btDir, 0.018 + i * 0.0045);
+        f.rod(point(c), point(c.clone().addScaledVector(btDir, 0.002)), 0.0068, bright, 0.0068, 12);
+      }
+      f.rod(point(btTip), point(btTip.clone().addScaledVector(btDir, 0.007)), 0.0085, bright, 0.0085, 6);
+      // Housing stop arm, stop boss and the knurled barrel adjuster.
+      f.beam(point(lift(B, -0.02)), point(stop), 0.016, 0.014, alloy, 0.003);
+      f.rod(point(stop.clone().addScaledVector(stopDir, -0.014)), point(stop.clone().addScaledVector(stopDir, 0.012)), 0.0108, alloy, 0.0108, 14);
+      f.rod(point(stop.clone().addScaledVector(stopDir, 0.012)), point(stop.clone().addScaledVector(stopDir, 0.038)), 0.0082, brass, 0.0082, 12);
+      for (let i = 0; i < 3; i++) {
+        const c = stop.clone().addScaledVector(stopDir, 0.016 + i * 0.007);
+        f.rod(point(c), point(c.clone().addScaledVector(stopDir, 0.003)), 0.0098, brass, 0.0098, 12);
+      }
+    }),
+  );
+
+  /* 3 — parallelogram_group: two pocketed links, four pivot pins, the slanted
+     return spring, the H / L limit screws and the cable anchor. */
+  const wire = (t: number) =>
+    v(stop).lerp(v([P[0] + 0.056, P[1] + 0.029, 0.152]), t);
+  const anchor: Vec3 = [P[0] + 0.056, P[1] + 0.029, 0.152];
+  const wireDir = v(anchor).sub(v(stop)).setZ(0).normalize();
+  const anchorUp = new T.Vector3(wireDir.x, wireDir.y, 0);
+  root.add(
+    subAssembly("parallelogram_group", point(v(along(0.5, 0))), body, (f) => {
+      for (const s of [-1, 1]) {
+        const mid = v(along(0.5, s));
+        const outline = stadiumShape(
+          [0, linkLen / 2],
+          LINK_HALF,
+          [0, -linkLen / 2],
+          LINK_HALF,
+        );
+        outline.holes.push(roundedRect(0.008, linkLen - 0.092, 0.004));
+        f.prism(outline, LINK_DEPTH, mid, pinAxis, linkUp, alloy, 0.0045);
+        // Core that floors the machined pocket on both faces.
+        f.prism(
+          stadiumShape(
+            [0, linkLen / 2 - 0.003],
+            LINK_HALF - 0.003,
+            [0, -linkLen / 2 + 0.003],
+            LINK_HALF - 0.003,
+          ),
+          LINK_DEPTH - 0.011,
+          mid,
+          pinAxis,
+          linkUp,
+          graphite,
+        );
+        // Pivot pins at both ends of each link.
+        for (const t of [0, 1]) {
+          const c = v(along(t, s));
+          f.rod(point(lift(c, -0.027)), point(lift(c, 0.027)), 0.0088, bright, 0.0088, 16);
+          f.rod(point(lift(c, 0.022)), point(lift(c, 0.0285)), 0.0118, bright, 0.0112, 16);
+        }
+      }
+      // Slanted return spring wound between the links.
+      const spring: Vec3[] = [],
+        sA = v(along(0.12, 0)),
+        sB = v(along(0.88, 0)),
+        sAxis = sB.clone().sub(sA),
+        sLen = sAxis.length(),
+        sUp = new T.Vector3().crossVectors(sAxis.clone().normalize(), across).normalize();
+      sAxis.normalize();
+      for (let i = 0; i <= 84; i++) {
+        const t = i / 84,
+          a = t * tau * 7;
+        spring.push(
+          point(
+            sA
+              .clone()
+              .addScaledVector(sAxis, sLen * t)
+              .addScaledVector(across, 0.0085 * Math.cos(a))
+              .addScaledVector(sUp, 0.0085 * Math.sin(a)),
+          ),
+        );
+      }
+      f.cable(spring, 0.0019, steel, 168);
+      // H / L limit screws on a raised boss on the forward link.
+      f.prism(
+        roundedRect(0.024, 0.066, 0.005),
+        0.009,
+        lift(v(along(0.44, 1)), 0.0245),
+        pinAxis,
+        linkUp,
+        alloy,
+        0.002,
+      );
+      for (const t of [0.36, 0.52]) {
+        const c = v(along(t, 1));
+        f.rod(point(lift(c, 0.026)), point(lift(c, 0.05)), 0.0056, bright, 0.0056, 12);
+        f.rod(point(lift(c, 0.05)), point(lift(c, 0.0565)), 0.0094, bright, 0.0094, 6);
+        // Cross recess in the screw head.
+        const head = point(lift(c, 0.0565));
+        f.box(head, [0.012, 0.0022, 0.0016], graphite, Math.atan2(linkUp.y, linkUp.x) + Math.PI / 2);
+        f.box(head, [0.0022, 0.012, 0.0016], graphite, Math.atan2(linkUp.y, linkUp.x) + Math.PI / 2);
+      }
+      // Cable anchor arm, pinch saddle, washer, bolt and the wire's end cap.
+      f.beam(
+        [P[0] + 0.02, P[1] + 0.012, 0.14],
+        anchor,
+        0.017,
+        0.012,
+        steel,
+        0.003,
+      );
+      f.prism(
+        roundedRect(0.024, 0.02, 0.004),
+        0.007,
+        v(anchor).add(new T.Vector3(0, 0, -0.0035)),
+        new T.Vector3(0, 0, 1),
+        anchorUp,
+        steel,
+        0.0015,
+      );
+      f.cable(
+        [point(stop), point(wire(0.55)), anchor, point(v(anchor).addScaledVector(anchorUp, 0.016))],
+        0.0028,
+        bright,
+        24,
+      );
+      f.prism(
+        roundedRect(0.016, 0.011, 0.003),
+        0.002,
+        v(anchor).add(new T.Vector3(0, 0, 0.0075)),
+        new T.Vector3(0, 0, 1),
+        anchorUp,
+        bright,
+        0.0006,
+      );
+      f.rod(
+        [anchor[0], anchor[1], anchor[2] + 0.006],
+        [anchor[0], anchor[1], anchor[2] + 0.016],
+        0.0066,
+        bright,
+        0.0066,
+        6,
+      );
+      f.rod(
+        point(v(anchor).addScaledVector(anchorUp, 0.016)),
+        point(v(anchor).addScaledVector(anchorUp, 0.024)),
+        0.0044,
+        bright,
+        0.0044,
+        10,
+      );
+    }),
+  );
+
+  /* 4 — p_knuckle_clutch_group: the damper housing, clutch lever and lock cap. */
+  root.add(
+    subAssembly("p_knuckle_clutch_group", P, body, (f) => {
+      f.prism(discShape(0.031), 0.054, v(P).setZ(0.128), new T.Vector3(0, 0, 1), new T.Vector3(0, 1, 0), alloy, 0.005);
+      f.prism(
+        stadiumShape([0, 0], 0.029, [-0.03, -0.027], 0.021),
+        0.04,
+        v(P).setZ(0.125),
+        new T.Vector3(0, 0, 1),
+        new T.Vector3(0, 1, 0),
+        alloy,
+        0.004,
+      );
+      // Anti-slip ridges on the damper cover.
+      for (let i = 0; i < 3; i++)
+        f.prism(
+          roundedRect(0.03, 0.004, 0.0015),
+          0.006,
+          v(P)
+            .add(new T.Vector3(-0.024 - i * 0.004, -0.02 - i * 0.006, 0))
+            .setZ(0.146),
+          new T.Vector3(0, 0, 1),
+          new T.Vector3(0.74, 0.67, 0),
+          graphite,
+          0.001,
+        );
+      // Clutch lever with a knurled thumb pad.
+      const lever = v(P).add(new T.Vector3(-0.05, 0.02, 0)).setZ(0.148);
+      f.prism(
+        roundedRect(0.014, 0.052, 0.004),
+        0.011,
+        lever,
+        new T.Vector3(0, 0, 1),
+        new T.Vector3(0.9, 0.44, 0),
+        bright,
+        0.0025,
+      );
+      f.prism(
+        roundedRect(0.022, 0.02, 0.005),
+        0.014,
+        lever.add(new T.Vector3(-0.022, 0.011, 0)),
+        new T.Vector3(0, 0, 1),
+        new T.Vector3(0.9, 0.44, 0),
+        bright,
+        0.003,
+      );
+      // Centre lock cap and its bolt.
+      f.prism(discShape(0.014), 0.006, v(P).setZ(0.158), new T.Vector3(0, 0, 1), new T.Vector3(0, 1, 0), steel, 0.0015);
+      f.ring([P[0], P[1], 0.157], 0.016, 0.0022, graphite, 40);
+      f.bolt([P[0], P[1], 0.163], 0.008, 0.006, bright);
+    }),
+  );
+
+  /* 5 — cage_and_pulleys_group: the waisted inner plate, the skeletonised
+     outer plate, the chain tab, and both pulleys as their own sub-groups. */
+  const mid: Vec3 = [(gx + tx) / 2, (gy + ty) / 2, CHAIN_Z],
+    cageAngle = Math.atan2(ty - gy, tx - gx),
+    cageSpan = Math.hypot(tx - gx, ty - gy);
+  const cageAxis = new T.Vector3(Math.cos(cageAngle), Math.sin(cageAngle), 0),
+    cageSide = new T.Vector3(-cageAxis.y, cageAxis.x, 0);
+  const cage = subAssembly("cage_and_pulleys_group", mid, body, (f) => {
+    f.plate(
+      boneShape(cageSpan, 0.036, 0.027),
+      0.005,
+      [mid[0], mid[1], CHAIN_Z - 0.012],
+      graphite,
+      cageAngle,
+      0.0014,
+    );
+    const outer = boneShape(cageSpan, 0.036, 0.027);
+    outer.holes.push(slotPath(cageSpan - 0.1, 0.011));
+    for (const s of [-1, 1]) {
+      const hole = new T.Path();
+      hole.absarc((s * cageSpan) / 2, 0, 0.021, 0, tau, true);
+      outer.holes.push(hole);
+    }
+    f.plate(outer, 0.005, [mid[0], mid[1], CHAIN_Z + 0.011], bright, cageAngle, 0.0014);
+    // Chain tab between the pulleys, clear of the chain's S-path.
+    const tab = v(mid).addScaledVector(cageSide, 0.022);
+    f.prism(
+      roundedRect(0.016, 0.009, 0.003),
+      0.012,
+      tab.setZ(CHAIN_Z - 0.006),
+      new T.Vector3(0, 0, 1),
+      cageAxis,
+      bright,
+      0.002,
+    );
+    // Cage stop pin and the arm that carries the cage from the P-knuckle.
+    f.rod([P[0], P[1], CHAIN_Z + 0.012], [P[0], P[1], 0.104], 0.0115, steel, 0.0115, 16);
+    f.plate(
+      stadiumShape([gx, gy], 0.032, [P[0], P[1]], 0.024),
+      0.008,
+      [0, 0, CHAIN_Z + 0.019],
+      alloy,
+      0,
+      0.002,
+    );
+  });
+  for (const [name, x, y] of [
+    ["guide_pulley_group", gx, gy],
+    ["tension_pulley_group", tx, ty],
+  ] as const) {
+    const pivot: Vec3 = [x, y, CHAIN_Z - 0.003];
+    cage.add(
+      subAssembly(name, [x, y, CHAIN_Z], brightMetal, (f) => {
+        f.prism(
+          toothedShape(R_PULLEY * 1.06, PULLEY_TEETH, 0.3),
+          0.007,
+          v(pivot),
+          new T.Vector3(0, 0, 1),
+          new T.Vector3(0, 1, 0),
+          steel,
+          0.0012,
+        );
+        // Dust-bearing cap and the centre hex fixing bolt.
+        f.prism(
+          discShape(0.0185, 0.005),
+          0.004,
+          v(pivot).setZ(CHAIN_Z + 0.0085),
+          new T.Vector3(0, 0, 1),
+          new T.Vector3(0, 1, 0),
+          bright,
+          0.001,
+        );
+        f.rod([x, y, CHAIN_Z - 0.011], [x, y, CHAIN_Z + 0.011], 0.0125, graphite, 0.0125, 16);
+        f.bolt([x, y, CHAIN_Z + 0.0145], 0.0095, 0.007, bright);
+      }, mid),
+    );
+  }
+  root.add(cage);
+
+  return [assemble(id, root, major, minor)];
+}
+
+/** The derailleur's housing stop, shared with the shifter's cable run. */
+function shifterCable(id: string, major: Vec3, minor: Vec3): Unit[] {
+  /** The handlebar centre-line between the stem and the grip. */
+  const bar = (t: number): Vec3 => [
+    0.9 - 0.05 * t,
+    1.975 + 0.04 * t,
+    0.18 + 0.26 * t,
+  ];
+  const barDir = v(bar(1)).sub(v(bar(0))).normalize();
+  const barUp = new T.Vector3(0, 1, 0)
+    .addScaledVector(barDir, -barDir.y)
+    .normalize();
+  const barFwd = new T.Vector3().crossVectors(barUp, barDir).normalize();
+  const at = (t: number, fwd = 0, up = 0, along = 0) =>
+    v(bar(t))
+      .addScaledVector(barFwd, fwd)
+      .addScaledVector(barUp, up)
+      .addScaledVector(barDir, along);
+  const point = (p: T.Vector3): Vec3 => [p.x, p.y, p.z];
+
+  const body = partMaterial("derailleurBody");
+  const brightMetal = partMaterial("derailleurBody", {
+    metalness: 0.72,
+    roughness: 0.32,
+  });
+  const root = new T.Group();
+  root.name = id;
+  root.userData.subPartId = id;
+
+  /* 1 — shifter_clamp_group: an open alloy clamp with its side lock bolt. */
+  const clampT = 0.4;
+  root.add(
+    subAssembly("shifter_clamp_group", bar(clampT), brightMetal, (f) => {
+      f.prism(
+        arcRing(0.0335, 0.0245, 0.95, 0),
+        0.022,
+        at(clampT),
+        barDir,
+        barUp,
+        alloy,
+        0.002,
+      );
+      for (const s of [-1, 1])
+        f.prism(
+          roundedRect(0.02, 0.014, 0.003),
+          0.022,
+          at(clampT, 0.031, s * 0.022),
+          barDir,
+          barUp,
+          alloy,
+          0.002,
+        );
+      f.rod(
+        point(at(clampT, 0.031, -0.032)),
+        point(at(clampT, 0.031, 0.03)),
+        0.0046,
+        bright,
+        0.0046,
+        6,
+      );
+      f.rod(
+        point(at(clampT, 0.031, 0.028)),
+        point(at(clampT, 0.031, 0.035)),
+        0.0078,
+        bright,
+        0.0078,
+        6,
+      );
+    }),
+  );
+
+  /* 2 — shifter_body_group: the chamfered shell and the gear indicator. */
+  const bodyT = 0.58;
+  root.add(
+    subAssembly("shifter_body_group", bar(bodyT), body, (f) => {
+      f.prism(
+        stadiumShape([0, 0], 0.031, [0.016, -0.05], 0.022),
+        0.058,
+        at(bodyT),
+        barDir,
+        barUp,
+        graphite,
+        0.005,
+      );
+      f.prism(
+        roundedRect(0.024, 0.024, 0.005),
+        0.022,
+        at(bodyT, 0.02, -0.03, -0.032),
+        barDir,
+        barUp,
+        graphite,
+        0.003,
+      );
+      // Gear indicator window: bezel, dial, fine scale and pointer.
+      const wN = barFwd
+        .clone()
+        .multiplyScalar(-0.667)
+        .addScaledVector(barUp, 0.741)
+        .normalize();
+      const wC = at(bodyT).addScaledVector(wN, 0.0305);
+      f.prism(roundedRect(0.017, 0.038, 0.004), 0.005, wC, wN, barDir, graphite, 0.0012);
+      f.prism(roundedRect(0.011, 0.032, 0.0025), 0.0055, wC, wN, barDir, bright, 0.0008);
+      for (let i = 0; i < 11; i++)
+        f.prism(
+          roundedRect(0.0052, 0.0011, 0.0004),
+          0.0012,
+          wC
+            .clone()
+            .addScaledVector(wN, 0.0031)
+            .addScaledVector(barDir, -0.0135 + i * 0.0027),
+          wN,
+          barDir,
+          graphite,
+        );
+      f.prism(
+        roundedRect(0.0092, 0.0034, 0.001),
+        0.0018,
+        wC.clone().addScaledVector(wN, 0.0033).addScaledVector(barDir, 0.004),
+        wN,
+        barDir,
+        rubber,
+      );
+    }),
+  );
+
+  /* 3 — shifter_thumb_lever_group: the long thumb pull lever (up-shift). */
+  const thumb = [
+    at(bodyT, -0.016, -0.05),
+    at(bodyT, -0.05, -0.078, 0.004),
+    at(bodyT, -0.078, -0.07, 0.012),
+  ];
+  root.add(
+    subAssembly(
+      "shifter_thumb_lever_group",
+      point(thumb[0]),
+      brightMetal,
+      (f) => {
+        f.cable(thumb.map(point), 0.0078, alloy, 28);
+        f.prism(
+          roundedRect(0.024, 0.021, 0.005),
+          0.011,
+          thumb[2],
+          barDir,
+          barUp,
+          alloy,
+          0.003,
+        );
+        for (let i = -1; i <= 1; i++)
+          f.prism(
+            roundedRect(0.018, 0.0026, 0.001),
+            0.0125,
+            thumb[2].clone().addScaledVector(barUp, i * 0.0055),
+            barDir,
+            barUp,
+            rubber,
+            0.0005,
+          );
+      },
+    ),
+  );
+
+  /* 4 — shifter_release_lever_group: the short index release lever (down-shift). */
+  const release = [
+    at(bodyT, 0.018, -0.05, -0.012),
+    at(bodyT, 0.04, -0.066, -0.012),
+    at(bodyT, 0.052, -0.06, -0.008),
+  ];
+  root.add(
+    subAssembly(
+      "shifter_release_lever_group",
+      point(release[0]),
+      brightMetal,
+      (f) => {
+        f.cable(release.map(point), 0.0066, alloy, 24);
+        f.prism(
+          roundedRect(0.018, 0.016, 0.004),
+          0.009,
+          release[2],
+          barDir,
+          barUp,
+          alloy,
+          0.0025,
+        );
+        for (let i = -1; i <= 1; i++)
+          f.prism(
+            roundedRect(0.014, 0.0024, 0.0008),
+            0.0105,
+            release[2].clone().addScaledVector(barUp, i * 0.0045),
+            barDir,
+            barUp,
+            rubber,
+            0.0004,
+          );
+      },
+    ),
+  );
+
+  /* 5 — shifter_barrel_cable_group: the knurled barrel adjuster and the run of
+     housing, via the down-tube stops, into the derailleur's own stop. */
+  const cableDir = new T.Vector3(0.12, -0.095, -0.088).normalize();
+  const barrelA = at(bodyT, 0.024, -0.03, -0.03);
+  const barrelB = barrelA.clone().addScaledVector(cableDir, 0.034);
+  const housingEnd = RD_STOP.clone().addScaledVector(RD_STOP_DIR, 0.038);
+  root.add(
+    subAssembly(
+      "shifter_barrel_cable_group",
+      point(barrelA),
+      brightMetal,
+      (f) => {
+        f.rod(point(barrelA), point(barrelB), 0.0085, brass, 0.0085, 12);
+        for (let i = 0; i < 4; i++) {
+          const c = barrelA.clone().addScaledVector(cableDir, 0.005 + i * 0.0072);
+          f.rod(
+            point(c),
+            point(c.clone().addScaledVector(cableDir, 0.0034)),
+            0.0106,
+            brass,
+            0.0106,
+            12,
+          );
+        }
+        f.cable(
+          [
+            point(barrelB),
+            [1.02, 1.83, 0.15],
+            [0.9, 1.74, 0.09],
+            [0.564, 1.566, 0.08],
+            [0.24, 1.245, 0.086],
+            [-0.084, 0.924, 0.093],
+            [-0.25, 0.775, 0.098],
+            [-0.825, 0.825, 0.096],
+            [-1.2, 0.868, 0.15],
+            point(housingEnd),
+          ],
+          0.007,
+          graphite,
+          112,
+        );
+      },
+    ),
+  );
+
+  return [assemble(id, root, major, minor)];
+}
+
+const assemblies: Record<string, Assembly> = {
+  rear_derailleur: rearDerailleur,
+  shifter_cable: shifterCable,
+};
+
 const travel: Record<string, [Vec3, Vec3]> = {
   frame_main: [
     [0, 0, 0],
@@ -514,12 +1102,21 @@ export class ProceduralBikeAdapter implements AssetAdapter {
         if (pivot) mesh.geometry.translate(-pivot[0], -pivot[1], -pivot[2]);
         units.push({
           mesh,
+          materials: [mesh.material],
+          box: mesh.geometry.boundingBox!,
           id: p.partId,
           major,
           minor,
           origin: pivot ?? [0, 0, 0],
           spin: !!pivot,
         });
+      }
+      const assembly = assemblies[p.baseId];
+      if (assembly) {
+        units.push(
+          ...assembly(p.partId, travel[p.baseId][0], travel[p.baseId][1]),
+        );
+        continue;
       }
       if (p.baseId === "chain_1x") {
         // Four instanced meshes — outer plates, inner plates, rollers, pins —
@@ -531,7 +1128,15 @@ export class ProceduralBikeAdapter implements AssetAdapter {
           pitch: CHAIN_PITCH,
           circles: CHAIN_LOOP,
         }))
-          units.push({ mesh, id: p.partId, major, minor, origin: [0, 0, 0] });
+          units.push({
+            mesh,
+            materials: [mesh.material],
+            box: mesh.geometry.boundingBox!,
+            id: p.partId,
+            major,
+            minor,
+            origin: [0, 0, 0],
+          });
         continue;
       }
       if (p.baseId === "tires_tubes") {

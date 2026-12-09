@@ -181,18 +181,19 @@ export const brakeBench: L2SubsystemDefinition = {
     squeeze: "捏刹把",
     offset: "偏心 0.3 mm 示意",
   },
-  animate({ mesh, id }, pressure, offset, cut) {
+  animate({ mesh, materials, id }, pressure, offset, cut) {
     const side = id.endsWith("left") ? -1 : 1;
     if (id.includes("brake_pad_") || id.includes(".piston_"))
       mesh.position.z -= side * pressure * 0.044;
     if (id.includes("piston_seal")) mesh.scale.z = 1 - pressure * 0.12;
     if (id.endsWith("rotor_disc") && offset)
       mesh.position.z += 0.044 * (1 - pressure);
-    if (id.includes("caliper_body")) {
-      mesh.material.transparent = cut;
-      mesh.material.opacity = cut ? 0.19 : 1;
-      mesh.material.depthWrite = !cut;
-    }
+    if (id.includes("caliper_body"))
+      for (const material of materials) {
+        material.transparent = cut;
+        material.opacity = cut ? 0.19 : 1;
+        material.depthWrite = !cut;
+      }
   },
 };
 export const L2SubsystemRegistry: L2SubsystemDefinition[] = [brakeBench];
@@ -200,8 +201,11 @@ export function buildBench(def: L2SubsystemDefinition): Unit[] {
   return def.parts.map((p) => {
     const f = new Fabricator();
     p.build(f);
+    const mesh = f.finish(p.id);
     return {
-      mesh: f.finish(p.id),
+      mesh,
+      materials: [mesh.material],
+      box: mesh.geometry.boundingBox!,
       id: p.id,
       major: p.axis,
       minor: [0, 0, 0],

@@ -107,14 +107,16 @@ function Model({
           ? interaction.target
           : interaction.selected
         : interaction.hover;
-      mesh.material.emissive.set(state.emissive.color);
       const strength = state.emissive.intensity;
-      mesh.material.emissiveIntensity =
-        selected || hovered.current === u.id
-          ? typeof strength === "number"
-            ? strength
-            : strength[1]
-          : 0;
+      for (const material of u.materials) {
+        material.emissive.set(state.emissive.color);
+        material.emissiveIntensity =
+          selected || hovered.current === u.id
+            ? typeof strength === "number"
+              ? strength
+              : strength[1]
+            : 0;
+      }
     }
     const orbit = refs.current;
     if (!orbit || !units.length) return;
@@ -126,7 +128,7 @@ function Model({
       const { target, eye, direction, box, point } = vectors;
       const unit = units.find((u) => u.id === s.cameraId);
       if (unit) {
-        unit.mesh.geometry.boundingBox?.getCenter(point);
+        unit.box.getCenter(point);
         target.copy(point).add(unit.mesh.position);
       } else target.set(0, bench ? -0.08 : 1.04, 0);
       const aspect = size.width / Math.max(1, size.height);
@@ -134,7 +136,7 @@ function Model({
         width = bench ? 2.5 : 5.35;
       let distance = Math.max(height, width / aspect) * 1.43;
       if (unit) {
-        box.copy(unit.mesh.geometry.boundingBox!);
+        box.copy(unit.box);
         distance = Math.max(
           1.55,
           box.getSize(point).length() * 1.35,
@@ -220,6 +222,26 @@ function Model({
 export function Viewport(props: Props) {
   const [hover, setHover] = useState(""),
     [error, setError] = useState("");
+  // drei re-bakes the environment cube map whenever the children array changes
+  // identity, which would fire on every hover state update here.
+  const environment = useMemo(
+    () => (
+      <Environment frames={1} resolution={rig.environment.resolution}>
+        {rig.lightformers.map((l, i) => (
+          <Lightformer
+            key={i}
+            form={l.form}
+            position={[...l.position]}
+            scale={[...l.scale]}
+            target={[...l.target]}
+            intensity={l.intensity}
+            color={l.color}
+          />
+        ))}
+      </Environment>
+    ),
+    [],
+  );
   const label =
     props.bench?.parts.find((p) => p.id === hover)?.label ??
     props.parts.find((p) => p.partId === hover)?.nameZh;
@@ -236,19 +258,7 @@ export function Viewport(props: Props) {
         gl={{ antialias: true, alpha: true }}
         fallback={<p>浏览器需要启用 WebGL 才能显示模型。</p>}
       >
-        <Environment frames={1} resolution={rig.environment.resolution}>
-          {rig.lightformers.map((l, i) => (
-            <Lightformer
-              key={i}
-              form={l.form}
-              position={[...l.position]}
-              scale={[...l.scale]}
-              target={[...l.target]}
-              intensity={l.intensity}
-              color={l.color}
-            />
-          ))}
-        </Environment>
+        {environment}
         <Model
           key={props.bench?.id ?? props.parts.map((p) => p.partId).join("/")}
           {...props}

@@ -11,7 +11,8 @@ export const palette = {
   brass: "#a7aeb9",
   bright: "#b7c0cf",
 };
-export const v = (p: Vec3) => new T.Vector3(...p);
+export const v = (p: Vec3 | T.Vector3) =>
+  p instanceof T.Vector3 ? p.clone() : new T.Vector3(...p);
 export const radial = (
   x: number,
   y: number,
@@ -20,6 +21,82 @@ export const radial = (
   t: number,
 ): Vec3 => [x + r * Math.cos(t), y + r * Math.sin(t), z];
 export const tau = 2 * Math.PI;
+
+/** A rounded rectangle centred on the origin. */
+export function roundedRect(w: number, h: number, r: number) {
+  const s = new T.Shape(),
+    x = w / 2 - r,
+    y = h / 2 - r;
+  s.absarc(x, y, r, 0, Math.PI / 2, false);
+  s.absarc(-x, y, r, Math.PI / 2, Math.PI, false);
+  s.absarc(-x, -y, r, Math.PI, Math.PI * 1.5, false);
+  s.absarc(x, -y, r, Math.PI * 1.5, tau, false);
+  return s;
+}
+
+/** A disc, or a ring when `inner` is given. */
+export function discShape(outer: number, inner = 0) {
+  const s = new T.Shape();
+  s.absarc(0, 0, outer, 0, tau, false);
+  if (inner > 0) {
+    const hole = new T.Path();
+    hole.absarc(0, 0, inner, 0, tau, true);
+    s.holes.push(hole);
+  }
+  return s;
+}
+
+/** A clamp ring with an opening of `gap` radians centred on angle `at`. */
+export function arcRing(outer: number, inner: number, gap: number, at = 0) {
+  const s = new T.Shape(),
+    a0 = at + gap / 2,
+    a1 = at - gap / 2 + tau;
+  s.absarc(0, 0, outer, a0, a1, false);
+  s.absarc(0, 0, inner, a1, a0, true);
+  return s;
+}
+
+/** A sprocket outline with narrow, pointed teeth and a centre bore. */
+export function toothedShape(r: number, teeth: number, bore = 0, tip = 0.11) {
+  const s = new T.Shape(),
+    step = tau / teeth,
+    ring: [number, number][] = [
+      [-0.4, 0.84],
+      [-tip, 1],
+      [tip, 1],
+      [0.4, 0.84],
+    ];
+  ring.forEach(([f, k], i) => {
+    const x = r * k * Math.cos(f * step),
+      y = r * k * Math.sin(f * step);
+    if (i === 0) s.moveTo(x, y);
+    else s.lineTo(x, y);
+  });
+  for (let i = 1; i < teeth; i++)
+    for (const [f, k] of ring)
+      s.lineTo(r * k * Math.cos((i + f) * step), r * k * Math.sin((i + f) * step));
+  s.closePath();
+  if (bore > 0) {
+    const hole = new T.Path();
+    hole.absarc(0, 0, r * bore, 0, tau, true);
+    s.holes.push(hole);
+  }
+  return s;
+}
+
+/** One material shared by every mesh of a part, so the viewport drives emissive once. */
+export function partMaterial(
+  key: keyof typeof MATERIALS,
+  overrides: Record<string, number | string | boolean> = {},
+) {
+  return new T.MeshPhysicalMaterial({
+    ...MATERIALS[key].params,
+    ...overrides,
+    color: 0xffffff,
+    side: T.FrontSide,
+    vertexColors: true,
+  });
+}
 
 // Bake all surfaces of a selectable unit into one vertex-coloured draw call.
 export class Fabricator {
@@ -198,6 +275,45 @@ export class Fabricator {
       new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), angle),
     );
   }
+  /**
+   * Extrude an XY outline into a bevelled prism and place it with a basis:
+   * `axis` is the extrusion direction, `up` is where the outline's +Y points.
+   * The bevel is cut into the outline, so the finished body matches the shape.
+   */
+  prism(
+    shape: T.Shape,
+    depth: number,
+    origin: T.Vector3,
+    axis: T.Vector3,
+    up: T.Vector3,
+    color: string,
+    bevel = 0,
+  ) {
+    const z = axis.clone().normalize();
+    const y = up.clone().addScaledVector(z, -up.dot(z));
+    if (y.lengthSq() < 1e-10) y.set(0, 1, 0).addScaledVector(z, -z.y);
+    y.normalize();
+    const x = new T.Vector3().crossVectors(y, z);
+    const core = Math.max(1e-4, depth - bevel * 2);
+    const geo = new T.ExtrudeGeometry(shape, {
+      depth: core,
+      bevelEnabled: bevel > 0,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      bevelOffset: -bevel,
+      bevelSegments: 2,
+      curveSegments: 20,
+    });
+    geo.translate(0, 0, -core / 2);
+    this.add(
+      geo,
+      [origin.x, origin.y, origin.z],
+      color,
+      new T.Quaternion().setFromRotationMatrix(
+        new T.Matrix4().makeBasis(x, y, z),
+      ),
+    );
+  }
   /** A hex bolt head whose axis runs along Z. */
   bolt(p: Vec3, r: number, length: number, color: string) {
     this.add(
@@ -297,7 +413,7 @@ export class Fabricator {
         palette.steel,
       );
   }
-  finish(id: string) {
+  finish(id: string, shared?: T.MeshPhysicalMaterial) {
     const geometry = mergeGeometries(this.surfaces)!;
     this.surfaces.forEach((g) => g.dispose());
     this.surfaces = [];
@@ -306,17 +422,8 @@ export class Fabricator {
       (id.includes("levers")
         ? "engineeringPolymer"
         : "anodizedAluminumGraphite");
-    const recipe = MATERIALS[key].params;
     // Baked vertex colours already distinguish sub-surfaces within this draw call.
-    const mesh = new T.Mesh(
-      geometry,
-      new T.MeshPhysicalMaterial({
-        ...recipe,
-        color: 0xffffff,
-        side: T.FrontSide,
-        vertexColors: true,
-      }),
-    );
+    const mesh = new T.Mesh(geometry, shared ?? partMaterial(key));
     mesh.name = id;
     geometry.computeBoundingBox();
     return mesh;

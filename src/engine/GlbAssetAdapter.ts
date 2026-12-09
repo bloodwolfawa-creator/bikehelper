@@ -55,6 +55,8 @@ export class GlbAssetAdapter implements AssetAdapter {
             units.push({
               id: partId,
               mesh: new T.Mesh(geometry, material),
+              materials: [material],
+              box: geometry.boundingBox!,
               origin: [0, 0, 0],
               major: spec.major,
               minor: spec.minor,
