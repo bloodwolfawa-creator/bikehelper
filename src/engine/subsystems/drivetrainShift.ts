@@ -5,7 +5,7 @@ import type { Vec3 } from "../../data/schema";
 import { release, type Unit } from "../sceneTypes";
 import type { DetailPart, L2SubsystemDefinition } from "./types";
 
-const { alloy, bright, graphite, steel } = palette;
+const { alloy, brass, bright, graphite, steel } = palette;
 
 const PREFIX = "l2.drivetrain.";
 const RD = "rear_derailleur";
@@ -13,10 +13,19 @@ const SHIFTER = "shifter_cable";
 const TWO_X = "crankset_2x_36_26t";
 const SINGLE_SPEED = "single_speed_kit";
 
-/** V1 datums the front derailleur is hung from, and the pitch that sizes the 36T ring. */
-const BB: Vec3 = [-0.3, 0.71, 0];
-const SEAT: Vec3 = [-0.62, 1.63, 0];
-const CHAIN_Z = 0.086;
+/** The shifter's barrel adjuster and the derailleur's housing stop, which the
+ *  bench cable has to meet. Both are private to `bike.ts`. */
+const BARREL_DIR = new T.Vector3(0.12, -0.095, -0.088).normalize();
+const BARREL_LEN = 0.034;
+const STOP_OFF = new T.Vector3(0.049, -0.016, -0.043);
+const STOP_DIR = new T.Vector3(0.816, 0.574, -0.065).normalize();
+const STOP_LEN = 0.038;
+/** Bench spacing: the gap between the two assemblies, and where the 2x front
+ *  derailleur's bottom-bracket datum sits. V1 hangs the two 2.2 m apart. */
+const GAP = 0.2;
+const FRONT_BB = new T.Vector3(0.15, 0.1, 0.03);
+const FRONT_SEAT_AXIS = new T.Vector3(-0.32, 0.92, 0).normalize();
+const FRONT_SEAT_LEN = 0.3;
 const CHAIN_PITCH = 0.0266;
 const LINK_OFF = 0.026;
 const RING_36T = CHAIN_PITCH / (2 * Math.sin(Math.PI / 36));
@@ -32,6 +41,9 @@ const LEVER_THROW = 0.3;
 const CAGE_ON = 0.025;
 const CAGE_OFF = 0.22;
 const CAGE_HZ = 3.2;
+/** V1 winds its own coil at 8.5 mm with a 1.9 mm wire, so this one has to sit
+ *  inside it rather than share its axis. */
+const SPRING_R = 0.0048;
 
 /* Shifter mechanism, all measured along the bar axis from the body's outboard face. */
 const FACE = 0.029;
@@ -64,6 +76,9 @@ const RELEASE_TIP = 2.55;
 const PAWL_AXIS = (HOLD_TIP + RELEASE_TIP) / 2;
 
 interface Layout {
+  /** Bench placement of each V1 assembly; sub-group pivots are local to it. */
+  rdOffset: T.Vector3;
+  shOffset: T.Vector3;
   bb: T.Vector3;
   seat: T.Vector3;
   seatAxis: T.Vector3;
@@ -87,40 +102,110 @@ interface Layout {
 
 let cached: Layout | undefined;
 
+/** The assembly's box in its own frame, optionally leaving one group out. */
+function boxOf(root: T.Object3D, skip?: string) {
+  root.updateMatrixWorld(true);
+  const inverse = new T.Matrix4().copy(root.matrixWorld).invert(),
+    matrix = new T.Matrix4(),
+    box = new T.Box3();
+  root.traverse((o) => {
+    if (!(o instanceof T.Mesh) || o.parent?.name === skip) return;
+    const bounds = o.geometry.boundingBox;
+    if (bounds) box.union(bounds.clone().applyMatrix4(matrix.multiplyMatrices(inverse, o.matrixWorld)));
+  });
+  return box;
+}
+
 function buildGroups(): Unit[] {
   const [rd] = rearDerailleur(RD, [0, 0, 0], [0, 0, 0]);
   const [sh] = shifterCable(SHIFTER, [0, 0, 0], [0, 0, 0]);
-  const offset = rd.box.clone().union(sh.box).getCenter(new T.Vector3()).negate();
-  for (const unit of [rd, sh]) {
+  // The bench sets the two assemblies side by side instead of 2.2 m apart, so
+  // the default camera can read the linkage, the spring and the shifter at once.
+  const shBox = boxOf(sh.mesh, "shifter_barrel_cable_group");
+  const rdSize = rd.box.getSize(new T.Vector3()),
+    shSize = shBox.getSize(new T.Vector3());
+  const width = rdSize.x + GAP + shSize.x;
+  const rdOffset = new T.Vector3(-width / 2 + rdSize.x / 2, 0, 0).sub(
+    rd.box.getCenter(new T.Vector3()),
+  );
+  const shOffset = new T.Vector3(width / 2 - shSize.x / 2, 0, 0).sub(
+    shBox.getCenter(new T.Vector3()),
+  );
+  for (const [unit, offset] of [
+    [rd, rdOffset],
+    [sh, shOffset],
+  ] as const) {
     unit.origin = offset.toArray();
     unit.major = [0, 0, 0];
     unit.minor = [0, 0, 0];
   }
-  const pivot = (unit: Unit, id: string) => {
+  const pivot = (unit: Unit, offset: T.Vector3, id: string) => {
     const hit = unit.mesh.getObjectByName(id);
     if (!hit) throw new Error("drivetrainShift: V1 sub-group not found — " + id);
     return hit.position.clone().add(offset);
   };
 
-  const B = pivot(rd, "b_knuckle_group"),
-    P = pivot(rd, "p_knuckle_clutch_group");
-  const span = Math.hypot(P.x - B.x, P.y - B.y),
-    ax = (P.x - B.x) / span,
-    ay = (P.y - B.y) / span;
+  // V1's cable group runs the housing the length of the bike. Keep its barrel
+  // adjuster and re-cut the run as one short arc into the derailleur's stop.
+  const cableGroup = sh.mesh.getObjectByName("shifter_barrel_cable_group") as T.Group;
+  const stale = cableGroup.children.find((c) => c instanceof T.Mesh) as T.Mesh;
+  const barrelA = cableGroup.position.clone().add(shOffset),
+    barrelB = barrelA.clone().addScaledVector(BARREL_DIR, BARREL_LEN);
+  const stop = pivot(rd, rdOffset, "b_knuckle_group")
+    .add(STOP_OFF)
+    .addScaledVector(STOP_DIR, STOP_LEN);
+  const span = stop.clone().sub(barrelB);
+  /** A point along the run, dropped by `dy` so the cable hangs in a loop. */
+  const run = (t: number, dy: number, dz = 0) =>
+    barrelB.clone().addScaledVector(span, t).add(new T.Vector3(0, dy, dz));
+  const f = new Fabricator();
+  f.rod(barrelA.toArray(), barrelB.toArray(), 0.0085, brass, 0.0085, 12);
+  for (let i = 0; i < 4; i++) {
+    const c = barrelA.clone().addScaledVector(BARREL_DIR, 0.005 + i * 0.0072);
+    f.rod(c.toArray(), c.clone().addScaledVector(BARREL_DIR, 0.0034).toArray(), 0.0106, brass, 0.0106, 12);
+  }
+  f.cable(
+    [
+      barrelB.toArray(),
+      barrelB.clone().addScaledVector(BARREL_DIR, 0.035).toArray(),
+      run(0.14, -0.15, -0.005).toArray(),
+      run(0.54, -0.28, 0.01).toArray(),
+      run(0.8, -0.22, 0.02).toArray(),
+      run(0.8, -0.06, 0.025).toArray(),
+      stop.clone().addScaledVector(STOP_DIR, 0.06).toArray(),
+      stop.toArray(),
+    ],
+    0.007,
+    graphite,
+    96,
+  );
+  const cable = f.finish("shifter_barrel_cable_group", stale.material as T.MeshPhysicalMaterial);
+  cable.geometry.translate(-barrelA.x, -barrelA.y, -barrelA.z);
+  cable.castShadow = cable.receiveShadow = true;
+  cableGroup.remove(stale);
+  stale.geometry.dispose();
+  cableGroup.add(cable);
+  sh.box = boxOf(sh.mesh);
+
+  const B = pivot(rd, rdOffset, "b_knuckle_group"),
+    P = pivot(rd, rdOffset, "p_knuckle_clutch_group");
+  const span2 = Math.hypot(P.x - B.x, P.y - B.y),
+    ax = (P.x - B.x) / span2,
+    ay = (P.y - B.y) / span2;
   const across = new T.Vector3(-ay, ax, 0);
   const armZ = (t: number) => B.z - 0.004 + t * (P.z + 0.006 - (B.z - 0.004));
   const along = (t: number, s = 0) =>
     new T.Vector3(
-      B.x + ax * span * t + s * LINK_OFF * across.x,
-      B.y + ay * span * t + s * LINK_OFF * across.y,
+      B.x + ax * span2 * t + s * LINK_OFF * across.x,
+      B.y + ay * span2 * t + s * LINK_OFF * across.y,
       armZ(t),
     );
   const a0 = along(0, 0),
     link = along(1, 0).sub(a0),
     linkUp = link.clone().normalize();
 
-  const clamp = pivot(sh, "shifter_clamp_group"),
-    body = pivot(sh, "shifter_body_group");
+  const clamp = pivot(sh, shOffset, "shifter_clamp_group"),
+    body = pivot(sh, shOffset, "shifter_body_group");
   const barDir = body.clone().sub(clamp).normalize();
   const barUp = new T.Vector3(0, 1, 0)
     .addScaledVector(barDir, -barDir.y)
@@ -133,16 +218,17 @@ function buildGroups(): Unit[] {
       .addScaledVector(barUp, up)
       .addScaledVector(barDir, al);
 
-  const bb = new T.Vector3(...BB).add(offset),
-    seat = new T.Vector3(...SEAT).add(offset);
-  const seatAxis = seat.clone().sub(bb).normalize();
+  const bb = FRONT_BB.clone(),
+    seat = bb.clone().addScaledVector(FRONT_SEAT_AXIS, FRONT_SEAT_LEN);
 
   cached = {
+    rdOffset,
+    shOffset,
     bb,
     seat,
-    seatAxis,
-    fwd: new T.Vector3(seatAxis.y, -seatAxis.x, 0),
-    chainZ: CHAIN_Z + offset.z,
+    seatAxis: FRONT_SEAT_AXIS.clone(),
+    fwd: new T.Vector3(FRONT_SEAT_AXIS.y, -FRONT_SEAT_AXIS.x, 0),
+    chainZ: bb.z,
     a0,
     p: P,
     link,
@@ -154,7 +240,7 @@ function buildGroups(): Unit[] {
     barUp,
     barFwd,
     hub: at(0, MECH_UP, 0),
-    lever: pivot(sh, "shifter_thumb_lever_group"),
+    lever: pivot(sh, shOffset, "shifter_thumb_lever_group"),
     at,
   };
   return [rd, sh];
@@ -358,8 +444,8 @@ bound(
 loose(
   "linkage_return_spring",
   "平行四边形回位弹簧",
-  "斜置在两根连杆之间的回位弹簧：拉线松开时把连杆推回 L 限位。V1 已有的内层弹簧之外，这里补出外层线圈与两端挂钩、弹簧座。",
-  () => [0, -0.02, 0.22],
+  "斜置在两根连杆之间的回位弹簧：拉线松开时把连杆推回 L 限位。V1 已有的外层线圈之内，这里补出内层线圈与两端挂钩、弹簧座。",
+  () => [0, -0.02, 0.14],
   (f, L) => {
     const sA = L.along(0.1, 0),
       sB = L.along(0.9, 0);
@@ -375,12 +461,12 @@ loose(
         sA
           .clone()
           .addScaledVector(axis, len * t)
-          .addScaledVector(L.across, 0.0098 * Math.cos(a))
-          .addScaledVector(up, 0.0098 * Math.sin(a))
+          .addScaledVector(L.across, SPRING_R * Math.cos(a))
+          .addScaledVector(up, SPRING_R * Math.sin(a))
           .toArray(),
       );
     }
-    f.cable(coil, 0.0012, steel, 168);
+    f.cable(coil, 0.0011, steel, 168);
     // Hooks and the seats they latch onto, at both ends of the coil.
     for (const [end, sign] of [
       [sA, -1],
@@ -395,7 +481,7 @@ loose(
         graphite,
       );
       f.rod(
-        end.clone().addScaledVector(L.across, 0.0098).toArray(),
+        end.clone().addScaledVector(L.across, SPRING_R).toArray(),
         seat.toArray(),
         0.0011,
         bright,
@@ -734,6 +820,12 @@ const swingQ = new T.Quaternion();
 const cageQ = new T.Quaternion();
 const travel = new T.Vector3();
 const scratch = new T.Vector3();
+const localPivot = new T.Vector3();
+
+/** Sub-groups are positioned in their assembly's frame, so a bench-space pivot
+ *  has to be pulled back into that frame before it can turn one. */
+const toLocal = (L: Layout, unit: Unit, world: T.Vector3) =>
+  localPivot.copy(world).sub(unit.id === SHIFTER ? L.shOffset : L.rdOffset);
 
 function rotateAbout(
   object: T.Object3D,
@@ -759,7 +851,7 @@ function animate(unit: Unit, params: Record<string, number>, dt: number) {
     const part = (key: string) =>
       unit.subParts?.find((p) => p.id === PREFIX + key);
     const links = part("parallelogram_group");
-    if (links) rotateAbout(links.object, L.a0, swing);
+    if (links) rotateAbout(links.object, toLocal(L, unit, L.a0), swing);
     const knuckle = part("p_knuckle_clutch_group");
     if (knuckle) {
       knuckle.object.quaternion.setFromAxisAngle(
@@ -773,7 +865,7 @@ function animate(unit: Unit, params: Record<string, number>, dt: number) {
       const amplitude = clutch ? CAGE_ON : CAGE_OFF;
       rotateAbout(
         cage.object,
-        L.p,
+        toLocal(L, unit, L.p),
         cageQ.setFromAxisAngle(Z, amplitude * Math.sin(clock.t * CAGE_HZ)),
       );
       cage.object.position.add(travel);
@@ -828,7 +920,7 @@ function animate(unit: Unit, params: Record<string, number>, dt: number) {
     if (lever)
       rotateAbout(
         lever.object,
-        L.lever,
+        toLocal(L, unit, L.lever),
         swingQ.setFromAxisAngle(L.barDir, -shift * 0.3),
       );
   }
@@ -850,10 +942,10 @@ export const drivetrainBench: L2SubsystemDefinition = {
     return parts.find((p) => p.baseId === base)?.partId;
   },
   defaultCamera: {
-    target: [0, 0, 0],
+    target: [0, 0.02, 0],
     direction: [0.2, 0.16, 1],
-    width: 2.6,
-    height: 1.95,
+    width: 1.2,
+    height: 0.74,
   },
   parents: [RD, SHIFTER, "front_derailleur"],
   parts,
