@@ -103,6 +103,22 @@ export const MATERIALS = {
     note: '实际颜色由顶点色决定；金属度取 0.62 保留漫反射，任何机位都能读出体积。',
   },
 
+  /* --- 气室体积（前叉空气弹簧正 / 负气室） --------------------------------
+     气室不是实体零件，而是"空气占位"：用半透明中性体积标出活塞两侧的容积，
+     压缩行程里靠缩放体积来表达正负气室此消彼长。色相保持中性，避免与 UI 语义色冲突。 */
+  airChamberVolume: {
+    params: {
+      color: '#dfe7f0',
+      metalness: 0.0,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 0.52,
+      depthWrite: false,
+      envMapIntensity: ENV_INTENSITY * 0.6,
+    },
+    note: '实际颜色由顶点色决定；两个气室用不同明度的中性灰区分，不使用青 / 橙 / 红。',
+  },
+
   /* --- 拉丝不锈钢（碟片） -------------------------------------------------
      anisotropy 是碟片"拉丝"质感的唯一来源；缺了它碟片会像一块塑料圆盘。
      anisotropyRotation 沿圆周方向（切向），才能拉出同心圆拉丝纹。 */
@@ -326,6 +342,18 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.bb.left_crank': 'anodizedAluminumSatin',
   'l2.bb.preload_cap': 'anodizedAluminumRaw',
   'l2.bb.pinch_bolts': 'blackOxideSteel',
+
+  // L2 避震前叉 10 零件
+  'l2.fork.lowers_arch': 'frameSatinTitanium',
+  'l2.fork.dust_seals': 'matteCarbonRubber',
+  'l2.fork.foam_rings': 'engineeringPolymer',
+  'l2.fork.stanchions_crown_steerer': 'anodizedAluminumSatin',
+  'l2.fork.air_top_cap': 'anodizedAluminumRaw',
+  'l2.fork.air_piston_shaft': 'anodizedAluminumSatin',
+  'l2.fork.positive_chamber': 'airChamberVolume',
+  'l2.fork.negative_chamber': 'airChamberVolume',
+  'l2.fork.damper_cartridge': 'anodizedAluminumSatin',
+  'l2.fork.lockout_knob': 'anodizedAluminumSatin',
 }
 
 /* ==========================================================================

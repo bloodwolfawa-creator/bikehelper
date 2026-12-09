@@ -4,11 +4,16 @@ import { release, type Unit } from "../sceneTypes";
 import { defaultSelection } from "../../data/assembly";
 import { bbBench } from "./bottomBracketCrank";
 import { brakeBench } from "./hydraulicDisc";
+import { forkBench } from "./suspensionFork";
 import type { L2SubsystemDefinition } from "./types";
-export { bbBench, brakeBench };
+export { bbBench, brakeBench, forkBench };
 export type * from "./types";
 
-export const L2SubsystemRegistry: L2SubsystemDefinition[] = [brakeBench, bbBench];
+export const L2SubsystemRegistry: L2SubsystemDefinition[] = [
+  brakeBench,
+  bbBench,
+  forkBench,
+];
 
 // A material may be reused by several meshes within one pick target. Only
 // split it when another target needs independent emissive state.

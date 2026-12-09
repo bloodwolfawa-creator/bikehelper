@@ -262,8 +262,10 @@ export const bbBench: L2SubsystemDefinition = {
     // Seen from the non-drive side, so the shell and both cups stay in front of
     // the chainring and the cutaway can actually show what is inside.
     direction: [0.85, 0.3, -0.42],
-    width: 2.2,
-    height: 2.0,
+    width: 2.4,
+    // Tall enough that the left crank arm still clears the frame once it has
+    // been pulled out towards the camera.
+    height: 2.4,
   },
   parents: ["bottom_bracket", "crankset_1x"],
   parts,
