@@ -302,6 +302,7 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.brake.bleed_port_cap': 'anodizedAluminumRaw',
   'l2.brake.banjo_hose_entry': 'anodizedAluminumRaw',
 
+<<<<<<< HEAD
   // L2 后拨与变速 8 个独立零件（12 个 V1 子分组沿用 rear_derailleur / shifter_cable 材质）
   'l2.drivetrain.linkage_return_spring': 'derailleurBody',
   'l2.drivetrain.shifter_cover': 'cutawayShellCheap',
@@ -311,6 +312,32 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.drivetrain.release_pawl': 'anodizedAluminumRaw',
   'l2.drivetrain.front_guide_cage': 'derailleurBody',
   'l2.drivetrain.front_cable_linkage': 'derailleurBody',
+
+  // L2 无螺纹碗组 12 零件
+  'l2.headset.top_cap': 'anodizedAluminumGraphite',
+  'l2.headset.preload_bolt': 'anodizedAluminumRaw',
+  'l2.headset.stem_clamp': 'anodizedAluminumGraphite',
+  'l2.headset.spacer': 'anodizedAluminumRaw',
+  'l2.headset.dust_cover': 'engineeringPolymer',
+  'l2.headset.compression_ring': 'anodizedAluminumRaw',
+  'l2.headset.upper_bearing': 'chromeStanchion',
+  'l2.headset.upper_cup': 'anodizedAluminumRaw',
+  'l2.headset.head_tube': 'frameSatinTitanium',
+  'l2.headset.lower_cup': 'anodizedAluminumRaw',
+  'l2.headset.lower_bearing': 'chromeStanchion',
+  'l2.headset.crown_race_steerer': 'anodizedAluminumRaw',
+
+  // L2 后花鼓与塔基 10 零件
+  'l2.hub.hub_shell': 'anodizedAluminumGraphite',
+  'l2.hub.axle': 'blackOxideSteel',
+  'l2.hub.end_caps': 'anodizedAluminumRaw',
+  'l2.hub.cartridge_bearings': 'chromeStanchion',
+  'l2.hub.freehub_body': 'anodizedAluminumRaw',
+  'l2.hub.pawls': 'anodizedAluminumRaw',
+  'l2.hub.pawl_spring': 'chromeStanchion',
+  'l2.hub.ratchet_ring': 'blackOxideSteel',
+  'l2.hub.cassette_stack': 'blackOxideSteel',
+  'l2.hub.lockring': 'anodizedAluminumGraphite',
 }
 
 /* ==========================================================================
