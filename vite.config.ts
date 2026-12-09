@@ -10,6 +10,8 @@ export default defineConfig({
           if (id.includes("/three-stdlib/")) return "three-addons";
           if (id.includes("/node_modules/react-dom/")) return "react-dom";
           if (id.includes("/@react-three/fiber/")) return "react-three";
+          if (id.includes("/src/data/") && id.endsWith(".json"))
+            return "knowledge";
         },
       },
     },
