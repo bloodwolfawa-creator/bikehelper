@@ -53,7 +53,7 @@ export const SwappableSlotRegistry: SwappableSlotDefinition[] = slots.map(
           availability:
             variantId === defaultVariantId || variantId === mechanical
               ? "implemented_v1"
-              : "schema_reserved",
+              : "implemented_v2",
           partIds: [
             ...base.flatMap((p) =>
               p.partId in overrides ? (overrides[p.partId] ?? []) : p.partId,

@@ -63,6 +63,16 @@ function Model({
     () => new Map(parts.map((p) => [p.partId, p.systemId])),
     [parts],
   );
+  // The 27.5" tyre rides ~0.045 above the 29" ground datum at the frozen axle
+  // height, so the whole L1 assembly drops to keep both tyre bottoms on y = 0.
+  const groundOffset = useMemo(
+    () =>
+      !bench && (parts[0]?.geometryHints?.wheelRadiusScale ?? 1) < 1
+        ? -0.045
+        : 0,
+    [parts, bench],
+  );
+  const groundY = useRef(0);
   useEffect(() => {
     let cancelled = false,
       owned: Unit[] = [];
@@ -86,6 +96,9 @@ function Model({
             object.castShadow = !!bench || casters.has(unit.id);
         });
       owned = result;
+      groundY.current = result.length
+        ? Math.min(...result.map((u) => u.box.min.y + u.origin[1])) + groundOffset
+        : 0;
       setUnits(result);
       animation.current.last = -1;
     };
@@ -152,8 +165,9 @@ function Model({
       } else if (unit) {
         unit.box.getCenter(point);
         target.copy(point).add(unit.mesh.position);
+        target.y += groundOffset;
       } else if (bench) target.set(...bench.defaultCamera.target);
-      else target.set(0, 1.04, 0);
+      else target.set(0, 1.04 + groundOffset, 0);
       const aspect = size.width / Math.max(1, size.height);
       const height = bench?.defaultCamera.height ?? 2.9,
         width = bench?.defaultCamera.width ?? 5.35;
@@ -189,6 +203,7 @@ function Model({
     );
     gl.domElement.dataset.calls = String(gl.info.render.calls);
     gl.domElement.dataset.geometries = String(gl.info.memory.geometries);
+    if (!bench) gl.domElement.dataset.groundY = groundY.current.toFixed(4);
   }, 1);
   return (
     <>
@@ -211,31 +226,33 @@ function Model({
           intensity={light.intensity}
         />
       ))}
-      {units.map((u, i) => (
-        <primitive
-          key={u.id + i}
-          // Chain plates are far thinner than a shadow-map texel; receiving
-          // shadows on them only produces acne.
-          receiveShadow={!(u.mesh instanceof T.InstancedMesh)}
-          object={u.mesh}
-          dispose={null}
-          onPointerMove={(e: ThreeEvent<PointerEvent>) => {
-            e.stopPropagation();
-            hovered.current = pickDetail(e.object, u.id);
-            onHover(hovered.current);
-          }}
-          onPointerOut={() => {
-            hovered.current = "";
-            onHover("");
-          }}
-          onClick={(e: ThreeEvent<MouseEvent>) => {
-            e.stopPropagation();
-            if (e.delta > 5) return;
-            if (bench) selectDetail(pickDetail(e.object, u.id));
-            else locate([u.id]);
-          }}
-        />
-      ))}
+      <group position={[0, groundOffset, 0]}>
+        {units.map((u, i) => (
+          <primitive
+            key={u.id + i}
+            // Chain plates are far thinner than a shadow-map texel; receiving
+            // shadows on them only produces acne.
+            receiveShadow={!(u.mesh instanceof T.InstancedMesh)}
+            object={u.mesh}
+            dispose={null}
+            onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+              e.stopPropagation();
+              hovered.current = pickDetail(e.object, u.id);
+              onHover(hovered.current);
+            }}
+            onPointerOut={() => {
+              hovered.current = "";
+              onHover("");
+            }}
+            onClick={(e: ThreeEvent<MouseEvent>) => {
+              e.stopPropagation();
+              if (e.delta > 5) return;
+              if (bench) selectDetail(pickDetail(e.object, u.id));
+              else locate([u.id]);
+            }}
+          />
+        ))}
+      </group>
       <OrbitControls
         ref={refs}
         makeDefault

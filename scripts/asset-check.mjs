@@ -87,6 +87,22 @@ try {
   const active = new Set();
   const adapter = new ProceduralBikeAdapter();
   assert.equal(SwappableSlotRegistry.length, 7);
+  // Integration must leave no variant parked behind the V1 schema reservation.
+  const unactivated = SwappableSlotRegistry.flatMap((s) =>
+    s.variants.filter((v) => v.availability === "schema_reserved"),
+  );
+  assert.deepEqual(
+    unactivated.map((v) => v.variantId),
+    [],
+    "Slot variants still reserved after integration",
+  );
+  for (const variant of SwappableSlotRegistry.flatMap((s) => s.variants)) {
+    if (variant.availability === "implemented_v2")
+      assert(
+        VariantBuilderRegistry[variant.variantId],
+        "No 3D builder for activated variant " + variant.variantId,
+      );
+  }
   for (const slot of SwappableSlotRegistry) {
     for (const variant of slot.variants) {
       const assembly = AssemblyResolver({
@@ -105,11 +121,6 @@ try {
         ),
         new Set(variant.partIds),
       );
-      if (
-        variant.availability === "schema_reserved" &&
-        !VariantBuilderRegistry[variant.variantId]
-      )
-        continue;
       ids.forEach((id) => active.add(id));
       if (mode !== "data") {
         const units = await adapter.load(assembly);
@@ -126,6 +137,50 @@ try {
         } finally {
           release(units);
         }
+      }
+    }
+  }
+  // Every slot combination the UI can reach must resolve and build cleanly.
+  // A selection is unreachable when a variant's `requires` is violated,
+  // because changeSlot reverts the dependent slot.
+  let combinations = [{}];
+  for (const slot of SwappableSlotRegistry)
+    combinations = combinations.flatMap((selection) =>
+      slot.variants.map((v) => ({
+        ...selection,
+        [slot.slotId]: v.variantId,
+      })),
+    );
+  const variantById = new Map(
+    SwappableSlotRegistry.flatMap((s) => s.variants.map((v) => [v.variantId, v])),
+  );
+  combinations = combinations.filter((selection) =>
+    Object.values(selection).every((id) =>
+      Object.entries(variantById.get(id).requires ?? {}).every(
+        ([slotId, allowed]) => allowed.includes(selection[slotId]),
+      ),
+    ),
+  );
+  if (mode !== "data") {
+    for (const selection of combinations) {
+      const label = Object.values(selection).join("+");
+      const assembly = AssemblyResolver(selection);
+      const ids = assembly.map((p) => p.partId);
+      assert.equal(ids.length, new Set(ids).size, "Duplicate part in " + label);
+      for (const id of ids) assert(frozen.has(id), "Unfrozen part " + id);
+      const units = await adapter.load(assembly);
+      try {
+        assert.deepEqual(
+          new Set(units.map((u) => u.id)),
+          new Set(ids),
+          label,
+        );
+        assert(
+          units.every((u) => !u.box.isEmpty()),
+          "Empty model in " + label,
+        );
+      } finally {
+        release(units);
       }
     }
   }
@@ -282,7 +337,9 @@ try {
       active.size +
       " active bindings, " +
       frozen.size +
-      " frozen IDs.",
+      " frozen IDs, " +
+      combinations.length +
+      " reachable slot combinations.",
   );
   if (mode !== "3d") {
     const data = async (name) =>
