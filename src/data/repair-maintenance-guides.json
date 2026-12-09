@@ -278,7 +278,8 @@
       {"stepIndex": 5, "titleZh": "测量并调整后胆 SAG", "actionZh": "按车架和后胆手册设置阻尼及骑行状态，读取后胆 O 形圈位移，除以后胆本体有效行程。FOX 2022 FLOAT DPS / FLOAT X 以 25–30% 为指定范围；结合车架要求与原厂起始气压逐步调整并复测。", "pitfallWarningZh": "不能用后轮行程作分母，也不能把前叉范围直接搬到后胆。需要拆后胆或改变车架压缩位置时按车架安全流程，超出能力交车店。", "requiredTools": ["避震专用打气筒", "软尺或卡尺"], "highlightPartIds": ["rear_shock", "frame_full_sus"], "dimOtherParts": true, "targetExplodeLevel": 0.5},
       {"stepIndex": 6, "titleZh": "理解 SAG 变化而非追求统一数字", "actionZh": "RockShox 指南把 10–20% 和 20–30% 分别作为较小与较大 SAG 的示例，用于说明灵敏度和支撑变化。实际目标仍准确到前叉/后胆型号、车架和骑手需求，每次只改一个变量并记录。", "pitfallWarningZh": "不要按 XC、Trail 等标签硬套全行业数值，也不要用极端气压掩盖回弹、阻尼或机械故障。", "highlightPartIds": ["suspension_fork", "rear_shock"], "targetExplodeLevel": 0.45},
       {"stepIndex": 7, "titleZh": "检查触底、回弹与锁死功能", "actionZh": "在安全区域以低速小幅压缩，检查回弹是否受控、锁死功能是否符合该型号设计。回顾骑行中是否频繁猛烈触底、卡在压缩状态或出现新油迹，将设置和症状一并记录。", "pitfallWarningZh": "锁死不等于绝对零运动，具体表现以原厂为准。靠不断增加气压解决异常卡缩、漏油或阻尼失效可能带来风险。", "stopAndShopConditionZh": "异常卡缩、持续漏油、回弹失控、结构松动或裂纹时立即停骑送修。", "highlightPartIds": ["suspension_fork", "rear_shock", "l2.fork.damper_cartridge", "l2.fork.lockout_knob"], "targetExplodeLevel": 0.55, "enterL2SubsystemId": "air_suspension_fork"},
-      {"stepIndex": 8, "titleZh": "明确内部保养送修边界", "actionZh": "外部清洁与 SAG 设置完成后，记录日期、气压和测量结果。需要高压气室内部、后胆氮气腔、阻尼油路、全拆换油或结构检修时，保留现状并交合格车店或授权服务中心。", "pitfallWarningZh": "不放掉全部压力并不足以让高压或储能结构变成家用安全项目；不要凭通用教程拆不同年份、不同型号。", "highlightPartIds": ["suspension_fork", "rear_shock", "l2.fork.positive_chamber", "l2.fork.damper_cartridge"], "targetExplodeLevel": 0.35}
+      {"stepIndex": 8, "titleZh": "检查软尾转点与后胆安装座", "actionZh": "清洁后检查四连杆转点、后胆上下安装座和车架连接区域，轻抬、侧摆后轮并观察是否有异常相对移动。按车架手册检查外部紧固状态；异响定位需区分转点、后胆安装、座管线管与其他邻近部件。", "pitfallWarningZh": "不要用统一扭矩或继续加力处理转点异响，也不要在车架有裂纹、轴承破损或螺栓滑牙时试骑。拆卸转点和轴承按车架专用流程，条件不足交车店。", "stopAndShopConditionZh": "车架裂纹、转点明显框量、后胆安装座松动或紧固件损伤时立即停骑。", "highlightPartIds": ["frame_full_sus", "rear_shock", "frame_main"], "targetExplodeLevel": 0.45},
+      {"stepIndex": 9, "titleZh": "明确内部保养送修边界", "actionZh": "外部清洁与 SAG 设置完成后，记录日期、气压和测量结果。需要高压气室内部、后胆氮气腔、阻尼油路、全拆换油或结构检修时，保留现状并交合格车店或授权服务中心。", "pitfallWarningZh": "不放掉全部压力并不足以让高压或储能结构变成家用安全项目；不要凭通用教程拆不同年份、不同型号。", "highlightPartIds": ["suspension_fork", "rear_shock", "l2.fork.positive_chamber", "l2.fork.damper_cartridge"], "targetExplodeLevel": 0.35}
     ],
     "postRepairCheckZh": ["前叉与后胆分别按正确行程基准测量，气压和 SAG 均在对应原厂允许范围。", "密封与结构无新增油迹、划伤和裂纹，回弹及锁死表现符合型号设计。", "高压气室、氮气腔、油路和全拆换油未被当作自助项目，异常状态已停骑送修。"],
     "verifiedRefs": [
@@ -293,7 +294,6 @@
     "titleZh": "真空胎补液、补气与胎圈坐正",
     "difficulty": "intermediate",
     "estimatedMinutes": 40,
-    "slotRequirements": {"slot.wheelset": "wheelset_29_boost_ta_tubeless"},
     "toolsRequired": ["带气压表的落地泵或原厂允许的充气设备", "真空胎气嘴工具", "与系统相容的自补液", "塑料扒胎棒", "温和皂水与干净布", "轮胎、轮圈、胎垫和自补液原厂说明"],
     "globalSafetyBannerZh": "只用于明确兼容的真空胎、轮圈、胎垫与气嘴组合。充气不得超过外胎、轮圈及组合限制中的最低上限；无钩轮圈另查批准组合与限压。胎圈无法均匀坐正、胎侧鼓包、轮圈裂纹或气压上限不明时停止加压。",
     "steps": [
@@ -379,6 +379,24 @@
       {"claimZh": "随身应急包以匹配车辆的多用工具、撬胎棒、补片或备用内胎、便携泵及相容链条维修件为核心。", "sourceDocRef": {"publisher": "REI 专业技术编辑；Park Tool", "docCodeOrTitle": "Bike Repair Kit Checklist；What Tools Do I Need?", "url": "https://www.rei.com/learn/expert-advice/cycling-repair-checklist.html", "verificationStatus": "verified_primary"}},
       {"claimZh": "家用与进阶工具应按工序、接口和量程选择，专用工具与维修权限不可互相替代。", "sourceDocRef": {"publisher": "Park Tool", "docCodeOrTitle": "What Tools Do I Need?；Home Mechanic Tool List: Advanced", "url": "https://www.parktool.com/en-us/blog/repair-help/what-tools-do-i-need", "verificationStatus": "verified_primary"}},
       {"claimZh": "可保养三棘爪要求指定位置薄涂指定润滑脂，封装塔基另有限制，普通喷雾油不直喷内部。", "sourceDocRef": {"publisher": "DT Swiss；Shimano", "docCodeOrTitle": "Three Pawl Hubs Technical Manual p.18–21；DM-HB0003-07", "url": "https://d2a13k6araex7u.cloudfront.net/pmt/00/00/00/00/00/00/00/10/00/00/00/89/7/MAN_WXD10000000897S_WEB_EN_001.pdf?v=216#page=18", "verificationStatus": "verified_primary"}}
+    ]
+  },
+  {
+    "guideId": "repair.dropper_external_checks",
+    "titleZh": "升降座管回弹慢与下滑的外部排查",
+    "difficulty": "beginner",
+    "estimatedMinutes": 20,
+    "toolsRequired": ["对应内六角工具", "合适量程扭矩扳手", "干净擦布", "座管、车架与线控原厂说明"],
+    "globalSafetyBannerZh": "只检查座管夹、外部线管和线控；内部气压、油液、密封或卡匣故障交合格车店。座管突然下滑、夹持裂纹或反复卡滞时停止骑行，不靠超出原厂限值加力解决。",
+    "steps": [
+      {"stepIndex": 1, "titleZh": "区分回弹慢与骑行中下滑", "actionZh": "在安全支撑下操作线控，观察座管是否能全程顺畅升降、是否在释放后缓慢回升，以及承重时是否持续下沉。记录现象发生位置和是否伴随异响，检查外观有无弯曲、漏油与夹持压伤。", "pitfallWarningZh": "回弹慢和承重下滑可能来自不同部位；不要反复快速压弹，也不要拆开带压内部结构。", "stopAndShopConditionZh": "座管、车架夹持区或座弓出现裂纹、弯曲、明显漏油时停用送修。", "highlightPartIds": ["seatpost_dropper", "dropper_remote", "seatpost_clamp", "saddle", "frame_main"], "dimOtherParts": true, "targetExplodeLevel": 0.3},
+      {"stepIndex": 2, "titleZh": "先核对座管夹外部夹持", "actionZh": "确认座管口径和插入深度正确，检查座管夹是否过紧。OneUp V3 原厂排查给座管夹 ≤5 N·m 的诊断上限，车架或夹环有更低限值时采用更低值；其他型号查自身说明。", "pitfallWarningZh": "≤5 N·m 是 OneUp V3 的诊断上限，不是所有座管夹的目标扭矩。过紧可能使回升变慢，过松又可能下滑，必须同时满足车架与座管要求。", "requiredTools": ["对应内六角工具", "扭矩扳手"], "highlightPartIds": ["seatpost_dropper", "seatpost_clamp", "frame_main"], "targetExplodeLevel": 0.45},
+      {"stepIndex": 3, "titleZh": "检查线管弯曲与线控动作", "actionZh": "沿内走线可检查区域查看线管是否急折、压扁或拉扯，确认线控拨杆、固线和外部端帽就位。按原厂流程检查线控是否顺畅回位，转向和车轮运动不牵扯线管。", "pitfallWarningZh": "不要用加大手部力量强行拨动卡滞线控，也不要随意向座管密封或线管内部喷油；内走线检修需要拆件时按车架与座管手册。", "highlightPartIds": ["dropper_remote", "seatpost_dropper", "frame_main", "handlebar_grips"], "targetExplodeLevel": 0.45},
+      {"stepIndex": 4, "titleZh": "小幅复测并判断是否内部故障", "actionZh": "在原厂允许夹持范围内小幅调整并复测全行程，确认座垫不滑移且能顺畅回升。如果外部夹持、线管和线控都正常，仍回弹慢、承重下滑或无法保持高度，则停止继续调整并交车店检查内部。", "pitfallWarningZh": "内部故障不能靠加高座管夹扭矩或向密封处加油修复。反复出现时已超出外部排查范围。", "stopAndShopConditionZh": "座管突然下沉、无法锁定或外部检查无改善时禁止继续骑行。", "highlightPartIds": ["seatpost_dropper", "dropper_remote", "seatpost_clamp", "saddle"], "targetExplodeLevel": 0.25}
+    ],
+    "postRepairCheckZh": ["座管夹同时满足车架和座管要求，没有用统一扭矩或超上限夹紧。", "线控与外部线管动作顺畅，座管全行程回升且承重不下滑。", "外部检查无效的卡滞、下滑和内部油压问题已交合格车店。"],
+    "verifiedRefs": [
+      {"claimZh": "OneUp V3 回弹慢排查包含座管夹 ≤5 N·m 的诊断上限，并检查线管急折、线控与衬套；车架或夹环更低限值优先。", "sourceDocRef": {"publisher": "OneUp Components", "docCodeOrTitle": "V3 Dropper Post — FAQ / Slow extension", "url": "https://int.oneupcomponents.com/products/dropper-post-v3?setstore=1", "verificationStatus": "verified_primary"}}
     ]
   }
 ]
