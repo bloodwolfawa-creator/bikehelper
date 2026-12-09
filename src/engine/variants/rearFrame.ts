@@ -225,10 +225,10 @@ function rearShock(id: string): Unit[] {
   body.rod([a.x, a.y, -0.015], [a.x, a.y, 0.015], 0.021, alloy, 0.021, 16);
   body.rod(at(0), at(0.11), 0.017, alloy, 0.015, 14);
   // Polished damper shaft sliding into the air can.
-  shaft.rod(at(0.08), at(0.42), 0.0125, steel, 0.0125, 16);
+  shaft.rod(at(0.08), at(0.38), 0.0125, steel, 0.0125, 16);
   // Air can: a sealing cap, then the sleeve itself.
-  body.rod(at(0.385), at(0.415), 0.045, alloy, 0.045, 20);
-  body.rod(at(0.41), at(0.88), 0.042, graphite, 0.042, 20);
+  body.rod(at(0.325), at(0.355), 0.045, alloy, 0.045, 20);
+  body.rod(at(0.35), at(0.88), 0.042, graphite, 0.042, 20);
   // Forward eyelet on the frame's clevis.
   body.rod(at(0.86), at(1), 0.03, graphite, 0.019, 14);
   body.rod([b.x, b.y, -0.015], [b.x, b.y, 0.015], 0.021, alloy, 0.021, 16);
