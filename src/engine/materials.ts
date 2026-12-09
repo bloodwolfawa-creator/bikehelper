@@ -302,7 +302,6 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.brake.bleed_port_cap': 'anodizedAluminumRaw',
   'l2.brake.banjo_hose_entry': 'anodizedAluminumRaw',
 
-<<<<<<< HEAD
   // L2 后拨与变速 8 个独立零件（12 个 V1 子分组沿用 rear_derailleur / shifter_cable 材质）
   'l2.drivetrain.linkage_return_spring': 'derailleurBody',
   'l2.drivetrain.shifter_cover': 'cutawayShellCheap',
