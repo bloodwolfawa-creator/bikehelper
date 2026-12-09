@@ -426,5 +426,3283 @@
     "wearAndInspectionZh": ["检查接头渗油、垫圈压伤和油管折弯；拆装后需要相应油路排气流程。"],
     "advancedSpecs": {"commonStandards": ["班卓式或固定式油管入口"], "compatibilityTipsZh": ["密封垫、空心螺栓与接头按型号使用，不重复混装不明垫圈。"], "torqueSpecs": [{"fastenerZh": "油管入口接头", "applicableSpec": "未指定型号", "rangeNm": null, "toolSize": "以对应卡钳原厂手册为准", "safetyNoteZh": "接头漏油、进气或需拆装时交专业车店。", "sourceDocRef": {"publisher": "Shimano", "docCodeOrTitle": "对应型号原厂手册", "url": "https://si.shimano.com/en/dm/MBHB001", "verificationStatus": "pending_searcher_check"}}]},
     "relatedGuideIds": []
+  },
+  {
+    "partId": "l2.drivetrain.hanger_group",
+    "summaryZh": "尾勾组（derailleur hanger group）把车架与后拨连接起来，并为后拨提供正确的安装基准。",
+    "workingPrincipleZh": "尾勾承受后拨的安装载荷，可替换结构还能在严重撞击时优先发生变形；尾勾偏斜会让整条后拨导轮路线跟着倾斜，单靠拉线微调无法恢复所有档位。",
+    "wearAndInspectionZh": [
+      "摔车或后拨碰辐条后，先查尾勾弯曲、裂纹与安装面松动，再检查后拨索引。",
+      "尾勾校正需要合适量具；裂纹、螺纹滑牙或反复变形时应更换，不强行扳回继续使用。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "可替换式后拨尾勾",
+        "安装孔距与防脱结构按车架型号"
+      ],
+      "compatibilityTipsZh": [
+        "尾勾不能仅凭外形相似互换；还须核对车架安装面、轴制与后拨安装方向。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "尾勾固定螺栓",
+          "applicableSpec": "未指定车架与尾勾型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "不得跨型号、跨紧固位置或跨材料套用扭矩。",
+          "sourceDocRef": {
+            "publisher": "车架 / 尾勾制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "后拨安装、限位和索引检查应以未受损且位置正确的安装基准为前提。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MARD001-06（RD-M5100 后拨经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing",
+      "repair.chain_drop_quicklink"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.b_knuckle_group",
+    "summaryZh": "B 轴关节组（B-knuckle group）把后拨主体接到尾勾，并通过 B 张力结构控制上导轮相对飞轮的位置。",
+    "workingPrincipleZh": "B 轴提供后拨绕安装点的转动关系，弹簧与 B 螺钉共同确定静态姿态；飞轮齿数变化时，上导轮需要保持对应型号规定的间隙或刻线关系。",
+    "wearAndInspectionZh": [
+      "检查 B 轴松旷、弹簧锚点、螺钉螺纹和安装面；主体异常晃动会先影响换挡基准。",
+      "不要拿其他后拨的间隙数字代替当前型号图示；RD-M5100-SGS 使用手册规定的刻线对齐方法。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "后拨 B 轴与 B 张力机构",
+        "RD-M5100-SGS 对应 11–51T 示例"
+      ],
+      "compatibilityTipsZh": [
+        "B 张力设定同时取决于后拨型号和飞轮组合，不能跨系列照抄固定毫米数。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "B 轴安装螺栓",
+          "applicableSpec": "Shimano RD-M5100 对应安装说明",
+          "rangeNm": "10–12 N·m",
+          "toolSize": "按 RD-M5100 原厂说明",
+          "safetyNoteZh": "该范围不适用于其他后拨或尾勾固定螺栓。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MARD001-06 p.9",
+            "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=9",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "RD-M5100 的 B 轴安装和 B 张力调整须按该型号手册执行。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MARD001-06（RD-M5100 后拨经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.parallelogram_group",
+    "summaryZh": "平行四边形连杆组（parallelogram group）把指拨拉线转换成后拨横向位移。",
+    "workingPrincipleZh": "四根枢轴约束连杆保持近似平行移动，内线拉力驱动机构向大飞轮方向移动，释线后复位弹簧把它带回小飞轮方向；各档定位由指拨与后拨共同匹配。",
+    "wearAndInspectionZh": [
+      "检查连杆是否弯曲、枢轴是否松旷或锈蚀，手动动作应顺畅且无卡点。",
+      "枢轴磨损造成的自由位移不能靠增加线张力消除；撞击后先排结构损伤。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "机械后拨平行四边形连杆",
+        "索引位移与指拨单次拉线量匹配"
+      ],
+      "compatibilityTipsZh": [
+        "相同档数不等于相同拉线比；跨代或跨品牌组合须查兼容表。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "机械索引换挡依赖指拨拉线量与后拨位移的完整匹配，不能只按速别判断兼容。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.p_knuckle_clutch_group",
+    "summaryZh": "P 轴与稳链器组（P-knuckle and clutch group）支承导板，并通过摩擦阻力抑制导板向前甩动。",
+    "workingPrincipleZh": "导板弹簧维持链条张力，稳链器增加特定方向的转动阻力，减少颠簸时链条瞬时松弛与拍击；它不会替代正常弹簧张力，也不等于把导板完全锁死。",
+    "wearAndInspectionZh": [
+      "对比稳链开关两种状态下的动作，检查导板是否松旷、异常卡滞或失去张力。",
+      "稳链机构内部不可随意喷油或拆解；阻力异常、漏油或结构损伤按原厂维修范围处理。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "后拨 P 轴与导板回位弹簧",
+        "可开关式摩擦稳链机构按具体后拨型号"
+      ],
+      "compatibilityTipsZh": [
+        "不同后拨的稳链结构、开关方向和维修权限不同，不互换内部零件。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "后拨导板、链条路线与安装状态应按对应型号手册检查。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MARD001-06（RD-M5100 后拨经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing",
+      "repair.routine_post_rain_maintenance"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.cage_and_pulleys_group",
+    "summaryZh": "导板与导轮组（cage and pulley assembly）承托上下导轮，并让链条按指定路线保持张力。",
+    "workingPrincipleZh": "上导轮负责把链条导向目标飞轮，下导轮与导板弹簧共同吸收链长变化；内外导板和挡板限制链条横向脱出，链条必须从正确一侧绕过。",
+    "wearAndInspectionZh": [
+      "检查导板扭曲、导轮松动、齿尖损伤与链条挡板位置，慢转整圈确认无死目和碰板。",
+      "导板撞弯或链条穿错挡板时，先恢复结构及路线，不进行强制变速。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "后拨内外导板与双导轮",
+        "导轮、挡板和链条路线按后拨爆炸图"
+      ],
+      "compatibilityTipsZh": [
+        "导板长度与后拨总容量相关；不能用更长导板弥补不匹配的飞轮范围或错误链长。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "导轮与导板固定螺栓",
+          "applicableSpec": "未指定后拨型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "不得跨型号、跨紧固位置或跨材料套用扭矩。",
+          "sourceDocRef": {
+            "publisher": "后拨制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "链条穿过后拨导轮与挡板的路线应按对应后拨原厂图示核对。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBRD001-07（后拨与链条安装）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBRD001/DM-MBRD001-07-ENG.pdf#page=13",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing",
+      "repair.chain_drop_quicklink"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.guide_pulley_group",
+    "summaryZh": "上导轮组（guide pulley group）贴近飞轮运动，把链条平稳送入所选齿片。",
+    "workingPrincipleZh": "上导轮随平行四边形横移，其齿与链条啮合并修正入链方向；部分结构允许少量横向浮动以改善对齐，但轴向松旷和正常浮动不能混为一谈。",
+    "wearAndInspectionZh": [
+      "检查导轮齿形、裂纹、异常横向晃动和转动沙感，清除缠绕的草线而非硬拉链条。",
+      "导轮装反、轴承面装错或固定螺栓松动都会影响索引，复装按本体标记。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "后拨上导轮 / 导向轮",
+        "浮动量与齿形按具体型号"
+      ],
+      "compatibilityTipsZh": [
+        "上下导轮可能具有不同齿形与安装方向，不能只凭直径互换。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "上导轮固定螺栓",
+          "applicableSpec": "未指定后拨型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "不得跨型号、跨紧固位置或跨材料套用扭矩。",
+          "sourceDocRef": {
+            "publisher": "后拨制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "上导轮位置与 B 张力共同影响换挡，应按对应后拨手册检查。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MARD001-06（RD-M5100 后拨经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.tension_pulley_group",
+    "summaryZh": "下导轮组（tension pulley group）位于导板下端，负责维持链条下段的导向与张力。",
+    "workingPrincipleZh": "导板弹簧通过下导轮拉住链条，在大小飞轮切换和软尾链长变化时吸收松弛；下导轮不参与决定档位位置，但路线错误会让整条传动失效。",
+    "wearAndInspectionZh": [
+      "检查下导轮转动、齿形、固定件和链条是否绕过正确挡板。",
+      "下导轮卡滞、导板失去张力或链条严重污染时，先停骑处理，不靠猛踩通过。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "后拨下导轮 / 张力轮",
+        "与导板弹簧及链条路线配套"
+      ],
+      "compatibilityTipsZh": [
+        "导轮宽度与链条速别、安装方向和螺栓长度须匹配。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "下导轮固定螺栓",
+          "applicableSpec": "未指定后拨型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "不得跨型号、跨紧固位置或跨材料套用扭矩。",
+          "sourceDocRef": {
+            "publisher": "后拨制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "下导轮和导板构成链条张紧路径，复装后须慢转检查完整链条路线。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBRD001-07（后拨与链条安装）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBRD001/DM-MBRD001-07-ENG.pdf#page=13",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.chain_drop_quicklink",
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.shifter_clamp_group",
+    "summaryZh": "指拨夹环组（shifter clamp group）把指拨固定在车把上，并允许调整握持位置。",
+    "workingPrincipleZh": "夹环螺栓产生摩擦夹持，使指拨在按压和颠簸中保持位置；夹环、刹把与把套共同占用车把空间，应按手部接触和紧急制动可达性布置。",
+    "wearAndInspectionZh": [
+      "检查夹环裂纹、螺栓滑牙和指拨松转；摔车后确认壳体没有碰到刹把或把套。",
+      "碳纤维车把上的夹持力必须同时满足车把与指拨要求，不能靠加力消除错误装配。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "分体夹环或与刹把整合的指拨安装",
+        "车把夹径按实际控制件规格"
+      ],
+      "compatibilityTipsZh": [
+        "整合夹环需匹配刹把和指拨接口；碳把还要核对夹持区域和装配介质。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "指拨夹环螺栓",
+          "applicableSpec": "未指定指拨与车把型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "不得跨型号、跨紧固位置或跨材料套用扭矩。",
+          "sourceDocRef": {
+            "publisher": "指拨 / 车把制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "前拨指拨必须与盘数和系统兼容路径匹配，安装前应先确认完整组件。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.shifter_body_group",
+    "summaryZh": "指拨壳体与机芯组（shifter body and mechanism）容纳线轮、棘轮和释线机构。",
+    "workingPrincipleZh": "壳体为机芯提供定位与防护，拨杆输入在内部转换成有级收线或释线；每次有效拨动都应对应设计好的线量，而不是任意改变后拨位置。",
+    "wearAndInspectionZh": [
+      "检查外壳撞击裂纹、拨杆卡滞、内部异响和入线口污染。",
+      "内线尚未按装线档就位时不要反复拨动机芯；内部卷线或断爪应停止强拨。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "机械索引指拨机芯",
+        "盘数、速别与拉线规格按系统匹配"
+      ],
+      "compatibilityTipsZh": [
+        "左右指拨功能不同，前拨指拨还须匹配双盘或三盘；不可只按外观替换。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "索引指拨与前后拨的盘数、速别和拉线路径须按原厂兼容表配对。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.shifter_thumb_lever_group",
+    "summaryZh": "主拨杆组（primary shift lever group）把手指动作传入指拨机芯，触发收线或换向动作。",
+    "workingPrincipleZh": "拨杆围绕枢轴运动，带动内部驱动件越过棘轮定位点；有效行程和一次跨越的档位数由具体指拨设计决定，不能用猛压弥补线路卡滞。",
+    "wearAndInspectionZh": [
+      "检查拨杆枢轴、回位和限位是否顺畅，摔车后确认没有弯曲或与刹把干涉。",
+      "需要异常大力才能拨动时，先查内线、线管和机芯，不继续冲击拨杆。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "拇指或复合拨杆结构按指拨型号",
+        "一次拨动可跨档能力按具体产品"
+      ],
+      "compatibilityTipsZh": [
+        "拨杆与内部棘轮成套设计，不用其他型号的拨杆或弹簧混装修理。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "指拨与拨链器的索引动作必须按兼容组合判断，异常阻力不能用强拨解决。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.shifter_release_lever_group",
+    "summaryZh": "释线拨杆组（release lever group）驱动释线机构，让后拨或前拨在弹簧作用下反向移动。",
+    "workingPrincipleZh": "拨杆释放棘轮的锁定位置，机芯按设计放出一档或多档内线；放线不是零件失去控制，而是由棘轮和棘爪约束的有级动作。",
+    "wearAndInspectionZh": [
+      "观察释线后拨杆能否回位、机芯是否跳过定位；卡滞时检查线头是否已正确固定。",
+      "未装线或线头松脱时反复操作可能把松线卷入机芯，应立即停止并检查。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "有级释线拨杆与复位结构",
+        "单次释线档数按指拨设计"
+      ],
+      "compatibilityTipsZh": [
+        "前后指拨的释线方向、盘数和机芯不同，不能凭拨杆外形判断互换。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "前拨装线须先进入规定装线档并确认线槽、线头与线管就位。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBFD002-02（前拨经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.shifter_barrel_cable_group",
+    "summaryZh": "微调与入线组（barrel adjuster and cable entry）为内线建立入口，并小量改变外线管的有效长度。",
+    "workingPrincipleZh": "旋动微调会改变线管端点位置，从而调整内线静态张力与拨链器位置；它适合校正细小索引偏差，不能补偿限位错误、尾勾弯曲或严重线管阻力。",
+    "wearAndInspectionZh": [
+      "检查微调螺纹、锁紧结构、线管端帽和入线口，确认线管完全座入且无急折。",
+      "调节时记录方向和圈数；需要不断拧到头才能维持换挡，说明应重新排查系统。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "变速外线管与内线入口",
+        "筒式微调按指拨或拨链器型号"
+      ],
+      "compatibilityTipsZh": [
+        "变速线管与刹车线管不可混用；端帽和线管直径须与入口匹配。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "前拨索张力调整须在规定档位和导板间隙基准下进行，不能只旋转微调。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBFD002-02（前拨经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.linkage_return_spring",
+    "summaryZh": "连杆复位弹簧（linkage return spring）在内线释放时驱动后拨连杆回到小飞轮方向。",
+    "workingPrincipleZh": "指拨收线克服弹簧力，释线后弹簧提供反向驱动力；弹簧力、线管摩擦与枢轴阻力共同决定换挡是否干脆，拉线过紧并不是更好的复位。",
+    "wearAndInspectionZh": [
+      "检查弹簧锈蚀、断裂、变形和锚点脱位，确认连杆全行程无卡滞。",
+      "复位慢时同时检查线管与内线；仅换弹簧不能解决严重线路污染。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "后拨平行四边形复位弹簧",
+        "弹簧方向与锚点按后拨型号"
+      ],
+      "compatibilityTipsZh": [
+        "弹簧预紧和安装孔位不可随意改变；不同后拨的弹簧刚度与长度不通用。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "后拨换挡动作需要完整机械路径与匹配索引共同配合。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MARD001-06（RD-M5100 后拨经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing",
+      "repair.routine_post_rain_maintenance"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.shifter_cover",
+    "summaryZh": "指拨盖板（shifter cover）封闭机芯维护口，减少污物直接进入并提供必要的外观保护。",
+    "workingPrincipleZh": "盖板通过卡扣或螺钉定位，让内部棘轮在稳定环境中动作；它通常不等于完全防水密封，也不能承受拨杆或夹环的结构载荷。",
+    "wearAndInspectionZh": [
+      "检查盖板卡扣、裂纹、松动和异常缝隙；进水进泥后不要继续猛烈拨动。",
+      "拆盖观察不等于机芯可任意拆修，按原厂允许的服务范围操作。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "指拨机芯外盖",
+        "卡扣或螺钉固定方式按型号"
+      ],
+      "compatibilityTipsZh": [
+        "盖板、密封件与机芯壳体配套，不用强力胶封堵通气或走线结构。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "指拨机芯与线槽检查应在正确装线状态下进行。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBFD002-02（前拨经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.takeup_ratchet",
+    "summaryZh": "收线棘轮（take-up ratchet）把拨杆动作分成固定档位，并保持每次收线后的角位置。",
+    "workingPrincipleZh": "棘轮齿距与线轮直径共同决定每档卷线量；棘爪锁定齿位，使内线不会在后拨弹簧作用下自行退回。齿位或配对机芯错误会直接破坏索引。",
+    "wearAndInspectionZh": [
+      "若每档手感消失、棘轮打滑或档位数异常，应停止强拨并检查机芯。",
+      "不向棘轮随意灌油掩盖磨损；明显断齿或裂损按原厂维修政策处理。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "索引指拨收线棘轮",
+        "齿位与线轮拉线量成套设计"
+      ],
+      "compatibilityTipsZh": [
+        "不同速别、盘数和代际的棘轮不能按外观互换；完整兼容以原厂矩阵为准。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "一次拨动拉线量与拨链器位移必须匹配，不能凭相同速别推定兼容。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.release_ratchet",
+    "summaryZh": "释线棘轮（release ratchet）与锁定结构配合，在拨杆触发后按设定齿位放线。",
+    "workingPrincipleZh": "释线拨杆解除当前定位，棘轮在弹簧和线张力作用下转到下一个允许位置，再由棘爪锁住；它决定放线档位，而不是靠后拨自行选择档位。",
+    "wearAndInspectionZh": [
+      "检查放线是否跳档、无法停位或伴随机芯异响，发现问题后停止连续操作。",
+      "不要为追求更顺而打磨棘齿或改变弹簧；这样会破坏索引基准。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "指拨释线棘轮与定位齿",
+        "齿距与配套线轮、棘爪匹配"
+      ],
+      "compatibilityTipsZh": [
+        "收线与释线齿位是完整机芯设计，不能只替换其中一个零件改变速别。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "索引系统的档位由指拨与拨链器匹配关系共同确定。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.cable_spool",
+    "summaryZh": "线轮（cable spool）把机芯角位移转换为内线的收放长度，并为线头提供规定位置。",
+    "workingPrincipleZh": "线轮转动时内线沿绳槽卷绕或释放；有效半径、绳槽和棘轮齿位共同决定每档拉线量。线头未座入或叠绕会改变实际线量并造成换挡漂移。",
+    "wearAndInspectionZh": [
+      "检查线头是否座入指定槽、内线有无交叉叠绕、散丝和急折。",
+      "装线前按原厂要求回到装线档；发现松线卷入机芯时停止强拨并拆解到允许的检查层级。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "指拨卷线轮与线头定位槽",
+        "线轮直径和槽形按机芯型号"
+      ],
+      "compatibilityTipsZh": [
+        "内线端头形状、线径和线轮槽须匹配，不把刹车线端头硬装入变速指拨。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "前拨装线须核对装线档、线槽和固线路径，避免错误卷线。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBFD002-02（前拨经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.release_pawl",
+    "summaryZh": "释线棘爪（release pawl）在收线后锁定棘轮，并在释线拨杆触发时短时脱开。",
+    "workingPrincipleZh": "小弹簧让棘爪压向棘轮，拨杆驱动它越过或释放齿面；棘爪与齿面的接触决定档位能否稳定保持，过厚或错误的润滑脂可能让动作粘滞。",
+    "wearAndInspectionZh": [
+      "观察棘爪是否回位、断裂或被污物粘住；机芯不能稳定停档时停止继续操作。",
+      "不在不可维修机芯内随意加脂或拆弹簧，防止小件弹出和索引失效。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "指拨释线棘爪与回位小弹簧",
+        "接触齿面按机芯结构"
+      ],
+      "compatibilityTipsZh": [
+        "棘爪与收线、释线棘轮成套配合，不与花鼓棘爪混淆或互换。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "指拨与拨链器的完整索引匹配是稳定档位的前提。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.front_guide_cage",
+    "summaryZh": "前拨导板（front guide cage）用内外导板推动链条在前后齿片间移动，并限制过度横移。",
+    "workingPrincipleZh": "拉线机构带动导板横移，导板侧面在换挡时推链；L、H 限位约束内侧和外侧终点，安装高度与角度则决定导板和大盘齿尖的相对关系。",
+    "wearAndInspectionZh": [
+      "检查导板变形、异常磨痕和安装平行度，记录链条碰的是内导板还是外导板以及当时档位。",
+      "FD-M5100-M 按大盘齿尖至外导板下沿 1–3 mm 安装；固定后复测，不用放松 H 限位掩盖交叉链线摩擦。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "双盘或三盘机械前拨导板",
+        "FD-M5100-M 高度示例 1–3 mm"
+      ],
+      "compatibilityTipsZh": [
+        "导板形状须匹配盘数、最大盘齿数、齿差和链线；直装与夹环安装基准不同。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "前拨导板关联紧固件",
+          "applicableSpec": "未指定前拨具体紧固位置",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "夹环、直装、固线和限位是不同位置，必须分别查手册。",
+          "sourceDocRef": {
+            "publisher": "前拨制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "FD-M5100-M 的外导板下沿距大盘齿尖 1–3 mm，并按大盘平面校正平行度。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBFD002-02 p.7–15",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf#page=7",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.front_derailleur_setup",
+      "repair.multispeed_chain_length_drop"
+    ]
+  },
+  {
+    "partId": "l2.drivetrain.front_cable_linkage",
+    "summaryZh": "前拨拉线连杆（front cable linkage）把左指拨的收放线转换为前拨导板的横向动作。",
+    "workingPrincipleZh": "内线张力驱动连杆，释线后弹簧带动导板回位；L 限位控制小盘方向终点，H 限位控制大盘方向终点，索引张力负责中间工作位置。",
+    "wearAndInspectionZh": [
+      "检查固线槽、线头、线管端帽和连杆活动，未固线时不要反复拨左指拨。",
+      "1-1、2-1、3-max 等测试点先记录碰导板位置，再按车型检查安装、链线、索引与限位；双盘没有中盘诊断。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "机械前拨拉线连杆与固线结构",
+        "双盘 / 三盘索引按完整组件匹配"
+      ],
+      "compatibilityTipsZh": [
+        "相同速别不代表前拨拉线比兼容；还须核对盘数、链线、齿差和安装形式。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "前拨固线螺栓",
+          "applicableSpec": "未指定前拨型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "内线须落在指定线槽与压线片下，不靠过度锁紧补偿走错线。",
+          "sourceDocRef": {
+            "publisher": "前拨制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "Shimano 兼容矩阵分别列出 2x11 与 3x9 前传动路径，跨代兼容须逐项核对。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "FD-M5100 系列的 L、索张力与 H 调整各有规定档位和 0–0.5 mm 观察基准。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBFD002-02 p.16–21",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf#page=16",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.front_derailleur_setup",
+      "repair.multispeed_chain_length_drop"
+    ]
+  },
+  {
+    "partId": "l2.headset.top_cap",
+    "summaryZh": "顶盖（top cap）覆盖舵管上端，并把预紧螺栓的轴向力传给把立或垫圈堆叠。",
+    "workingPrincipleZh": "把立舵管夹松开后，顶盖与螺栓向下压紧堆叠，消除碗组轴向游隙；把立夹紧后，顶盖不再负责固定转向。",
+    "wearAndInspectionZh": [
+      "检查顶盖变形、裂纹和接触面，确认没有顶到舵管或吊芯端面而形成假预紧。",
+      "顶盖压到底仍有晃量时，应检查堆叠与吊芯，不靠继续加力。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "无牙碗组顶盖",
+        "与舵管、吊芯和把立堆叠配套"
+      ],
+      "compatibilityTipsZh": [
+        "顶盖外径、螺栓规格与吊芯接口须匹配；碳舵管使用制造商认可的膨胀塞。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "无牙碗组顶盖用于在把立夹紧前消除游隙，随后按制造商要求锁紧把立。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "Headsets Product Support — Adjustment",
+            "url": "https://www.canecreek.com/pages/headsets-product-support",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.preload_bolt",
+    "summaryZh": "预紧螺栓（preload bolt）连接顶盖与舵管内吊芯，用来建立小幅轴向预紧。",
+    "workingPrincipleZh": "螺栓旋入太阳花芯或膨胀吊芯，拉动顶盖压紧轴承堆叠；它只需消除晃量并保持转向顺畅，不承担把立夹紧后的全部转向固定。",
+    "wearAndInspectionZh": [
+      "检查螺纹、螺栓头和工具孔是否损伤，转动应顺畅，无滑牙或异常阻力。",
+      "发现碳舵管吊芯松动、裂纹或支撑异常时停止使用并查前叉要求。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "顶盖预紧螺栓",
+        "太阳花芯或膨胀吊芯按舵管材料与型号"
+      ],
+      "compatibilityTipsZh": [
+        "螺栓螺纹与吊芯必须匹配；金属舵管和碳舵管的支撑结构不可默认互换。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "顶盖预紧螺栓",
+          "applicableSpec": "未指定碗组、吊芯与舵管型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "预紧以消除游隙且转向顺畅为准，不用大力锁死代替把立夹紧。",
+          "sourceDocRef": {
+            "publisher": "碗组 / 前叉制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "碳舵管须按前叉要求使用兼容膨胀塞并保持正确垫圈与支撑。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "How to Install an Integrated (IS) Headset",
+            "url": "https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.stem_clamp",
+    "summaryZh": "把立夹紧组（stem clamp）通过径向摩擦把把立固定到舵管，保存已经调好的碗组预紧。",
+    "workingPrincipleZh": "夹紧螺栓让把立夹孔抱住舵管，转向力经这一摩擦界面传递；调预紧时必须先松开它，否则顶盖无法正常改变下方堆叠状态。",
+    "wearAndInspectionZh": [
+      "检查夹孔、螺栓和舵管接触面有无裂纹、压伤或滑移痕迹。",
+      "碳舵管出现压痕、分层或发白时立即停用检查，不能通过提高扭矩补偿。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "无牙把立舵管夹",
+        "夹径与舵管外径匹配"
+      ],
+      "compatibilityTipsZh": [
+        "把立与前叉的夹持限制须同时满足；碳纤维接触面另查装配介质要求。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "把立舵管夹螺栓",
+          "applicableSpec": "未指定把立与前叉舵管型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "碗组预紧完成后再按原厂顺序与扭矩锁紧，不能与顶盖扭矩混用。",
+          "sourceDocRef": {
+            "publisher": "把立 / 前叉制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "碗组调整顺序是先松把立、调顶盖，再按把立和前叉要求锁紧。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "Headsets Product Support — Adjustment",
+            "url": "https://www.canecreek.com/pages/headsets-product-support",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.spacer",
+    "summaryZh": "碗组垫圈（headset spacer）填充上轴承盖与把立之间的轴向空间，并确定把立高度。",
+    "workingPrincipleZh": "垫圈把顶盖预紧力连续传递到上轴承堆叠；把立下方或上方的合理配置还要保证舵管与顶盖之间有正确相对高度，避免顶盖提前触底。",
+    "wearAndInspectionZh": [
+      "检查垫圈端面平整、毛刺和裂纹，叠放后不应歪斜或夹住线管。",
+      "改变垫圈后重新检查舵管支撑、把立夹持长度与预紧，不只检查外观高度。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "无牙碗组轴向垫圈",
+        "内径与舵管、外径与上盖及把立匹配"
+      ],
+      "compatibilityTipsZh": [
+        "碳舵管所需膨胀塞支撑位置与把立、垫圈布置有关，应遵前叉说明。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "集成碗组安装须保持正确垫圈堆叠与碳舵管支撑。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "How to Install an Integrated (IS) Headset",
+            "url": "https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align",
+      "repair.geometry_bikefitting_basics"
+    ]
+  },
+  {
+    "partId": "l2.headset.dust_cover",
+    "summaryZh": "防尘盖（dust cover）覆盖上轴承外侧，减少水和尘直接侵入并保持轴向堆叠。",
+    "workingPrincipleZh": "防尘盖与上轴承、紧迫结构形成外侧遮挡，同时把垫圈载荷传到轴承；它不是把轴承完全密封的独立零件，不能替代正确预紧。",
+    "wearAndInspectionZh": [
+      "检查盖体裂纹、变形、异常间隙与泥沙堆积，转向时不应与车架或线管干涉。",
+      "持续进水后若转向粗涩，应检查轴承本身，而不是只擦防尘盖表面。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "无牙碗组上防尘盖",
+        "外形与轴承、紧迫环及头管上端匹配"
+      ],
+      "compatibilityTipsZh": [
+        "不同碗组的盖高和接触角可能不同，混用会改变堆叠高度和轴承预紧。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "无牙碗组预紧与转向检查须覆盖完整上轴承及外盖堆叠。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "Headsets Product Support — Adjustment",
+            "url": "https://www.canecreek.com/pages/headsets-product-support",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.compression_ring",
+    "summaryZh": "紧迫环（compression ring）利用斜面与开口收缩，把轴向压紧转化为对轴承和舵管的定心。",
+    "workingPrincipleZh": "顶盖预紧下压时，紧迫环斜面在轴承内圈与舵管之间就位，使上轴承获得稳定径向定位；开口允许环体受压缩小，而不是靠顶盖硬压一个实心环。",
+    "wearAndInspectionZh": [
+      "检查开口、斜面、裂纹和咬合痕迹，装配后不应翘起或卡在错误位置。",
+      "转向涩或上盖无法贴合时检查环的方向和配合，不加大预紧强压。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "开口式碗组紧迫环",
+        "斜面角度与上轴承内圈匹配"
+      ],
+      "compatibilityTipsZh": [
+        "轴承角、舵管直径与上盖结构必须成套，不能用外观相近的垫圈代替。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "集成碗组的轴承、紧迫结构与舵管必须按匹配界面安装。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "How to Install an Integrated (IS) Headset",
+            "url": "https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.upper_bearing",
+    "summaryZh": "上轴承（upper headset bearing）支承舵管上端，在预紧下保持低阻转向。",
+    "workingPrincipleZh": "滚动体在上下滚道之间转动，把舵管径向与轴向载荷传给上碗或车架集成座；正确预紧让滚道贴合而无显著晃量，过紧会增加滚动阻力。",
+    "wearAndInspectionZh": [
+      "检查转向卡点、沙感、锈迹和密封破损，并区分轴承粗涩与线管拉扯。",
+      "握住前刹前后摇车时若有敲击，先调预紧；调整后仍粗涩或损伤则更换匹配轴承。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "无牙碗组角接触轴承或对应原厂轴承",
+        "内外径、厚度与接触角按碗组规格"
+      ],
+      "compatibilityTipsZh": [
+        "上下轴承可能不同规格，不能只按外径或通用‘培林’名称购买。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "碗组调整应同时消除前后松旷并保持转向顺畅，过松过紧都需纠正。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "Headsets Product Support — Adjustment",
+            "url": "https://www.canecreek.com/pages/headsets-product-support",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.upper_cup",
+    "summaryZh": "上碗（upper headset cup）为非集成结构提供上轴承座，并把载荷传入头管。",
+    "workingPrincipleZh": "上碗与头管配合，滚道承接上轴承；压入式上碗依靠正确座孔和压装定位，集成式车架则可能直接加工轴承座，两者不能混称或混装。",
+    "wearAndInspectionZh": [
+      "检查上碗松动、滚道压痕、裂纹和锈蚀，确认碗端面与头管贴合。",
+      "碗在头管内转动或座孔变形属于结构问题，不用胶或额外预紧掩盖。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "压入式上碗或车架集成上轴承座",
+        "座孔与轴承规格按车架及碗组"
+      ],
+      "compatibilityTipsZh": [
+        "集成、半隐藏和外置碗组界面不同；压装工具和座孔处理属于专业工序。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "集成碗组直接使用车架轴承座，安装前须识别实际结构。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "How to Install an Integrated (IS) Headset",
+            "url": "https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.head_tube",
+    "summaryZh": "头管（head tube）是车架容纳上下碗组界面的结构，也是前叉转向载荷进入车架的通道。",
+    "workingPrincipleZh": "头管通过上下轴承座保持舵管轴线，并把前叉和把立载荷分散到上管与下管；座孔同轴度与端面状态直接影响轴承寿命和转向。",
+    "wearAndInspectionZh": [
+      "检查头管焊缝、上下端面、座孔和邻近管材有无裂纹、凹陷或撞击变形。",
+      "座孔松动、椭圆或车架裂纹应停骑交专业机构，不能用压入更多碗杯或锁紧顶盖修复。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "山地车架头管",
+        "直管、锥形与集成座规格按车架"
+      ],
+      "compatibilityTipsZh": [
+        "头管长度、座孔、轴承角和舵管共同决定碗组与前叉选择，不能仅按管外径判断。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "集成碗组安装依赖车架头管内正确的轴承座与配合界面。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "How to Install an Integrated (IS) Headset",
+            "url": "https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.lower_cup",
+    "summaryZh": "下碗（lower headset cup）承托下轴承，并将前叉下端载荷传入车架头管。",
+    "workingPrincipleZh": "下碗滚道与下轴承配合，轴向预紧使上下轴承共同就位；下端承受冲击和转向载荷，碗与座孔的正确贴合对保持基准至关重要。",
+    "wearAndInspectionZh": [
+      "检查下碗密封、滚道、松动和锈蚀，车头底部出现异常敲击时同时检查底档。",
+      "下碗松转、滚道凹陷或头管损伤时停止使用，交由专业车店评估。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "压入式下碗或集成下轴承座",
+        "外置下碗会增加前端高度，须按车架允许结构"
+      ],
+      "compatibilityTipsZh": [
+        "下碗高度、轴承角和前叉底档须匹配；不能为改几何任意增加未获允许的杯高。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "下轴承与下碗或集成座须按碗组和车架界面配套。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "How to Install an Integrated (IS) Headset",
+            "url": "https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.lower_bearing",
+    "summaryZh": "下轴承（lower headset bearing）位于前叉底档与下碗之间，承受前端冲击与转向载荷。",
+    "workingPrincipleZh": "下轴承内圈随舵管和底档转动，外圈相对车架固定；预紧让滚道稳定接触，密封结构减缓污物进入，但并不免除清洁和检查。",
+    "wearAndInspectionZh": [
+      "检查下部泥沙、锈水、密封翘起和转向沙感，避免高压水直冲轴承边缘。",
+      "前刹摇车有晃量时先做预紧检查；轴承已损坏时调整不能恢复滚道。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "下碗组角接触轴承或对应原厂轴承",
+        "内径、外径、厚度和接触角独立核对"
+      ],
+      "compatibilityTipsZh": [
+        "下轴承常与上轴承规格不同；底档接触面与轴承内圈必须匹配。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "下轴承状态与预紧共同影响车头晃量和转向顺畅度。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "Headsets Product Support — Adjustment",
+            "url": "https://www.canecreek.com/pages/headsets-product-support",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.headset.crown_race_steerer",
+    "summaryZh": "底档与前叉舵管（crown race and steerer）为下轴承提供内侧支承，并把前叉连接到碗组。",
+    "workingPrincipleZh": "底档座在前叉肩盖上，其接触面支撑下轴承内圈；舵管向上穿过头管和把立，使预紧与夹紧力形成完整路径。部分前叉使用集成底档，不能重复加装。",
+    "wearAndInspectionZh": [
+      "检查底档接触面压痕、锈蚀、松动和裂纹，舵管还要检查弯曲、压伤及最低夹持支撑。",
+      "碳舵管分层、软点或夹持压伤时立即停用；膨胀塞不能修复已受损舵管。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "独立或集成式前叉底档",
+        "直管 / 锥形舵管与金属 / 碳舵管"
+      ],
+      "compatibilityTipsZh": [
+        "底档直径和轴承接触角须匹配；碳舵管只用前叉认可的吊芯与支撑方案。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "碳舵管碗组装配须使用兼容膨胀塞并满足前叉支撑要求。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "How to Install an Integrated (IS) Headset",
+            "url": "https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.hub.hub_shell",
+    "summaryZh": "花鼓壳体（hub shell）容纳轴承与棘轮界面，并通过法兰把载荷传给辐条。",
+    "workingPrincipleZh": "轴承支承壳体绕轴心转动，棘轮齿把塔基驱动力传入壳体；法兰与辐条再把扭矩和承载分配到轮圈。",
+    "wearAndInspectionZh": [
+      "检查壳体裂纹、法兰变形、棘轮座异常磨损和轴承座松动。",
+      "壳体或法兰出现结构裂纹时停止骑行，更换轴承不能恢复壳体强度。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "后花鼓壳体与辐条法兰",
+        "棘轮座、轴承座和轴制按花鼓型号"
+      ],
+      "compatibilityTipsZh": [
+        "塔基、轴端、碟片接口和法兰几何不可仅凭轮径互换。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "可保养三棘爪花鼓的壳体、棘轮和塔基须按原厂结构及润滑要求维修。",
+          "sourceDocRef": {
+            "publisher": "DT Swiss",
+            "docCodeOrTitle": "Three Pawl Hubs Technical Manual",
+            "url": "https://d2a13k6araex7u.cloudfront.net/pmt/00/00/00/00/00/00/00/10/00/00/00/89/7/MAN_WXD10000000897S_WEB_EN_001.pdf?v=216#page=18",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.cassette_removal_installation",
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "partId": "l2.hub.axle",
+    "summaryZh": "花鼓轴心（hub axle）为轴承内圈和轴端提供支承，并把轮组定位到车架或前叉。",
+    "workingPrincipleZh": "轴心穿过轴承内圈，端盖把夹持载荷传到车架勾爪或桶轴界面；它保持轴承同轴，而不是靠弯曲轴心去补偿轮组未完全入座。",
+    "wearAndInspectionZh": [
+      "检查轴心弯曲、螺纹、夹持面和轴承配合处损伤，轮组松旷时同时检查端盖与车架接口。",
+      "快拆与桶轴的夹持方式不同；轮组未正确座入时不得靠闭杆或锁紧强拉就位。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "快拆空心轴或桶轴配套轴心",
+        "直径、长度、螺距与端盖按完整轮轴系统"
+      ],
+      "compatibilityTipsZh": [
+        "同为 12 mm 或 15 mm 也不代表轴长、螺距和工具相同，须查车架与轮组规格。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "轮轴关联紧固件",
+          "applicableSpec": "未指定车架、前叉与轮轴型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "传统快拆靠凸轮夹紧，工具式桶轴才按对应型号扭矩锁紧。",
+          "sourceDocRef": {
+            "publisher": "车架 / 前叉 / 轮组制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "快拆轴端须完全落入叉端，调节螺母建立闭杆阻力后完整闭杆。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "UM-3000H-008 — Quick Release Function / Installing the wheel",
+            "url": "https://si.shimano.com/en/pdfs/um/3000H/UM-3000H-008-ENG.pdf#page=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_axle_qr_thru",
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "partId": "l2.hub.end_caps",
+    "summaryZh": "轴端盖（end caps）填补花鼓轴心与车架或前叉之间的接口，并传递夹持载荷。",
+    "workingPrincipleZh": "端盖以外形和长度匹配勾爪或叉脚，内侧与轴心、轴承或密封结构配合；正确端盖让轮组居中，错误端盖可能造成松旷或无法就位。",
+    "wearAndInspectionZh": [
+      "检查端盖裂纹、变形、密封唇和配合面，拆装后确认左右没有互换。",
+      "轴端不能完全入座或夹紧后仍有框量时停止骑行，核对端盖与轴制。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "快拆或桶轴花鼓端盖",
+        "左右端盖与轴心长度按轮组型号"
+      ],
+      "compatibilityTipsZh": [
+        "端盖转换必须获得轮组制造商支持；直径相同仍需核对长度、密封与夹持面。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "轮轴安装须确保轴端完全就位，并按对应快拆结构闭杆检查。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "UM-3000H-008 — Quick Release Function / Installing the wheel",
+            "url": "https://si.shimano.com/en/pdfs/um/3000H/UM-3000H-008-ENG.pdf#page=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_axle_qr_thru"
+    ]
+  },
+  {
+    "partId": "l2.hub.cartridge_bearings",
+    "summaryZh": "花鼓密封培林（hub cartridge bearings）支承花鼓或塔基转动，并把滚动体与滚道集成为单元。",
+    "workingPrincipleZh": "内外圈通过滚动体相对转动，密封圈减少污物进入；轴承承受径向与部分轴向载荷，预紧和夹持不当会造成粗涩或框量。",
+    "wearAndInspectionZh": [
+      "转动花鼓与塔基检查沙感、卡点和松旷，侧向摇动区分轴承框量与轴端未夹紧。",
+      "普通 WD-40 不直喷轴承和密封圈；压装更换需正确支撑内外圈及专用工具。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "密封深沟球培林或花鼓原厂轴承",
+        "内径、外径、宽度与密封按轴承位"
+      ],
+      "compatibilityTipsZh": [
+        "花鼓壳体轴承与塔基轴承可能不同，不能只按一个尺寸整套替换。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "可维修花鼓与封装塔基具有不同轴承及润滑服务边界，应按各自手册处理。",
+          "sourceDocRef": {
+            "publisher": "DT Swiss",
+            "docCodeOrTitle": "Three Pawl Hubs Technical Manual",
+            "url": "https://d2a13k6araex7u.cloudfront.net/pmt/00/00/00/00/00/00/00/10/00/00/00/89/7/MAN_WXD10000000897S_WEB_EN_001.pdf?v=216#page=18",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "Shimano 封装塔基对开拆和本体施加油脂有明确限制。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-HB0003-07（塔基维修边界）",
+            "url": "https://si.shimano.com/en/pdfs/dm/HB0003/DM-HB0003-07-ENG.pdf#page=16",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.cassette_removal_installation",
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "partId": "l2.hub.freehub_body",
+    "summaryZh": "塔基本体（freehub body）承载飞轮花键和单向机构，在驱动与滑行间切换。",
+    "workingPrincipleZh": "踩踏时塔基通过棘爪或对应棘轮结构驱动花鼓，滑行时相对花鼓空转；外部花键决定飞轮接口，内部轴承与固定方式则属于花鼓型号设计。",
+    "wearAndInspectionZh": [
+      "检查塔基松旷、抱滑、卡死、花键啃伤和转动沙感；异常时先停止重载骑行。",
+      "DT Swiss 可保养三棘爪与 Shimano 封装塔基不是同一维修路径，不能一律开拆加脂。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "HG、Micro Spline、XD 等塔基制式须分别识别",
+        "三棘爪示例与封装塔基维修边界不同"
+      ],
+      "compatibilityTipsZh": [
+        "飞轮能套上花键不代表速别、宽度、锁环和最大齿片均兼容。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "塔基固定螺栓",
+          "applicableSpec": "未指定花鼓与塔基型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "塔基固定螺栓、飞轮锁环和碟片锁环是不同紧固位置。",
+          "sourceDocRef": {
+            "publisher": "花鼓制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "DT Swiss 三棘爪塔基要求清洁后在指示部位薄涂指定润滑脂。",
+          "sourceDocRef": {
+            "publisher": "DT Swiss",
+            "docCodeOrTitle": "Three Pawl Hubs Technical Manual",
+            "url": "https://d2a13k6araex7u.cloudfront.net/pmt/00/00/00/00/00/00/00/10/00/00/00/89/7/MAN_WXD10000000897S_WEB_EN_001.pdf?v=216#page=18",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "Shimano FH-9000 / FH-6800 封装塔基限制开拆及向塔基本体施加油脂。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-HB0003-07（塔基维修边界）",
+            "url": "https://si.shimano.com/en/pdfs/dm/HB0003/DM-HB0003-07-ENG.pdf#page=16",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.cassette_removal_installation"
+    ]
+  },
+  {
+    "partId": "l2.hub.pawls",
+    "summaryZh": "棘爪（pawls）在驱动方向咬住棘轮齿，在滑行方向被齿面斜面压下并越齿。",
+    "workingPrincipleZh": "弹簧把棘爪推向棘轮，传力齿面承担踩踏载荷；反向相对转动时斜面让棘爪往复缩回，于是形成滑行棘轮声。",
+    "wearAndInspectionZh": [
+      "检查棘爪尖端崩缺、卡滞、锈蚀和动作不一致，驱动打滑或无法空转时停止使用。",
+      "清洁后只在指定位置薄涂规定润滑脂；过量或错脂可能使棘爪粘滞。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "三棘爪塔基代表结构",
+        "爪形、齿面与弹簧按花鼓型号"
+      ],
+      "compatibilityTipsZh": [
+        "不同花鼓的棘爪数量、方向和材料不能默认互换；封装塔基不应按此流程开拆。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "DT Swiss 三棘爪维修要求清洁后在指示部位薄涂指定润滑脂，避免过量或错脂。",
+          "sourceDocRef": {
+            "publisher": "DT Swiss",
+            "docCodeOrTitle": "Three Pawl Hubs Technical Manual",
+            "url": "https://d2a13k6araex7u.cloudfront.net/pmt/00/00/00/00/00/00/00/10/00/00/00/89/7/MAN_WXD10000000897S_WEB_EN_001.pdf?v=216#page=18",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.cassette_removal_installation"
+    ]
+  },
+  {
+    "partId": "l2.hub.pawl_spring",
+    "summaryZh": "棘爪弹簧（pawl spring）为棘爪提供朝向棘轮齿的复位力。",
+    "workingPrincipleZh": "弹簧在滑行越齿后被压缩，再迅速把棘爪推回下一齿；它只负责及时啮合，真正踩踏载荷由棘爪与棘轮齿的接触面承担。",
+    "wearAndInspectionZh": [
+      "检查弹簧断裂、变形、锈蚀和锚点脱位，棘爪不能及时弹出时不可继续重载。",
+      "复装确保弹簧方向正确且没有夹伤，不能用更多润滑脂代替失效弹簧。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "独立棘爪簧或对应花鼓弹性件",
+        "弹力与安装方向按塔基结构"
+      ],
+      "compatibilityTipsZh": [
+        "不同塔基的弹簧形态和锚点不同，封装结构按原厂整体件政策处理。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "三棘爪机构的弹簧、棘爪和润滑点应按原厂维修手册装配。",
+          "sourceDocRef": {
+            "publisher": "DT Swiss",
+            "docCodeOrTitle": "Three Pawl Hubs Technical Manual",
+            "url": "https://d2a13k6araex7u.cloudfront.net/pmt/00/00/00/00/00/00/00/10/00/00/00/89/7/MAN_WXD10000000897S_WEB_EN_001.pdf?v=216#page=18",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.cassette_removal_installation"
+    ]
+  },
+  {
+    "partId": "l2.hub.ratchet_ring",
+    "summaryZh": "棘轮齿圈（ratchet ring）提供与棘爪啮合的单向齿面，并把驱动载荷传入花鼓壳体。",
+    "workingPrincipleZh": "驱动方向的齿面承受棘爪推力，反向斜面则让棘爪缩回越齿；齿圈与壳体的固定界面必须稳定，齿面磨损会造成驱动打滑。",
+    "wearAndInspectionZh": [
+      "检查齿尖崩缺、异常磨亮、锈蚀和齿圈松动，清理旧脂与金属碎屑。",
+      "齿面损伤或壳体棘轮座异常时停止骑行，不用粘稠润滑脂强行掩盖打滑。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "花鼓壳体内棘轮齿圈",
+        "齿数、旋向和固定界面按花鼓型号"
+      ],
+      "compatibilityTipsZh": [
+        "不同花鼓棘轮系统不能只看齿数互换；高咬合结构也不等于可自行升级。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "三棘爪花鼓的棘轮清洁与指定润滑按 DT Swiss 原厂手册执行。",
+          "sourceDocRef": {
+            "publisher": "DT Swiss",
+            "docCodeOrTitle": "Three Pawl Hubs Technical Manual",
+            "url": "https://d2a13k6araex7u.cloudfront.net/pmt/00/00/00/00/00/00/00/10/00/00/00/89/7/MAN_WXD10000000897S_WEB_EN_001.pdf?v=216#page=18",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.cassette_removal_installation"
+    ]
+  },
+  {
+    "partId": "l2.hub.cassette_stack",
+    "summaryZh": "飞轮片组（cassette stack）按顺序叠装在塔基上，以不同齿数形成后变速档位。",
+    "workingPrincipleZh": "花键与宽键槽确定各飞轮片角向，垫片保持设计间距，锁环提供轴向夹紧；换挡导轮把链条从一个齿片导向另一个齿片。",
+    "wearAndInspectionZh": [
+      "检查齿片尖钩、裂纹、松动和垫片顺序，新链在旧飞轮上跳齿时评估成套磨耗。",
+      "复装按原厂爆炸图和宽键槽逐片定位，不用锁环强压未对位的飞轮片。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "卡式飞轮片、垫片与塔基花键",
+        "HG、Micro Spline、XD 等接口分别匹配"
+      ],
+      "compatibilityTipsZh": [
+        "速别、齿数范围、塔基制式、链条与后拨总容量需完整核对。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "卡式飞轮须按花键、垫片及原厂顺序安装，锁环只负责对应结构的轴向固定。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBCS001-04（卡式飞轮经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBCS001/DM-MBCS001-04-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.cassette_removal_installation",
+      "repair.rear_derailleur_indexing"
+    ]
+  },
+  {
+    "partId": "l2.hub.lockring",
+    "summaryZh": "飞轮锁环（cassette lockring）旋入塔基前端，将飞轮片组轴向固定在花键上。",
+    "workingPrincipleZh": "锁环螺纹提供夹紧力，端面压住飞轮片组；拆飞时使用匹配套筒并用链条扳手阻止飞轮随动，复装则按原厂扭矩锁紧并复核。",
+    "wearAndInspectionZh": [
+      "检查锁环螺纹、工具齿和端面有无滑伤，装车后确认飞轮片无异常轴向松动。",
+      "不要把飞轮锁环、碟片 Center Lock 锁环和塔基固定螺栓混用工具或扭矩。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "卡式飞轮锁环",
+        "CS-M5100-11 锁环料号 Y0LC98010 示例"
+      ],
+      "compatibilityTipsZh": [
+        "30–50 N·m 仅绑定 CS-M5100-11；其他 HG、Micro Spline、XD/XDR 或旋式飞轮各自核对。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "飞轮锁环",
+          "applicableSpec": "Shimano CS-M5100-11，锁环料号 Y0LC98010",
+          "rangeNm": "30–50 N·m",
+          "toolSize": "匹配拆飞套筒与扭矩工具",
+          "safetyNoteZh": "40 N·m 只是该范围内的示例点；其他飞轮与锁环不得套用。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBCS001-04 p.7、p.10；EV-CS-M5100-4665",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBCS001/DM-MBCS001-04-ENG.pdf#page=7",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "CS-M5100-11 飞轮锁环原厂范围为 30–50 N·m，并须按型号图识别锁环与垫片。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBCS001-04（卡式飞轮经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBCS001/DM-MBCS001-04-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.cassette_removal_installation"
+    ]
+  },
+  {
+    "partId": "l2.bb.bb_shell",
+    "summaryZh": "五通壳体（bottom bracket shell）是车架容纳中轴杯碗的结构，并建立左右轴承的同轴基准。",
+    "workingPrincipleZh": "BSA 壳体通过左右螺纹与杯碗配合，把曲柄轴心定位在车架上；壳宽、端面和螺纹状态决定杯碗能否正确就位。",
+    "wearAndInspectionZh": [
+      "检查五通螺纹、端面、焊缝和邻近管材有无滑牙、裂纹或撞击变形。",
+      "反复异响时先排查脚踏、曲柄、盘片与杯碗；车架螺纹或壳体损伤交专业车店处理。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "BSA 73 mm 英制螺纹五通示例",
+        "壳宽与垫片配置按中轴和曲柄手册"
+      ],
+      "compatibilityTipsZh": [
+        "BSA 与压配、其他螺纹制式不可混称；壳宽相同也要核对轴心和盘片链线。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "BB-MT501 英制外置杯安装须先识别壳宽、垫片图和左右旋向。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.12–13",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=12",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.bb.drive_cup",
+    "summaryZh": "驱动侧中轴杯（drive-side cup）位于车架右侧，支承驱动侧轴承并采用与左侧不同的旋向。",
+    "workingPrincipleZh": "面对 BSA 右侧杯碗外侧时，右侧为左牙，逆时针拧紧、顺时针拆卸；杯碗把轴承定位在五通上，并把载荷传入车架。",
+    "wearAndInspectionZh": [
+      "检查杯体、工具齿、螺纹和密封状态，安装先用手顺畅起牙，避免错牙。",
+      "右侧无法旋入时先确认旋向和螺纹，不用工具强行校正错牙。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "BSA 73 mm 外置中轴驱动杯",
+        "BB-MT501 右侧左牙结构"
+      ],
+      "compatibilityTipsZh": [
+        "35–50 N·m 仅适用于 BB-MT501 螺纹杯及原厂覆盖装配，不用于其他中轴。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "驱动侧螺纹中轴杯",
+          "applicableSpec": "Shimano BB-MT501 英制外置杯",
+          "rangeNm": "35–50 N·m",
+          "toolSize": "原厂规定的对应杯碗工具",
+          "safetyNoteZh": "面对该侧杯碗时右侧逆时针拧紧；其他中轴制式不得套用。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.13",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=13",
+            "verificationStatus": "verified_primary"
+          },
+          "tighteningPattern": "先用手正确起牙，再按规定工具与润滑要求锁紧。"
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "BB-MT501 左右螺纹杯原厂锁紧范围为 35–50 N·m，右侧驱动杯为左牙。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.12–13",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=12",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.bb.non_drive_cup",
+    "summaryZh": "非驱动侧中轴杯（non-drive-side cup）位于车架左侧，与右侧杯共同支承曲柄轴心。",
+    "workingPrincipleZh": "面对 BSA 左侧杯碗外侧时，左侧为右牙，顺时针拧紧、逆时针拆卸；左右杯从两端建立同轴支承，旋向相反可避免正常载荷下自行松脱。",
+    "wearAndInspectionZh": [
+      "检查左侧杯螺纹、工具齿、密封与端面贴合，手动起牙应无异常阻力。",
+      "左右杯不能互换安装；拆下后也要保留垫片和顺序记录。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "BSA 73 mm 外置中轴非驱动杯",
+        "BB-MT501 左侧右牙结构"
+      ],
+      "compatibilityTipsZh": [
+        "杯碗、垫片与轴心按完整中轴和曲柄组合核对。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "非驱动侧螺纹中轴杯",
+          "applicableSpec": "Shimano BB-MT501 英制外置杯",
+          "rangeNm": "35–50 N·m",
+          "toolSize": "原厂规定的对应杯碗工具",
+          "safetyNoteZh": "面对该侧杯碗时左侧顺时针拧紧；不得与预紧盖或曲柄夹紧扭矩混用。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.13",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=13",
+            "verificationStatus": "verified_primary"
+          },
+          "tighteningPattern": "先用手正确起牙，再按规定工具与润滑要求锁紧。"
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "BB-MT501 左侧非驱动杯为右牙，左右杯锁紧范围均为 35–50 N·m。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.12–13",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=12",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.bb.cartridge_bearings",
+    "summaryZh": "中轴密封培林（bottom bracket cartridge bearings）支承曲柄轴心低阻旋转。",
+    "workingPrincipleZh": "滚动体在内外圈间转动，外圈由杯碗定位，内圈与轴心配合；两侧轴承共同承受踩踏径向载荷和侧向载荷，正确同轴与预紧可避免附加阻力。",
+    "wearAndInspectionZh": [
+      "卸下链条后转动轴心，检查沙感、卡点与松旷；抓住曲柄侧摇排查轴承或接口框量。",
+      "轴承粗涩、密封破损或杯体松旷时按完整中轴维修方案处理，不向密封内随意喷油。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "外置杯内密封培林",
+        "轴承尺寸与轴心、杯体按中轴型号"
+      ],
+      "compatibilityTipsZh": [
+        "外观相同的培林不代表密封、配合和额定使用条件相同，按原厂总成维修。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "BB-MT501 与 FC-M5100 的杯碗、轴心和预紧结构按同一原厂装配流程配合。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11（中轴与曲柄经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.bb.spacer",
+    "summaryZh": "中轴垫片（bottom bracket spacer）按壳宽和原厂配置调整杯碗位置与链线。",
+    "workingPrincipleZh": "垫片占用杯碗与五通端面之间的轴向空间，使轴承间距、轴心露出和盘片位置符合指定组合；它不是用来填补任意松动的通用垫圈。",
+    "wearAndInspectionZh": [
+      "检查垫片裂纹、变形和毛刺，拆解时记录左右数量与位置。",
+      "改变壳宽、曲柄或垫片配置后重新核对链线与预紧，不能沿用旧排列猜测。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "BSA 外置杯垫片",
+        "73 mm 壳宽配置按 BB-MT501 / 曲柄手册"
+      ],
+      "compatibilityTipsZh": [
+        "不同壳宽和曲柄的垫片图不同，不能为改链线自行增删到不符合原厂配置。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "BSA 中轴垫片须按实际壳宽与配套原厂图示安装。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.12–13",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=12",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.bb.inner_sleeve",
+    "summaryZh": "中轴内套筒（inner sleeve）位于左右杯之间，隔开内部空间并保护轴心周围区域。",
+    "workingPrincipleZh": "套筒连接或覆盖左右杯之间的内部通道，减少污物直接落入五通并维持结构位置；它不是承受曲柄预紧力的随意塑料管，安装方向按杯体设计。",
+    "wearAndInspectionZh": [
+      "检查套筒破裂、变形和与杯体的接合，复装时不要夹偏或遗漏。",
+      "套筒不能弥补壳宽或垫片配置错误；装配阻力异常时拆出重新定位。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "外置中轴内套筒",
+        "与 BB-MT501 杯体结构配套"
+      ],
+      "compatibilityTipsZh": [
+        "不同中轴的套筒长度与接口不通用，不能截短或拼接使用。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "BSA 外置中轴各杯体与内部零件须按原厂总成及垫片图装配。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11（中轴与曲柄经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.bb.drive_crank_spindle",
+    "summaryZh": "驱动侧曲柄与轴心（drive crank and spindle）把右曲柄、盘片和左右轴承连接成传力主体。",
+    "workingPrincipleZh": "踩踏力矩经右曲柄传入轴心和盘片，链条把力矩送到后轮；轴心穿过两侧培林，左曲柄夹紧后与轴心形成完整驱动单元。",
+    "wearAndInspectionZh": [
+      "检查轴心弯曲、花键或接口损伤、曲柄裂纹和盘片座松动。",
+      "轴心转动感粗涩时先区分轴承与轴心问题；裂纹或明显弯曲的曲柄立即停用。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "两片式曲柄驱动侧轴心",
+        "FC-M5100 对应 24 mm 轴心系统示例"
+      ],
+      "compatibilityTipsZh": [
+        "轴心直径、长度、盘片接口和中轴杯必须成套，不能仅按 BSA 壳体判断。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "FC-M5100 两片式曲柄与 BB-MT501 的轴心、预紧和夹紧按原厂顺序安装。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11（中轴与曲柄经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.bb.chainring",
+    "summaryZh": "牙盘片（chainring）通过齿面与链条啮合，把曲柄扭矩传给传动系统。",
+    "workingPrincipleZh": "盘齿进入链条滚子之间并拉动上链段，双盘系统的齿片定位、换挡辅助结构与齿差共同影响前拨换挡；盘片角向和正反面不可随意改变。",
+    "wearAndInspectionZh": [
+      "检查齿尖钩化、缺齿、盘片弯曲和固定点松动，新链跳齿时同时评估盘片磨耗。",
+      "双盘牙片按标记、定位与原厂片对安装；异响时先区分盘片、曲柄和中轴区域。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "单盘或双盘可替换牙片",
+        "FC-M5100 双盘示例 36T-BC / 26T-BC"
+      ],
+      "compatibilityTipsZh": [
+        "盘片齿数、齿差、接口、链线和前拨容量须匹配；链条速别也要对应。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "牙盘固定件",
+          "applicableSpec": "未指定盘片与曲柄接口",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "盘片螺栓、直装盘锁环与曲柄夹紧螺栓不可互用扭矩。",
+          "sourceDocRef": {
+            "publisher": "曲柄 / 盘片制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "FC-M5100 双盘表列 36T-BC / 26T-BC，牙片须按标记、定位和原厂片对安装。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.31",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=31",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service",
+      "repair.front_derailleur_setup"
+    ]
+  },
+  {
+    "partId": "l2.bb.left_crank",
+    "summaryZh": "左曲柄（left crank arm）通过夹紧结构与轴心连接，为左脚提供踩踏板力臂。",
+    "workingPrincipleZh": "预紧盖先消除曲柄组轴向间隙，随后两颗夹紧螺栓把左曲柄固定在轴心上；止挡板销用于保持正确位置，三者作用不能互相替代。",
+    "wearAndInspectionZh": [
+      "检查曲柄夹口、止挡板、脚踏螺纹和本体裂纹，左右摇晃不应出现框量。",
+      "曲柄松动时停止骑行，按规定顺序重装；不能只拧紧预紧盖来固定已松动的曲柄。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "两片式曲柄左侧夹紧结构",
+        "FC-M5100 止挡板与双螺栓示例"
+      ],
+      "compatibilityTipsZh": [
+        "左曲柄须匹配轴心接口和长度；碳曲柄另查制造商检查与装配要求。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "左曲柄双夹紧螺栓",
+          "applicableSpec": "Shimano FC-M5100",
+          "rangeNm": "12–14 N·m",
+          "toolSize": "按 FC-M5100 原厂说明",
+          "safetyNoteZh": "每颗螺栓均为 12–14 N·m；不得与预紧盖扭矩混用。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.25",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=25",
+            "verificationStatus": "verified_primary"
+          },
+          "tighteningPattern": "确认止挡板销就位，两螺栓交替分次锁紧。"
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "FC-M5100 左曲柄须先预紧，再让止挡板销就位并交替锁紧两颗夹紧螺栓。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.24–25",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=24",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.bb.preload_cap",
+    "summaryZh": "左曲柄预紧盖（preload cap）在夹紧前消除曲柄组轴向间隙。",
+    "workingPrincipleZh": "预紧盖用专用工具轻旋，把左右曲柄与轴承拉到无框量的位置；它不承担左曲柄的最终夹紧，所以小扭矩是有意设计而非锁紧不足。",
+    "wearAndInspectionZh": [
+      "检查塑料盖、螺纹和工具槽是否裂伤或滑牙，旋入应顺畅无卡滞。",
+      "若需很大力才能消除间隙，应检查垫片、轴承和轴心，不继续强拧。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "两片式曲柄左预紧盖",
+        "FC-M5100 对应预紧工具"
+      ],
+      "compatibilityTipsZh": [
+        "0.7–1.5 N·m 仅绑定 FC-M5100 左曲柄预紧盖，不用于中轴杯或夹紧螺栓。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "左曲柄预紧盖",
+          "applicableSpec": "Shimano FC-M5100",
+          "rangeNm": "0.7–1.5 N·m",
+          "toolSize": "FC-M5100 指定预紧工具",
+          "safetyNoteZh": "只建立预紧，随后才锁紧左曲柄双夹紧螺栓。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.24",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=24",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "FC-M5100 左曲柄预紧盖为 0.7–1.5 N·m，功能是先建立预紧。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.24",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=24",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.bb.pinch_bolts",
+    "summaryZh": "左曲柄夹紧螺栓（pinch bolts）提供最终摩擦夹持，把左曲柄固定在轴心上。",
+    "workingPrincipleZh": "两颗螺栓使曲柄夹口均匀收紧，预紧建立后才进行交替分次锁紧；只用一颗或一次拧到底会造成偏载和夹持不均。",
+    "wearAndInspectionZh": [
+      "检查螺栓、螺纹、工具孔和夹口有无滑牙或裂纹，复装前确认止挡板销就位。",
+      "曲柄曾松动骑行后应仔细检查接口损伤，不能反复加扭矩继续使用。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "左曲柄双夹紧螺栓",
+        "FC-M5100 对应夹紧结构"
+      ],
+      "compatibilityTipsZh": [
+        "12–14 N·m 仅适用于 FC-M5100 左曲柄双螺栓，其他曲柄另查。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "左曲柄双夹紧螺栓",
+          "applicableSpec": "Shimano FC-M5100",
+          "rangeNm": "12–14 N·m",
+          "toolSize": "按 FC-M5100 原厂说明",
+          "safetyNoteZh": "先完成预紧并确认止挡板销，不得用本值锁预紧盖。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.25",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=25",
+            "verificationStatus": "verified_primary"
+          },
+          "tighteningPattern": "两颗螺栓交替分次锁紧，每颗达到原厂范围。"
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "FC-M5100 两颗左曲柄夹紧螺栓各为 12–14 N·m，须交替分次锁紧。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.25",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=25",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "l2.fork.lowers_arch",
+    "summaryZh": "前叉外管与前叉桥（lowers and arch）容纳衬套、密封和下部机构，并连接轮轴与碟刹座。",
+    "workingPrincipleZh": "外管通过衬套引导内管滑动，前叉桥维持两侧相对位置；轮轴与碟刹座把轮组和制动力传入前叉，下部还保留对应型号的油液与气室结构。",
+    "wearAndInspectionZh": [
+      "检查外管、前叉桥、碟刹座和轴端有无裂纹、凹陷或撞击变形，清除外部泥沙。",
+      "避免高压水直冲尘封；结构裂纹、持续漏油或异常框量立即停骑送修。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "空气避震前叉外管与前叉桥",
+        "轴制、碟片座和行程按前叉型号"
+      ],
+      "compatibilityTipsZh": [
+        "外管不是可随意互换的通用桶；轮轴、碟片直径与前叉允许规格须匹配。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "前叉下部维护螺栓",
+          "applicableSpec": "未指定前叉型号与维护位置",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "涉及气室、油路或全拆换油时不进入家用拆解流程。",
+          "sourceDocRef": {
+            "publisher": "前叉制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care",
+      "repair.wheel_axle_qr_thru"
+    ]
+  },
+  {
+    "partId": "l2.fork.dust_seals",
+    "summaryZh": "前叉尘封（dust seals）位于内外管滑动界面，刮除表面污物并帮助保持内部润滑。",
+    "workingPrincipleZh": "弹性密封唇贴合内管，在外管口形成第一道防护；它减缓泥水进入，但不是完全防水结构，也不应被当作漏油的唯一原因判断。",
+    "wearAndInspectionZh": [
+      "检查密封唇开裂、翻边、积泥和周围油迹，用温和皂水与软布清洁外部。",
+      "内管划伤、持续油迹或尘封变形时停止使用并评估；不用尖锐工具撬密封。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "前叉外管防尘密封圈",
+        "内径、截面与内管及外管配套"
+      ],
+      "compatibilityTipsZh": [
+        "尘封与油封、海绵环是不同零件，不能互换或随意改变安装方向。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "FOX 外部维护使用温和皂水和软布，避免高压水洗或将水直冲尘封。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "FORK 2025 32 mm / 34 mm — Setting Fork Air Pressure",
+            "url": "https://tech.ridefox.com/bike/owners-manuals/2978/fork--2025-32mm--or-34mm-%28including-step-cast-and-taper-cast%29",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care"
+    ]
+  },
+  {
+    "partId": "l2.fork.foam_rings",
+    "summaryZh": "海绵环（foam rings）位于尘封内侧，吸附指定润滑液并辅助内管界面保持润湿。",
+    "workingPrincipleZh": "多孔材料储存少量维护油液，在内管运动时提供局部润滑并帮助拦截细小污物；它不属于气压弹簧，也不能靠浸泡任意油品恢复失效阻尼。",
+    "wearAndInspectionZh": [
+      "家用检查只观察外部是否异常油污；海绵环拆出、清洁和换油属于对应原厂下部保养范围。",
+      "不把链条油、普通喷雾或不相容油液从尘封处灌入，以免污染密封与阻尼系统。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "前叉尘封内侧吸油海绵环",
+        "材料与维护油液按前叉原厂规格"
+      ],
+      "compatibilityTipsZh": [
+        "不同前叉的海绵环尺寸、位置和油液要求不同，不能用通用海棉替代。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care"
+    ]
+  },
+  {
+    "partId": "l2.fork.stanchions_crown_steerer",
+    "summaryZh": "内管、叉肩与舵管组件（stanchions, crown and steerer）形成前叉上部承力与滑动基准。",
+    "workingPrincipleZh": "内管在外管衬套中滑动，叉肩把左右内管和舵管连接为整体；舵管经碗组与车架连接，内管表面质量直接影响密封和滑动阻力。",
+    "wearAndInspectionZh": [
+      "检查内管划伤、镀层损伤、叉肩裂纹和舵管变形，任何结构裂纹都应停骑。",
+      "碳舵管另查分层、压伤与膨胀塞支撑；不要用夹具夹持内管进行维修。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "前叉内管—叉肩—舵管组件",
+        "直管 / 锥形及金属 / 碳舵管按型号"
+      ],
+      "compatibilityTipsZh": [
+        "舵管直径、长度和材料须匹配车架与把立；内管和叉肩不可按单件随意混搭。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "碳舵管须按前叉要求使用兼容膨胀塞并保持正确支撑。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "How to Install an Integrated (IS) Headset",
+            "url": "https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care",
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "l2.fork.air_top_cap",
+    "summaryZh": "气室顶盖（air top cap）封闭空气弹簧顶部，并提供外部加气与气压设定的接口。",
+    "workingPrincipleZh": "顶盖与密封结构保持正压气室封闭，气嘴允许使用避震专用打气筒按手册增减气压；顶盖本身不承担前叉的全部结构锁紧。",
+    "wearAndInspectionZh": [
+      "检查气嘴、盖体和密封处是否漏气或损伤，设定后用行程圈复测 SAG。",
+      "内部带压时不得旋开顶盖；加气、泄压和拆装顺序严格按对应型号手册。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "空气弹簧顶盖与气嘴",
+        "FOX 2025 32/34 对应气叉外部设定示例"
+      ],
+      "compatibilityTipsZh": [
+        "气压上限与起始值按具体型号和版本读取，不把其他前叉 PSI 直接搬用。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "气室顶盖",
+          "applicableSpec": "未指定前叉型号；家用流程不含带压拆装",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "任何内部顶盖拆装都须先按原厂流程处理压力；本数据不指导开膛维修。",
+          "sourceDocRef": {
+            "publisher": "前叉制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "FOX 气叉按对应手册使用避震专用打气筒设定气压，并以静止骑姿读取 SAG。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "FORK 2025 32 mm / 34 mm — Setting Fork Air Pressure",
+            "url": "https://tech.ridefox.com/bike/owners-manuals/2978/fork--2025-32mm--or-34mm-%28including-step-cast-and-taper-cast%29",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care"
+    ]
+  },
+  {
+    "partId": "l2.fork.air_piston_shaft",
+    "summaryZh": "空气活塞与活塞杆（air piston and shaft）把气室压力转换为前叉弹簧力。",
+    "workingPrincipleZh": "内管压缩时空气活塞改变气室容积，压力随行程上升形成弹簧力；活塞杆把这一力传到前叉上部，密封界面维持正负气室的规定关系。",
+    "wearAndInspectionZh": [
+      "外部只能结合 SAG、行程与漏气现象判断，不能从单一气压读数推断内部活塞状态。",
+      "内部密封、活塞杆和气室拆修涉及高压与专用流程，交授权服务中心。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "单气室空气弹簧活塞杆组件",
+        "活塞、密封与气室容积按前叉型号"
+      ],
+      "compatibilityTipsZh": [
+        "不同行程和代际的活塞杆、气室零件不可按外形互换，改行程须原厂支持。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care"
+    ]
+  },
+  {
+    "partId": "l2.fork.positive_chamber",
+    "summaryZh": "正气室（positive air chamber）在前叉压缩时提供主要弹簧力，并决定基础支撑。",
+    "workingPrincipleZh": "压缩使正气室容积减小、压力升高，从而抵抗进一步压缩；增加气压会提高整体弹簧力，气室容积结构还会影响行程末段的递增特性。",
+    "wearAndInspectionZh": [
+      "穿骑行装备在静止骑姿读取行程圈，FOX 2025 32/34 对应手册以总行程 15–20% 作为前叉 SAG 设定范围。",
+      "气压明显流失、无法保持或前叉异常卡缩时停止使用；不按其他型号气压强行补足。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "空气弹簧正气室",
+        "FOX 2025 32/34 前叉 SAG 15–20% 型号化示例"
+      ],
+      "compatibilityTipsZh": [
+        "SAG 分母是前叉总行程；不同品牌、型号和版本的气压与目标范围分别读取。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "FOX 2025 32/34 手册指定前叉 SAG 为总行程的 15–20%，并要求穿骑行装备复测。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "FORK 2025 32 mm / 34 mm — Setting Fork Air Pressure",
+            "url": "https://tech.ridefox.com/bike/owners-manuals/2978/fork--2025-32mm--or-34mm-%28including-step-cast-and-taper-cast%29",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "RockShox 调校指南说明不同 SAG 区间会改变灵敏度与支撑，车型专用设定优先。",
+          "sourceDocRef": {
+            "publisher": "SRAM / RockShox",
+            "docCodeOrTitle": "Suspension Setup and Tuning Guide — Suspension Sag",
+            "url": "https://www.sram.com/globalassets/document-hierarchy/tuning-manuals/suspension-setup-and-tuning-guide-english.pdf#page=10",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care"
+    ]
+  },
+  {
+    "partId": "l2.fork.negative_chamber",
+    "summaryZh": "负气室（negative air chamber）与正气室共同作用，影响初段启动力和行程灵敏度。",
+    "workingPrincipleZh": "负气室在初段提供与正气室相反的平衡作用，避免前叉只有明显硬起点；两侧压力关系由内部结构和原厂设定形成，不是另加一个外接气瓶。",
+    "wearAndInspectionZh": [
+      "若前叉异常缩入、行程圈读数突变或初段明显卡滞，应停止使用并由专业人员检查。",
+      "不靠反复超压打气来‘冲开’内部结构，也不自行拆卸平衡气室。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "空气弹簧负气室",
+        "容积与平衡结构按具体弹簧系统"
+      ],
+      "compatibilityTipsZh": [
+        "Solo Air、DebonAir 与其他厂商结构的设定和维修方法不同，不能互抄内部步骤。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "RockShox 指南按具体 Solo Air、DebonAir 等弹簧系统区分设定，车型专用说明优先。",
+          "sourceDocRef": {
+            "publisher": "SRAM / RockShox",
+            "docCodeOrTitle": "Suspension Setup and Tuning Guide — Suspension Sag",
+            "url": "https://www.sram.com/globalassets/document-hierarchy/tuning-manuals/suspension-setup-and-tuning-guide-english.pdf#page=10",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care"
+    ]
+  },
+  {
+    "partId": "l2.fork.damper_cartridge",
+    "summaryZh": "阻尼器芯（damper cartridge）利用油液流经受控通道产生阻力，管理压缩与回弹速度。",
+    "workingPrincipleZh": "空气弹簧决定支撑力，阻尼油路消耗运动能量；回弹过慢可能让前叉在连续冲击中来不及恢复，过快则可能让前轮弹跳，两者都需按原厂范围调整。",
+    "wearAndInspectionZh": [
+      "观察前叉是否异常快速弹回、压缩不动、漏油或内部异响，先停止使用并核对设定。",
+      "阻尼油、内部阀门和全拆换油不属于家用教学；漏油或卡滞交授权服务中心。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "前叉油压阻尼器芯",
+        "压缩、回弹与锁死回路按具体阻尼器"
+      ],
+      "compatibilityTipsZh": [
+        "弹簧与阻尼是不同系统；锁死失效不能靠增加气压修复，内部件不可跨型号混用。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care"
+    ]
+  },
+  {
+    "partId": "l2.fork.lockout_knob",
+    "summaryZh": "锁死旋钮（lockout knob）从外部改变阻尼回路状态，用于减少特定骑行条件下的压缩运动。",
+    "workingPrincipleZh": "旋钮驱动阻尼器内的控制结构，增加或切断部分油液流动；所谓锁死通常是阻尼模式的改变，不是把空气弹簧或前叉结构机械焊死。",
+    "wearAndInspectionZh": [
+      "检查旋钮动作、定位与外部损伤，切换后前叉仍可能有少量运动，具体以原厂定义为准。",
+      "旋钮失效、漏油或前叉卡在某个状态时停止强制操作；不得拆旋钮继续深入带压内部。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "前叉外部压缩阻尼 / 锁死控制",
+        "旋钮或线控形式按前叉型号"
+      ],
+      "compatibilityTipsZh": [
+        "不同阻尼器的锁死程度与旋钮方向不同，锁死功能不能替代正确 SAG 或回弹设定。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care"
+    ]
+  },
+  {
+    "partId": "frame_full_sus",
+    "summaryZh": "四连杆软尾车架（four-link full-suspension frame）通过转点、连杆与后胆控制后轮路径并吸收冲击。",
+    "workingPrincipleZh": "后三角围绕转点运动，连杆推动后胆压缩；轮轴路径、杠杆比和后胆行程共同决定后轮行程。转点提供转动自由度，后胆则提供弹簧与阻尼，两者不能互相替代。",
+    "wearAndInspectionZh": [
+      "检查主车架、后三角、连杆、转点和后胆安装座有无裂纹、异常框量与松动；发现结构裂纹立即停骑。",
+      "清洁后检查转点异响和密封状态，不用盲目加扭矩或润滑掩盖轴承、衬套损伤。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "Horst 四连杆软尾代表结构",
+        "后胆眼对眼长度、行程、安装耳与车架公差按具体型号"
+      ],
+      "compatibilityTipsZh": [
+        "后胆本体行程不等于后轮行程；更换后胆或连杆须核对杠杆比、安装空间和车架允许规格。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "软尾转点与后胆安装螺栓",
+          "applicableSpec": "未指定车架、连杆与后胆型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "转点、轴承、衬套和后胆安装座须按车架顺序与扭矩维修，不使用统一经验值。",
+          "sourceDocRef": {
+            "publisher": "车架制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "后胆 SAG 分母采用后胆有效行程，不能用后轮行程代替。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "SHOCK 2022 FLOAT DPS and FLOAT X — Setting Shock Air Pressure",
+            "url": "https://tech.ridefox.com/bike/owners-manuals/1147/shock--2022-float-dps-and-float-x",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care",
+      "repair.routine_post_rain_maintenance"
+    ]
+  },
+  {
+    "partId": "rear_shock",
+    "summaryZh": "后胆（rear shock）在软尾车架中提供弹簧支撑与阻尼，管理后轮冲击和回弹。",
+    "workingPrincipleZh": "车架连杆把后轮运动按比例传给后胆，空气弹簧提供支撑，阻尼油路控制压缩与回弹；后胆本体行程经杠杆比转换为后轮行程。",
+    "wearAndInspectionZh": [
+      "检查后胆本体、气嘴、安装衬套与油迹，异常漏油、卡缩、结构损伤或气压无法保持时停骑。",
+      "FOX 2022 FLOAT DPS / FLOAT X 以本体有效行程的 25–30% 设定 SAG，须同时遵车架与后胆型号说明。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "空气后胆与车架连杆配套",
+        "FOX 2022 FLOAT DPS / FLOAT X SAG 25–30% 型号化示例"
+      ],
+      "compatibilityTipsZh": [
+        "眼对眼长度、本体行程、安装宽度、衬套与气压上限均须核对；高压氮气腔和阻尼内部交专业中心。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "后胆安装螺栓",
+          "applicableSpec": "未指定车架与后胆安装结构",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "安装座和转点扭矩不能套用其他车型；内部高压结构不在家用维修范围。",
+          "sourceDocRef": {
+            "publisher": "车架 / 后胆制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "FOX 2022 FLOAT DPS / FLOAT X 的 SAG 为后胆本体有效行程的 25–30%，并须核对气压上限。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "SHOCK 2022 FLOAT DPS and FLOAT X — Setting Shock Air Pressure",
+            "url": "https://tech.ridefox.com/bike/owners-manuals/1147/shock--2022-float-dps-and-float-x",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care"
+    ]
+  },
+  {
+    "partId": "fork_coil",
+    "summaryZh": "弹簧前叉（coil suspension fork）用钢制螺旋弹簧提供支撑，阻尼系统控制运动速度。",
+    "workingPrincipleZh": "钢簧压缩时储存弹性能，其弹簧刚度与预压共同影响骑姿和支撑；阻尼器消耗运动能量。钢簧不像气叉那样靠气嘴设定主弹簧压力，预压也不能替代合适刚度弹簧。",
+    "wearAndInspectionZh": [
+      "检查内管、尘封、外管与前叉桥，听查弹簧或内部异常碰撞，漏油、卡滞和结构裂纹立即停骑。",
+      "按具体前叉手册检查预压、SAG 和回弹；不为达到 SAG 无限制加预压或更换不明刚度弹簧。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "100 mm 钢簧避震前叉示例",
+        "弹簧刚度、预压与阻尼范围按前叉型号"
+      ],
+      "compatibilityTipsZh": [
+        "舵管、轮轴、碟片座、行程与车架允许规格须匹配；气叉气压建议不适用于钢簧。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "弹簧叉外部紧固与下部维护件",
+          "applicableSpec": "未指定前叉型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "预压机构、下部螺栓和阻尼器是不同位置，内部拆修交专业车店。",
+          "sourceDocRef": {
+            "publisher": "前叉制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "避震 SAG 会改变灵敏度与支撑，应按具体前叉型号和原厂调校流程设定。",
+          "sourceDocRef": {
+            "publisher": "SRAM / RockShox",
+            "docCodeOrTitle": "Suspension Setup and Tuning Guide — Suspension Sag",
+            "url": "https://www.sram.com/globalassets/document-hierarchy/tuning-manuals/suspension-setup-and-tuning-guide-english.pdf#page=10",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "漏油、结构损伤或异常卡缩应停骑；高压气室、氮气腔、阻尼油路和全拆换油交合格车店或授权服务中心。",
+          "sourceDocRef": {
+            "publisher": "FOX",
+            "docCodeOrTitle": "Important Safety Information",
+            "url": "https://tech.ridefox.com/fox_tech_center/owners_manuals/012/Content/Intro/Important_Safety_Information.html",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care",
+      "repair.wheel_axle_qr_thru"
+    ]
+  },
+  {
+    "partId": "fork_rigid_carbon",
+    "summaryZh": "碳纤维硬叉（rigid carbon fork）没有避震滑动机构，靠前叉结构直接支承前轮并传递转向与制动力。",
+    "workingPrincipleZh": "叉腿、叉肩和舵管形成固定受力路径，轮组载荷与碟刹反力直接进入车架；材料与铺层可提供设计好的顺应性，但不等于拥有避震行程或可调 SAG。",
+    "wearAndInspectionZh": [
+      "检查叉腿、叉肩、舵管、勾爪或桶轴座、碟刹座有无裂纹、分层、发白和撞击压伤。",
+      "碳叉受撞击或出现软点、异常敲击声时立即停骑，由具备资质的机构检查；不得用锁紧或胶补掩盖。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "碳纤维山地硬叉",
+        "舵管、轮轴、碟片座与前叉长度按车架规格"
+      ],
+      "compatibilityTipsZh": [
+        "硬叉会改变前端高度与车架几何，须核对轴到叉肩长度和车架允许；碳舵管只用兼容膨胀塞。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "硬叉轮轴、碟刹与舵管关联紧固件",
+          "applicableSpec": "未指定前叉、轮轴与把立型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "碳纤维夹持与安装界面不得套用铝合金经验扭矩。",
+          "sourceDocRef": {
+            "publisher": "前叉 / 车架制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "碳舵管须按前叉要求使用兼容膨胀塞并保持正确垫圈与支撑。",
+          "sourceDocRef": {
+            "publisher": "Cane Creek",
+            "docCodeOrTitle": "How to Install an Integrated (IS) Headset",
+            "url": "https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.suspension_sag_care",
+      "repair.headset_preload_align"
+    ]
+  },
+  {
+    "partId": "crankset_2x",
+    "summaryZh": "双盘牙盘曲柄组（2x crankset）通过大小盘与前拨扩展齿比范围，同时保持链条传力。",
+    "workingPrincipleZh": "曲柄把踩踏力传给所选盘片，前拨推动链条在大小盘间换挡；盘片齿差、链线、前拨导板和后拨总容量必须共同匹配，不能只增加一片盘就完成升级。",
+    "wearAndInspectionZh": [
+      "检查两片盘齿、定位销、曲柄松旷和链线，前后换挡测试覆盖典型组合并记录蹭链位置。",
+      "FC-M5100 双盘按 36T-BC / 26T-BC 原厂片对与标记安装；链条长度改变后重新核对后拨姿态。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "2x 双盘两片式曲柄",
+        "Shimano FC-M5100 双盘 36T-BC / 26T-BC 示例"
+      ],
+      "compatibilityTipsZh": [
+        "前拨、左指拨、盘数、链线、后拨总容量与链条须完整匹配；宽域飞轮与双盘联用须逐代核对。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "左曲柄预紧盖",
+          "applicableSpec": "Shimano FC-M5100 双盘对应两片式曲柄",
+          "rangeNm": "0.7–1.5 N·m",
+          "toolSize": "指定预紧工具",
+          "safetyNoteZh": "只用于预紧，随后锁紧左曲柄夹紧螺栓。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.24",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=24",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "fastenerZh": "左曲柄双夹紧螺栓",
+          "applicableSpec": "Shimano FC-M5100",
+          "rangeNm": "12–14 N·m",
+          "toolSize": "按 FC-M5100 原厂说明",
+          "safetyNoteZh": "不得与预紧盖或牙盘固定件扭矩混用。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.25",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=25",
+            "verificationStatus": "verified_primary"
+          },
+          "tighteningPattern": "两螺栓交替分次锁紧。"
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "FC-M5100 双盘原厂组合为 36T-BC / 26T-BC，牙片按定位与片对安装。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MAFC002-11 p.31",
+            "url": "https://si.shimano.com/en/pdfs/dm/MAFC002/DM-MAFC002-11-ENG.pdf#page=31",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "双盘或三盘前传动须核对指拨、前拨、盘片和链线的原厂兼容路径。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.front_derailleur_setup",
+      "repair.multispeed_chain_length_drop",
+      "repair.bsa73_crank_service"
+    ]
+  },
+  {
+    "partId": "front_derailleur",
+    "summaryZh": "前拨（front derailleur）在双盘或三盘系统中推动链条切换盘片，并限制链条越过内外侧边界。",
+    "workingPrincipleZh": "左指拨改变内线张力，前拨连杆带动导板横移；L、H 限位分别约束小盘与大盘方向终点，安装高度、转角和索引张力共同决定换挡与防蹭。",
+    "wearAndInspectionZh": [
+      "检查夹环或直装座、导板、线槽和线管，按 1-1、2-1、3-max 等适用测试点记录碰链位置。",
+      "FD-M5100-M 以大盘齿尖到外导板下沿 1–3 mm 为高度基准；直装与夹环的安装及扭矩不可互抄。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "2x / 3x 机械前拨",
+        "夹环、直装或中轴安装型按车架与型号",
+        "FD-M5100-M 夹环示例"
+      ],
+      "compatibilityTipsZh": [
+        "盘数、最大盘齿数、齿差、链线、拉线比和安装形式须同时匹配；相同速别不等于兼容。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "前拨夹环固定螺钉",
+          "applicableSpec": "Shimano FD-M5100-M 夹环版",
+          "rangeNm": "5–7 N·m",
+          "toolSize": "按 FD-M5100-M 原厂说明",
+          "safetyNoteZh": "仅用于该夹环位置；直装、固线和碳纤维夹持面另查原厂限制。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBFD002-02 p.7–12",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf#page=10",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "FD-M5100-M 高度为 1–3 mm，夹环固定螺钉为 5–7 N·m，直装结构另按对应表格。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBFD002-02 p.7–12",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf#page=7",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "FD-M5100 系列 L、索张力和 H 调整在规定档位分别检查 0–0.5 mm 导板间隙。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBFD002-02 p.16–21",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf#page=16",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.front_derailleur_setup",
+      "repair.multispeed_chain_length_drop"
+    ]
+  },
+  {
+    "partId": "shifter_left_cable",
+    "summaryZh": "左指拨与线管（left shifter and cable housing）控制前拨在双盘或三盘间的位置。",
+    "workingPrincipleZh": "指拨以规定齿位收放内线，前拨弹簧与连杆完成反向动作；线管提供稳定反力通道，索引位置、线槽和固线状态共同决定导板实际位置。",
+    "wearAndInspectionZh": [
+      "检查内线散丝、线管急折、端帽脱出和指拨卡滞；装线未就位时不要反复拨动，以免卷线。",
+      "前拨换挡卡滞时同时检查左指拨、线路、前拨和盘片，不能只放松限位或强拨。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "双盘或三盘机械左指拨",
+        "压缩率受控的变速外线管"
+      ],
+      "compatibilityTipsZh": [
+        "盘数、前拨拉线比、链线和完整代际须匹配；Shimano 2x11 与 3x9 使用不同原厂兼容路径。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "左指拨夹环与前拨固线件",
+          "applicableSpec": "未指定指拨、前拨及具体紧固位置",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "夹环和固线是不同紧固位置，不能用同一个数值或靠强拧补偿错误走线。",
+          "sourceDocRef": {
+            "publisher": "指拨 / 前拨制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "Shimano 原厂矩阵列出 SL-M5100-L／FD-M5100／FC-M5100-2 与 SL-M3100-L／FD-M3100-M 的不同兼容路径。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "Products Compatibility Information v2.9",
+            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.front_derailleur_setup",
+      "repair.multispeed_chain_length_drop"
+    ]
+  },
+  {
+    "partId": "cassette_12s",
+    "summaryZh": "12 速广域飞轮（12-speed wide-range cassette）用更多齿片和更宽齿比范围配合 1x 传动。",
+    "workingPrincipleZh": "飞轮片按顺序在塔基上定位，后拨导轮逐档引导链条；10–51T 示例扩大最低与最高档跨度，但也提高对链条、后拨容量和 B 张力匹配的要求。",
+    "wearAndInspectionZh": [
+      "检查各片齿形、垫片顺序、锁环和塔基接口，新链跳齿时评估飞轮是否已随旧链磨耗。",
+      "改装 12 速后复核所有档位、后拨姿态和链长，不能沿用 11 速系统的兼容假设。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "12 速 10–51T 广域飞轮示例",
+        "塔基、锁环、链条与后拨按完整系统"
+      ],
+      "compatibilityTipsZh": [
+        "12 速不自动等于某一种塔基；HG、Micro Spline、XD 等结构须按具体飞轮识别，双盘联用另核总容量。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "12 速飞轮锁环",
+          "applicableSpec": "未指定飞轮型号与锁环料号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "CS-M5100-11 的 30–50 N·m 不得直接套用于未定型 12 速飞轮。",
+          "sourceDocRef": {
+            "publisher": "飞轮制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "卡式飞轮片、垫片、锁环与塔基须按对应型号爆炸图和安装说明配套。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-MBCS001-04（卡式飞轮经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/MBCS001/DM-MBCS001-04-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.rear_derailleur_indexing",
+      "repair.cassette_removal_installation"
+    ]
+  },
+  {
+    "partId": "chain_12s",
+    "summaryZh": "12 速链条（12-speed chain）以匹配 12 速盘片、飞轮与导轮的宽度结构传递驱动力。",
+    "workingPrincipleZh": "内外链片、滚子与销轴形成铰接传动，链条在盘片和飞轮齿面间啮合；12 速系统的链宽、齿形与连接件需与完整传动配套。",
+    "wearAndInspectionZh": [
+      "使用与链型适配的量规检查磨耗；Park Tool CC-2 对 11/12 速给 0.5% 一般更换参考，具体链条制造商要求优先。",
+      "Shimano SM-CN910-12 快扣拆下即换；方向性链条与快扣按箭头安装，断链急救后仍须评估链条及配对件。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "12 速传动链条",
+        "Shimano SM-CN910-12 单次使用快扣示例",
+        "Park Tool CC-2 11/12 速 0.5% 一般参考"
+      ],
+      "compatibilityTipsZh": [
+        "不同品牌 12 速链条、盘片与快扣不能只看速别混搭；量规适用性也要核对。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "Park Tool CC-2 对 11/12 速链条给 0.5% 一般更换参考，具体链条制造商及适配量规优先。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Chain Wear Indicator / Chain Checker（CC-2、CC-4）使用说明",
+            "url": "https://www.parktool.com/en-us/products/detail/CC-4",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "Shimano SM-CN910-12 快扣为单次使用，拆下即换；方向与连接方式按链条手册。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-CN0001-07（11/12 速链条经销商手册）",
+            "url": "https://si.shimano.com/en/pdfs/dm/CN0001/DM-CN0001-07-ENG.pdf",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.chain_drop_quicklink",
+      "repair.rear_derailleur_indexing",
+      "repair.routine_post_rain_maintenance"
+    ]
+  },
+  {
+    "partId": "single_speed_cog",
+    "summaryZh": "单速齿片（single-speed cog）只提供一个后齿比，依靠正确链线与链条张力工作。",
+    "workingPrincipleZh": "链条直接在牙盘与单速齿片间传力，不需要后拨横向换挡；链线偏移会增加偏磨和掉链风险，张力则由合适的后叉结构或张紧器建立。",
+    "wearAndInspectionZh": [
+      "检查齿片齿形、松动、链线和链条死目，确保链条整圈运行无周期性过紧。",
+      "Park Tool CC-2 对单速链条给 1.0% 一般更换参考；齿片与新链的配合仍需实际检查跳齿。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "单速齿片与对应链条",
+        "单速链条磨耗量规参考 1.0%"
+      ],
+      "compatibilityTipsZh": [
+        "单速齿片、垫片、塔基或螺纹接口、链宽与链线须匹配；不能沿用多速飞轮逐片叠装逻辑。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "Park Tool CC-2 对单速链条给 1.0% 的一般磨耗更换参考。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "CC-2 Instructions — 单速链条磨耗参考",
+            "url": "https://www.parktool.com/assets/doc/product/CC-2_instructions.pdf#page=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.routine_post_rain_maintenance"
+    ]
+  },
+  {
+    "partId": "chain_tensioner",
+    "summaryZh": "链条张紧器（chain tensioner）在没有可调后叉或后拨张紧的单速系统中吸收链条松弛。",
+    "workingPrincipleZh": "导轮与弹簧或固定结构把链条保持在设计路线上，提供适当张力并吸收链节长度误差；它不负责多档变速，也不能修复错误链线或严重磨耗。",
+    "wearAndInspectionZh": [
+      "检查导轮、弹簧、安装座和链条路线，整圈转动时不应出现过紧点、碰辐条或异常松拍。",
+      "掉链或张力异常时先查链线、链长、齿片与安装位置，不把张紧器强行压到极限。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "单速链条导轮张紧器",
+        "弹簧式或位置可调式按车架结构"
+      ],
+      "compatibilityTipsZh": [
+        "勾爪、链条宽度、齿片范围与链线须匹配；后拨不必然能当作合适单速张紧器。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "张紧器安装与导轮螺栓",
+          "applicableSpec": "未指定张紧器型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "不得跨型号、跨紧固位置或跨材料套用扭矩。",
+          "sourceDocRef": {
+            "publisher": "张紧器制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": []
+    },
+    "relatedGuideIds": [
+      "repair.routine_post_rain_maintenance"
+    ]
+  },
+  {
+    "partId": "wheel_front_275_qr",
+    "summaryZh": "27.5 英寸快拆前轮（27.5-inch QR front wheel）以较小轮径和传统凸轮快拆接口连接前叉。",
+    "workingPrincipleZh": "花鼓与辐条支承轮圈，快拆轴端完全落入叉端后，调节螺母建立闭杆阻力，凸轮杆闭合并提供夹持力；它不是靠把快拆杆当扳手旋转拧紧。",
+    "wearAndInspectionZh": [
+      "检查轮圈、辐条、花鼓框量和快拆杆动作，装轮后确认轮组居中、轴端完全入座且无干涉。",
+      "闭杆应需要明确手力并完整压到 CLOSE；过松、轴端未座入或杆体会碰碟及障碍物时不得骑行。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "27.5 英寸前轮与传统快拆",
+        "轴端直径、开档、碟片接口与前叉匹配"
+      ],
+      "compatibilityTipsZh": [
+        "轮径和快拆名称不足以确定兼容；还须核对开档、轴端、碟片、胎宽和前叉允许规格。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "传统快拆调节与闭杆",
+          "applicableSpec": "Shimano UM-3000H-008 对应快拆结构",
+          "rangeNm": null,
+          "toolSize": "用手调节螺母并闭合凸轮杆，不以通用扭矩值代替",
+          "safetyNoteZh": "轴端完全落入叉端，闭杆方向避免碰碟、前叉和障碍物；其他快拆按各自说明。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "UM-3000H-008 — Quick Release Function / Installing the wheel",
+            "url": "https://si.shimano.com/en/pdfs/um/3000H/UM-3000H-008-ENG.pdf#page=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "传统快拆通过调节螺母建立闭杆阻力并完整闭合凸轮杆，安装后检查轮组牢固居中。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "UM-3000H-008 — Quick Release Function / Installing the wheel",
+            "url": "https://si.shimano.com/en/pdfs/um/3000H/UM-3000H-008-ENG.pdf#page=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_axle_qr_thru",
+      "repair.flat_tire_tube",
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "partId": "wheel_rear_275_qr",
+    "summaryZh": "27.5 英寸快拆后轮（27.5-inch QR rear wheel）在后勾爪中定位，并同时管理飞轮、链条和碟片间隙。",
+    "workingPrincipleZh": "后花鼓通过塔基传递驱动力，快拆凸轮提供轴向夹持；轴端完全落入勾爪、轮组居中后，飞轮与后拨、碟片与卡钳才处于正确相对位置。",
+    "wearAndInspectionZh": [
+      "检查快拆、轴端、轮圈、辐条、塔基和飞轮，复装后确认链条路线与碟片间隙。",
+      "后轮未完全入座时不得靠闭杆强拉；松旷、偏斜或杆体与车架干涉时停止骑行。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "27.5 英寸快拆后轮与卡式塔基",
+        "后开档、轴端、飞轮和碟片接口按车架"
+      ],
+      "compatibilityTipsZh": [
+        "快拆后轮须匹配车架开档、塔基制式与后拨位置；改轮径还需车架与前叉允许。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "传统快拆调节与闭杆",
+          "applicableSpec": "Shimano UM-3000H-008 对应快拆结构；后轮另遵车架说明",
+          "rangeNm": null,
+          "toolSize": "用手调节螺母并闭合凸轮杆，不以通用扭矩值代替",
+          "safetyNoteZh": "轮组未完全入座时不得靠闭杆强拉；闭杆方向按实际干涉和车架要求。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "UM-3000H-008 — Quick Release Function / Installing the wheel",
+            "url": "https://si.shimano.com/en/pdfs/um/3000H/UM-3000H-008-ENG.pdf#page=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "快拆装轮以轴端完全就位、凸轮正确闭合和轮组牢固居中为安全基准。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "UM-3000H-008 — Quick Release Function / Installing the wheel",
+            "url": "https://si.shimano.com/en/pdfs/um/3000H/UM-3000H-008-ENG.pdf#page=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_axle_qr_thru",
+      "repair.cassette_removal_installation",
+      "repair.flat_tire_tube"
+    ]
+  },
+  {
+    "partId": "tires_tubeless",
+    "summaryZh": "真空胎系统（tubeless tire system）不使用内胎，靠胎圈、胎垫、气嘴与补胎液共同保持气密。",
+    "workingPrincipleZh": "兼容外胎胎圈与轮圈胎床形成机械密封，胎垫封闭辐条孔，气嘴密封轮圈孔；补胎液在小刺孔处凝固封堵，气压仍须低于外胎、轮圈及组合限制中的最低上限。",
+    "wearAndInspectionZh": [
+      "检查胎圈是否均匀入座、胎侧割口、气嘴和胎垫密封，慢漏时逐段定位而非持续超压。",
+      "Stan’s Original 指南给 2–7 个月补充参考，支持页给 2–6 个月平均留液期并建议每 3 个月检查或刷新；气候、配方和使用会改变间隔。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "真空兼容外胎、轮圈、胎垫、气嘴与补胎液",
+        "Stan’s Original 配方维护口径示例",
+        "无钩系统另查批准胎圈组合与限压"
+      ],
+      "compatibilityTipsZh": [
+        "真空兼容、尺寸、内宽、胎唇、轮圈钩型、胎垫和气嘴须成套核对；不得超过部件最低压力上限。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "Stan’s Original 补液参考为 2–7 个月；支持页另给 2–6 个月平均留液期与每 3 个月检查或刷新建议。",
+          "sourceDocRef": {
+            "publisher": "Stan’s",
+            "docCodeOrTitle": "Tubeless Guide — When Should I Refill",
+            "url": "https://stans.com/pages/tubeless-guide",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "Stan’s 对留液期和检查周期分别说明，干热或明显漏液时应提前检查。",
+          "sourceDocRef": {
+            "publisher": "Stan’s",
+            "docCodeOrTitle": "Sealant Support — How long will the sealant last",
+            "url": "https://stans.com/pages/sealant-support",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "装胎入座与骑行均不得超过外胎、轮圈及两者组合限制中的最低上限。",
+          "sourceDocRef": {
+            "publisher": "Shimano",
+            "docCodeOrTitle": "DM-WH0007-05 — To Ensure Safety",
+            "url": "https://si.shimano.com/en/pdfs/dm/WH0007/DM-WH0007-05-ENG.pdf#page=5",
+            "verificationStatus": "verified_primary"
+          }
+        },
+        {
+          "claimZh": "无钩轮圈须使用原厂批准的外胎组合并遵守对应限压。",
+          "sourceDocRef": {
+            "publisher": "Schwalbe",
+            "docCodeOrTitle": "Hookless Rims — Correct Tire Pressure",
+            "url": "https://www.schwalbe.com/en/technology-faq/hookless/",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.tubeless_sealant_service",
+      "repair.wheel_axle_qr_thru"
+    ]
+  },
+  {
+    "partId": "seatpost_dropper",
+    "summaryZh": "内走线升降座管（internal-routing dropper post）通过线控解锁内部机构，让骑手在骑行中改变座高。",
+    "workingPrincipleZh": "线控拨杆拉动内线，座管内部锁止机构释放后，弹簧或气压结构推动座管伸出，骑手体重可在解锁状态下压下；松开拨杆后机构重新锁止。",
+    "wearAndInspectionZh": [
+      "检查回升速度、受载下滑、外部油迹、线管急折与座管夹持；内部高压或油路拆修交专业车店。",
+      "OneUp V3 排查回升慢时要求外部座管夹不超过 5 N·m，并检查线管、线控和衬套；车架或夹环限值更低时取更低值。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "内走线线控升降座管",
+        "OneUp V3 外部座管夹 ≤5 N·m 诊断上限示例"
+      ],
+      "compatibilityTipsZh": [
+        "座管直径、插入深度、行程、内走线通道和线控接口须匹配车架；≤5 N·m 不是通用目标扭矩。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "车架外部座管夹",
+          "applicableSpec": "OneUp V3 回升慢诊断：≤5 N·m；车架或夹环更低限值优先",
+          "rangeNm": null,
+          "toolSize": "按车架与座管原厂要求使用合适量程扭矩工具",
+          "safetyNoteZh": "原厂只给诊断上限，因此 rangeNm 留空；不得把 5 N·m 当作所有座管夹的目标值。",
+          "sourceDocRef": {
+            "publisher": "OneUp Components",
+            "docCodeOrTitle": "V3 Dropper Post — FAQ / Slow extension",
+            "url": "https://int.oneupcomponents.com/products/dropper-post-v3?setstore=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "OneUp V3 回升慢排查要求外部座管夹 ≤5 N·m，并检查线管急折、线控和衬套。",
+          "sourceDocRef": {
+            "publisher": "OneUp Components",
+            "docCodeOrTitle": "V3 Dropper Post — FAQ / Slow extension",
+            "url": "https://int.oneupcomponents.com/products/dropper-post-v3?setstore=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.dropper_external_checks",
+      "repair.geometry_bikefitting_basics"
+    ]
+  },
+  {
+    "partId": "dropper_remote",
+    "summaryZh": "升降座管线控拨杆（dropper remote）把拇指动作转为内线位移，控制座管锁止与释放。",
+    "workingPrincipleZh": "拨杆绕枢轴拉动内线，内线触发座管底部或上部的释放机构；线管提供反力通道，拨杆回位后内部锁止重新建立。",
+    "wearAndInspectionZh": [
+      "检查拨杆回位、夹环、内线端头、线管弯折与固线，回升慢时先排除外部线路阻力。",
+      "拨杆卡滞或需要异常大力时停止强拨，按座管手册检查线头座入和释放机构，不随意向内部灌油。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "车把式升降座管线控拨杆",
+        "拉线方向、端头与座管释放接口匹配"
+      ],
+      "compatibilityTipsZh": [
+        "拨杆、内线端头和座管拉线方式须配套；夹持碳纤维车把时另查车把与拨杆限制。"
+      ],
+      "torqueSpecs": [
+        {
+          "fastenerZh": "升降座管线控夹环与固线件",
+          "applicableSpec": "未指定拨杆、座管与车把型号",
+          "rangeNm": null,
+          "toolSize": "以本体刻字和对应型号原厂手册为准",
+          "safetyNoteZh": "夹环与固线是不同位置；过紧可能损伤车把或内线，外部故障不能用强拧掩盖。",
+          "sourceDocRef": {
+            "publisher": "线控 / 座管 / 车把制造商",
+            "docCodeOrTitle": "对应型号原厂手册",
+            "url": "",
+            "verificationStatus": "pending_searcher_check"
+          }
+        }
+      ],
+      "verifiedRefs": [
+        {
+          "claimZh": "OneUp V3 回升慢排查包含线管急折、线控拨杆和衬套检查。",
+          "sourceDocRef": {
+            "publisher": "OneUp Components",
+            "docCodeOrTitle": "V3 Dropper Post — FAQ / Slow extension",
+            "url": "https://int.oneupcomponents.com/products/dropper-post-v3?setstore=1",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.dropper_external_checks"
+    ]
   }
 ]
