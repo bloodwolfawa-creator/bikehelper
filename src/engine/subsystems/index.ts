@@ -2,12 +2,14 @@ import { Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { Fabricator } from "../geometry";
 import { release, type Unit } from "../sceneTypes";
 import { defaultSelection } from "../../data/assembly";
+import { bbBench } from "./bottomBracketCrank";
 import { brakeBench } from "./hydraulicDisc";
 import { drivetrainBench } from "./drivetrainShift";
 import { headsetBench } from "./headset";
 import { hubBench } from "./rearHubCassette";
+import { forkBench } from "./suspensionFork";
 import type { L2SubsystemDefinition } from "./types";
-export { brakeBench, drivetrainBench, headsetBench, hubBench };
+export { bbBench, brakeBench, drivetrainBench, forkBench, headsetBench, hubBench };
 export type * from "./types";
 
 export const L2SubsystemRegistry: L2SubsystemDefinition[] = [
@@ -15,6 +17,8 @@ export const L2SubsystemRegistry: L2SubsystemDefinition[] = [
   drivetrainBench,
   headsetBench,
   hubBench,
+  bbBench,
+  forkBench,
 ];
 
 // A material may be reused by several meshes within one pick target. Only

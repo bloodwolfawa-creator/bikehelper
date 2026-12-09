@@ -90,6 +90,34 @@ export const MATERIALS = {
     },
     note: '原色铝（银色）：用于碟片螺栓、卡钳安装座等小五金，帮助用户在 L2 视图里分辨紧固件。',
   },
+  /* --- 缎面阳极氧化铝（曲柄臂等大面积运动件） ---------------------------
+     曲柄臂是 L2 工作台里最大的可动面，金属度接近 1 时只剩环境反射，
+     背光机位下会塌成一块黑板，踩踏旋转演示就看不出曲柄在转。 */
+  anodizedAluminumSatin: {
+    params: {
+      color: '#aab2bd',
+      metalness: 0.62,
+      roughness: 0.44,
+      envMapIntensity: ENV_INTENSITY,
+    },
+    note: '实际颜色由顶点色决定；金属度取 0.62 保留漫反射，任何机位都能读出体积。',
+  },
+
+  /* --- 气室体积（前叉空气弹簧正 / 负气室） --------------------------------
+     气室不是实体零件，而是"空气占位"：用半透明中性体积标出活塞两侧的容积，
+     压缩行程里靠缩放体积来表达正负气室此消彼长。色相保持中性，避免与 UI 语义色冲突。 */
+  airChamberVolume: {
+    params: {
+      color: '#dfe7f0',
+      metalness: 0.0,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 0.52,
+      depthWrite: false,
+      envMapIntensity: ENV_INTENSITY * 0.6,
+    },
+    note: '实际颜色由顶点色决定；两个气室用不同明度的中性灰区分，不使用青 / 橙 / 红。',
+  },
 
   /* --- 拉丝不锈钢（碟片） -------------------------------------------------
      anisotropy 是碟片"拉丝"质感的唯一来源；缺了它碟片会像一块塑料圆盘。
@@ -302,6 +330,7 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.brake.bleed_port_cap': 'anodizedAluminumRaw',
   'l2.brake.banjo_hose_entry': 'anodizedAluminumRaw',
 
+<<<<<<< HEAD
   // L2 后拨与变速 8 个独立零件（12 个 V1 子分组沿用 rear_derailleur / shifter_cable 材质）
   'l2.drivetrain.linkage_return_spring': 'derailleurBody',
   'l2.drivetrain.shifter_cover': 'cutawayShellCheap',
@@ -337,6 +366,32 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.hub.ratchet_ring': 'blackOxideSteel',
   'l2.hub.cassette_stack': 'blackOxideSteel',
   'l2.hub.lockring': 'anodizedAluminumGraphite',
+=======
+  // L2 中轴牙盘 11 零件
+  'l2.bb.bb_shell': 'frameSatinTitanium',
+  'l2.bb.drive_cup': 'anodizedAluminumRaw',
+  'l2.bb.non_drive_cup': 'anodizedAluminumRaw',
+  'l2.bb.cartridge_bearings': 'chromeStanchion',
+  'l2.bb.spacer': 'anodizedAluminumRaw',
+  'l2.bb.inner_sleeve': 'engineeringPolymer',
+  'l2.bb.drive_crank_spindle': 'anodizedAluminumSatin',
+  'l2.bb.chainring': 'anodizedAluminumRaw',
+  'l2.bb.left_crank': 'anodizedAluminumSatin',
+  'l2.bb.preload_cap': 'anodizedAluminumRaw',
+  'l2.bb.pinch_bolts': 'blackOxideSteel',
+
+  // L2 避震前叉 10 零件
+  'l2.fork.lowers_arch': 'frameSatinTitanium',
+  'l2.fork.dust_seals': 'matteCarbonRubber',
+  'l2.fork.foam_rings': 'engineeringPolymer',
+  'l2.fork.stanchions_crown_steerer': 'anodizedAluminumSatin',
+  'l2.fork.air_top_cap': 'anodizedAluminumRaw',
+  'l2.fork.air_piston_shaft': 'anodizedAluminumSatin',
+  'l2.fork.positive_chamber': 'airChamberVolume',
+  'l2.fork.negative_chamber': 'airChamberVolume',
+  'l2.fork.damper_cartridge': 'anodizedAluminumSatin',
+  'l2.fork.lockout_knob': 'anodizedAluminumSatin',
+>>>>>>> origin/feat/v2-l2-bb-fork
 }
 
 /* ==========================================================================
