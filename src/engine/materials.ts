@@ -90,6 +90,18 @@ export const MATERIALS = {
     },
     note: '原色铝（银色）：用于碟片螺栓、卡钳安装座等小五金，帮助用户在 L2 视图里分辨紧固件。',
   },
+  /* --- 缎面阳极氧化铝（曲柄臂等大面积运动件） ---------------------------
+     曲柄臂是 L2 工作台里最大的可动面，金属度接近 1 时只剩环境反射，
+     背光机位下会塌成一块黑板，踩踏旋转演示就看不出曲柄在转。 */
+  anodizedAluminumSatin: {
+    params: {
+      color: '#aab2bd',
+      metalness: 0.62,
+      roughness: 0.44,
+      envMapIntensity: ENV_INTENSITY,
+    },
+    note: '实际颜色由顶点色决定；金属度取 0.62 保留漫反射，任何机位都能读出体积。',
+  },
 
   /* --- 拉丝不锈钢（碟片） -------------------------------------------------
      anisotropy 是碟片"拉丝"质感的唯一来源；缺了它碟片会像一块塑料圆盘。
@@ -301,6 +313,19 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.brake.rotor_fixing_bolts_6bolt': 'anodizedAluminumRaw',
   'l2.brake.bleed_port_cap': 'anodizedAluminumRaw',
   'l2.brake.banjo_hose_entry': 'anodizedAluminumRaw',
+
+  // L2 中轴牙盘 11 零件
+  'l2.bb.bb_shell': 'frameSatinTitanium',
+  'l2.bb.drive_cup': 'anodizedAluminumRaw',
+  'l2.bb.non_drive_cup': 'anodizedAluminumRaw',
+  'l2.bb.cartridge_bearings': 'chromeStanchion',
+  'l2.bb.spacer': 'anodizedAluminumRaw',
+  'l2.bb.inner_sleeve': 'engineeringPolymer',
+  'l2.bb.drive_crank_spindle': 'anodizedAluminumSatin',
+  'l2.bb.chainring': 'anodizedAluminumRaw',
+  'l2.bb.left_crank': 'anodizedAluminumSatin',
+  'l2.bb.preload_cap': 'anodizedAluminumRaw',
+  'l2.bb.pinch_bolts': 'blackOxideSteel',
 }
 
 /* ==========================================================================
