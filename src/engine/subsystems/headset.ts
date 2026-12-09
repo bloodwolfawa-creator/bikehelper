@@ -367,14 +367,17 @@ function forkGroup(): Unit {
     alloy,
   );
   const race = new Fabricator();
+  // The race reaches up into the lower cup bore so its chamfer bears on the
+  // inner race of the lower bearing; anything shorter leaves a gap in the
+  // preload force chain.
   revolve(
     race,
     [
       [0.1905, -0.62],
       [0.225, -0.62],
-      [0.225, -0.565],
-      [0.21, -0.55],
-      [0.1905, -0.55],
+      [0.225, -0.495],
+      [0.21, -0.48],
+      [0.1905, -0.48],
       [0.1905, -0.62],
     ],
     steel,
