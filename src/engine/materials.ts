@@ -330,7 +330,6 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.brake.bleed_port_cap': 'anodizedAluminumRaw',
   'l2.brake.banjo_hose_entry': 'anodizedAluminumRaw',
 
-<<<<<<< HEAD
   // L2 后拨与变速 8 个独立零件（12 个 V1 子分组沿用 rear_derailleur / shifter_cable 材质）
   'l2.drivetrain.linkage_return_spring': 'derailleurBody',
   'l2.drivetrain.shifter_cover': 'cutawayShellCheap',
@@ -366,7 +365,6 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.hub.ratchet_ring': 'blackOxideSteel',
   'l2.hub.cassette_stack': 'blackOxideSteel',
   'l2.hub.lockring': 'anodizedAluminumGraphite',
-=======
   // L2 中轴牙盘 11 零件
   'l2.bb.bb_shell': 'frameSatinTitanium',
   'l2.bb.drive_cup': 'anodizedAluminumRaw',
@@ -391,7 +389,6 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.fork.negative_chamber': 'airChamberVolume',
   'l2.fork.damper_cartridge': 'anodizedAluminumSatin',
   'l2.fork.lockout_knob': 'anodizedAluminumSatin',
->>>>>>> origin/feat/v2-l2-bb-fork
 }
 
 /* ==========================================================================
