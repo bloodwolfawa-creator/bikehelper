@@ -12,6 +12,7 @@ import {
   AssemblyResolver,
   legacyGuideRequirements,
   legacyPrincipleOverrides,
+  SwappableSlotRegistry,
   type AssemblyPart,
 } from "../data/assembly";
 import { systemNames } from "../data/catalog";
@@ -95,10 +96,28 @@ function KnowledgeCard({ info }: { info: PartKnowledgeEntry }) {
     </>
   );
 }
-function benchFor(id: string, selection: Record<string, string>) {
+type BenchParent = Pick<AssemblyPart, "partId" | "baseId">;
+const owns = (d: L2SubsystemDefinition, part: BenchParent) =>
+  d.parents.some((id) => id === part.partId || id === part.baseId);
+/** The L2 bench a part can enter right now, matched by current or base id. */
+export function benchFor(part: BenchParent, selection: Record<string, string>) {
   return L2SubsystemRegistry.find(
-    (d) => d.availableWhen(selection) && d.parents.includes(id),
+    (d) => d.availableWhen(selection) && owns(d, part),
   );
+}
+/** The bench that owns this part but is switched off by the current variants. */
+function benchBlocked(
+  part: BenchParent,
+  selection: Record<string, string>,
+) {
+  return L2SubsystemRegistry.find(
+    (d) => !d.availableWhen(selection) && owns(d, part),
+  );
+}
+function variantNameZh(slotId: string, selection: Record<string, string>) {
+  const slot = SwappableSlotRegistry.find((s) => s.slotId === slotId);
+  const id = selection[slotId];
+  return slot?.variants.find((v) => v.variantId === id)?.nameZh ?? id;
 }
 export function Explorer({
   parts,
@@ -112,7 +131,8 @@ export function Explorer({
   const info = knowledge.find((k) => k.partId === p.partId) as
     | PartKnowledgeEntry
     | undefined;
-  const detail = benchFor(p.partId, s.slotSelection);
+  const detail = benchFor(p, s.slotSelection),
+    blocked = detail ? undefined : benchBlocked(p, s.slotSelection);
   return (
     <>
       <div className="eyeline">{systemNames[p.systemId]} / 部件百科</div>
@@ -124,6 +144,15 @@ export function Explorer({
           <ScanLine />
           进入{detail.title} L2
         </button>
+      )}
+      {blocked && (
+        <div className="bh-alert bh-alert--pro bh-hatch bench-blocked">
+          <div>
+            <span className="bh-alert__title">当前变体无 L2 工作台</span>
+            「{blocked.title}」工作台不适用于当前槽位变体「
+            {variantNameZh(p.slotId, s.slotSelection)}」。
+          </div>
+        </div>
       )}
       <h3>
         整车部件 <em>{parts.length}</em>
@@ -141,19 +170,33 @@ export function Explorer({
                   onClick={() => locate([x.partId])}
                 >
                   {x.nameZh}
-                  <span>{benchFor(x.partId, s.slotSelection) ? "L2" : ""}</span>
+                  {benchFor(x, s.slotSelection) && (
+                    <span className="bh-level">进入 L2</span>
+                  )}
                 </button>
               ))}
           </details>
         ))}
       </div>
+      <h3>
+        L2 深度拆解工作台{" "}
+        <em>
+          {
+            L2SubsystemRegistry.filter((d) => d.availableWhen(s.slotSelection))
+              .length
+          }
+        </em>
+      </h3>
       {L2SubsystemRegistry.filter(
         (d) => d !== detail && d.availableWhen(s.slotSelection),
       ).map((d) => (
-        <button key={d.id} className="primary" onClick={() => openBench(d.id)}>
-          <ScanLine />
-          {d.title}工作台
-        </button>
+        <div className="bench-entry" key={d.id}>
+          <button className="primary" onClick={() => openBench(d.id)}>
+            <ScanLine />
+            {d.title}工作台
+          </button>
+          <small>{d.subtitle}</small>
+        </div>
       ))}
     </>
   );
@@ -189,7 +232,7 @@ export function DetailPanel({ bench }: { bench: L2SubsystemDefinition }) {
     </>
   );
 }
-function resolved(ids: string[], parts: AssemblyPart[]) {
+export function resolved(ids: string[], parts: AssemblyPart[]) {
   const parent = (id: string) =>
     L2SubsystemRegistry.map((d) => d.resolveParent(id, parts)).find(Boolean) ??
     id;

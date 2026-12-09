@@ -279,6 +279,13 @@ p {
 em {
   font: 11px var(--bh-font-mono);
 }
+/* Icon + label stay together; only the trailing chevron or badge is pushed right. */
+.part-list button {
+  justify-content: flex-start;
+}
+.part-list button > :last-child {
+  margin-left: auto;
+}
 details {
   border-block-end: 1px solid var(--bh-hairline-strong);
 }
@@ -529,4 +536,230 @@ details summary svg {
   width: 14px;
   height: 14px;
   color: var(--bh-accent);
+}
+
+/* --- 画布标题栏配置摘要条 --------------------------------------------- */
+.studio-head > div:first-child {
+  min-width: 0;
+}
+.config-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: min(100%, 760px);
+  margin: 0;
+}
+.config-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--bh-hairline);
+  border-radius: var(--bh-radius-sm);
+  background: rgba(148, 163, 184, 0.05);
+  color: var(--bh-text-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.config-chip b {
+  color: var(--bh-text-2);
+  font-weight: 500;
+}
+.config-chip--changed {
+  border-color: var(--bh-accent-border);
+  background: var(--bh-accent-soft);
+  color: var(--bh-accent);
+}
+.config-chip--changed b {
+  color: var(--bh-text-1);
+}
+.config-chip--rest {
+  display: none;
+  border-style: dashed;
+}
+
+/* --- 槽位配置抽屉 ------------------------------------------------------- */
+.slot-count {
+  padding: 1px 6px;
+  border: 1px solid var(--bh-hairline-strong);
+  border-radius: var(--bh-radius-pill);
+  font-size: 11px;
+  color: var(--bh-text-2);
+}
+.slot-intro {
+  margin: 0;
+  color: var(--bh-text-2);
+  font-size: 13px;
+}
+.slot-summary {
+  display: grid;
+  gap: 3px;
+  margin: 14px 0 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--bh-hairline-strong);
+  border-radius: 8px;
+  background: var(--bh-surface-solid-1);
+}
+.slot-summary__row {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13px;
+}
+.slot-summary__row span {
+  color: var(--bh-text-2);
+}
+.slot-summary__row b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.slot-summary__row em {
+  color: var(--bh-accent);
+}
+.slot-actions {
+  margin-bottom: 4px;
+}
+.slot-notice {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.slot-card h3 small {
+  margin-left: 8px;
+  font: 11px var(--bh-font-mono);
+  letter-spacing: 0.06em;
+  color: var(--bh-text-3);
+}
+.slot-variant {
+  margin-bottom: 8px;
+}
+.slot-variant__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.slot-variant__head button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.slot-hint {
+  margin: 4px 0 0;
+  color: var(--bh-text-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* --- L2 入口 ------------------------------------------------------------ */
+.part-list .bh-level {
+  flex: none;
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-2xs);
+  font-weight: var(--bh-fw-semibold);
+  letter-spacing: 0.04em;
+  color: var(--bh-accent);
+}
+.bench-entry {
+  display: grid;
+  gap: 3px;
+  margin-top: 14px;
+}
+.bench-entry .primary {
+  margin-top: 0;
+}
+.bench-entry small {
+  font-size: 12px;
+}
+.bench-blocked {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.part-missing {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--bh-hairline-strong);
+  color: var(--bh-text-3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.part-missing span {
+  flex: none;
+  font: 11px var(--bh-font-mono);
+}
+
+/* --- 多专题切换 --------------------------------------------------------- */
+.topic-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 2px;
+}
+.topic-switch button {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
+/* --- 通用动态 HUD ------------------------------------------------------- */
+.hud {
+  width: min(92%, var(--bh-hud-max-w));
+}
+.hud-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+.hud-slot {
+  padding: 4px 10px;
+  border-radius: var(--bh-radius-pill);
+  font-size: 12px;
+}
+.hud-slot:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--bh-text-3);
+}
+.hud-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  column-gap: 20px;
+}
+button.target {
+  width: 100%;
+  margin-top: 11px;
+  border-color: var(--bh-target-border);
+  background: var(--bh-target-soft);
+  color: var(--bh-anodized-300);
+}
+button.target:hover,
+button.target:focus-visible {
+  border-color: var(--bh-target);
+  background: rgba(249, 115, 22, 0.22);
+}
+
+@media (max-width: 780px) {
+  .config-chip--default {
+    display: none;
+  }
+  .config-chip--rest {
+    display: inline-flex;
+  }
+  .config-strip {
+    gap: 4px;
+  }
+  .hud {
+    width: 95%;
+  }
+  .hud-controls {
+    grid-template-columns: 1fr;
+  }
+  .hud-slot {
+    padding: 5px 8px;
+  }
+  .slot-summary__row {
+    grid-template-columns: 4.5em minmax(0, 1fr) auto;
+  }
 }

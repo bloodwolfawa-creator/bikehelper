@@ -7,13 +7,15 @@ import {
   Wrench,
 } from "lucide-react";
 import type { AssemblyPart } from "../data/assembly";
-import { systemNames } from "../data/catalog";
+import { baseParts, systemNames } from "../data/catalog";
+import { partNames } from "../data/v2-ids";
 import type { TopicDefinition } from "../data/schema";
 import guides from "../data/repair-maintenance-guides.json";
 import symptoms from "../data/symptom-mappings.json";
 import inspections from "../data/inspection-checklists.json";
 import principles from "../data/mechanical-principles.json";
 import topics from "../data/topics.json";
+import { resolved } from "./Panels";
 import {
   focusTopic,
   locate,
@@ -26,7 +28,7 @@ import {
 const registry = topics as TopicDefinition[];
 
 /** The sidebar entry point. One card per configured topic, so more topics are a data change. */
-export function TopicEntryCard() {
+export function TopicEntryCard({ parts }: { parts: AssemblyPart[] }) {
   const open = useView((s) => s.topic);
   return (
     <>
@@ -43,8 +45,13 @@ export function TopicEntryCard() {
           <strong>{t.titleZh}</strong>
           <span>{t.taglineZh}</span>
           <em>
-            {t.focusPartIds.length} 部件 · {t.guideIds.length} 流程 ·{" "}
-            {t.symptomIds.length} 症状 · {t.inspectionItemIds.length} 检车项
+            {
+              t.focusPartIds.filter((id) =>
+                parts.some((p) => p.partId === id || p.baseId === id),
+              ).length
+            }{" "}
+            部件 · {t.guideIds.length} 流程 · {t.symptomIds.length} 症状 ·{" "}
+            {t.inspectionItemIds.length} 检车项
           </em>
         </button>
       ))}
@@ -67,8 +74,18 @@ export function TopicPanel({ parts }: { parts: AssemblyPart[] }) {
       .filter((i) => topic.inspectionItemIds.includes(i.itemId))
       .map((item) => ({ list, item })),
   );
+  const mounted = (partId: string) =>
+    parts.find((p) => p.partId === partId || p.baseId === partId);
   const partName = (partId: string) =>
-    parts.find((p) => p.partId === partId)?.nameZh ?? partId;
+    mounted(partId)?.nameZh ??
+    partNames[partId] ??
+    baseParts.find((p) => p.partId === partId)?.nameZh ??
+    partId;
+  const focus = (ids: string[], explosion?: number) => {
+    const targets = resolved(ids, parts);
+    if (targets.length) locate(targets, explosion);
+  };
+  const missing = topic.focusPartIds.filter((partId) => !mounted(partId));
 
   return (
     <>
@@ -76,25 +93,51 @@ export function TopicPanel({ parts }: { parts: AssemblyPart[] }) {
         <ArrowLeft />
         返回面板
       </button>
+      {registry.length > 1 && (
+        <div className="topic-switch" role="group" aria-label="专题切换">
+          {registry.map((t) => (
+            <button
+              key={t.topicId}
+              aria-pressed={t.topicId === topic.topicId}
+              onClick={() => focusTopic(t)}
+            >
+              {t.titleZh}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="eyeline">专题 / {systemNames[topic.systemId]}</div>
       <h2>{topic.titleZh}</h2>
       <p>{topic.taglineZh}</p>
       <button className="primary" onClick={() => focusTopic(topic)}>
         <ScanLine />
-        聚焦传动系统并隔离高亮
+        聚焦{systemNames[topic.systemId]}系统并隔离高亮
       </button>
 
       <h3>
-        协同结构 <em>{topic.focusPartIds.length}</em>
+        协同结构 <em>{topic.focusPartIds.length - missing.length}</em>
       </h3>
       <div className="part-list">
-        {topic.focusPartIds.map((partId) => (
-          <button key={partId} onClick={() => locate([partId])}>
-            {partName(partId)}
-            <ChevronRight />
-          </button>
-        ))}
+        {topic.focusPartIds.map((partId) => {
+          const part = mounted(partId);
+          return part ? (
+            <button key={partId} onClick={() => locate([part.partId])}>
+              {part.nameZh}
+              <ChevronRight />
+            </button>
+          ) : (
+            <p className="part-missing" key={partId}>
+              {partName(partId)}
+              <span>其他槽位变体</span>
+            </p>
+          );
+        })}
       </div>
+      {missing.length > 0 && (
+        <p className="note">
+          另有 {missing.length} 个部件属于其他槽位变体，在槽位配置中切换后即可查看。
+        </p>
+      )}
 
       <h3>
         工作原理 <em>{topicPrinciples.length}</em>
@@ -114,7 +157,7 @@ export function TopicPanel({ parts }: { parts: AssemblyPart[] }) {
               {m.correctionZh}
             </p>
           ))}
-          <button onClick={() => locate(p.highlightPartIds, 0.18)}>
+          <button onClick={() => focus(p.highlightPartIds, 0.18)}>
             <ScanLine />
             在模型上查看
           </button>
@@ -143,7 +186,7 @@ export function TopicPanel({ parts }: { parts: AssemblyPart[] }) {
           {s.possibleCauses.map((c) => (
             <p key={c.causeZh}>
               {c.causeZh}{" "}
-              <button onClick={() => locate(c.targetPartIds)}>定位部件</button>{" "}
+              <button onClick={() => focus(c.targetPartIds)}>定位部件</button>{" "}
               <button onClick={() => openGuide(c.recommendedGuideId)}>
                 打开流程
               </button>
@@ -160,7 +203,7 @@ export function TopicPanel({ parts }: { parts: AssemblyPart[] }) {
           className="topic-check"
           key={item.itemId}
           onClick={() => {
-            locate(item.targetPartIds, 0);
+            focus(item.targetPartIds, 0);
             openChecklist(list.checklistId);
           }}
         >
