@@ -1,3 +1,4 @@
+import type { Part } from "./catalog";
 export type SystemId =
   | "frame_cockpit"
   | "suspension"
@@ -21,8 +22,12 @@ export interface SlotVariantSpec {
   variantId: string;
   nameZh: string;
   nameEn: string;
-  availability: "implemented_v1" | "schema_reserved";
+  availability: "implemented_v1" | "implemented_v2" | "schema_reserved";
   partIds: string[];
+  partOverrides?: Record<string, string | null>;
+  extraParts?: Part[];
+  geometryHints?: Record<string, number>;
+  armControlLabel?: string;
   requires?: Record<string, string[]>;
   descriptionZh: string;
 }
@@ -138,6 +143,7 @@ export interface RepairStep {
 }
 
 export interface RepairGuideFlow {
+  slotRequirements?: Record<string, string>;
   guideId: string;
   titleZh: string;
   difficulty: "beginner" | "intermediate";
@@ -169,4 +175,23 @@ export interface TopicDefinition {
     status: "reserved";
     noteZh: string;
   }>;
+}
+
+export interface MechanicalPrinciple {
+  principleId: string;
+  titleZh: string;
+  coreMechanismZh: string;
+  analogyZh: string;
+  visualCueZh: string;
+  highlightPartIds: string[];
+  commonMisconceptionsZh: { misconceptionZh: string; correctionZh: string }[];
+  whyThisRepair: {
+    guideId: string;
+    stepIndexes: number[];
+    explanationZh: string;
+  }[];
+  variantOverrides?: Record<
+    string,
+    Partial<Omit<MechanicalPrinciple, "principleId" | "variantOverrides">>
+  >;
 }

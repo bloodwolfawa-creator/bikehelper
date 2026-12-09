@@ -14,8 +14,9 @@ import {
 import {
   AssemblyResolver,
   SwappableSlotRegistry,
-  hydraulic,
+  selectedVariants,
 } from "./data/assembly";
+import { variantAvailable } from "./engine/variants";
 import { L2SubsystemRegistry } from "./engine/subsystems";
 import { Viewport } from "./ui/Viewport";
 import { Workbench, L2WorkbenchShell, CameraTools } from "./ui/Workbench";
@@ -27,7 +28,7 @@ import {
   RepairPanel,
 } from "./ui/Panels";
 import { TopicEntryCard, TopicPanel } from "./ui/Topics";
-import { changeBrake, navigate, useView } from "./state";
+import { changeSlot, navigate, useView } from "./state";
 import "./styles/workshop.css";
 const modes = [
   { label: "结构探索", icon: Box },
@@ -40,10 +41,22 @@ function App() {
     [terms, setTerms] = useState(true);
   const mode = useView((s) => s.mode),
     topic = useView((s) => s.topic),
-    brake = useView((s) => s.brake),
+    selection = useView((s) => s.slotSelection),
     benchId = useView((s) => s.bench),
-    parts = useMemo(() => AssemblyResolver({ "slot.brakes": brake }), [brake]);
-  const bench = L2SubsystemRegistry.find((b) => b.id === benchId);
+    parts = useMemo(() => AssemblyResolver(selection), [selection]);
+  const bench = useMemo(() => {
+    const def = L2SubsystemRegistry.find(
+      (b) => b.id === benchId && b.availableWhen(selection),
+    );
+    return (
+      def && {
+        ...def,
+        parts: def.parts.filter(
+          (p) => !p.availableWhen || p.availableWhen(selection),
+        ),
+      }
+    );
+  }, [benchId, selection]);
   return (
     <>
       <header>
@@ -84,12 +97,13 @@ function App() {
           <div className="studio-head">
             <div>
               <small>{bench ? "SUBSYSTEM / L2" : "ASSEMBLY / L1"}</small>
-              <h1>{bench ? bench.title + "工作台" : "硬尾山地车"}</h1>
+              <h1>{bench ? bench.title + "工作台" : "山地车"}</h1>
               <p>
                 {bench
-                  ? "双活塞 · 夹紧与回位"
-                  : "29″ 轮组 · 1 × 11 传动 · " +
-                    (brake === hydraulic ? "油压碟刹" : "线拉碟刹")}
+                  ? bench.subtitle
+                  : selectedVariants(selection)
+                      .map((v) => v.nameZh)
+                      .join(" · ")}
               </p>
             </div>
             <CameraTools bench={!!bench} />
@@ -121,21 +135,12 @@ function App() {
                   {s.variants.map((v) => (
                     <button
                       key={v.variantId}
-                      disabled={
-                        v.availability !== "implemented_v1" ||
-                        s.slotId !== "slot.brakes"
-                      }
-                      aria-pressed={
-                        (s.slotId === "slot.brakes"
-                          ? brake
-                          : s.defaultVariantId) === v.variantId
-                      }
-                      onClick={() => changeBrake(v.variantId)}
+                      disabled={!variantAvailable(v)}
+                      aria-pressed={selection[s.slotId] === v.variantId}
+                      onClick={() => changeSlot(s.slotId, v.variantId)}
                     >
                       {v.nameZh}
-                      {v.availability === "schema_reserved"
-                        ? " · 扩展预留"
-                        : ""}
+                      {!variantAvailable(v) ? " · 扩展预留" : ""}
                     </button>
                   ))}
                 </section>

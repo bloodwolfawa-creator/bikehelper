@@ -1,3 +1,5 @@
+import { VariantBuilderRegistry } from "./variants";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import * as T from "three";
 import {
   Fabricator,
@@ -334,7 +336,7 @@ const RD_B: Vec3 = [rear - 0.024, 0.798, 0.215];
 const RD_STOP = v(RD_B).add(new T.Vector3(0.049, -0.016, -0.043));
 const RD_STOP_DIR = new T.Vector3(0.816, 0.574, -0.065).normalize();
 
-function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
+export function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
   const [gx, gy] = GUIDE,
     [tx, ty] = TENSION;
   const B = RD_B,
@@ -733,7 +735,7 @@ function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
 }
 
 /** The derailleur's housing stop, shared with the shifter's cable run. */
-function shifterCable(id: string, major: Vec3, minor: Vec3): Unit[] {
+export function shifterCable(id: string, major: Vec3, minor: Vec3): Unit[] {
   /** The handlebar centre-line between the stem and the grip. */
   const bar = (t: number): Vec3 => [
     0.9 - 0.05 * t,
@@ -977,6 +979,26 @@ function shifterCable(id: string, major: Vec3, minor: Vec3): Unit[] {
   return [assemble(id, root, major, minor)];
 }
 
+// The whole-bike view moves each assembly as one piece. Bake its static
+// pivots into geometry once while retaining each distinct surface material.
+function batchAssembly(unit: Unit) {
+  const root = unit.mesh;
+  root.updateMatrixWorld(true);
+  const batches = new Map<T.Material, T.BufferGeometry[]>();
+  root.traverse(child => {
+    if (!(child instanceof T.Mesh)) return;
+    const group = batches.get(child.material) ?? [];
+    group.push(child.geometry.applyMatrix4(child.matrixWorld));
+    batches.set(child.material, group);
+  });
+  root.clear();
+  for (const [material, geometries] of batches) {
+    const merged = mergeGeometries(geometries)!;
+    root.add(new T.Mesh(merged, material));
+    geometries.forEach(g => g.dispose());
+  }
+  return unit;
+}
 const assemblies: Record<string, Assembly> = {
   rear_derailleur: rearDerailleur,
   shifter_cable: shifterCable,
@@ -1075,6 +1097,11 @@ export class ProceduralBikeAdapter implements AssetAdapter {
     );
     const units: Unit[] = [];
     for (const p of parts) {
+      const variant = p.variantId && VariantBuilderRegistry[p.variantId]?.(p, parts);
+      if (variant) {
+        units.push(...variant);
+        continue;
+      }
       function add(recipe: Recipe, [major, minor]: [Vec3, Vec3], pivot?: Vec3) {
         const f = new Fabricator();
         recipe(f);
@@ -1114,7 +1141,7 @@ export class ProceduralBikeAdapter implements AssetAdapter {
       const assembly = assemblies[p.baseId];
       if (assembly) {
         units.push(
-          ...assembly(p.partId, travel[p.baseId][0], travel[p.baseId][1]),
+          ...assembly(p.partId, travel[p.baseId][0], travel[p.baseId][1]).map(batchAssembly),
         );
         continue;
       }

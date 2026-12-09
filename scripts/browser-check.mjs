@@ -31,6 +31,7 @@ try {
     }, frame, { timeout: 30000 });
     const n = await sample.jsonValue();
     assert(n > 0 && n <= 80, label + " " + n);
+    if (label === "desktop L1" || label === "mobile L1") assert(n <= 55, label + " " + n);
     counts[label] = n;
   }
   const click = (name) =>

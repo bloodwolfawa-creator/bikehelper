@@ -6,14 +6,37 @@ import * as T from "three";
 import { ProceduralBikeAdapter } from "../engine/bike";
 import { buildBench, type L2SubsystemDefinition } from "../engine/subsystems";
 import { release, type AssetAdapter, type Unit } from "../engine/sceneTypes";
+import type { ThreeEvent } from "@react-three/fiber";
 import type { AssemblyPart } from "../data/assembly";
-import { home, locate, patch, useView } from "../state";
+import { home, locate, selectDetail, useView } from "../state";
 
 import {
   LIGHTING_RIG as rig,
   RENDERER_CONFIG as renderer,
   INTERACTION_STATES as interaction,
 } from "../engine/materials";
+function pickDetail(
+  event: ThreeEvent<MouseEvent | PointerEvent>,
+  fallback: string,
+) {
+  let object: T.Object3D | null = event.object;
+  while (object) {
+    if (object.userData.detailId) return String(object.userData.detailId);
+    object = object.parent;
+  }
+  return fallback;
+}
+
+// Only silhouette-producing L1 components need a shadow pass.
+const shadowCasters = new Set([
+  "frame_main",
+  "suspension_fork",
+  "tires_tubes",
+  "wheel_front_rim_hub",
+  "wheel_rear_rim_hub",
+  "crankset_1x",
+  "saddle",
+]);
 const defaultAdapter = new ProceduralBikeAdapter();
 interface Props {
   parts: AssemblyPart[];
@@ -58,11 +81,21 @@ function Model({
     onHover("");
     onError("");
     const load = async () => {
-      const result = bench ? buildBench(bench) : await adapter.load(parts);
+      const result = bench
+        ? buildBench(bench, useView.getState().slotSelection)
+        : await adapter.load(parts);
       if (cancelled) {
         release(result);
         return;
       }
+      const casters = new Set(
+        parts.filter((p) => shadowCasters.has(p.baseId)).map((p) => p.partId),
+      );
+      for (const unit of result)
+        unit.mesh.traverse((object) => {
+          if (object instanceof T.Mesh)
+            object.castShadow = !!bench || casters.has(unit.id);
+        });
       owned = result;
       setUnits(result);
       animation.current.last = -1;
@@ -97,7 +130,13 @@ function Model({
         origin[1] + major[1] * first + minor[1] * second,
         origin[2] + major[2] * first + minor[2] * second,
       );
-      if (bench) bench.animate(u, a.pressure, s.offset, s.cut);
+      for (const part of u.subParts ?? []) {
+        part.object.position.set(...part.origin);
+        part.object.position.x += part.axis[0] * first;
+        part.object.position.y += part.axis[1] * first;
+        part.object.position.z += part.axis[2] * first;
+      }
+      if (bench) bench.animate(u, s.l2Params, dt);
       if (u.arm) mesh.rotation.z = a.pressure * 0.43;
       if (u.spin && s.spin) mesh.rotation.z -= dt * 0.9;
       mesh.visible = !!bench || !s.filter || system.get(u.id) === s.filter;
@@ -127,23 +166,34 @@ function Model({
     if (a.following) {
       const { target, eye, direction, box, point } = vectors;
       const unit = units.find((u) => u.id === s.cameraId);
-      if (unit) {
+      const child =
+        bench && s.cameraId
+          ? units
+              .find((u) => u.subParts?.some((p) => p.id === s.cameraId))
+              ?.subParts?.find((p) => p.id === s.cameraId)
+          : undefined;
+      if (child) {
+        box.setFromObject(child.object).getCenter(target);
+      } else if (unit) {
         unit.box.getCenter(point);
         target.copy(point).add(unit.mesh.position);
-      } else target.set(0, bench ? -0.08 : 1.04, 0);
+      } else if (bench) target.set(...bench.defaultCamera.target);
+      else target.set(0, 1.04, 0);
       const aspect = size.width / Math.max(1, size.height);
-      const height = bench ? 2.45 : 2.9,
-        width = bench ? 2.5 : 5.35;
+      const height = bench?.defaultCamera.height ?? 2.9,
+        width = bench?.defaultCamera.width ?? 5.35;
       let distance = Math.max(height, width / aspect) * 1.43;
-      if (unit) {
-        box.copy(unit.box);
+      if (unit || child) {
+        if (unit) box.copy(unit.box);
         distance = Math.max(
           1.55,
           box.getSize(point).length() * 1.35,
           1.6 / aspect,
         );
       }
-      direction.set(bench ? 0.6 : 0.23, bench ? 0.22 : 0.19, 1).normalize();
+      if (bench) direction.set(...bench.defaultCamera.direction);
+      else direction.set(0.23, 0.19, 1);
+      direction.normalize();
       eye.copy(target).addScaledVector(direction, distance);
       camera.position.lerp(eye, t);
       orbit.target.lerp(target, t);
@@ -159,7 +209,9 @@ function Model({
     gl.info.reset();
     gl.render(scene, camera);
     if (!units.length) return;
-    gl.domElement.dataset.frame = String(Number(gl.domElement.dataset.frame ?? 0) + 1);
+    gl.domElement.dataset.frame = String(
+      Number(gl.domElement.dataset.frame ?? 0) + 1,
+    );
     gl.domElement.dataset.calls = String(gl.info.render.calls);
     gl.domElement.dataset.geometries = String(gl.info.memory.geometries);
   }, 1);
@@ -187,25 +239,24 @@ function Model({
       {units.map((u, i) => (
         <primitive
           key={u.id + i}
-          castShadow
           // Chain plates are far thinner than a shadow-map texel; receiving
           // shadows on them only produces acne.
           receiveShadow={!(u.mesh instanceof T.InstancedMesh)}
           object={u.mesh}
           dispose={null}
-          onPointerOver={(e: { stopPropagation: () => void }) => {
+          onPointerOver={(e: ThreeEvent<PointerEvent>) => {
             e.stopPropagation();
-            hovered.current = u.id;
-            onHover(u.id);
+            hovered.current = pickDetail(e, u.id);
+            onHover(hovered.current);
           }}
           onPointerOut={() => {
             hovered.current = "";
             onHover("");
           }}
-          onClick={(e: { stopPropagation: () => void; delta: number }) => {
+          onClick={(e: ThreeEvent<MouseEvent>) => {
             e.stopPropagation();
             if (e.delta > 5) return;
-            if (bench) patch({ detail: u.id });
+            if (bench) selectDetail(pickDetail(e, u.id));
             else locate([u.id]);
           }}
         />

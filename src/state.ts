@@ -1,12 +1,19 @@
 import { create } from "zustand";
-import { AssemblyResolver, hydraulic } from "./data/assembly";
+import {
+  AssemblyResolver,
+  defaultSelection,
+  selectedVariants,
+  SwappableSlotRegistry,
+} from "./data/assembly";
+import { L2SubsystemRegistry, type L2Params } from "./engine/subsystems";
 import type { SystemId, TopicDefinition } from "./data/schema";
 interface ViewState {
   mode: number;
   guide: string;
   topic: string;
   checklist: string;
-  brake: string;
+  slotSelection: Record<string, string>;
+  l2Params: L2Params;
   workTarget: boolean;
   selected: string;
   highlight: string[];
@@ -16,8 +23,6 @@ interface ViewState {
   detail: string;
   spread: number;
   pressure: number;
-  offset: boolean;
-  cut: boolean;
   spin: boolean;
   focus: number;
   cameraId: string;
@@ -27,7 +32,8 @@ const initial: ViewState = {
   guide: "",
   topic: "",
   checklist: "",
-  brake: hydraulic,
+  slotSelection: defaultSelection,
+  l2Params: {},
   workTarget: false,
   selected: "frame_main",
   highlight: [],
@@ -37,8 +43,6 @@ const initial: ViewState = {
   detail: "",
   spread: 0,
   pressure: 0,
-  offset: false,
-  cut: false,
   spin: false,
   focus: 0,
   cameraId: "",
@@ -60,32 +64,53 @@ export function locate(ids: string[], explosion?: number, workTarget = false) {
 export function home() {
   patch({ cameraId: "", focus: useView.getState().focus + 1 });
 }
-export function changeBrake(brake: string) {
-  const s = useView.getState(),
-    from = AssemblyResolver({ "slot.brakes": s.brake }),
-    to = AssemblyResolver({ "slot.brakes": brake });
-  const mapId = (id: string) =>
-    to.find((p) => p.baseId === from.find((old) => old.partId === id)?.baseId)
-      ?.partId ?? id;
+export function changeSlot(slotId: string, variantId: string) {
+  const s = useView.getState();
+  const selection = { ...s.slotSelection, [slotId]: variantId };
+  const slot = SwappableSlotRegistry.find((v) => v.slotId === slotId);
+  if (!slot?.variants.some((v) => v.variantId === variantId))
+    throw new Error("未知槽位或变体 " + slotId + "/" + variantId);
+  // The latest explicit choice wins. Revert an incompatible dependent to its default.
+  for (const [i, variant] of selectedVariants(selection).entries()) {
+    for (const [required, allowed] of Object.entries(variant.requires ?? {})) {
+      if (allowed.includes(selection[required])) continue;
+      if (required === slotId) {
+        const dependent = SwappableSlotRegistry[i];
+        selection[dependent.slotId] = dependent.defaultVariantId;
+      } else selection[required] = allowed[0];
+    }
+  }
+  const from = AssemblyResolver(s.slotSelection),
+    to = AssemblyResolver(selection);
+  const mapId = (id: string) => {
+    const base = from.find((p) => p.partId === id)?.baseId;
+    return to.find((p) => p.baseId === base)?.partId ?? "";
+  };
   patch({
-    brake,
+    slotSelection: selection,
     bench: "",
     detail: "",
+    l2Params: {},
     pressure: 0,
-    selected: mapId(s.selected),
-    highlight: s.highlight.map(mapId),
+    selected: mapId(s.selected) || to[0].partId,
+    highlight: s.highlight.map(mapId).filter(Boolean),
     cameraId: mapId(s.cameraId),
     focus: s.focus + 1,
   });
 }
+export function selectDetail(id: string) {
+  patch({ detail: id, cameraId: id, focus: useView.getState().focus + 1 });
+}
 export function openBench(id: string) {
+  const def = L2SubsystemRegistry.find(
+    (d) => d.id === id && d.availableWhen(useView.getState().slotSelection),
+  );
+  if (!def) return;
   patch({
     bench: id,
     detail: "",
     spread: 0,
-    pressure: 0,
-    cut: true,
-    offset: false,
+    l2Params: Object.fromEntries(def.controls.map((c) => [c.key, c.initial])),
   });
   home();
 }
@@ -105,13 +130,17 @@ export function navigate(mode: number) {
 }
 /** Isolate a topic's system in the 3D view and highlight the parts it is about. */
 export function focusTopic(topic: TopicDefinition) {
+  const parts = AssemblyResolver(useView.getState().slotSelection);
+  const ids = topic.focusPartIds.flatMap(
+    (id) => parts.find((p) => p.baseId === id || p.partId === id)?.partId ?? [],
+  );
   patch({
     topic: topic.topicId,
     bench: "",
     workTarget: false,
     filter: topic.systemId,
-    highlight: topic.focusPartIds,
-    selected: topic.focusPartIds[0],
+    highlight: ids,
+    selected: ids[0] ?? parts[0].partId,
     explosion: 0,
     cameraId: "",
     focus: useView.getState().focus + 1,

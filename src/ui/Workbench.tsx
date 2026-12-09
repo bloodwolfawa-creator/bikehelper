@@ -1,5 +1,5 @@
 import { ArrowLeft, Focus, Layers, RotateCw } from "lucide-react";
-import { mechanical } from "../data/assembly";
+import { selectedVariants } from "../data/assembly";
 import { systemNames } from "../data/catalog";
 import type { SystemId } from "../data/schema";
 import type { L2SubsystemDefinition } from "../engine/subsystems";
@@ -47,31 +47,50 @@ export function L2WorkbenchShell({
           <ArrowLeft />
           返回整车
         </button>
-        <button aria-pressed={s.cut} onClick={() => patch({ cut: !s.cut })}>
-          {d.controls.shell}
-        </button>
-        <button
-          aria-pressed={s.offset}
-          onClick={() => patch({ offset: !s.offset })}
-        >
-          {d.controls.offset}
-        </button>
+        {d.controls
+          .filter((c) => c.kind === "toggle")
+          .map((c) => (
+            <button
+              key={c.key}
+              aria-pressed={!!s.l2Params[c.key]}
+              onClick={() =>
+                patch({
+                  l2Params: {
+                    ...s.l2Params,
+                    [c.key]: Number(!s.l2Params[c.key]),
+                  },
+                })
+              }
+            >
+              {c.label}
+            </button>
+          ))}
       </div>
       <Slider
         label="零件爆炸"
         value={s.spread}
         onChange={(spread) => patch({ spread })}
       />
-      <Slider
-        label={d.controls.squeeze}
-        value={s.pressure}
-        onChange={(pressure) => patch({ pressure })}
-      />
+      {d.controls
+        .filter((c) => c.kind === "slider")
+        .map((c) => (
+          <Slider
+            key={c.key}
+            label={c.label}
+            value={s.l2Params[c.key]}
+            onChange={(value) =>
+              patch({ l2Params: { ...s.l2Params, [c.key]: value } })
+            }
+          />
+        ))}
     </div>
   );
 }
 export function Workbench() {
   const s = useView();
+  const armControl = selectedVariants(s.slotSelection).find(
+    (v) => v.armControlLabel,
+  )?.armControlLabel;
   return (
     <div className="hud">
       <div className="row">
@@ -95,9 +114,9 @@ export function Workbench() {
         <span>50 · 总成</span>
         <span>100 · 细拆</span>
       </div>
-      {s.brake === mechanical && (
+      {armControl && (
         <Slider
-          label="拉动线碟悬臂"
+          label={armControl}
           value={s.pressure}
           onChange={(pressure) => patch({ pressure })}
         />
