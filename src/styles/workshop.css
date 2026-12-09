@@ -279,6 +279,13 @@ p {
 em {
   font: 11px var(--bh-font-mono);
 }
+/* Icon + label stay together; only the trailing chevron or badge is pushed right. */
+.part-list button {
+  justify-content: flex-start;
+}
+.part-list button > :last-child {
+  margin-left: auto;
+}
 details {
   border-block-end: 1px solid var(--bh-hairline-strong);
 }

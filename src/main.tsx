@@ -76,7 +76,9 @@ function variantHints(v: SlotVariantSpec) {
 function App() {
   const [slots, setSlots] = useState(false),
     [terms, setTerms] = useState(true),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState<{ slotId?: string; text: string } | null>(
+      null,
+    );
   const mode = useView((s) => s.mode),
     topic = useView((s) => s.topic),
     selection = useView((s) => s.slotSelection),
@@ -121,13 +123,13 @@ function App() {
       .map((p) => p.nameZh);
     if (added.length) notes.push("已挂载 " + added.join("、"));
     if (removed.length) notes.push("已卸下 " + removed.join("、"));
-    setNotice(notes.join("；"));
+    setNotice({ slotId, text: notes.join("；") });
   }
   function resetSlots() {
     for (const slot of SwappableSlotRegistry)
       if (useView.getState().slotSelection[slot.slotId] !== slot.defaultVariantId)
         changeSlot(slot.slotId, slot.defaultVariantId);
-    setNotice("已复位为默认预设");
+    setNotice({ text: "已复位为默认预设" });
   }
   return (
     <>
@@ -259,7 +261,9 @@ function App() {
                   已改 {changed.length} / {SwappableSlotRegistry.length}
                 </span>
               </div>
-              {notice && <p className="note slot-notice">{notice}</p>}
+              {notice && !notice.slotId && (
+                <p className="note slot-notice">{notice.text}</p>
+              )}
               {SwappableSlotRegistry.map((slot) => (
                 <section className="slot-card" key={slot.slotId}>
                   <h3>
@@ -292,6 +296,9 @@ function App() {
                       </div>
                     );
                   })}
+                  {notice?.slotId === slot.slotId && notice.text && (
+                    <p className="note slot-notice">{notice.text}</p>
+                  )}
                 </section>
               ))}
             </>
