@@ -1,13 +1,12 @@
 import type { SlotVariantSpec } from "../../data/schema";
 import type { VariantBuilder } from "./types";
+import { forkVariants } from "./fork";
+import { seatpostVariants } from "./seatpost";
+import { wheelsetVariants } from "./wheelset";
+
 export type { VariantBuilder } from "./types";
-
-// Stage 4 registers builders by the frozen variant ID.
-export const VariantBuilderRegistry: Record<
-  string,
-  VariantBuilder | undefined
-> = {};
-
+export const VariantBuilderRegistry: Record<string, VariantBuilder | undefined> =
+  Object.assign({}, forkVariants, seatpostVariants, wheelsetVariants);
 export function variantAvailable(variant: SlotVariantSpec) {
   return (
     variant.availability !== "schema_reserved" ||
