@@ -4,13 +4,15 @@ import { release, type Unit } from "../sceneTypes";
 import { defaultSelection } from "../../data/assembly";
 import { brakeBench } from "./hydraulicDisc";
 import { headsetBench } from "./headset";
+import { hubBench } from "./rearHubCassette";
 import type { L2SubsystemDefinition } from "./types";
-export { brakeBench, headsetBench };
+export { brakeBench, headsetBench, hubBench };
 export type * from "./types";
 
 export const L2SubsystemRegistry: L2SubsystemDefinition[] = [
   brakeBench,
   headsetBench,
+  hubBench,
 ];
 
 // A material may be reused by several meshes within one pick target. Only

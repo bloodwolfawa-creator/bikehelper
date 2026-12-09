@@ -315,6 +315,18 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.headset.lower_cup': 'anodizedAluminumRaw',
   'l2.headset.lower_bearing': 'chromeStanchion',
   'l2.headset.crown_race_steerer': 'anodizedAluminumRaw',
+
+  // L2 后花鼓与塔基 10 零件
+  'l2.hub.hub_shell': 'anodizedAluminumGraphite',
+  'l2.hub.axle': 'blackOxideSteel',
+  'l2.hub.end_caps': 'anodizedAluminumRaw',
+  'l2.hub.cartridge_bearings': 'chromeStanchion',
+  'l2.hub.freehub_body': 'anodizedAluminumRaw',
+  'l2.hub.pawls': 'anodizedAluminumRaw',
+  'l2.hub.pawl_spring': 'chromeStanchion',
+  'l2.hub.ratchet_ring': 'blackOxideSteel',
+  'l2.hub.cassette_stack': 'blackOxideSteel',
+  'l2.hub.lockring': 'anodizedAluminumGraphite',
 }
 
 /* ==========================================================================
