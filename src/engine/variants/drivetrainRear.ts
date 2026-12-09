@@ -159,7 +159,7 @@ function cassette12s(id: string): Unit {
     0.03,
     12,
   );
-  return bake(id, f, partMaterial("brushedStainlessRotor"));
+  return bake(id, f, partMaterial("blackOxideSteel"));
 }
 
 /* --- Single-speed cog, spacers and lockring --------------------------------- */
@@ -179,7 +179,7 @@ function singleSpeedCog(id: string): Unit {
   );
   f.rod([REAR_X, AXLE_Y, z + 0.004], [REAR_X, AXLE_Y, z + 0.014], 0.03, graphite, 0.03, 20);
   f.rod([REAR_X, AXLE_Y, z + 0.014], [REAR_X, AXLE_Y, z + 0.022], 0.027, bright, 0.027, 12);
-  return bake(id, f, partMaterial("brushedStainlessRotor"));
+  return bake(id, f, partMaterial("blackOxideSteel"));
 }
 
 /* --- Chain tensioner -------------------------------------------------------- */
