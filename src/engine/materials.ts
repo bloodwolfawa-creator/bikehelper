@@ -301,6 +301,20 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.brake.rotor_fixing_bolts_6bolt': 'anodizedAluminumRaw',
   'l2.brake.bleed_port_cap': 'anodizedAluminumRaw',
   'l2.brake.banjo_hose_entry': 'anodizedAluminumRaw',
+
+  // L2 无螺纹碗组 12 零件
+  'l2.headset.top_cap': 'anodizedAluminumGraphite',
+  'l2.headset.preload_bolt': 'anodizedAluminumRaw',
+  'l2.headset.stem_clamp': 'anodizedAluminumGraphite',
+  'l2.headset.spacer': 'anodizedAluminumRaw',
+  'l2.headset.dust_cover': 'engineeringPolymer',
+  'l2.headset.compression_ring': 'anodizedAluminumRaw',
+  'l2.headset.upper_bearing': 'chromeStanchion',
+  'l2.headset.upper_cup': 'anodizedAluminumRaw',
+  'l2.headset.head_tube': 'frameSatinTitanium',
+  'l2.headset.lower_cup': 'anodizedAluminumRaw',
+  'l2.headset.lower_bearing': 'chromeStanchion',
+  'l2.headset.crown_race_steerer': 'anodizedAluminumRaw',
 }
 
 /* ==========================================================================

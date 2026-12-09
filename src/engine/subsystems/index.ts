@@ -3,11 +3,15 @@ import { Fabricator } from "../geometry";
 import { release, type Unit } from "../sceneTypes";
 import { defaultSelection } from "../../data/assembly";
 import { brakeBench } from "./hydraulicDisc";
+import { headsetBench } from "./headset";
 import type { L2SubsystemDefinition } from "./types";
-export { brakeBench };
+export { brakeBench, headsetBench };
 export type * from "./types";
 
-export const L2SubsystemRegistry: L2SubsystemDefinition[] = [brakeBench];
+export const L2SubsystemRegistry: L2SubsystemDefinition[] = [
+  brakeBench,
+  headsetBench,
+];
 
 // A material may be reused by several meshes within one pick target. Only
 // split it when another target needs independent emissive state.
