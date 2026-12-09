@@ -2,21 +2,31 @@
   {
     "topicId": "topic.shifting_and_chain",
     "titleZh": "变速与链条专题",
-    "taglineZh": "指拨、拉线、后拨、导轮、链条与飞轮如何协同，以及换挡、掉链和链条保养该怎么做。",
+    "taglineZh": "从右手指拨、前拨、多盘链线到链条和飞轮，理解索引换挡、掉链、磨损检查与不同传动变体的维护边界。",
     "systemId": "drivetrain",
     "focusPartIds": [
       "rear_derailleur",
       "chain_1x",
       "shifter_cable",
       "cassette",
-      "crankset_1x"
+      "crankset_1x",
+      "front_derailleur",
+      "shifter_left_cable",
+      "crankset_2x",
+      "cassette_12s",
+      "chain_12s",
+      "single_speed_cog",
+      "chain_tensioner"
     ],
     "principleIds": [
       "principle.gear_ratio_chain_indexing",
+      "principle.front_derailleur_multi_chainline",
       "principle.freehub_ratchet_pawl"
     ],
     "guideIds": [
       "repair.rear_derailleur_indexing",
+      "repair.front_derailleur_setup",
+      "repair.multispeed_chain_length_drop",
       "repair.chain_drop_quicklink",
       "repair.routine_post_rain_maintenance"
     ],
@@ -28,7 +38,9 @@
       "symptom.chain_stiff_link",
       "symptom.drivetrain_noisy",
       "symptom.crank_play_creak",
-      "symptom.freehub_abnormal"
+      "symptom.freehub_abnormal",
+      "symptom.front_derailleur_cage_rub",
+      "symptom.front_shift_jammed"
     ],
     "inspectionItemIds": [
       "pre.drivetrain",
@@ -37,20 +49,121 @@
       "crash.derailleur",
       "crash.chain_crank",
       "descent.chain_derailleur",
-      "descent.bags_controls"
+      "descent.bags_controls",
+      "pre.front_derailleur",
+      "crash.front_derailleur",
+      "descent.front_derailleur"
     ],
     "extensionSlots": [
       {
         "slotId": "topic.chain.deep_knowledge",
         "titleZh": "链条深度知识",
         "status": "reserved",
-        "noteZh": "预留位：链型与节距、内外链片与销轴结构、窄宽齿配合、链线与链长换算等深度内容接入后在此展开。"
+        "noteZh": "链条节距不是速别：常见多速链条节距相同，外链宽、内宽与齿形才随系统变化。链条由内链片、外链片、销轴与滚子组成，销轴拉长和滚子磨损会让节距表观增加，继而改变与飞轮、盘齿的接触。1x 窄宽齿通过交替齿宽稳定内外链片，仍需要正确速别链条和合适链线；2x 的链长按大盘—后最大飞轮、不经过后拨的路径再加两节；单速不套用这个多速公式。Park Tool CC-2 的 11/12 速一般更换参考为 0.5%，单速参考为 1.0%，读数只是判断入口，仍需结合跳链和齿面状态。快扣必须匹配品牌与速别，方向按厂家要求，锁合时听到或感到完全扣入再用手拉检查。"
       },
       {
         "slotId": "topic.shifting.deep_knowledge",
         "titleZh": "变速系统深度知识",
         "status": "reserved",
-        "noteZh": "预留位：拉线比、阻尼稳链器、H/L 限位与 B 张力的量化推导接入后在此展开。"
+        "noteZh": "后拨换挡由指拨拉线量、后拨拉线比和飞轮齿距共同决定；微调只改变索张力，不能修复弯曲尾勾、错误 B 张力、卡涩线管或不兼容组合。稳链器增加导轮架转动阻力，目的是降低颠簸中的链条摆动，不是消除所有链条噪声。H/L 限位约束两端，B 张力影响上导轮与飞轮间距，三者不能互相替代。前拨则先确定制式、高度和角度，再依次设置 L、装线、索张力和 H；FD-M5100-M 的导板高度为 1–3 mm，FD-M5100 的 L、索引观察与 H 间隙均为对应档位下 0–0.5 mm。双盘没有中盘索引，三盘中盘必须按对应手册。极端交叉链线的摩擦应通过换用更合理齿比减少，不能用放松防掉链限位来换取安静。"
+      }
+    ]
+  },
+  {
+    "topicId": "topic.frame_geometry_fitting",
+    "titleZh": "车架几何与骑行适配专题",
+    "taglineZh": "把车架尺寸、座高、把立与操控位置连成一套可复测的调整方法，并分清适配、碗组、升降座管和避震设定。",
+    "systemId": "frame_cockpit",
+    "focusPartIds": [
+      "frame_main",
+      "frame_full_sus",
+      "stem",
+      "handlebar_grips",
+      "saddle",
+      "seatpost_clamp",
+      "seatpost_dropper",
+      "dropper_remote",
+      "suspension_fork",
+      "fork_rigid_carbon"
+    ],
+    "principleIds": [
+      "principle.frame_triangle_rotor_load",
+      "principle.air_spring_hydraulic_damping",
+      "principle.dropper_remote_locking"
+    ],
+    "guideIds": [
+      "repair.geometry_bikefitting_basics",
+      "repair.headset_preload_align",
+      "repair.suspension_sag_care",
+      "repair.dropper_external_checks"
+    ],
+    "symptomIds": [
+      "symptom.seatpost_slip",
+      "symptom.handlebar_misaligned",
+      "symptom.headset_knock",
+      "symptom.dropper_slow_return",
+      "symptom.dropper_slip_under_load"
+    ],
+    "inspectionItemIds": [
+      "pre.cockpit",
+      "pre.saddle",
+      "crash.cockpit",
+      "crash.saddle",
+      "descent.headset",
+      "pre.dropper",
+      "crash.dropper",
+      "descent.dropper"
+    ],
+    "extensionSlots": [
+      {
+        "slotId": "topic.geometry.adjustment_order",
+        "titleZh": "调整顺序与复测记录",
+        "status": "reserved",
+        "noteZh": "先检查车架、前叉、舵管和座舱结构，再确定座垫高度、前后位置与把位，最后处理避震 SAG 和升降座管外部状态。一次只改一个变量，记录原始尺寸、方向和试骑感受；疼痛、麻木或失控感不是必须适应的正常结果。几何适配不能通过过紧把立、座管夹或错误碗组预紧来补偿，也不能把前叉气压当作改变车架尺寸的工具。"
+      }
+    ]
+  },
+  {
+    "topicId": "topic.bike_tools_guide",
+    "titleZh": "自行车工具与任务选择专题",
+    "taglineZh": "按维修任务选择扳手、扭力工具、链条工具和专用拆装工具，先判断接口与风险，再决定是否在家操作。",
+    "systemId": "frame_cockpit",
+    "focusPartIds": [
+      "frame_main",
+      "chain_1x",
+      "cassette",
+      "bottom_bracket",
+      "suspension_fork",
+      "tires_tubeless",
+      "wheel_front_rim_hub",
+      "wheel_rear_rim_hub"
+    ],
+    "principleIds": [
+      "principle.freehub_ratchet_pawl",
+      "principle.tubeless_air_sealant",
+      "principle.air_spring_hydraulic_damping"
+    ],
+    "guideIds": [
+      "repair.toolkit_selection",
+      "repair.routine_post_rain_maintenance",
+      "repair.cassette_removal_installation",
+      "repair.bsa73_crank_service",
+      "repair.suspension_sag_care",
+      "repair.tubeless_sealant_service",
+      "repair.wheel_axle_qr_thru"
+    ],
+    "symptomIds": [],
+    "inspectionItemIds": [
+      "pre.drivetrain",
+      "pre.crank_pedals",
+      "pre.cockpit"
+    ],
+    "extensionSlots": [
+      {
+        "slotId": "topic.tools.task_matrix",
+        "titleZh": "任务—工具—风险矩阵",
+        "status": "reserved",
+        "noteZh": "日常清洁检查需要合适刷具、链条润滑剂和量具；飞轮拆装按飞轮与塔基制式选择套筒、链鞭及锁环工具；BSA 中轴和牙盘分别使用匹配花键或外齿工具，并核实施力方向；前叉与后胆外部气压设定使用避震打气筒，普通落地打气筒不能替代小量高压调节。扭力扳手要在量程内使用，碳纤部件、碳舵管和未知规格不能凭手感补值。高压气室、后胆氮气腔、阻尼油路和碳纤维结构损伤不属于通用家用工具任务，应转交合格车店或授权中心。"
       }
     ]
   }
