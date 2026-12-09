@@ -154,11 +154,15 @@ function Model({
       )
         a.following = false;
     }
-    // Report the previous complete WebGL render for the performance acceptance check.
-    gl.domElement.dataset.calls = String(gl.info.render.calls);
-    gl.info.reset();
-    gl.domElement.dataset.geometries = String(gl.info.memory.geometries);
   });
+  useFrame(({ scene, camera }) => {
+    gl.info.reset();
+    gl.render(scene, camera);
+    if (!units.length) return;
+    gl.domElement.dataset.frame = String(Number(gl.domElement.dataset.frame ?? 0) + 1);
+    gl.domElement.dataset.calls = String(gl.info.render.calls);
+    gl.domElement.dataset.geometries = String(gl.info.memory.geometries);
+  }, 1);
   return (
     <>
       <ambientLight

@@ -23,13 +23,13 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   const counts = {};
   async function ready(label) {
-    await page.waitForFunction(
-      () => Number(document.querySelector("canvas")?.dataset.calls) > 0,
-      {},
-      { timeout: 20000 },
-    );
-    await page.waitForTimeout(450);
-    const n = Number(await page.locator("canvas").getAttribute("data-calls"));
+    const frame = Number(await page.locator("canvas").getAttribute("data-frame"));
+    const sample = await page.waitForFunction((previous) => {
+      const data = document.querySelector("canvas")?.dataset;
+      if (Number(data?.frame) >= previous + 2 && Number(data?.calls) > 0)
+        return Number(data.calls);
+    }, frame, { timeout: 30000 });
+    const n = await sample.jsonValue();
     assert(n > 0 && n <= 80, label + " " + n);
     counts[label] = n;
   }
@@ -85,12 +85,18 @@ try {
   await click("复位视角");
   await ready("mechanical whole bike");
   await click("安全检车");
+  const checkboxNames = new Set();
   for (const opt of [
     "inspection.pre_ride_full",
     "inspection.post_crash",
     "inspection.pre_descent",
   ]) {
     await page.getByLabel("检车场景").selectOption(opt);
+    for (const box of await page.getByRole("checkbox").all()) {
+      const label = await box.getAttribute("aria-label");
+      assert(label && !checkboxNames.has(label), "Duplicate inspection label " + label);
+      checkboxNames.add(label);
+    }
     await page.getByRole("checkbox").first().check();
     assert.match(
       await page.locator("aside progress").getAttribute("value"),

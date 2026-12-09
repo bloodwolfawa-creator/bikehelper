@@ -443,12 +443,10 @@ export function InspectionPanel({ parts }: { parts: AssemblyPart[] }) {
       <progress max={list.items.length} value={count} />
       <p className="warning">{list.globalSafetyBannerZh}</p>
       {count === list.items.length && <p>{list.completionNoteZh}</p>}
-      {list.items.map((i) => (
+      {list.items.map((i, index) => (
         <div className="check" key={i.itemId}>
           <input
-            aria-label={
-              "通过" + systemNames[i.category as keyof typeof systemNames]
-            }
+            aria-label={`${list.titleZh} · 通过第 ${index + 1} 项 · ${i.actionZh}`}
             type="checkbox"
             checked={!!checked[key(i.itemId)]}
             onChange={(e) => {
