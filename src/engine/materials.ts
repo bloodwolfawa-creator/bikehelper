@@ -301,6 +301,16 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.brake.rotor_fixing_bolts_6bolt': 'anodizedAluminumRaw',
   'l2.brake.bleed_port_cap': 'anodizedAluminumRaw',
   'l2.brake.banjo_hose_entry': 'anodizedAluminumRaw',
+
+  // L2 后拨与变速 8 个独立零件（12 个 V1 子分组沿用 rear_derailleur / shifter_cable 材质）
+  'l2.drivetrain.linkage_return_spring': 'derailleurBody',
+  'l2.drivetrain.shifter_cover': 'cutawayShellCheap',
+  'l2.drivetrain.takeup_ratchet': 'derailleurBody',
+  'l2.drivetrain.release_ratchet': 'derailleurBody',
+  'l2.drivetrain.cable_spool': 'derailleurBody',
+  'l2.drivetrain.release_pawl': 'anodizedAluminumRaw',
+  'l2.drivetrain.front_guide_cage': 'derailleurBody',
+  'l2.drivetrain.front_cable_linkage': 'derailleurBody',
 }
 
 /* ==========================================================================
