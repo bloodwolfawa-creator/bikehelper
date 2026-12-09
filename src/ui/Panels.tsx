@@ -293,7 +293,7 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
           <progress value={current + 1} max={guide.steps.length} />
           <h3>{step.titleZh}</h3>
           <p>{step.actionZh}</p>
-          {step.requiredTools?.length && (
+          {(step.requiredTools?.length ?? 0) > 0 && step.requiredTools && (
             <small>{step.requiredTools.join(" · ")}</small>
           )}
           {step.pitfallWarningZh && (

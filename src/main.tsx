@@ -77,7 +77,7 @@ function App() {
       </header>
       <div className="safety">
         <Info />
-        规格与扭矩以本体刻字 / 原厂手册为准
+        规格与扭矩以零件本体刻字或原厂手册为准；碳纤维部件严禁套用铝合金扭矩
       </div>
       <main>
         <section className="studio">

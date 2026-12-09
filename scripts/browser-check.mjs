@@ -120,6 +120,12 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  const banner = await page.locator(".safety").evaluate((el) => ({
+    overflow: el.scrollWidth - el.clientWidth,
+    right: el.getBoundingClientRect().right,
+  }));
+  assert(banner.overflow <= 0, "safety banner overflows at 390px");
+  assert(banner.right <= 390, "safety banner exceeds the 390px viewport");
   if (process.env.SAVE_PREVIEWS)
     await page.screenshot({ path: "../bikehelper-mobile.png" });
   await click("液压碟刹工作台");

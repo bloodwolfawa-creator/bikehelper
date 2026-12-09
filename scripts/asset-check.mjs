@@ -78,6 +78,27 @@ try {
       )
       .concat(brakeBench.parts.map((p) => p.id)),
   );
+  // User-facing copy must never expose internal placeholders or design-doc notes.
+  const leaks = [];
+  const scan = (node, path) => {
+    if (typeof node === "string") {
+      if (/\[待|核验\]|设计书/.test(node)) leaks.push(path + " :: " + node);
+      return;
+    }
+    if (Array.isArray(node)) return node.forEach((v, i) => scan(v, path + "[" + i + "]"));
+    if (node && typeof node === "object")
+      return Object.entries(node).forEach(([k, v]) => scan(v, path + "." + k));
+  };
+  for (const [name, set] of Object.entries({
+    "parts-knowledge": parts,
+    "repair-maintenance-guides": guides,
+    "symptom-mappings": symptoms,
+    "inspection-checklists": checks,
+    "mechanical-principles": principles,
+    topics,
+  }))
+    scan(set, name);
+  assert.deepEqual(leaks, [], "Internal markers leaked into user-facing copy");
   assert.equal(parts.length, expected.size);
   assert.deepEqual(new Set(parts.map((p) => p.partId)), expected);
   const guideIds = new Set(guides.map((g) => g.guideId));

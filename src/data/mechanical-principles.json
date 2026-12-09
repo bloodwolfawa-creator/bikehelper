@@ -89,7 +89,7 @@
     "analogyZh": "三角车架像桁架桥，杆件主要拉或压；碟片像一圈抓住轮缘的制动带，抓住外圈后，力要沿轮辐一样的支撑臂回到中心，而不是在摩擦面凭空消失。",
     "highlightPartIds": ["frame_main", "brake_rotor_front", "brake_rotor_rear", "l2.brake.brake_rotor_disc", "l2.brake.rotor_fixing_bolts_6bolt", "wheel_front_rim_hub", "wheel_rear_rim_hub"],
     "commonMisconceptionsZh": [
-      {"misconceptionZh": "碟片只要能装上花鼓，旋转方向不重要。", "correctionZh": "支撑臂按设计方向传递制动力，必须遵循碟片方向标记与原厂说明。"},
+      {"misconceptionZh": "碟片只要能装上花鼓，旋转方向不重要。", "correctionZh": "支撑臂按设计方向传递制动力，必须遵循碟片方向标记与原厂说明；碟片旋转箭头必须与车轮前进旋转方向一致。"},
       {"misconceptionZh": "六颗碟片螺丝随便逐个拧紧就行。", "correctionZh": "交叉分次锁紧让安装面均匀贴合，品牌与结构对应的扭矩也不能混用。"},
       {"misconceptionZh": "车架只有管子本身承受刹车力，卡钳安装座不影响安全。", "correctionZh": "卡钳反力经安装座传入车架或前叉，安装座裂纹和螺栓松动同样属于结构安全问题。"}
     ],
