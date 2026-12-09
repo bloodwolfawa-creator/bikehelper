@@ -20,7 +20,7 @@ const { alloy, steel, graphite, rubber, brass, bright } = palette;
 /* --- Frame datums -----------------------------------------------------------
    Mirrored from bike.ts, which cannot be imported here: bike.ts reads the
    variant registry, so importing it back would close a cycle. */
-const BB: Vec3 = [-0.3, 0.71, 0];
+export const BB: Vec3 = [-0.3, 0.71, 0];
 const SEAT: Vec3 = [-0.62, 1.63, 0];
 
 export const REAR_X = -1.35;
