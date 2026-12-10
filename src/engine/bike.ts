@@ -1,3 +1,6 @@
+import { FRONT_X as front, REAR_X as rear, AXLE_Y as axle, TIRE as radius,
+  BB as bb, SEAT as seat, HEAD as head, CROWN as crown, forkLeg, FORK_LENGTH,
+  REAR_HALF_WIDTH, rearHalfWidthFor, CHAIN_Z, CHAIN_PITCH, pitchRadius, downTube } from "./frameDatums";
 import { VariantBuilderRegistry } from "./variants";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import * as T from "three";
@@ -20,9 +23,6 @@ import type { AssemblyPart } from "../data/assembly";
 import { localBox, type AssetAdapter, type Unit } from "./sceneTypes";
 
 const { alloy, steel, graphite, rubber, brass, bright } = palette;
-import { FRONT_X as front, REAR_X as rear, AXLE_Y as axle, TIRE as radius,
-  BB as bb, SEAT as seat, HEAD as head, CROWN as crown, forkLeg, FORK_LENGTH,
-  REAR_HALF_WIDTH, CHAIN_Z, CHAIN_PITCH, pitchRadius, downTube } from "./frameDatums";
 
 const COGS = [51, 45, 38, 32, 28, 24, 21, 18, 15, 13, 11];
 const RING_TEETH = 32,
@@ -100,7 +100,7 @@ function caliper(f: Fabricator, x: number, isCable: boolean) {
     for (const side of [-1, 1])
       f.oval([p[0], p[1], p[2] + side * 0.032], [0.045, 0.046, 0.019], alloy);
 }
-function recipes(isCable: boolean): Record<string, Recipe> {
+function recipes(isCable: boolean, rearHalfWidth: number): Record<string, Recipe> {
   return {
     frame_main(f) {
       f.rod(bb, head, 0.088, alloy, 0.065);
@@ -108,7 +108,7 @@ function recipes(isCable: boolean): Record<string, Recipe> {
       f.rod(bb, seat, 0.06, alloy);
       f.rod(crown, head, 0.079, graphite, 0.074);
       for (const s of [-1, 1]) {
-        const dropout: Vec3 = [rear, axle, s * REAR_HALF_WIDTH];
+        const dropout: Vec3 = [rear, axle, s * (rearHalfWidth + 0.021)];
         f.rod(bb, dropout, 0.041, alloy, 0.025);
         f.rod(seat, dropout, 0.033, alloy, 0.021);
       }
@@ -259,7 +259,7 @@ function recipes(isCable: boolean): Record<string, Recipe> {
    future L2 explode bench only has to move the Groups — the recipes stay put.
    Every Group carries `userData.subPartId` and its own local pivot. */
 
-type Assembly = (id: string, major: Vec3, minor: Vec3) => Unit[];
+type Assembly = (id: string, major: Vec3, minor: Vec3, rearHalfWidth: number) => Unit[];
 
 function subAssembly(
   id: string,
@@ -311,7 +311,7 @@ const RD_B: Vec3 = [rear - 0.024, 0.798, 0.215];
 const RD_STOP = v(RD_B).add(new T.Vector3(0.049, -0.016, -0.043));
 const RD_STOP_DIR = new T.Vector3(0.816, 0.574, -0.065).normalize();
 
-export function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
+export function rearDerailleur(id: string, major: Vec3, minor: Vec3, rearHalfWidth = REAR_HALF_WIDTH): Unit[] {
   const [gx, gy] = GUIDE,
     [tx, ty] = TENSION;
   const B = RD_B,
@@ -347,7 +347,7 @@ export function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
   root.userData.subPartId = id;
 
   /* 1 — hanger_group: the frame dropout hook the derailleur threads into. */
-  const hA: Vec3 = [rear, axle, REAR_HALF_WIDTH + 0.004],
+  const hA: Vec3 = [rear, axle, rearHalfWidth + 0.015],
     hB: Vec3 = [B[0], B[1], 0.198];
   const hDelta = v(hB).sub(v(hA)),
     hLen = hDelta.length(),
@@ -388,9 +388,9 @@ export function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
       // B-axle boss the derailleur threads into.
       f.rod([B[0], B[1], 0.186], [B[0], B[1], 0.206], 0.019, steel, 0.019, 18);
       // Hanger fixing screw at the dropout.
-      const s: Vec3 = [rear - 0.006, axle - 0.012, REAR_HALF_WIDTH - 0.002];
-      f.rod(s, [s[0], s[1], 0.124], 0.0125, steel, 0.0125, 16);
-      f.rod([s[0], s[1], 0.122], [s[0], s[1], 0.129], 0.0082, bright, 0.0082, 6);
+      const s: Vec3 = [rear - 0.006, axle - 0.012, rearHalfWidth + 0.009];
+      f.rod(s, [s[0], s[1], s[2] + 0.016], 0.0125, steel, 0.0125, 16);
+      f.rod([s[0], s[1], s[2] + 0.014], [s[0], s[1], s[2] + 0.021], 0.0082, bright, 0.0082, 6);
     }),
   );
 
@@ -1066,8 +1066,10 @@ const travel: Record<string, [Vec3, Vec3]> = {
 };
 export class ProceduralBikeAdapter implements AssetAdapter {
   async load(parts: AssemblyPart[]): Promise<Unit[]> {
+    const rearHalfWidth = rearHalfWidthFor(parts[0]?.geometryHints);
     const build = recipes(
       parts.some((p) => p.partId === "brake_levers_mechanical"),
+      rearHalfWidth,
     );
     const units: Unit[] = [];
     for (const p of parts) {
@@ -1115,7 +1117,7 @@ export class ProceduralBikeAdapter implements AssetAdapter {
       const assembly = assemblies[p.baseId];
       if (assembly) {
         units.push(
-          ...assembly(p.partId, travel[p.baseId][0], travel[p.baseId][1]).map(batchAssembly),
+          ...assembly(p.partId, travel[p.baseId][0], travel[p.baseId][1], rearHalfWidth).map(batchAssembly),
         );
         continue;
       }

@@ -1,3 +1,4 @@
+import { FRONT_X as FRONT, REAR_X as REAR, AXLE_Y as AXLE, TIRE, RIM, QR_REAR_HALF_WIDTH } from "../frameDatums";
 import { Fabricator, palette, radial, tau } from "../geometry";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
@@ -6,7 +7,6 @@ import type { VariantBuilder } from "./types";
 
 const { alloy, steel, graphite, rubber, brass } = palette;
 
-import { FRONT_X as FRONT, REAR_X as REAR, AXLE_Y as AXLE, TIRE, RIM, REAR_HALF_WIDTH } from "../frameDatums";
 const TIRE_TUBE = 0.058;
 const RIM_TUBE = 0.034;
 /** ETRTO bead seat diameter of a 27.5" rim over a 29" rim. */
@@ -157,7 +157,7 @@ const WHEELS: Record<
   { x: number; major: Vec3; dropout: number; lever: [number, number] }
 > = {
   wheel_front_275_qr: { x: FRONT, major: [0.65, -0.32, 0], dropout: 0.163, lever: [-0.125, -0.035] },
-  wheel_rear_275_qr: { x: REAR, major: [-0.64, -0.3, 0], dropout: REAR_HALF_WIDTH + 0.012, lever: [0.097, 0.101] },
+  wheel_rear_275_qr: { x: REAR, major: [-0.64, -0.3, 0], dropout: QR_REAR_HALF_WIDTH + 0.012, lever: [0.097, 0.101] },
 };
 
 export const wheelset275Qr: VariantBuilder = (part) => {

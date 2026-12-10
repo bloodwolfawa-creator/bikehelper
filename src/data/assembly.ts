@@ -1,3 +1,5 @@
+import { BB, SEAT, CROWN, FRONT_AXLE, QR_REAR_HALF_WIDTH, l2Anchors } from "../engine/frameDatums";
+import { subsystemPartIds as newSubsystemPartIds } from "./v3-ids";
 import { baseParts, type Part } from "./catalog";
 import {
   slotVariantIds,
@@ -16,7 +18,6 @@ const slots = [
   ["wheelset", "轮组", "Wheelset", "fork.axle_axis", "29 英寸桶轴"],
   ["seatpost", "座管", "Seatpost", "frame.seat_tube_clamp", "铝合金直座管"],
 ];
-import { BB, SEAT, CROWN, FRONT_AXLE, l2Anchors } from "../engine/frameDatums";
 // Mounts in the procedural model's coordinate system (axles share the Y datum).
 const mounts: Record<string, Vec3> = {
   rear_frame: BB,
@@ -69,7 +70,7 @@ export const SwappableSlotRegistry: SwappableSlotDefinition[] = slots.map(
             },
           }),
           ...(variantId === "wheelset_275_qr_tube" && {
-            geometryHints: { wheelRadiusScale: 27.5 / 29 },
+            geometryHints: { wheelRadiusScale: 27.5 / 29, rearHalfWidth: QR_REAR_HALF_WIDTH },
           }),
           ...(variantId === mechanical && { armControlLabel: "拉动线碟悬臂" }),
         };
@@ -160,6 +161,7 @@ export function getAllExpectedPartIds() {
       s.variants.flatMap((v) => v.partIds),
     ),
     ...Object.values(subsystemPartIds).flat(),
+    ...Object.values(newSubsystemPartIds).flat(),
   ]);
 }
 

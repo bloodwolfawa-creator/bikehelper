@@ -4,7 +4,7 @@ import { stadiumShape } from "../chain";
 import type { Vec3 } from "../../data/schema";
 import type { Unit } from "../sceneTypes";
 import type { VariantBuilder } from "./types";
-import { AXLE_Y, BB, REAR_X, SEAT, HEAD, CROWN, REAR_HALF_WIDTH } from "../frameDatums";
+import { AXLE_Y, BB, REAR_X, SEAT, HEAD, CROWN, rearHalfWidthFor } from "../frameDatums";
 
 const { alloy, steel, graphite, bright, brass } = palette;
 
@@ -21,10 +21,8 @@ const ROCKER: [number, number] = [-0.47, 1.2];
 const SHOCK_REAR: [number, number] = [-0.31, 1.05];
 const AXLE: [number, number] = [REAR_X, AXLE_Y];
 
-/** Chainstay and seatstay planes, clear of the chain's 0.081–0.091 band. */
+/** Chainstay and seatstay planes, outboard of the chain line. */
 const CHAINSTAY_Z = 0.108;
-const STAY_Z = REAR_HALF_WIDTH;
-const HORST_Z = STAY_Z - 0.02;
 const ROCKER_Z = 0.085;
 
 /* --- Shock mount ------------------------------------------------------------ */
@@ -110,7 +108,9 @@ function brush(material: T.MeshPhysicalMaterial) {
 }
 
 /* --- Full-suspension frame -------------------------------------------------- */
-function frameFullSus(id: string): Unit {
+function frameFullSus(id: string, halfWidth: number): Unit {
+  const stayZ = halfWidth + 0.009;
+  const horstZ = stayZ - 0.02;
   const f = new Fabricator();
   // Front triangle, unchanged from the hardtail.
   f.rod(BB, HEAD, 0.088, alloy, 0.065);
@@ -124,28 +124,28 @@ function frameFullSus(id: string): Unit {
     // Chainstay: main pivot to Horst pivot.
     f.rod(
       [MAIN[0], MAIN[1], s * CHAINSTAY_Z],
-      [HORST[0], HORST[1], s * HORST_Z],
+      [HORST[0], HORST[1], s * horstZ],
       0.036,
       alloy,
       0.017,
     );
     // Seatstay: dropout pivot up to the rocker.
     f.rod(
-      [STAY_LOW[0], STAY_LOW[1], s * STAY_Z],
-      [STAY_TOP[0], STAY_TOP[1], s * STAY_Z],
+      [STAY_LOW[0], STAY_LOW[1], s * stayZ],
+      [STAY_TOP[0], STAY_TOP[1], s * stayZ],
       0.014,
       alloy,
       0.018,
     );
     // Dropout: Horst pivot, axle and seatstay pivot on one plate.
-    f.plate(stadiumShape(HORST, 0.018, AXLE, 0.024), 0.012, [0, 0, s * STAY_Z], alloy, 0, 0.003);
-    f.plate(stadiumShape(AXLE, 0.024, STAY_LOW, 0.016), 0.012, [0, 0, s * STAY_Z], alloy, 0, 0.003);
-    f.bolt([AXLE[0], AXLE[1], s * (STAY_Z + 0.012)], 0.014, 0.008, bright);
+    f.plate(stadiumShape(HORST, 0.018, AXLE, 0.024), 0.012, [0, 0, s * stayZ], alloy, 0, 0.003);
+    f.plate(stadiumShape(AXLE, 0.024, STAY_LOW, 0.016), 0.012, [0, 0, s * stayZ], alloy, 0, 0.003);
+    f.bolt([AXLE[0], AXLE[1], s * (stayZ + 0.012)], 0.014, 0.008, bright);
     // Horst and seatstay pivot bolts, short so they never cross the cassette.
-    f.rod([HORST[0], HORST[1], s * (HORST_Z - 0.012)], [HORST[0], HORST[1], s * (STAY_Z + 0.014)], 0.011, bright, 0.011, 6);
+    f.rod([HORST[0], HORST[1], s * (horstZ - 0.012)], [HORST[0], HORST[1], s * (stayZ + 0.014)], 0.011, bright, 0.011, 6);
     f.rod(
-      [STAY_LOW[0], STAY_LOW[1], s * (STAY_Z - 0.014)],
-      [STAY_LOW[0], STAY_LOW[1], s * (STAY_Z + 0.014)],
+      [STAY_LOW[0], STAY_LOW[1], s * (stayZ - 0.014)],
+      [STAY_LOW[0], STAY_LOW[1], s * (stayZ + 0.014)],
       0.009,
       bright,
       0.009,
@@ -173,7 +173,7 @@ function frameFullSus(id: string): Unit {
   f.rod([ROCKER[0], ROCKER[1], -0.1], [ROCKER[0], ROCKER[1], 0.1], 0.016, steel, 0.016, 16);
   // Seatstay bridge and the shock's rear bolt, both spanning the rocker's width.
   f.rod([STAY_TOP[0], STAY_TOP[1], -0.13], [STAY_TOP[0], STAY_TOP[1], 0.13], 0.011, steel, 0.011, 12);
-  for (const s of [-1, 1]) f.bolt([STAY_TOP[0], STAY_TOP[1], s * 0.134], 0.013, 0.006, bright);
+  for (const s of [-1, 1]) f.bolt([STAY_TOP[0], STAY_TOP[1], s * (stayZ + 0.022)], 0.013, 0.006, bright);
   f.rod(
     [SHOCK_REAR[0], SHOCK_REAR[1], -0.1],
     [SHOCK_REAR[0], SHOCK_REAR[1], 0.1],
@@ -237,7 +237,7 @@ function rearShock(id: string): Unit[] {
 }
 
 export const fullSusBuilder: VariantBuilder = (part) => {
-  if (part.partId === "frame_full_sus") return [frameFullSus(part.partId)];
+  if (part.partId === "frame_full_sus") return [frameFullSus(part.partId, rearHalfWidthFor(part.geometryHints))];
   if (part.partId === "rear_shock") return rearShock(part.partId);
   return undefined;
 };

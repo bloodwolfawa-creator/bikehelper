@@ -10,7 +10,7 @@ import { pickDetail, subPartWorldBox, updateHighlight } from "../engine/subsyste
 import { release, type AssetAdapter, type Unit } from "../engine/sceneTypes";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { AssemblyPart } from "../data/assembly";
-import { home, locate, selectDetail, useView } from "../state";
+import { patch, locate, selectDetail, useView } from "../state";
 
 import {
   LIGHTING_RIG as rig,
@@ -32,16 +32,21 @@ interface Props {
   parts: AssemblyPart[];
   bench?: L2SubsystemDefinition;
   adapter?: AssetAdapter;
+  applySag?: (unit: Unit, fraction: number) => void;
+  fittingOverlay?: React.ReactNode;
 }
 function Model({
   parts,
   bench,
   adapter = defaultAdapter,
+  applySag,
+  fittingOverlay,
   onHover,
   onError,
 }: { onHover: (s: string) => void; onError: (s: string) => void } & Props) {
   const [units, setUnits] = useState<Unit[]>([]);
   const refs = useRef<Orbit>(null);
+  const showFitting = useView(s => s.fittingOverlay);
   const animation = useRef({
     explosion: 0,
     pressure: 0,
@@ -104,7 +109,7 @@ function Model({
     };
   }, [parts, bench, adapter, onHover, onError]);
   useEffect(() => {
-    home();
+    patch({ focus: useView.getState().focus + 1 });
   }, [size.width, size.height]);
   useFrame(({ camera }, dt) => {
     const s = useView.getState(),
@@ -132,6 +137,7 @@ function Model({
         part.object.position.z += part.axis[2] * first;
       }
       if (bench) bench.animate(u, s.l2Params, dt);
+      else applySag?.(u, s.sagCompression);
       if (u.arm) mesh.rotation.z = a.pressure * 0.43;
       if (u.spin && s.spin) mesh.rotation.z -= dt * 0.9;
       mesh.visible = !!bench || !s.filter || system.get(u.id) === s.filter;
@@ -177,6 +183,10 @@ function Model({
       else direction.set(0.23, 0.19, 1);
       direction.normalize();
       eye.copy(target).addScaledVector(direction, distance);
+      if (s.cameraPreset) {
+        eye.set(...s.cameraPreset.position);
+        target.set(...s.cameraPreset.target);
+      }
       camera.position.lerp(eye, t);
       orbit.target.lerp(target, t);
       orbit.update();
@@ -220,6 +230,7 @@ function Model({
         />
       ))}
       <group position={[0, groundOffset, 0]}>
+        {!bench && showFitting && fittingOverlay}
         {units.map((u, i) => (
           <primitive
             key={u.id + i}

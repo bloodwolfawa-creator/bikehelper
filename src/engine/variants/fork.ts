@@ -1,3 +1,4 @@
+import { FRONT_AXLE as AXLE, CROWN, FORK_LENGTH as LENGTH, forkLeg as leg } from "../frameDatums";
 import { Fabricator, palette } from "../geometry";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
@@ -8,7 +9,6 @@ const { steel, graphite, rubber } = palette;
 /** Satin carbon: darker than the anodized graphite the base fork is baked in. */
 const carbon = "#1c2128";
 
-import { FRONT_AXLE as AXLE, CROWN, FORK_LENGTH as LENGTH, forkLeg as leg } from "../frameDatums";
 /** The base air fork exposes 120 mm of stanchion over 0.289 of leg. */
 const EXPOSED_120 = 0.289;
 const TRAVEL: [Vec3, Vec3] = [

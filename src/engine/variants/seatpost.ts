@@ -1,3 +1,4 @@
+import { SEAT, HEAD, downTube } from "../frameDatums";
 import { Fabricator, palette, tau } from "../geometry";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
@@ -8,7 +9,6 @@ const { alloy, steel, graphite, rubber, brass } = palette;
 
 /* The seat tube top and the saddle clamp are frozen by the frame and the
    saddle, so the post runs along the same axis as the base recipe. */
-import { SEAT, HEAD, downTube } from "../frameDatums";
 const TOP: Vec3 = [-0.75, 1.965, 0];
 const LENGTH = Math.hypot(TOP[0] - SEAT[0], TOP[1] - SEAT[1]);
 const UNIT_X = (TOP[0] - SEAT[0]) / LENGTH;

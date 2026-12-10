@@ -1,3 +1,4 @@
+import { BB, SEAT, HEAD, CHAIN_Z, pitchRadius } from "../frameDatums";
 import * as T from "three";
 import {
   Fabricator,
@@ -17,7 +18,6 @@ import type { VariantBuilder } from "./types";
 
 const { alloy, steel, graphite, rubber, brass, bright } = palette;
 
-import { BB, SEAT, HEAD, CHAIN_Z, pitchRadius } from "../frameDatums";
 
 const BIG_RING = 36;
 const SMALL_RING = 26;
@@ -136,8 +136,8 @@ const FD_CAGE_V = new T.Vector3(
   0,
 );
 /** The cage straddles both rings, so it is as wide as the ring spacing. */
-const FD_Z_IN = 0.052;
-const FD_Z_OUT = 0.097;
+const FD_Z_IN = CHAIN_Z - 0.034;
+const FD_Z_OUT = CHAIN_Z + 0.011;
 const FD_Z_MID = (FD_Z_IN + FD_Z_OUT) / 2;
 const FD_TAIL = FD_CAGE.clone().addScaledVector(FD_CAGE_U, -0.05);
 const FD_BODY_A = FD_CLAMP.clone().addScaledVector(seatFwd, 0.055).setZ(0.072);
