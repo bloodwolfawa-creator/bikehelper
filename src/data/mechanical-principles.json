@@ -220,7 +220,7 @@
     "titleZh": "前拨拨链、多盘索引与交叉链线防蹭",
     "coreMechanismZh": "前拨导板并不把链条永久固定在某一横向位置，而是在升盘或降盘时用侧面推链，使链条脱离当前盘齿并落到目标盘片。安装高度和角度决定导板相对齿尖的几何关系，L/H 限位只约束内侧和外侧终点，索张力决定索引工作位置。双盘没有中盘索引；三盘的中盘位置需要对应左指拨与前拨组合。交叉链线时链条同时相对前盘和后飞轮偏斜，某些极端组合的摩擦不能靠牺牲掉链保护来完全消除。",
     "analogyZh": "前拨像铁路道岔，盘片像两条或三条轨道。道岔的高度、方向和开放边界先要对准，控制线再负责把它送到正确位置；不能为了让列车不碰道岔，就把轨道尽头的防护栏拆掉。",
-    "highlightPartIds": ["crankset_2x", "front_derailleur", "shifter_left_cable", "l2.drivetrain.front_guide_cage", "l2.drivetrain.front_cable_linkage", "chain_1x", "cassette"],
+    "highlightPartIds": ["crankset_2x", "front_derailleur", "shifter_left_cable", "chain_1x", "cassette"],
     "commonMisconceptionsZh": [
       {"misconceptionZh": "前拨 H/L 限位分别负责高、低速度档的全部换挡质量。", "correctionZh": "限位只约束两端行程，中间索引和换挡还取决于安装、拉线、线管、盘片与链线。"},
       {"misconceptionZh": "前拨导板离大盘越近越好，最好直接贴着齿尖。", "correctionZh": "导板需要原厂规定的高度和角度；以 FD-M5100-M 为例，外导板下沿距大盘齿尖 1–3 mm，而不是贴住齿尖。"},
