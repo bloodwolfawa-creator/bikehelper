@@ -24,7 +24,7 @@
       "rigid_carbon_fork": {},
       "mechanical_disc_single_piston": {
         "titleZh": "机械单边线碟：拉线增力、双侧间隙与碟片受弯",
-        "coreMechanismZh": "长拉线比刹把收起内线，线管提供反力通道，卡钳悬臂把线拉力转换为活动侧活塞推力。活动侧来令片先接触碟片，再把碟片少量推向固定侧来令片完成夹持。固定侧旋钮和活动侧微调分别管理两侧工作间隙；间隙长期不当会让碟片反复侧向挠曲，但不能把所有碟片偏摆都归因于此。",
+        "coreMechanismZh": "长拉线比刹把收起内线，线管提供反力通道，卡钳悬臂把线拉力转换为活动侧活塞推力。活动侧来令片先接触碟片，再把碟片少量推向固定侧来令片完成夹持；这与双边同步夹持的受力路径不同。固定侧旋钮和活动侧微调分别管理两侧工作间隙；间隙长期不当会让碟片反复侧向挠曲，但不能把所有碟片偏摆都归因于此。",
         "analogyZh": "像用一只手把一片软钢尺推向另一侧固定的摩擦块：先让一侧碰到，再让钢尺轻轻贴向另一侧。两侧都要留出小间隙，不能把油压卡钳的同步双活塞动作套进来。",
         "highlightPartIds": ["brake_levers_mechanical", "brake_caliper_mechanical_front", "brake_caliper_mechanical_rear", "brake_rotor_front", "brake_rotor_rear"],
         "commonMisconceptionsZh": [
@@ -43,7 +43,7 @@
   {
     "principleId": "principle.gear_ratio_chain_indexing",
     "titleZh": "齿轮比、链条连贯性与后变速微调",
-    "coreMechanismZh": "前盘齿数与所选飞轮齿数共同决定曲柄一圈带动后轮多少圈；大飞轮提供更轻爬坡档，小飞轮提供更高速度档。换挡时指拨改变内线张力，后拨横向移动导轮，把链条引向相邻飞轮。微调改变有效线管长度，从而小幅改变后拨静止位置；限位只阻止越界。链条只要先在正确齿面与导轮路线上啮合，后续链节会顺着这个方向继续走。",
+    "coreMechanismZh": "前盘齿数与所选飞轮齿数共同决定曲柄一圈带动后轮多少圈；大飞轮提供更轻爬坡档，小飞轮提供更高速度档。换挡时指拨改变内线张力，后拨横向移动导轮，把链条引向相邻飞轮。微调通过改变有效线管长度小幅改变线张力：通常旋出让有效线管变长、线变紧，链条更易向大飞轮移动；旋入则减小张力，利于回到小飞轮。每次只小幅调整并保留足够螺纹啮合，不能完全旋出。限位只阻止越界。链条只要先在正确齿面与导轮路线上啮合，后续链节会顺着这个方向继续走。",
     "analogyZh": "齿轮比像不同长度的脚踏杠杆组合，微调像把导向滑轮向左或向右挪一点；链条连贯性则像一列车厢，首节进入正确轨道，后面的车厢才有条件依次跟上。",
     "highlightPartIds": ["crankset_1x", "chain_1x", "cassette", "rear_derailleur", "shifter_cable"],
     "commonMisconceptionsZh": [
@@ -161,9 +161,9 @@
   {
     "principleId": "principle.spoke_tension_truing",
     "titleZh": "辐条预张力承载与拿龙纠偏",
-    "coreMechanismZh": "轮圈不是硬撑在一根根松杆上，而是被多根已预张紧的辐条悬挂在花鼓周围。载荷经过轮组时，各辐条张力重新分配。拿龙通过小量改变条帽位置来调整局部辐条有效长度和张力，从而移动轮圈；侧摆与径跳相互关联，后轮左右侧因碟片和飞轮空间还可能有不同目标张力。",
+    "coreMechanismZh": "轮圈不是硬撑在一根根松杆上，而是被多根已预张紧的辐条悬挂在花鼓周围。载荷经过轮组时，各辐条张力重新分配。拿龙通过小量改变条帽位置来调整局部辐条有效长度和张力，从而移动轮圈；从轮圈外侧看条帽，通常顺时针收紧、逆时针放松，每次先作 1/8 或 1/4 圈小量调整再复查。侧摆、径跳、碟形与整体张力相互关联，后轮左右侧因碟片和飞轮空间还可能有不同目标张力。",
     "analogyZh": "轮组像一张预紧的索网，轮圈是索网外圈。把某一小段索网轻轻重分配张力，外圈会移动；只猛拉一根索，往往只是让局部过紧并把问题推到别处。",
-    "highlightPartIds": ["wheel_front_rim_hub", "wheel_rear_rim_hub"],
+    "highlightPartIds": ["wheel_front_rim_hub", "wheel_rear_rim_hub", "l2.truing.rim_hoop", "l2.truing.hub_flange", "l2.truing.spokes_left", "l2.truing.spokes_right", "l2.truing.nipples_left", "l2.truing.nipples_right", "l2.truing.truing_stand_caliper", "l2.truing.radial_gauge"],
     "commonMisconceptionsZh": [
       {"misconceptionZh": "轮圈摆了就只对反方向最松的一根辐条大力拧紧。", "correctionZh": "应在偏摆区内相邻、成组、小幅调整，并同时观察径跳、同侧张力和碟形。"},
       {"misconceptionZh": "后轮两侧辐条张力读数相同才算调得好。", "correctionZh": "后轮常为碟片和飞轮空间采用非对称碟形，两侧设计张力可不同，应按轮组原厂范围。"},
