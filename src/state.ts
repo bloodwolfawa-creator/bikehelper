@@ -6,7 +6,7 @@ import {
   SwappableSlotRegistry,
 } from "./data/assembly";
 import { L2SubsystemRegistry, type L2Params } from "./engine/subsystems";
-import type { SystemId, TopicDefinition } from "./data/schema";
+import type { RepairStep, SystemId, TopicDefinition } from "./data/schema";
 interface ViewState {
   mode: number;
   guide: string;
@@ -14,6 +14,10 @@ interface ViewState {
   checklist: string;
   slotSelection: Record<string, string>;
   l2Params: L2Params;
+  sagCompression: number;
+  fittingOverlay: boolean;
+  cameraPreset?: RepairStep["cameraPreset"];
+  l2ParamsPreset?: L2Params;
   workTarget: boolean;
   selected: string;
   highlight: string[];
@@ -34,6 +38,8 @@ const initial: ViewState = {
   checklist: "",
   slotSelection: defaultSelection,
   l2Params: {},
+  sagCompression: 0,
+  fittingOverlay: false,
   workTarget: false,
   selected: "frame_main",
   highlight: [],
@@ -48,10 +54,15 @@ const initial: ViewState = {
   cameraId: "",
 };
 export const useView = create<ViewState>(() => initial);
-export const patch = (v: Partial<ViewState>) => useView.setState(v);
+export const patch = (v: Partial<ViewState>) => useView.setState(s => ({
+  ...v,
+  ...(v.l2ParamsPreset && { l2Params: { ...(v.l2Params ?? s.l2Params), ...v.l2ParamsPreset } }),
+  ...(v.cameraPreset && { focus: s.focus + 1 }),
+}));
 export function locate(ids: string[], explosion?: number, workTarget = false) {
   patch({
     workTarget,
+    cameraPreset: undefined,
     highlight: ids,
     selected: ids[0],
     filter: "",
@@ -62,7 +73,7 @@ export function locate(ids: string[], explosion?: number, workTarget = false) {
   });
 }
 export function home() {
-  patch({ cameraId: "", focus: useView.getState().focus + 1 });
+  patch({ cameraPreset: undefined, cameraId: "", focus: useView.getState().focus + 1 });
 }
 export function changeSlot(slotId: string, variantId: string) {
   const s = useView.getState();
@@ -88,6 +99,8 @@ export function changeSlot(slotId: string, variantId: string) {
   };
   patch({
     slotSelection: selection,
+    l2ParamsPreset: undefined,
+    cameraPreset: undefined,
     bench: "",
     detail: "",
     l2Params: {},
@@ -99,15 +112,16 @@ export function changeSlot(slotId: string, variantId: string) {
   });
 }
 export function selectDetail(id: string) {
-  patch({ detail: id, cameraId: id, focus: useView.getState().focus + 1 });
+  patch({ cameraPreset: undefined, detail: id, cameraId: id, focus: useView.getState().focus + 1 });
 }
-export function openBench(id: string) {
+export function openBench(id: string, preset?: L2Params) {
   const def = L2SubsystemRegistry.find(
     (d) => d.id === id && d.availableWhen(useView.getState().slotSelection),
   );
   if (!def) return;
   patch({
     bench: id,
+    l2ParamsPreset: preset,
     detail: "",
     spread: 0,
     l2Params: Object.fromEntries(def.controls.map((c) => [c.key, c.initial])),
@@ -118,6 +132,9 @@ export function openBench(id: string) {
 export function navigate(mode: number) {
   patch({
     mode,
+    fittingOverlay: false,
+    sagCompression: 0,
+    l2ParamsPreset: undefined,
     guide: "",
     topic: "",
     checklist: "",
@@ -136,6 +153,7 @@ export function focusTopic(topic: TopicDefinition) {
   );
   patch({
     topic: topic.topicId,
+    cameraPreset: undefined,
     bench: "",
     workTarget: false,
     filter: topic.systemId,
