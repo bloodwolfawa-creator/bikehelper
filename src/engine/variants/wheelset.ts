@@ -6,13 +6,8 @@ import type { VariantBuilder } from "./types";
 
 const { alloy, steel, graphite, rubber, brass } = palette;
 
-const FRONT = 1.32;
-const REAR = -1.35;
-const AXLE = 0.87;
-/** Base 29" layout: the tire torus sits on this major radius, 0.058 thick. */
-const TIRE = 0.82;
+import { FRONT_X as FRONT, REAR_X as REAR, AXLE_Y as AXLE, TIRE, RIM, REAR_HALF_WIDTH } from "../frameDatums";
 const TIRE_TUBE = 0.058;
-const RIM = TIRE - 0.062;
 const RIM_TUBE = 0.034;
 /** ETRTO bead seat diameter of a 27.5" rim over a 29" rim. */
 const BEAD_RATIO = 584 / 622;
@@ -86,7 +81,7 @@ function wheel275(
 ) {
   const rim = RIM * BEAD_RATIO;
   f.ring([x, AXLE, 0], rim, RIM_TUBE, graphite);
-  f.rod([x, AXLE, -0.095], [x, AXLE, 0.095], 0.038, steel);
+  f.rod([x, AXLE, -dropout], [x, AXLE, dropout], 0.038, steel);
   for (const side of [-1, 1]) {
     f.rod([x, AXLE, side * 0.07], [x, AXLE, side * 0.08], 0.075, graphite);
     for (let i = 0; i < 12; i++) {
@@ -162,7 +157,7 @@ const WHEELS: Record<
   { x: number; major: Vec3; dropout: number; lever: [number, number] }
 > = {
   wheel_front_275_qr: { x: FRONT, major: [0.65, -0.32, 0], dropout: 0.163, lever: [-0.125, -0.035] },
-  wheel_rear_275_qr: { x: REAR, major: [-0.64, -0.3, 0], dropout: 0.135, lever: [0.097, 0.101] },
+  wheel_rear_275_qr: { x: REAR, major: [-0.64, -0.3, 0], dropout: REAR_HALF_WIDTH + 0.012, lever: [0.097, 0.101] },
 };
 
 export const wheelset275Qr: VariantBuilder = (part) => {

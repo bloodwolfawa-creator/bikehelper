@@ -16,15 +16,16 @@ const slots = [
   ["wheelset", "轮组", "Wheelset", "fork.axle_axis", "29 英寸桶轴"],
   ["seatpost", "座管", "Seatpost", "frame.seat_tube_clamp", "铝合金直座管"],
 ];
+import { BB, SEAT, CROWN, FRONT_AXLE, l2Anchors } from "../engine/frameDatums";
 // Mounts in the procedural model's coordinate system (axles share the Y datum).
 const mounts: Record<string, Vec3> = {
-  rear_frame: [-0.3, 0.71, 0],
-  fork: [0.9, 1.55, 0],
-  drivetrain_front: [-0.3, 0.71, 0],
-  drivetrain_rear: [-1.35, 0.87, 0.11],
-  brakes: [1.205, 1.01, -0.116],
-  wheelset: [1.32, 0.87, 0],
-  seatpost: [-0.62, 1.63, 0],
+  rear_frame: BB,
+  fork: CROWN,
+  drivetrain_front: BB,
+  drivetrain_rear: l2Anchors.drivetrain_shift,
+  brakes: l2Anchors.hydraulic_disc,
+  wheelset: FRONT_AXLE,
+  seatpost: SEAT,
 };
 export const SwappableSlotRegistry: SwappableSlotDefinition[] = slots.map(
   ([key, nameZh, nameEn, mountPointId, label]) => {

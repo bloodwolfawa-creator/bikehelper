@@ -17,10 +17,11 @@ import {
   BB,
   CHAIN_PITCH,
   CHAIN_Z,
-  REAR_X,
-  chainringTeeth,
+  REAR_X, REAR_HALF_WIDTH,
+
   pitchRadius,
-} from "./drivetrainFront";
+} from "../frameDatums";
+import { chainringTeeth } from "./drivetrainFront";
 
 const { alloy, steel, graphite, bright } = palette;
 
@@ -204,8 +205,8 @@ function chainTensioner(id: string): Unit {
     [tx, ty] = TENSIONER_PULLEY;
 
   // Derailleur hanger under the dropout, carrying the tensioner's pivot bolt.
-  f.beam([REAR_X, AXLE_Y, 0.132], [px, py, 0.132], 0.034, 0.008, alloy, 0.002);
-  f.bolt([REAR_X, AXLE_Y, 0.138], 0.012, 0.008, bright);
+  f.beam([REAR_X, AXLE_Y, REAR_HALF_WIDTH], [px, py, 0.132], 0.034, 0.008, alloy, 0.002);
+  f.bolt([REAR_X, AXLE_Y, REAR_HALF_WIDTH + 0.006], 0.012, 0.008, bright);
 
   // Main body, swinging on the hanger bolt.
   f.plate(

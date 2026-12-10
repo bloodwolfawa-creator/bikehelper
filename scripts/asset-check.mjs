@@ -162,6 +162,12 @@ try {
     ),
   );
   if (mode !== "data") {
+    const { FRONT_AXLE, CROWN, FORK_LENGTH, tyreGroundOffset, l2Anchors } =
+      await server.ssrLoadModule("/src/engine/frameDatums.ts");
+    assert.deepEqual(Object.keys(l2Anchors).sort(), L2SubsystemRegistry.map(b => b.id).sort());
+    const nx = (CROWN[0] - FRONT_AXLE[0]) / FORK_LENGTH;
+    const ny = (CROWN[1] - FRONT_AXLE[1]) / FORK_LENGTH;
+    let minClearance = Infinity, maxGroundError = 0;
     for (const selection of combinations) {
       const label = Object.values(selection).join("+");
       const assembly = AssemblyResolver(selection);
@@ -179,10 +185,41 @@ try {
           units.every((u) => !u.box.isEmpty()),
           "Empty model in " + label,
         );
+        const tyres = units.filter(u => u.id === "tires_tubes" || u.id === "tires_tubeless");
+        assert.equal(tyres.length, 2);
+        const dy = tyreGroundOffset(units);
+        for (const tyre of tyres)
+          maxGroundError = Math.max(maxGroundError, Math.abs(tyre.origin[1] + tyre.box.min.y + dy));
+        const tyre = tyres.find(u => u.origin[0] === FRONT_AXLE[0]);
+        const tread = tyre.mesh.geometry.attributes.position;
+        let radius = 0, halfWidth = 0;
+        for (let i = 0; i < tread.count; i++) {
+          radius = Math.max(radius, Math.hypot(tread.getX(i), tread.getY(i)));
+          halfWidth = Math.max(halfWidth, Math.abs(tread.getZ(i)));
+        }
+        // A triangle touching the tyre's lateral envelope must lie wholly
+        // beyond its swept radius along the axle-to-crown direction.
+        const forkId = assembly.find(p => p.baseId === "suspension_fork").partId;
+        const geometry = units.find(u => u.id === forkId).mesh.geometry;
+        const vertices = geometry.attributes.position, index = geometry.index;
+        let clearance = Infinity;
+        for (let i = 0; i < (index?.count ?? vertices.count); i += 3) {
+          const ids = [0, 1, 2].map(k => index ? index.getX(i + k) : i + k);
+          const zs = ids.map(k => vertices.getZ(k));
+          if (Math.min(...zs) > halfWidth || Math.max(...zs) < -halfWidth) continue;
+          for (const k of ids)
+            clearance = Math.min(clearance, nx * (vertices.getX(k) - FRONT_AXLE[0])
+              + ny * (vertices.getY(k) - FRONT_AXLE[1]) - radius);
+        }
+        assert(Number.isFinite(clearance) && clearance > 0, label + " fork clearance " + clearance);
+        minClearance = Math.min(minClearance, clearance);
       } finally {
         release(units);
       }
     }
+    assert(maxGroundError <= 0.01);
+    assert.equal(combinations.length, 360);
+    console.log({ combinations: combinations.length, minClearance, maxGroundError });
   }
   for (const bench of L2SubsystemRegistry) {
     const ids = bench.parts.map((p) => p.id);

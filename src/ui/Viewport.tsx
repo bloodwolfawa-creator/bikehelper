@@ -1,3 +1,4 @@
+import { tyreGroundOffset } from "../engine/frameDatums";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
@@ -63,15 +64,7 @@ function Model({
     () => new Map(parts.map((p) => [p.partId, p.systemId])),
     [parts],
   );
-  // The 27.5" tyre rides ~0.045 above the 29" ground datum at the frozen axle
-  // height, so the whole L1 assembly drops to keep both tyre bottoms on y = 0.
-  const groundOffset = useMemo(
-    () =>
-      !bench && (parts[0]?.geometryHints?.wheelRadiusScale ?? 1) < 1
-        ? -0.045
-        : 0,
-    [parts, bench],
-  );
+  const groundOffset = useMemo(() => bench ? 0 : tyreGroundOffset(units), [units, bench]);
   const groundY = useRef(0);
   useEffect(() => {
     let cancelled = false,
@@ -97,7 +90,7 @@ function Model({
         });
       owned = result;
       groundY.current = result.length
-        ? Math.min(...result.map((u) => u.box.min.y + u.origin[1])) + groundOffset
+        ? Math.min(...result.map((u) => u.box.min.y + u.origin[1])) + (bench ? 0 : tyreGroundOffset(result))
         : 0;
       setUnits(result);
       animation.current.last = -1;

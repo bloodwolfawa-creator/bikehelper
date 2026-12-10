@@ -4,16 +4,9 @@ import { stadiumShape } from "../chain";
 import type { Vec3 } from "../../data/schema";
 import type { Unit } from "../sceneTypes";
 import type { VariantBuilder } from "./types";
-import { AXLE_Y, BB, REAR_X } from "./drivetrainFront";
+import { AXLE_Y, BB, REAR_X, SEAT, HEAD, CROWN, REAR_HALF_WIDTH } from "../frameDatums";
 
 const { alloy, steel, graphite, bright, brass } = palette;
-
-/* --- Frame datums -----------------------------------------------------------
-   Mirrored from bike.ts, which cannot be imported here without closing a
-   cycle through the variant registry. */
-const SEAT: Vec3 = [-0.62, 1.63, 0];
-const HEAD: Vec3 = [0.78, 1.78, 0];
-const CROWN: Vec3 = [0.9, 1.55, 0];
 
 /* --- Four-bar pivots --------------------------------------------------------
    Horst link: the chainstay pivots on the seat tube and on the dropout, the
@@ -30,8 +23,8 @@ const AXLE: [number, number] = [REAR_X, AXLE_Y];
 
 /** Chainstay and seatstay planes, clear of the chain's 0.081–0.091 band. */
 const CHAINSTAY_Z = 0.108;
-const HORST_Z = 0.092;
-const STAY_Z = 0.112;
+const STAY_Z = REAR_HALF_WIDTH;
+const HORST_Z = STAY_Z - 0.02;
 const ROCKER_Z = 0.085;
 
 /* --- Shock mount ------------------------------------------------------------ */
@@ -39,7 +32,7 @@ const downDir = new T.Vector3(HEAD[0] - BB[0], HEAD[1] - BB[1], 0).normalize();
 const downUp = new T.Vector3(-downDir.y, downDir.x, 0);
 /** Distance along the down tube to the shock's forward mount. */
 const MOUNT_S = 0.64;
-const MOUNT_REACH = 0.088 - 0.023 * (MOUNT_S / 1.5203) + 0.042;
+const MOUNT_REACH = 0.088 - 0.023 * (MOUNT_S / Math.hypot(HEAD[0] - BB[0], HEAD[1] - BB[1])) + 0.042;
 const SHOCK_FRONT: [number, number] = [
   BB[0] + MOUNT_S * downDir.x + MOUNT_REACH * downUp.x,
   BB[1] + MOUNT_S * downDir.y + MOUNT_REACH * downUp.y,
@@ -147,12 +140,12 @@ function frameFullSus(id: string): Unit {
     // Dropout: Horst pivot, axle and seatstay pivot on one plate.
     f.plate(stadiumShape(HORST, 0.018, AXLE, 0.024), 0.012, [0, 0, s * STAY_Z], alloy, 0, 0.003);
     f.plate(stadiumShape(AXLE, 0.024, STAY_LOW, 0.016), 0.012, [0, 0, s * STAY_Z], alloy, 0, 0.003);
-    f.bolt([AXLE[0], AXLE[1], s * 0.124], 0.014, 0.008, bright);
+    f.bolt([AXLE[0], AXLE[1], s * (STAY_Z + 0.012)], 0.014, 0.008, bright);
     // Horst and seatstay pivot bolts, short so they never cross the cassette.
-    f.rod([HORST[0], HORST[1], s * 0.08], [HORST[0], HORST[1], s * 0.126], 0.011, bright, 0.011, 6);
+    f.rod([HORST[0], HORST[1], s * (HORST_Z - 0.012)], [HORST[0], HORST[1], s * (STAY_Z + 0.014)], 0.011, bright, 0.011, 6);
     f.rod(
-      [STAY_LOW[0], STAY_LOW[1], s * 0.098],
-      [STAY_LOW[0], STAY_LOW[1], s * 0.126],
+      [STAY_LOW[0], STAY_LOW[1], s * (STAY_Z - 0.014)],
+      [STAY_LOW[0], STAY_LOW[1], s * (STAY_Z + 0.014)],
       0.009,
       bright,
       0.009,
