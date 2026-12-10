@@ -3704,5 +3704,277 @@
     "relatedGuideIds": [
       "repair.dropper_external_checks"
     ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.rim_hoop",
+    "summaryZh": "轮圈环（rim hoop）连接胎圈座、条帽孔与制动或碟片安装相关的轮组边界，是辐条张力共同作用的受力外环。",
+    "workingPrincipleZh": "多根辐条的预张力把轮圈悬置在花鼓周围；局部收紧或放松会改变轮圈位置，也会同时影响侧摆、径跳、碟形与整体张力分布。",
+    "wearAndInspectionZh": [
+      "在良好光线下检查条帽孔、胎圈座、轮圈接缝和撞击区域；裂纹、明显凹陷或严重折弯不是继续调张力的理由。",
+      "分别观察侧向偏摆与径向跳动，并先排除外胎未坐正、花鼓框量和轮轴未就位，避免把移动参照当成轮圈变形。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "轮圈材料、胎圈座和辐条孔结构按轮组原厂定义",
+        "侧摆、径跳、碟形与张力需作为一组状态复查"
+      ],
+      "compatibilityTipsZh": [
+        "碳纤维轮圈、严重撞击变形或反复失稳时按原厂限制交专业轮组技师；不能用调圈恢复结构强度。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "侧摆与径跳需分别诊断，调圈还须保持轮圈居中和整体张力；裂纹或严重变形超出继续调圈的边界。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.hub_flange",
+    "summaryZh": "花鼓法兰（hub flange）提供左右侧辐条的锚点与出射位置，法兰间距和几何会影响轮组碟形、侧向支撑与两侧张力关系。",
+    "workingPrincipleZh": "辐条把花鼓法兰的载荷传到轮圈；左右法兰各自形成张力网络，后轮的碟片与飞轮空间通常使两侧角度和目标张力不同。",
+    "wearAndInspectionZh": [
+      "检查法兰孔周围裂纹、辐条头部拉伤、异常磨痕和花鼓框量；法兰损伤时不要用换辐条或调圈继续补救。",
+      "比较同侧相邻辐条的张力变化，不把左右侧读数相等当作目标；发现轴心或轴承问题时先处理花鼓基准。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "左右法兰、直拉或 J 弯辐条结构按花鼓设计",
+        "后轮非对称碟形允许左右侧设计张力不同"
+      ],
+      "compatibilityTipsZh": [
+        "辐条长度、编织方式与法兰孔匹配须按花鼓和轮组规格；本条目不提供跨轮组统一长度或张力值。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "轮组偏摆校正不能脱离轮圈居中与整体张力；后轮左右侧可因碟形设计而有不同目标张力。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.spokes_left",
+    "summaryZh": "左侧辐条组连接左侧花鼓法兰与轮圈，在调圈台中用于观察和控制轮圈向左侧的张力牵引。",
+    "workingPrincipleZh": "从轮圈外侧看条帽，通常顺时针转动会收紧辐条、逆时针会放松；局部左侧张力增加会把该轮圈区段向左侧拉动，同时改变邻近辐条载荷。",
+    "wearAndInspectionZh": [
+      "逐根检查弯曲、锈蚀、扭麻花和法兰根部损伤，轻握相邻同侧辐条比较异常松紧差，不用弹声音代替张力测量。",
+      "调整后释放辐条扭转再复测；若辐条随条帽一起转动或需要持续大力，停止加力并检查螺纹与润滑状态。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "左侧为调圈台视角的分组标签，不替代实际轮组的传动侧/非传动侧定义",
+        "常用小步为 1/8 或 1/4 圈后复查"
+      ],
+      "compatibilityTipsZh": [
+        "旋向必须以从轮圈外侧观察条帽为基准；具体辐条、条帽或轮组另有规定时从原厂手册。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "从轮圈外侧看，条帽通常顺时针收紧、逆时针放松；横向校正可用 1/8、1/4 圈小步并反复检查。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.spokes_right",
+    "summaryZh": "右侧辐条组连接右侧花鼓法兰与轮圈，与左侧共同维持轮圈碟形；调侧摆时需与对侧小量配合，而非单边猛拉。",
+    "workingPrincipleZh": "局部右侧张力增加会把轮圈区段向右牵引；处理接触侧摆时通常选择来自指示侧对面法兰的辐条，并在同区检查径跳和同侧张力平顺性。",
+    "wearAndInspectionZh": [
+      "检查右侧辐条是否松动、断损、严重扭曲或与飞轮、碟片区域发生异常接触；卷入损伤应先停骑评估。",
+      "每次微调后整圈复查，防止把侧摆转移到相邻区段；后轮不把左右两侧调成相同张力读数。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "右侧为调圈台分组标签，须与实车轮组方向一起记录",
+        "相邻成组微调并复测侧摆、径跳与碟形"
+      ],
+      "compatibilityTipsZh": [
+        "左右侧不是张力相等的对称件；轮组原厂给出的碟形和张力范围优先于任何通用目标值。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "横向偏摆可小量调整来自接触侧对面法兰的辐条，并在整个过程中复查轮圈居中与张力分布。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.nipples_left",
+    "summaryZh": "左侧条帽（spoke nipples）把辐条螺纹端连接到轮圈，是调整该侧辐条有效长度与张力的直接接口。",
+    "workingPrincipleZh": "条帽沿辐条螺纹旋进或旋出，改变辐条有效长度；从轮圈外侧观察时通常顺时针收紧、逆时针放松，但调圈台中的视觉方向可能相反。",
+    "wearAndInspectionZh": [
+      "检查条帽开裂、圆角被扳手打圆、螺纹卡滞和条帽孔周围裂纹；接口损伤时不能靠增加扳手力继续调整。",
+      "使用完全匹配条帽外形的辐条扳手并充分套入，小步调整后释放扭转；滑牙或条帽孔裂纹交专业技师。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "条帽规格、材料和防转要求按轮组与辐条系统匹配",
+        "调整量以 1/8、1/4 圈小步和复测记录"
+      ],
+      "compatibilityTipsZh": [
+        "条帽与辐条螺纹、轮圈孔和工具须匹配；不把旋向口诀脱离观察方向使用。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "条帽旋向必须连同观察方向说明：从轮圈外侧看通常顺时针收紧、逆时针放松，并采用小步复查。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.nipples_right",
+    "summaryZh": "右侧条帽与右侧辐条螺纹配合，是右侧局部张力的调整点；其转动会同时影响轮圈位置和相邻辐条受力。",
+    "workingPrincipleZh": "从轮圈外侧看，通常顺时针收紧右侧条帽会使局部右侧张力增加并牵引轮圈向右，逆时针则放松；径向高点需在同区两侧协调调整。",
+    "wearAndInspectionZh": [
+      "观察条帽是否变形、滑牙、锈蚀或与辐条共同扭转，记录每轮转动量，避免只追卡尺读数而失去整体张力平衡。",
+      "径向纠偏后必须回查侧摆；出现新的高点、侧摆或异常张力时退回检查，不继续累积调整量。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "侧摆按左右侧补偿，径向高点按同区两侧成对协调",
+        "1/8、1/4 圈是复测步长而非统一目标调整量"
+      ],
+      "compatibilityTipsZh": [
+        "低点、高点和侧摆的修正方向不同；本条目只描述原理，具体轮组按原厂范围与专业调圈流程。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "径向高点可在两侧成对均匀收紧，低点成对放松，并以小步操作同时复查侧向偏摆。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.truing_stand_caliper",
+    "summaryZh": "调圈台侧向卡尺提供固定参照，用来显示轮圈左右偏摆的位置和范围，而不是直接测量辐条张力。",
+    "workingPrincipleZh": "轮组在调圈台上绕固定轴心旋转，侧向指示端靠近轮圈侧面；当偏摆区经过指示端时间隙缩小或接触，据此标记需要检查的区段。",
+    "wearAndInspectionZh": [
+      "先确认轮组在调圈台中固定、轴心稳定且轮圈洁净，再缓慢靠近指示端；不要以碰碟片或外胎代替轮圈参照。",
+      "用间隙和接触位置比较调整前后变化，不把指示器接触当作允许继续加力的信号；轮组松动会先破坏测量基准。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "侧向偏摆（lateral runout）固定参照",
+        "接触侧与对面法兰辐条成组关联诊断"
+      ],
+      "compatibilityTipsZh": [
+        "不同调圈台的夹持和指示结构不同，按设备说明安装轮组；没有调圈台时不进行本指南的辐条调整。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "侧向卡尺用于定位横向偏摆，偏摆校正仍需结合径向跳动、轮圈居中和整体张力分布。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.radial_gauge",
+    "summaryZh": "径向指示器从轮圈圆周方向提供固定参照，用于识别离轴心更远的高点与更近的低点，即上下跳或径向跳动。",
+    "workingPrincipleZh": "轮组慢转时，径向指示端与轮圈之间的间隙随半径变化；高点和低点需要同区两侧协调调整，并同时复查是否引入新的侧摆。",
+    "wearAndInspectionZh": [
+      "标记径向高点与低点的起止范围，先排除胎圈未坐正、外胎变形和轴心松动，再判断裸轮圈的真实径跳。",
+      "每次同区小幅调整后释放扭转并整圈复测；严重凹陷、折弯或裂纹不能用径向归零证明结构安全。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "径向跳动（radial runout）固定参照",
+        "高点两侧成对均匀收紧、低点成对放松后复查侧摆"
+      ],
+      "compatibilityTipsZh": [
+        "径向指示器不提供统一的合格毫米数；轮组原厂限值、整体张力和结构状态优先。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "径向校正处理圆度，高点可两侧成对收紧、低点成对放松；严重变形不能靠调圈宣称恢复结构安全。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
   }
 ]
