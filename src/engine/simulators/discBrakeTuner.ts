@@ -18,10 +18,10 @@ const { alloy, steel, graphite, brass, rubber, bright } = palette;
  * ------------------------------------------------------------------ */
 
 export const BRAKE_TYPES = [
-  { value: 0, label: "双活塞油碟", hydraulic: true, cable: false, dualArm: false },
-  { value: 1, label: "单边线碟", hydraulic: false, cable: true, dualArm: false },
-  { value: 2, label: "双边线碟", hydraulic: false, cable: true, dualArm: true },
-  { value: 3, label: "线拉油碟", hydraulic: true, cable: true, dualArm: false },
+  { value: 0, label: "双活塞油碟", hydraulic: true, cable: false, dualArm: false, fixedInner: false },
+  { value: 1, label: "单边线碟", hydraulic: false, cable: true, dualArm: false, fixedInner: true },
+  { value: 2, label: "双边线碟", hydraulic: false, cable: true, dualArm: true, fixedInner: false },
+  { value: 3, label: "线拉油碟", hydraulic: true, cable: true, dualArm: false, fixedInner: true },
 ] as const;
 
 export const ALIGNMENT_METHODS = [
@@ -79,6 +79,8 @@ export interface DiscBrakeSolution {
   hydraulic: boolean;
   cable: boolean;
   dualArm: boolean;
+  /** 内侧来令片是否为固定片（单边驱动：单边线碟 / 线拉油碟）。 */
+  fixedInner: boolean;
   /** 卡钳横向偏移，正值 = 向外侧（+Z）。 */
   offsetMm: number;
   /** 不含卡钳偏移的来令片静态间隙；负值 = 旋钮把来令片压过碟片。 */
@@ -156,8 +158,8 @@ function simulate(
   // 刹车线滑脱时刹把照常移动，但卡钳侧得不到行程。
   const act = travel * (1 - slip);
   const freeOuter = act * stroke;
-  // 单边线碟的内侧来令片是固定片，只由微调旋钮定位，不随刹把移动。
-  const freeInner = info.hydraulic || info.dualArm ? act * stroke : 0;
+  // 单边驱动（单边线碟、线拉油碟）的内侧来令片是固定片，只由微调旋钮或加工位定位。
+  const freeInner = info.fixedInner ? 0 : act * stroke;
   const gapInnerMm = Math.max(0, baseInnerMm + offsetMm);
   const gapOuterMm = Math.max(0, baseOuterMm - offsetMm);
 
@@ -312,7 +314,7 @@ export function solveDiscBrake(params: L2Params): DiscBrakeSolution {
     if (inverted)
       warn(
         "open_circuit_air",
-        `开放式油壶倒置：空气被吸入油路（进气量 ${(airInCircuit * 100).toFixed(0)}%），闸程变长、手感绵软，甚至失压。处置：立即扶正车身，按该型号排气流程排净空气并补油；排气后仍绵软或渗油时停骑送修。`,
+        `注油口开放时倒置车身：空气被吸入油路（进气量 ${(airInCircuit * 100).toFixed(0)}%），闸程变长、手感绵软，甚至失压。处置：立即扶正车身，按该型号排气流程排净空气并补油；排气后仍绵软或渗油时停骑送修。`,
         true,
       );
     else if (travel > 0.05)
@@ -378,6 +380,7 @@ export function solveDiscBrake(params: L2Params): DiscBrakeSolution {
     hydraulic: info.hydraulic,
     cable: info.cable,
     dualArm: info.dualArm,
+    fixedInner: info.fixedInner,
     offsetMm,
     baseInnerMm,
     baseOuterMm,
@@ -763,7 +766,7 @@ detail(
 detail(
   "levers_reservoir",
   "油壶与隔膜",
-  "开放式油壶靠隔膜补偿油液热胀冷缩；倒置或开放时空气会进入油路。",
+  "油壶靠弹性隔膜补偿油液热胀冷缩，本身不与大气相通；隔膜破损或注油口未封闭时空气才会进入油路。",
   [0.5, 0.6, 0],
   (f) => {
     f.box([1.16, 0.6, 0], [0.22, 0.09, 0.08], alloy);
@@ -947,16 +950,19 @@ function drive(unit: Unit, params: L2Params) {
     }
     case "piston_right":
     case "piston_left": {
-      visible = s.hydraulic;
       const outer = key === "piston_right";
+      // 线拉油碟按 A 级证据只建臂侧单活塞，不臆造对侧活塞与密封圈。
+      visible = outer ? s.hydraulic : s.hydraulic && !s.fixedInner;
       mesh.position.z += dz - (outer ? s.advanceOuterMm : -s.advanceInnerMm) * GAP_SCALE;
       break;
     }
     case "piston_seal_right":
-    case "piston_seal_left":
-      visible = s.hydraulic;
+    case "piston_seal_left": {
+      const outer = key === "piston_seal_right";
+      visible = outer ? s.hydraulic : s.hydraulic && !s.fixedInner;
       mesh.position.z += dz;
       break;
+    }
     case "caliper_body_outer":
     case "caliper_body_inner":
       visible = s.brakeType === 0;
