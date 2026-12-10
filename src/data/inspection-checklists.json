@@ -3,7 +3,7 @@
     "checklistId": "inspection.pre_ride_full",
     "titleZh": "出行/长途前全车系统检车",
     "scenarioZh": "日常长途、陌生路线或车辆久置后出发前的完整静态与低速检查。",
-    "globalSafetyBannerZh": "任何 safety_critical 项不通过都先停骑处理；不能用‘路不远’或‘慢慢骑’替代修复。扭矩以零件本体刻字和对应原厂手册为准。",
+    "globalSafetyBannerZh": "任何安全红线项不通过都先停骑处理；不能用‘路不远’或‘慢慢骑’替代修复。扭矩以零件本体刻字和对应原厂手册为准。",
     "items": [
       {"itemId": "pre.frame", "category": "frame_cockpit", "targetPartIds": ["frame_main"], "severity": "safety_critical", "actionZh": "在良好光线下绕车检查头管、焊缝、五通、后叉和撞击凹陷处，必要时清洁后复查。", "passCriteriaZh": "无裂纹、发白、褶皱、分层或异常变形。", "failActionZh": "立即停骑，碳纤维或结构损伤交专业机构检查。", "recommendedGuideId": "repair.routine_post_rain_maintenance"},
       {"itemId": "pre.cockpit", "category": "frame_cockpit", "targetPartIds": ["headset_assembly", "stem", "handlebar_grips"], "severity": "safety_critical", "actionZh": "捏前刹前后摇车检查碗组，抬起车头检查转向，再握住车把轻扭检查把立和把套。", "passCriteriaZh": "无敲击、相对移动和卡涩，车把与前轮对正，把套不转。", "failActionZh": "排查碗组与把立；结构损伤或反复滑移时停用。", "recommendedGuideId": "repair.headset_preload_align"},
@@ -65,7 +65,7 @@
       {"itemId": "descent.front_derailleur", "category": "drivetrain", "targetPartIds": ["front_derailleur", "shifter_left_cable", "crankset_2x", "chain_1x"], "severity": "safety_critical", "actionZh": "若装多盘前拨，在坡顶轻转曲柄检查前后拨限位与当前档位，确认链条不会向盘片或飞轮两侧过冲。", "passCriteriaZh": "前拨固定、线控和链条路线正常，无掉链、卡链与打辐条趋势。", "failActionZh": "任何过冲或卡滞都停止下坡，先完成急救定位和结构检查。", "recommendedGuideId": "repair.multispeed_chain_length_drop"},
       {"itemId": "descent.dropper", "category": "frame_cockpit", "targetPartIds": ["seatpost_dropper", "dropper_remote", "seatpost_clamp"], "severity": "safety_critical", "actionZh": "若装升降座管，在坡顶安全区操作线控并确认座管到达所需位置，检查承重锁定与外部线管。", "passCriteriaZh": "线控可靠、座管不意外下沉或回弹卡滞，线管不干扰转向与轮组。", "failActionZh": "高度无法保持或线控失效时停止下坡，不超扭矩锁死座管继续冒险。", "recommendedGuideId": "repair.dropper_external_checks"},
       {"itemId": "descent.tubeless", "category": "wheelset", "targetPartIds": ["tires_tubeless", "wheel_front_rim_hub", "wheel_rear_rim_hub"], "severity": "safety_critical", "actionZh": "若装真空胎，复核气压、胎圈和胎侧，检查近期补液维护与当前慢漏迹象。", "passCriteriaZh": "胎圈均匀、胎体无结构伤口，气压适合路线且不超过组合最低上限，无持续失压。", "failActionZh": "结构损伤、胎圈未坐正或气压异常时禁止下坡，不能靠补液或反复补气绕过检查。", "recommendedGuideId": "repair.tubeless_sealant_service"},
-      {"itemId": "descent.bags_controls", "category": "frame_cockpit", "targetPartIds": ["handlebar_grips", "seatpost_clamp", "shifter_cable"], "severity": "safety_critical", "actionZh": "检查随身包、绑绳和附件不接触轮组、碟片与链条，座垫和控制件固定，线管不干扰转向。", "passCriteriaZh": "无松散悬挂物，左右转向无拉扯，座垫与控制件不滑移。", "failActionZh": "重新收纳并固定，不能手扶松散物品下坡。", "recommendedGuideId": "repair.cassette_removal_installation"}
+      {"itemId": "descent.bags_controls", "category": "frame_cockpit", "targetPartIds": ["handlebar_grips", "seatpost_clamp", "shifter_cable"], "severity": "safety_critical", "actionZh": "检查随身包、绑绳和附件不接触轮组、碟片与链条，座垫和控制件固定，线管不干扰转向。", "passCriteriaZh": "无松散悬挂物，左右转向无拉扯，座垫与控制件不滑移。", "failActionZh": "重新收纳并固定，不能手扶松散物品下坡。"}
     ],
     "completionNoteZh": "在坡顶安全区域做一次低速前后刹测试；长下坡采用受控制动并给制动系统散热，具体技巧以路况和骑行培训为准。"
   }
