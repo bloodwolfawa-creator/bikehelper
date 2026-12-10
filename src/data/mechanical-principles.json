@@ -2,7 +2,7 @@
   {
     "principleId": "principle.hydraulic_disc_pascal_seal",
     "titleZh": "油压碟刹：帕斯卡增力、密封圈回弹与开放式油路",
-    "coreMechanismZh": "刹把小活塞对制动液施压，封闭油路把压力传到卡钳较大的活塞，压力乘有效面积形成更大的夹持力。活塞推进时矩形密封圈微量变形，释压后恢复原形并带回活塞。开放式油仓通过补偿孔和膜片适应来令片磨耗、油液体积变化，但空气进入主油路会改变手感。与之不同，机械单边线拉卡钳由一侧活塞推动来令片，先让活动片接触碟片，再把碟片少量推向固定片完成夹持；长期间隙不当会让碟片承受反复侧向挠曲，但不能把所有碟片偏摆都归因于此。",
+    "coreMechanismZh": "刹把小活塞对制动液施压，封闭油路把压力传到卡钳较大的活塞，压力乘有效面积形成更大的夹持力。活塞推进时矩形密封圈微量变形，释压后恢复原形并带回活塞。开放式油仓通过补偿孔和膜片适应来令片磨耗、油液体积变化，但空气进入主油路会改变手感。",
     "analogyZh": "像用同一根密封水管推两个大号活塞：小端按得浅，大端能出更大的力。密封圈则像被轻轻扭歪的橡胶垫，松手后自己回正；它不是把来令片大力弹开的弹簧。",
     "highlightPartIds": ["brake_levers_hoses", "l2.brake.piston_left", "l2.brake.piston_right", "l2.brake.piston_seal_left", "l2.brake.piston_seal_right", "l2.brake.brake_pad_left", "l2.brake.brake_pad_right", "l2.brake.bleed_port_cap"],
     "commonMisconceptionsZh": [
@@ -14,7 +14,31 @@
       {"guideId": "repair.disc_pad_inspect_replace", "stepIndexes": [4, 6], "explanationZh": "新片更厚，要先平稳推回活塞；装轮后缓慢捏刹，让活塞重新建立工作位置。"},
       {"guideId": "repair.disc_brake_rub", "stepIndexes": [4, 5], "explanationZh": "活塞能自由回退才有间隙，卡钳居中则以碟片和两片的实际位置为基准。"}
     ],
-    "visualCueZh": "剖视显示刹把油仓、油管、两侧活塞与密封圈；分三帧演示释压、推进时密封圈变形、释压回弹。"
+    "visualCueZh": "剖视显示刹把油仓、油管、两侧活塞与密封圈；分三帧演示释压、推进时密封圈变形、释压回弹。",
+    "variantOverrides": {
+      "crankset_2x_36_26t": {},
+      "cassette_12s_10_51t_rd": {},
+      "single_speed_kit": {},
+      "full_sus_horst_29": {},
+      "coil_fork_100mm": {},
+      "rigid_carbon_fork": {},
+      "mechanical_disc_single_piston": {
+        "titleZh": "机械单边线碟：拉线增力、双侧间隙与碟片受弯",
+        "coreMechanismZh": "长拉线比刹把收起内线，线管提供反力通道，卡钳悬臂把线拉力转换为活动侧活塞推力。活动侧来令片先接触碟片，再把碟片少量推向固定侧来令片完成夹持。固定侧旋钮和活动侧微调分别管理两侧工作间隙；间隙长期不当会让碟片反复侧向挠曲，但不能把所有碟片偏摆都归因于此。",
+        "analogyZh": "像用一只手把一片软钢尺推向另一侧固定的摩擦块：先让一侧碰到，再让钢尺轻轻贴向另一侧。两侧都要留出小间隙，不能把油压卡钳的同步双活塞动作套进来。",
+        "highlightPartIds": ["brake_levers_mechanical", "brake_caliper_mechanical_front", "brake_caliper_mechanical_rear", "brake_rotor_front", "brake_rotor_rear"],
+        "commonMisconceptionsZh": [
+          {"misconceptionZh": "机械单边线碟也是两侧活塞同时夹紧。", "correctionZh": "该结构只有活动侧主动推出，固定侧位置由手动调节设定，碟片会在夹持时产生设计允许的小量侧向位移。"},
+          {"misconceptionZh": "把固定侧来令片调到一直贴碟，制动力就一定更强。", "correctionZh": "持续接触会造成拖滞、发热与异常磨耗；固定侧应接近碟片但转轮时不持续摩擦。"},
+          {"misconceptionZh": "机械卡钳也能套用油压卡钳的 6–8 N·m 和排空气流程。", "correctionZh": "机械卡钳没有油压排空气工序，固定与固线扭矩也必须按对应机械卡钳型号查询。"}
+        ],
+        "whyThisRepair": [
+          {"guideId": "repair.mechanical_disc_cable_centering", "stepIndexes": [1, 2, 3], "explanationZh": "先识别活动侧与固定侧，再让内线和线管就位，才能建立可重复的拉线基准。"},
+          {"guideId": "repair.mechanical_disc_cable_centering", "stepIndexes": [4, 5, 6], "explanationZh": "先设固定侧，再调活动侧闸程，最后移动卡钳居中，顺序对应双侧间隙的实际形成过程。"}
+        ],
+        "visualCueZh": "剖视单边活塞卡钳，用两色区分活动侧推力与固定侧位置；依次演示拉线、活动片接触、碟片轻贴固定片及释放回位。"
+      }
+    }
   },
   {
     "principleId": "principle.gear_ratio_chain_indexing",
@@ -31,7 +55,59 @@
       {"guideId": "repair.rear_derailleur_indexing", "stepIndexes": [1, 2, 3, 4], "explanationZh": "先保证链条、尾勾和限位边界正确，再用小幅微调对齐导轮，避免用调节掩盖机械损伤。"},
       {"guideId": "repair.chain_drop_quicklink", "stepIndexes": [2, 5], "explanationZh": "复位和接链都要先建立正确链条路线，再慢转确认整圈连贯，不靠猛踩强迫啮合。"}
     ],
-    "visualCueZh": "以同一曲柄转角对比大/小飞轮的后轮转角，叠加导轮横向移动和微调改变线张力的箭头。"
+    "visualCueZh": "以同一曲柄转角对比大/小飞轮的后轮转角，叠加导轮横向移动和微调改变线张力的箭头。",
+    "variantOverrides": {
+      "mechanical_disc_single_piston": {},
+      "full_sus_horst_29": {},
+      "coil_fork_100mm": {},
+      "rigid_carbon_fork": {},
+      "crankset_2x_36_26t": {
+        "titleZh": "多盘齿轮比、前后拨索引与链线",
+        "coreMechanismZh": "前盘与后飞轮共同决定齿比，前拨负责在盘片间导链，后拨负责在飞轮间导链并吸收链长变化。左指拨、前拨和盘片必须匹配盘数与拉线路径；极端交叉链线会增加链条与盘片、导板的接触，不能用放松限位把所有摩擦消掉。软尾多盘还要在前后传动中心距最大的行程位置核对链长。",
+        "analogyZh": "像两组串联的齿轮变速箱：前面选择工作区间，后面做细分。导向轮和导板像两组道岔，但只有在线路、链长和边界都正确时，链条这列车才能顺畅通过。",
+        "highlightPartIds": ["crankset_2x", "front_derailleur", "shifter_left_cable", "chain_1x", "cassette", "rear_derailleur", "shifter_cable"],
+        "commonMisconceptionsZh": [
+          {"misconceptionZh": "只要后拨速别相同，任意左指拨和前拨都能组成双盘。", "correctionZh": "前传动还要匹配盘数、最大盘齿数、齿差、链线、安装形式和单次拉线量，相同速别不等于兼容。"},
+          {"misconceptionZh": "1-1、2-1、3-max 有摩擦时，把对应限位一直放松即可。", "correctionZh": "先记录碰哪块导板，再检查安装、链线、索引和限位；放宽 H 或 L 过度会增加外侧或内侧掉链风险。"},
+          {"misconceptionZh": "双盘链长可以直接套用单盘或公路三盘的固定加节数字。", "correctionZh": "双盘和山地三盘从实际大盘大飞轮绕链基线起步，再按对应后拨与连接件手册加量，不能混合不同方法的起点和加量。"}
+        ],
+        "whyThisRepair": [
+          {"guideId": "repair.front_derailleur_setup", "stepIndexes": [1, 2, 4, 5, 6, 7], "explanationZh": "先确定兼容、高度和角度，再依次设 L、装线、设索张力与 H，最后用实际档位复现导板接触。"},
+          {"guideId": "repair.multispeed_chain_length_drop", "stepIndexes": [2, 3, 4], "explanationZh": "多盘链长以实际最大盘和最大飞轮建立基线，软尾还要核对最大链增长位置，不能用统一加节数替代。"}
+        ],
+        "visualCueZh": "并列显示前后两组齿比选择、链线偏移和前后拨导链方向；在 1-1、2-1、3-max 测试点高亮相邻导板与限位。"
+      },
+      "cassette_12s_10_51t_rd": {
+        "titleZh": "12 速广域齿比、链条与后拨匹配",
+        "coreMechanismZh": "12 速 10–51T 示例在单盘前端下扩大后方齿比范围，后拨既要准确索引相邻齿片，也要在最大与最小飞轮之间吸收更大的链长变化。链条、飞轮、塔基、后拨和指拨须按完整 12 速系统匹配，不能只把 11 速飞轮换成 12 速。",
+        "analogyZh": "像把一组阶梯加宽又增加一级：每级仍要落在正确位置，底部的导向和张紧装置还要覆盖更大的总高度差。",
+        "highlightPartIds": ["crankset_1x", "chain_12s", "cassette_12s", "rear_derailleur", "shifter_cable"],
+        "commonMisconceptionsZh": [
+          {"misconceptionZh": "12 速只是比 11 速多一片，原有链条和塔基可以继续用。", "correctionZh": "链宽、齿形、塔基接口和索引拉线都可能不同，必须核对完整系统。"},
+          {"misconceptionZh": "最大飞轮越大，爬坡能力就一定越好。", "correctionZh": "齿比仍由前盘与后飞轮共同决定，后拨容量、链长和车架兼容也必须同时成立。"}
+        ],
+        "whyThisRepair": [
+          {"guideId": "repair.rear_derailleur_indexing", "stepIndexes": [1, 4, 5], "explanationZh": "广域系统先保证链条路线与线路正确，再做索引和最大飞轮处的 B 张力复核。"},
+          {"guideId": "repair.chain_drop_quicklink", "stepIndexes": [3, 5], "explanationZh": "12 速连接件与量链方法必须匹配链条及后拨型号，不能把旧速别规则直接搬用。"}
+        ],
+        "visualCueZh": "对比 11 速与 12 速飞轮齿片，突出 10T 与 51T 两端、导轮移动范围及链条张紧路径。"
+      },
+      "single_speed_kit": {
+        "titleZh": "单速齿比、直链线与链条张力",
+        "coreMechanismZh": "单速系统只保留一组前后齿比，链条不再横向换挡。牙盘、单速齿片与导轮张紧器应尽量形成直链线，张紧器只吸收合适链长下的松弛；周期性过紧、横向偏斜或齿片磨耗都不能靠加大张力解决。",
+        "analogyZh": "像一条不经过道岔的直达传送带：最重要的是前后轮对齐和松紧适度，而不是给链条不断加拉力。",
+        "highlightPartIds": ["crankset_1x", "chain_1x", "single_speed_cog", "chain_tensioner"],
+        "commonMisconceptionsZh": [
+          {"misconceptionZh": "单速没有指拨，因此链线和链长不再重要。", "correctionZh": "没有变速机构后，直链线与正确张力反而成为防掉链和减少磨耗的主要条件。"},
+          {"misconceptionZh": "链条越紧越不会掉。", "correctionZh": "过紧会增加轴承和链条载荷，并放大整圈过紧点；应按实际结构调整链长与张紧器。"},
+          {"misconceptionZh": "单速链条和量规可以直接套多速链条的阈值。", "correctionZh": "链型和量规须适配；Park Tool CC-2 的单速一般参考为 1.0%，与 11/12 速口径不同。"}
+        ],
+        "whyThisRepair": [
+          {"guideId": "repair.routine_post_rain_maintenance", "stepIndexes": [3, 4, 5, 6], "explanationZh": "单速传动仍需清洁、薄油、擦净浮油和按单速口径检查磨耗，只是没有逐档索引调整。"}
+        ],
+        "visualCueZh": "显示牙盘、单速齿片和张紧器形成直链线，叠加过松、合适、过紧三种链条状态及整圈过紧点提示。"
+      }
+    }
   },
   {
     "principleId": "principle.freehub_ratchet_pawl",
@@ -48,7 +124,23 @@
       {"guideId": "repair.cassette_removal_installation", "stepIndexes": [3, 4, 5, 6], "explanationZh": "拆飞只松开锁环并保持工具同轴；复装按宽键槽和原厂顺序。装飞轮时锁环是旋入而非松开，塔基不会向拆飞方向空脱，因此不需要链条扳手反向固定，避免把飞轮与塔基两个问题混在一起。"},
       {"guideId": "repair.cassette_removal_installation", "stepIndexes": [1, 7], "explanationZh": "卷轮会同时影响飞轮、后刹和轮组，清除异物后需复查整个传力链，而不是只看塔基还能否转动。"}
     ],
-    "visualCueZh": "剖开塔基，分别用咬合面和越齿斜面两色显示踩踏传力与滑行空回，飞轮锁环单独爆炸。"
+    "visualCueZh": "剖开塔基，分别用咬合面和越齿斜面两色显示踩踏传力与滑行空回，飞轮锁环单独爆炸。",
+    "variantOverrides": {
+      "mechanical_disc_single_piston": {},
+      "crankset_2x_36_26t": {},
+      "single_speed_kit": {},
+      "full_sus_horst_29": {},
+      "coil_fork_100mm": {},
+      "rigid_carbon_fork": {},
+      "cassette_12s_10_51t_rd": {
+        "highlightPartIds": ["cassette_12s", "wheel_rear_rim_hub", "chain_12s", "l2.hub.freehub_body", "l2.hub.pawls", "l2.hub.ratchet_ring"],
+        "coreMechanismZh": "12 速广域飞轮仍通过对应塔基接口与锁环固定，塔基内部的单向机构负责驱动与滑行切换。速别增加不会改变棘爪传力的基本方向，但飞轮花键、链条宽度、锁环和塔基制式必须按完整 12 速组合核对，不能把 11 速卡飞接口当成通用答案。",
+        "whyThisRepair": [
+          {"guideId": "repair.cassette_removal_installation", "stepIndexes": [1, 5, 6], "explanationZh": "先识别实际卡飞和塔基制式，再按顺序检查并复装 12 速飞轮，避免把花键可插入误判为完整兼容。"}
+        ],
+        "visualCueZh": "以 12 速飞轮和匹配塔基显示花键、锁环与内部棘爪的独立层级，驱动和滑行分别用相反旋转箭头演示。"
+      }
+    }
   },
   {
     "principleId": "principle.headset_preload_clamp",
@@ -97,6 +189,151 @@
       {"guideId": "repair.disc_brake_rub", "stepIndexes": [1, 5, 6], "explanationZh": "轮组和卡钳安装位置构成传力与间隙的共同基准，必须先就位再居中，锁紧后再复查是否移位。"},
       {"guideId": "repair.wheel_truing_basics", "stepIndexes": [1, 2], "explanationZh": "花鼓、辐条、轮圈与碟片处在同一传力系统，偏摆诊断先排除轴承和结构损伤，不能只调外圈。"}
     ],
-    "visualCueZh": "双三角用拉/压两色显示轴向力，碟片用切向箭头沿支撑臂追踪到花鼓，再从卡钳安装座显示反力进入车架。"
+    "visualCueZh": "双三角用拉/压两色显示轴向力，碟片用切向箭头沿支撑臂追踪到花鼓，再从卡钳安装座显示反力进入车架。",
+    "variantOverrides": {
+      "mechanical_disc_single_piston": {},
+      "crankset_2x_36_26t": {},
+      "cassette_12s_10_51t_rd": {},
+      "single_speed_kit": {},
+      "coil_fork_100mm": {},
+      "rigid_carbon_fork": {},
+      "full_sus_horst_29": {
+        "titleZh": "软尾四连杆、后胆传力与碟片制动载荷",
+        "coreMechanismZh": "软尾车架的主三角仍是主要承力骨架，但后三角通过转点和连杆相对运动，载荷会经转点、后胆安装座与主车架重新分配。后胆受连杆推动而压缩，后轮行程由后胆有效行程与杠杆比共同决定。制动时，碟片力矩仍经支撑臂进入花鼓，卡钳反力经安装座进入运动中的后三角，因此转点松旷、安装座裂纹和轮轴未就位都会破坏整个受力与间隙基准。",
+        "analogyZh": "硬尾像固定桁架桥，软尾则像带有关节和缓冲器的桁架：关节要能转动，但不能乱晃；缓冲器承担压缩，连接它的每个支座仍要可靠传力。",
+        "highlightPartIds": ["frame_full_sus", "rear_shock", "brake_rotor_rear", "brake_caliper_rear", "wheel_rear_rim_hub"],
+        "commonMisconceptionsZh": [
+          {"misconceptionZh": "软尾后三角能活动，所以骑起来有一点横向框量很正常。", "correctionZh": "转点应只有设计好的转动自由度；新增侧向相对移动、敲击或松动需要立即排查。"},
+          {"misconceptionZh": "后胆本体行程就是后轮行程。", "correctionZh": "后轮还经过车架杠杆比放大或缩小，两者必须分别记录。"},
+          {"misconceptionZh": "后三角在运动，碟片与卡钳的相对位置不再需要复核。", "correctionZh": "两者通常装在同一后三角运动基准上，轮组、转点和卡钳安装异常仍会造成蹭碟或制动问题。"}
+        ],
+        "whyThisRepair": [
+          {"guideId": "repair.suspension_sag_care", "stepIndexes": [1, 5, 8], "explanationZh": "先分清后胆有效行程与后轮行程，再测后胆 SAG 并检查转点和安装座，正是按软尾实际传力路径排查。"},
+          {"guideId": "repair.disc_brake_rub", "stepIndexes": [1, 5, 6], "explanationZh": "后轮、转点和卡钳安装位置构成后刹基准，必须先就位再居中，锁紧后复查。"}
+        ],
+        "visualCueZh": "显示主三角、后三角、连杆和后胆的载荷路径，分别演示转点正常转动与异常侧摆；后轮碟片和卡钳同步显示制动力闭环。"
+      }
+    }
+  },
+  {
+    "principleId": "principle.front_derailleur_multi_chainline",
+    "titleZh": "前拨拨链、多盘索引与交叉链线防蹭",
+    "coreMechanismZh": "前拨导板并不把链条永久固定在某一横向位置，而是在升盘或降盘时用侧面推链，使链条脱离当前盘齿并落到目标盘片。安装高度和角度决定导板相对齿尖的几何关系，L/H 限位只约束内侧和外侧终点，索张力决定索引工作位置。双盘没有中盘索引；三盘的中盘位置需要对应左指拨与前拨组合。交叉链线时链条同时相对前盘和后飞轮偏斜，某些极端组合的摩擦不能靠牺牲掉链保护来完全消除。",
+    "analogyZh": "前拨像铁路道岔，盘片像两条或三条轨道。道岔的高度、方向和开放边界先要对准，控制线再负责把它送到正确位置；不能为了让列车不碰道岔，就把轨道尽头的防护栏拆掉。",
+    "highlightPartIds": ["crankset_2x", "front_derailleur", "shifter_left_cable", "l2.drivetrain.front_guide_cage", "l2.drivetrain.front_cable_linkage", "chain_1x", "cassette"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "前拨 H/L 限位分别负责高、低速度档的全部换挡质量。", "correctionZh": "限位只约束两端行程，中间索引和换挡还取决于安装、拉线、线管、盘片与链线。"},
+      {"misconceptionZh": "前拨导板离大盘越近越好，最好直接贴着齿尖。", "correctionZh": "导板需要原厂规定的高度和角度；以 FD-M5100-M 为例，外导板下沿距大盘齿尖 1–3 mm，而不是贴住齿尖。"},
+      {"misconceptionZh": "双盘也可以按三盘的 2-1 中盘步骤调索引。", "correctionZh": "双盘没有中盘；内侧用小盘/后最大飞轮，外侧用大盘/后最小飞轮，按实际双盘手册测量。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.front_derailleur_setup", "stepIndexes": [1, 2, 3], "explanationZh": "兼容路径、安装制式、高度和角度是前拨的几何基准，必须早于拉线与限位调整。"},
+      {"guideId": "repair.front_derailleur_setup", "stepIndexes": [4, 5, 6, 7], "explanationZh": "L、装线、索张力和 H 按顺序建立边界与索引，再用实际多盘测试点判断碰的是哪块导板。"},
+      {"guideId": "repair.multispeed_chain_length_drop", "stepIndexes": [5, 6], "explanationZh": "掉链先按内外侧方向定位，再检查对应限位、尾勾和轮组，避免无方向地同时拧所有螺钉。"}
+    ],
+    "visualCueZh": "前拨导板半透明剖视，分别显示 L、索张力与 H 的测量档位和 0–0.5 mm 型号化间隙；链线用俯视偏移箭头呈现。"
+  },
+  {
+    "principleId": "principle.full_sus_leverage_pedal_support",
+    "titleZh": "四连杆后避震：杠杆比、抗后蹲与踩踏防泄力",
+    "coreMechanismZh": "软尾连杆把后轮位移按比例传给后胆，杠杆比决定同样后轮行程下后胆压缩多少，也影响弹簧力与阻尼需求。转点位置、链线、踩踏力和制动力共同影响抗后蹲与踏板反馈；四连杆只是提供设计自由度，不代表所有车架都能自动消除踩踏摆动。后胆 SAG 以本体有效行程为分母，后轮行程不能代入。锁死或增加阻尼只能改变运动速度，不能修复错误 SAG、转点松旷或安装座损伤。",
+    "analogyZh": "连杆像一组可改变力臂的杠杆，后胆像装在杠杆另一端的弹簧。手指按在不同位置，弹簧感受到的位移和力都不同；把弹簧捏得更紧并不能修正松动的铰链。",
+    "highlightPartIds": ["frame_full_sus", "rear_shock", "crankset_1x", "chain_1x", "wheel_rear_rim_hub"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "四连杆软尾在任何档位和坐姿下都不会因踩踏上下动。", "correctionZh": "抗后蹲随转点布局、链线、档位与骑手输入变化，合理目标是控制而不是承诺完全消除。"},
+      {"misconceptionZh": "后轮行程 150 mm，就把后胆 SAG 设成 150 mm 的 25–30%。", "correctionZh": "SAG 分母是后胆本体有效行程，后轮行程需经车架杠杆比换算，不能混用。"},
+      {"misconceptionZh": "转点异响或松动可用更紧锁死、更多润滑脂解决。", "correctionZh": "先区分轴承、衬套、安装座和邻近线管；松旷或裂纹需要对应维修，阻尼和润滑不能恢复结构。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.suspension_sag_care", "stepIndexes": [1, 5, 6], "explanationZh": "先分清前后避震测量基准，再按后胆有效行程设 SAG，并逐变量记录支撑与灵敏度变化。"},
+      {"guideId": "repair.suspension_sag_care", "stepIndexes": [8, 9], "explanationZh": "软尾转点和安装座检查承接结构排查，内部高压与油路问题则分流到专业维修。"}
+    ],
+    "visualCueZh": "用后轮位移—后胆位移双曲线表现杠杆比，叠加踩踏与制动载荷箭头；转点正常旋转和异常侧摆分色对照。"
+  },
+  {
+    "principleId": "principle.air_spring_hydraulic_damping",
+    "titleZh": "空气弹簧与油压阻尼：支撑力和运动速度分开调",
+    "coreMechanismZh": "空气弹簧通过气室压力与容积变化提供支撑，前叉压缩时正气室压力上升，负气室影响初段平衡；阻尼器让油液通过受控通道，把运动能量转为热，从而控制压缩和回弹速度。气压主要改变弹簧力，回弹与锁死主要改变阻尼，两类调节不能互相替代。FOX 2025 32/34 气叉以总行程 15–20% 为前叉 SAG 示例，FOX 2022 FLOAT DPS / FLOAT X 以后胆本体有效行程 25–30% 为后胆 SAG 示例，均须按具体型号和车架说明执行。",
+    "analogyZh": "空气弹簧像支撑身体的充气垫，阻尼像门的缓冲器：充气垫决定托起多少重量，缓冲器决定门动得多快。把气垫打得更硬，不等于修好一个失灵的缓冲器。",
+    "highlightPartIds": ["suspension_fork", "rear_shock", "l2.fork.air_piston_shaft", "l2.fork.positive_chamber", "l2.fork.negative_chamber", "l2.fork.damper_cartridge", "l2.fork.lockout_knob"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "前叉回弹太慢就继续加气压。", "correctionZh": "气压改变弹簧支撑，回弹速度由对应阻尼设置和内部状态控制；异常卡滞应停止调整并检修。"},
+      {"misconceptionZh": "锁死启动后前叉必须完全没有位移。", "correctionZh": "锁死通常改变阻尼回路，不同型号的锁死程度不同，也不等于机械刚性锁止。"},
+      {"misconceptionZh": "高压气室漏油或少油可以自己按普通润滑油流程拆开补。", "correctionZh": "高压气室、后胆氮气腔、阻尼油路和全拆换油需要专用流程、油液与设备，应交合格车店或授权中心。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.suspension_sag_care", "stepIndexes": [3, 4, 5], "explanationZh": "外部气压调整在静止骑姿与明确分母下进行，前叉和后胆分别使用对应型号范围。"},
+      {"guideId": "repair.suspension_sag_care", "stepIndexes": [6, 7, 9], "explanationZh": "一次只改一个变量，再检查回弹、触底与锁死；内部异常不继续靠外部设定补偿。"}
+    ],
+    "visualCueZh": "左侧剖视正负气室与空气活塞，右侧剖视阻尼油路；分屏显示气压改变支撑、阻尼改变压缩和回弹速度。",
+    "variantOverrides": {
+      "mechanical_disc_single_piston": {},
+      "crankset_2x_36_26t": {},
+      "cassette_12s_10_51t_rd": {},
+      "single_speed_kit": {},
+      "full_sus_horst_29": {},
+      "coil_fork_100mm": {
+        "titleZh": "钢簧与油压阻尼：预压、刚度和回弹分开调",
+        "coreMechanismZh": "钢簧前叉以螺旋弹簧刚度提供基础支撑，预压改变初始压缩状态，但不能把不合适刚度的弹簧变成全范围合适。阻尼器仍通过油液通道控制压缩和回弹速度。钢簧没有用于设定主弹簧压力的气嘴，不能照搬气叉 PSI 或正气室操作；实际 SAG 和预压范围按具体前叉手册。",
+        "analogyZh": "钢簧像一张既定硬度的床垫，预压像先把床垫轻压一点，阻尼像床底的缓冲器。预压不能替代选对床垫硬度，缓冲器也不改变弹簧本身。",
+        "highlightPartIds": ["fork_coil", "wheel_front_rim_hub"],
+        "commonMisconceptionsZh": [
+          {"misconceptionZh": "弹簧叉也可以用避震打气筒调主弹簧压力。", "correctionZh": "钢簧靠弹簧刚度与预压工作，气叉气压流程不适用。"},
+          {"misconceptionZh": "预压拧得越多，弹簧刚度就会变得无限大。", "correctionZh": "预压只改变初始状态，弹簧刚度仍由弹簧本身决定，过量预压还可能损失可用行程。"}
+        ],
+        "whyThisRepair": [
+          {"guideId": "repair.suspension_sag_care", "stepIndexes": [1, 2, 6, 7, 9], "explanationZh": "钢簧前叉先识别型号并清洁外部，再按原厂方法理解 SAG、回弹和锁死，跳过气叉专用加气步骤。"}
+        ],
+        "visualCueZh": "用钢簧压缩与阻尼油流双通道演示，突出预压位置和回弹速度；气嘴与气压读数在本变体中隐藏。"
+      },
+      "rigid_carbon_fork": {
+        "titleZh": "碳纤维硬叉：没有空气弹簧和阻尼行程",
+        "coreMechanismZh": "碳纤维硬叉以固定叉腿、叉肩与舵管传递载荷，没有气室、空气活塞或阻尼器的避震运动。材料和结构可以具有设计好的顺应性，但不能用 SAG、气压或锁死描述。维护重点是碳纤维结构、舵管支撑、轮轴与碟刹座检查。",
+        "analogyZh": "硬叉像固定叉形支架，而不是带弹簧和缓冲门的机构；它不传气、不压缩，检查时要看结构是否完整，而不是找并不存在的气压刻度。",
+        "highlightPartIds": ["fork_rigid_carbon", "headset_assembly", "wheel_front_rim_hub", "brake_caliper_front"],
+        "commonMisconceptionsZh": [
+          {"misconceptionZh": "硬叉感到颠只是气压太低。", "correctionZh": "硬叉没有空气弹簧或避震气压；应从轮胎、骑姿和结构状态理解舒适性，不能寻找加气接口。"},
+          {"misconceptionZh": "碳纤维硬叉有细小裂纹也可以靠降低胎压继续用。", "correctionZh": "裂纹、分层、软点或撞击压伤需要立即停骑并专业评估，轮胎设定不能恢复前叉结构。"}
+        ],
+        "whyThisRepair": [
+          {"guideId": "repair.headset_preload_align", "stepIndexes": [1, 2, 3, 5], "explanationZh": "硬叉仍通过舵管与碗组连接，车头松旷和转向粗涩按碗组预紧与把立夹紧顺序排查。"}
+        ],
+        "visualCueZh": "显示碳纤维硬叉的固定载荷路径与碳舵管检查区，不绘制气室、阻尼油路或行程滑块。"
+      }
+    }
+  },
+  {
+    "principleId": "principle.dropper_remote_locking",
+    "titleZh": "升降座管：线控释放、压力回升与机械锁止",
+    "coreMechanismZh": "车把拨杆通过内线触发座管释放机构，解锁后内部弹簧或气压结构推动座管伸出，骑手体重可在释放状态下压下座管。松开拨杆后锁止机构重新建立高度。座管夹只负责把车架与座管外部固定，过紧可能压到管体并减慢回升；线管急折、拨杆不回位或内部故障也可能产生相似现象，因此要先区分外部夹持、线路和内部锁止。",
+    "analogyZh": "像一把可调的办公椅：拨杆负责解锁，内部机构负责升降，松手后重新固定。把椅子外面的夹箍拧得过紧，即使内部正常，也可能让动作变慢。",
+    "highlightPartIds": ["seatpost_dropper", "dropper_remote", "saddle"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "座管回升慢就把座管夹继续拧紧。", "correctionZh": "夹持过紧本身可能减慢回升；OneUp V3 的外部诊断上限为 ≤5 N·m，车架或夹环有更低限制时取更低值。"},
+      {"misconceptionZh": "承重下滑和回升慢一定是同一个内部故障。", "correctionZh": "两者可能共享线路或夹持原因，也可能分别指向内部锁止与伸缩机构，应先记录现象再分项排查。"},
+      {"misconceptionZh": "外部检查无效时，可以自行打开高压内部继续排油。", "correctionZh": "外部夹持、线管和线控均正常而故障仍在时，应停止调整并交车店检查内部。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.dropper_external_checks", "stepIndexes": [1, 2, 3, 4], "explanationZh": "先分辨回升慢与承重下滑，再依次检查夹持、线管和线控，最后以小幅复测决定是否需要内部维修。"},
+      {"guideId": "repair.geometry_bikefitting_basics", "stepIndexes": [4, 7], "explanationZh": "升降功能不改变静态座高仍需合适这一事实；调整后以可逆试骑确认踩踏和操控。"}
+    ],
+    "visualCueZh": "剖视线控拨杆、内线与座管锁止界面，分三帧显示按压释放、解锁升降、松手锁止；夹环过紧用管体变形示意。"
+  },
+  {
+    "principleId": "principle.tubeless_air_sealant",
+    "titleZh": "真空胎：胎圈机械气密、胎垫密封与补液封堵",
+    "coreMechanismZh": "真空胎没有内胎，兼容外胎胎圈与轮圈胎床形成主要机械气密界面，胎垫封闭辐条孔，气嘴根部用密封结构封闭气嘴孔。补胎液在轮胎内表面流动，小刺孔处的压差和纤维或颗粒配方帮助形成封堵。它不能修复未兼容胎圈、破损胎垫、严重割口或超过上限的充气。装胎入座和骑行都不能超过外胎、轮圈及两者组合限制中的最低上限。",
+    "analogyZh": "胎圈和胎垫像门窗的密封条，补胎液像能堵住小针孔的流动填料。填料可以处理小孔，却不能把变形的窗框或不匹配的玻璃变成密封系统。",
+    "highlightPartIds": ["tires_tubeless", "wheel_front_rim_hub", "wheel_rear_rim_hub"],
+    "commonMisconceptionsZh": [
+      {"misconceptionZh": "加入补胎液后，任何外胎和轮圈都能当真空系统。", "correctionZh": "胎圈、轮圈钩型、胎垫和气嘴必须先满足真空兼容，补液只是完整系统的一层。"},
+      {"misconceptionZh": "胎圈坐不进去就持续提高气压，直到听见爆响。", "correctionZh": "先卸压重新就位并核对组合限制；不得超过最低压力上限，无法可靠入座时停止加压。"},
+      {"misconceptionZh": "补胎液永久有效，只需看轮胎是否还鼓着。", "correctionZh": "液体会随配方、气候和使用变化；Stan’s Original 给 2–7 个月补充参考，支持页建议每 3 个月检查或刷新，干热或漏液时提前检查。"}
+    ],
+    "whyThisRepair": [
+      {"guideId": "repair.tubeless_sealant_service", "stepIndexes": [1, 2, 3, 4], "explanationZh": "先核对兼容和漏点，再按配方检查补液、卸压并加入对应用量，建立正确内部密封状态。"},
+      {"guideId": "repair.tubeless_sealant_service", "stepIndexes": [5, 6, 7], "explanationZh": "从低压开始观察胎圈，遵守最低压力上限，最后通过静置检漏与低速复查确认气密。"}
+    ],
+    "visualCueZh": "剖视胎圈—胎床、胎垫、气嘴与补液层，分别显示正常气密、小刺孔封堵和错误胎圈未入座；压力表突出最低上限。"
   }
 ]

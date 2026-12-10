@@ -5,15 +5,27 @@ import type { OrbitControls as Orbit } from "three-stdlib";
 import * as T from "three";
 import { ProceduralBikeAdapter } from "../engine/bike";
 import { buildBench, type L2SubsystemDefinition } from "../engine/subsystems";
+import { pickDetail, subPartWorldBox, updateHighlight } from "../engine/subsystems/interaction";
 import { release, type AssetAdapter, type Unit } from "../engine/sceneTypes";
+import type { ThreeEvent } from "@react-three/fiber";
 import type { AssemblyPart } from "../data/assembly";
-import { home, locate, patch, useView } from "../state";
+import { home, locate, selectDetail, useView } from "../state";
 
 import {
   LIGHTING_RIG as rig,
   RENDERER_CONFIG as renderer,
-  INTERACTION_STATES as interaction,
 } from "../engine/materials";
+
+// Only silhouette-producing L1 components need a shadow pass.
+const shadowCasters = new Set([
+  "frame_main",
+  "suspension_fork",
+  "tires_tubes",
+  "wheel_front_rim_hub",
+  "wheel_rear_rim_hub",
+  "crankset_1x",
+  "saddle",
+]);
 const defaultAdapter = new ProceduralBikeAdapter();
 interface Props {
   parts: AssemblyPart[];
@@ -51,6 +63,16 @@ function Model({
     () => new Map(parts.map((p) => [p.partId, p.systemId])),
     [parts],
   );
+  // The 27.5" tyre rides ~0.045 above the 29" ground datum at the frozen axle
+  // height, so the whole L1 assembly drops to keep both tyre bottoms on y = 0.
+  const groundOffset = useMemo(
+    () =>
+      !bench && (parts[0]?.geometryHints?.wheelRadiusScale ?? 1) < 1
+        ? -0.045
+        : 0,
+    [parts, bench],
+  );
+  const groundY = useRef(0);
   useEffect(() => {
     let cancelled = false,
       owned: Unit[] = [];
@@ -58,12 +80,25 @@ function Model({
     onHover("");
     onError("");
     const load = async () => {
-      const result = bench ? buildBench(bench) : await adapter.load(parts);
+      const result = bench
+        ? buildBench(bench, useView.getState().slotSelection)
+        : await adapter.load(parts);
       if (cancelled) {
         release(result);
         return;
       }
+      const casters = new Set(
+        parts.filter((p) => shadowCasters.has(p.baseId)).map((p) => p.partId),
+      );
+      for (const unit of result)
+        unit.mesh.traverse((object) => {
+          if (object instanceof T.Mesh)
+            object.castShadow = !!bench || casters.has(unit.id);
+        });
       owned = result;
+      groundY.current = result.length
+        ? Math.min(...result.map((u) => u.box.min.y + u.origin[1])) + groundOffset
+        : 0;
       setUnits(result);
       animation.current.last = -1;
     };
@@ -97,26 +132,18 @@ function Model({
         origin[1] + major[1] * first + minor[1] * second,
         origin[2] + major[2] * first + minor[2] * second,
       );
-      if (bench) bench.animate(u, a.pressure, s.offset, s.cut);
+      for (const part of u.subParts ?? []) {
+        part.object.position.set(...part.origin);
+        part.object.position.x += part.axis[0] * first;
+        part.object.position.y += part.axis[1] * first;
+        part.object.position.z += part.axis[2] * first;
+      }
+      if (bench) bench.animate(u, s.l2Params, dt);
       if (u.arm) mesh.rotation.z = a.pressure * 0.43;
       if (u.spin && s.spin) mesh.rotation.z -= dt * 0.9;
       mesh.visible = !!bench || !s.filter || system.get(u.id) === s.filter;
-      const selected = bench ? u.id === s.detail : s.highlight.includes(u.id);
-      const state = selected
-        ? s.workTarget && !bench
-          ? interaction.target
-          : interaction.selected
-        : interaction.hover;
-      const strength = state.emissive.intensity;
-      for (const material of u.materials) {
-        material.emissive.set(state.emissive.color);
-        material.emissiveIntensity =
-          selected || hovered.current === u.id
-            ? typeof strength === "number"
-              ? strength
-              : strength[1]
-            : 0;
-      }
+      const selectedId = bench ? s.detail : s.highlight.includes(u.id) ? u.id : "";
+      updateHighlight(u, selectedId, hovered.current, s.workTarget && !bench);
     }
     const orbit = refs.current;
     if (!orbit || !units.length) return;
@@ -127,23 +154,35 @@ function Model({
     if (a.following) {
       const { target, eye, direction, box, point } = vectors;
       const unit = units.find((u) => u.id === s.cameraId);
-      if (unit) {
+      const child =
+        bench && s.cameraId
+          ? units
+              .find((u) => u.subParts?.some((p) => p.id === s.cameraId))
+              ?.subParts?.find((p) => p.id === s.cameraId)
+          : undefined;
+      if (child) {
+        subPartWorldBox(child.object, box).getCenter(target);
+      } else if (unit) {
         unit.box.getCenter(point);
         target.copy(point).add(unit.mesh.position);
-      } else target.set(0, bench ? -0.08 : 1.04, 0);
+        target.y += groundOffset;
+      } else if (bench) target.set(...bench.defaultCamera.target);
+      else target.set(0, 1.04 + groundOffset, 0);
       const aspect = size.width / Math.max(1, size.height);
-      const height = bench ? 2.45 : 2.9,
-        width = bench ? 2.5 : 5.35;
+      const height = bench?.defaultCamera.height ?? 2.9,
+        width = bench?.defaultCamera.width ?? 5.35;
       let distance = Math.max(height, width / aspect) * 1.43;
-      if (unit) {
-        box.copy(unit.box);
+      if (unit || child) {
+        if (unit) box.copy(unit.box);
         distance = Math.max(
           1.55,
           box.getSize(point).length() * 1.35,
           1.6 / aspect,
         );
       }
-      direction.set(bench ? 0.6 : 0.23, bench ? 0.22 : 0.19, 1).normalize();
+      if (bench) direction.set(...bench.defaultCamera.direction);
+      else direction.set(0.23, 0.19, 1);
+      direction.normalize();
       eye.copy(target).addScaledVector(direction, distance);
       camera.position.lerp(eye, t);
       orbit.target.lerp(target, t);
@@ -154,11 +193,18 @@ function Model({
       )
         a.following = false;
     }
-    // Report the previous complete WebGL render for the performance acceptance check.
-    gl.domElement.dataset.calls = String(gl.info.render.calls);
-    gl.info.reset();
-    gl.domElement.dataset.geometries = String(gl.info.memory.geometries);
   });
+  useFrame(({ scene, camera }) => {
+    gl.info.reset();
+    gl.render(scene, camera);
+    if (!units.length) return;
+    gl.domElement.dataset.frame = String(
+      Number(gl.domElement.dataset.frame ?? 0) + 1,
+    );
+    gl.domElement.dataset.calls = String(gl.info.render.calls);
+    gl.domElement.dataset.geometries = String(gl.info.memory.geometries);
+    if (!bench) gl.domElement.dataset.groundY = groundY.current.toFixed(4);
+  }, 1);
   return (
     <>
       <ambientLight
@@ -180,32 +226,33 @@ function Model({
           intensity={light.intensity}
         />
       ))}
-      {units.map((u, i) => (
-        <primitive
-          key={u.id + i}
-          castShadow
-          // Chain plates are far thinner than a shadow-map texel; receiving
-          // shadows on them only produces acne.
-          receiveShadow={!(u.mesh instanceof T.InstancedMesh)}
-          object={u.mesh}
-          dispose={null}
-          onPointerOver={(e: { stopPropagation: () => void }) => {
-            e.stopPropagation();
-            hovered.current = u.id;
-            onHover(u.id);
-          }}
-          onPointerOut={() => {
-            hovered.current = "";
-            onHover("");
-          }}
-          onClick={(e: { stopPropagation: () => void; delta: number }) => {
-            e.stopPropagation();
-            if (e.delta > 5) return;
-            if (bench) patch({ detail: u.id });
-            else locate([u.id]);
-          }}
-        />
-      ))}
+      <group position={[0, groundOffset, 0]}>
+        {units.map((u, i) => (
+          <primitive
+            key={u.id + i}
+            // Chain plates are far thinner than a shadow-map texel; receiving
+            // shadows on them only produces acne.
+            receiveShadow={!(u.mesh instanceof T.InstancedMesh)}
+            object={u.mesh}
+            dispose={null}
+            onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+              e.stopPropagation();
+              hovered.current = pickDetail(e.object, u.id);
+              onHover(hovered.current);
+            }}
+            onPointerOut={() => {
+              hovered.current = "";
+              onHover("");
+            }}
+            onClick={(e: ThreeEvent<MouseEvent>) => {
+              e.stopPropagation();
+              if (e.delta > 5) return;
+              if (bench) selectDetail(pickDetail(e.object, u.id));
+              else locate([u.id]);
+            }}
+          />
+        ))}
+      </group>
       <OrbitControls
         ref={refs}
         makeDefault

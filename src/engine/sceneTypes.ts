@@ -1,3 +1,4 @@
+import type { SubPartBinding } from "./subsystems/types";
 import * as T from "three";
 import type { AssemblyPart } from "../data/assembly";
 import type { Vec3 } from "../data/schema";
@@ -14,6 +15,7 @@ export interface Unit {
   origin: Vec3;
   spin?: boolean;
   arm?: boolean;
+  subParts?: SubPartBinding[];
 }
 export interface AssetAdapter {
   load(parts: AssemblyPart[]): Promise<Unit[]>;

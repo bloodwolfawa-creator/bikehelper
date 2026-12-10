@@ -90,6 +90,34 @@ export const MATERIALS = {
     },
     note: '原色铝（银色）：用于碟片螺栓、卡钳安装座等小五金，帮助用户在 L2 视图里分辨紧固件。',
   },
+  /* --- 缎面阳极氧化铝（曲柄臂等大面积运动件） ---------------------------
+     曲柄臂是 L2 工作台里最大的可动面，金属度接近 1 时只剩环境反射，
+     背光机位下会塌成一块黑板，踩踏旋转演示就看不出曲柄在转。 */
+  anodizedAluminumSatin: {
+    params: {
+      color: '#aab2bd',
+      metalness: 0.62,
+      roughness: 0.44,
+      envMapIntensity: ENV_INTENSITY,
+    },
+    note: '实际颜色由顶点色决定；金属度取 0.62 保留漫反射，任何机位都能读出体积。',
+  },
+
+  /* --- 气室体积（前叉空气弹簧正 / 负气室） --------------------------------
+     气室不是实体零件，而是"空气占位"：用半透明中性体积标出活塞两侧的容积，
+     压缩行程里靠缩放体积来表达正负气室此消彼长。色相保持中性，避免与 UI 语义色冲突。 */
+  airChamberVolume: {
+    params: {
+      color: '#dfe7f0',
+      metalness: 0.0,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 0.52,
+      depthWrite: false,
+      envMapIntensity: ENV_INTENSITY * 0.6,
+    },
+    note: '实际颜色由顶点色决定；两个气室用不同明度的中性灰区分，不使用青 / 橙 / 红。',
+  },
 
   /* --- 拉丝不锈钢（碟片） -------------------------------------------------
      anisotropy 是碟片"拉丝"质感的唯一来源；缺了它碟片会像一块塑料圆盘。
@@ -215,6 +243,21 @@ export const MATERIALS = {
     note: '销轴端面：比链片更亮更光滑，铆接圆点在每节两端才能"点亮"。',
   },
 
+  /* --- 哑光碳纤维（硬叉 / 碳纤维件） --------------------------------------
+     碳纤维件不靠金属反射，靠清漆层的高光带：一层薄 clearcoat 压在低金属度、
+     中等粗糙度的基材上，才有"缎面碳"的层次。 */
+  matteCarbonWeave: {
+    params: {
+      color: '#1c2128',
+      metalness: 0.15,
+      roughness: 0.42,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: ENV_INTENSITY,
+    },
+    note: '实际颜色由顶点色决定（partMaterial 会把 color 置白）；这里只负责把金属度压低、让清漆层去承接环境高光。',
+  },
+
   /* --- 半透明剖视外壳（卡钳外半壳体） ------------------------------------
      默认走"廉价配方"：transparent + 低 opacity + 关 depthWrite + clearcoat。
      原因：MeshPhysicalMaterial.transmission 会触发一次额外的全场景渲染
@@ -285,6 +328,15 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   wheel_rear_rim_hub: 'anodizedAluminumGraphite',
   tires_tubes: 'matteCarbonRubber',
 
+  // Stage 4 槽位变体新增部件
+  fork_coil: 'anodizedAluminumGraphite', // 弹簧叉外管；内管与旋钮靠顶点色区分
+  fork_rigid_carbon: 'matteCarbonWeave',
+  seatpost_dropper: 'anodizedAluminumGraphite',
+  dropper_remote: 'engineeringPolymer',
+  wheel_front_275_qr: 'anodizedAluminumGraphite',
+  wheel_rear_275_qr: 'anodizedAluminumGraphite',
+  tires_tubeless: 'matteCarbonRubber',
+
   // L2 液压碟刹 14 零件
   'l2.brake.caliper_body_outer': 'anodizedAluminumGraphite', // 剖视时整体替换为 cutawayShell*
   'l2.brake.caliper_body_inner': 'anodizedAluminumGraphite',
@@ -301,6 +353,66 @@ export const PART_MATERIAL_MAP: Record<string, keyof typeof MATERIALS> = {
   'l2.brake.rotor_fixing_bolts_6bolt': 'anodizedAluminumRaw',
   'l2.brake.bleed_port_cap': 'anodizedAluminumRaw',
   'l2.brake.banjo_hose_entry': 'anodizedAluminumRaw',
+
+  // L2 后拨与变速 8 个独立零件（12 个 V1 子分组沿用 rear_derailleur / shifter_cable 材质）
+  'l2.drivetrain.linkage_return_spring': 'derailleurBody',
+  'l2.drivetrain.shifter_cover': 'cutawayShellCheap',
+  'l2.drivetrain.takeup_ratchet': 'derailleurBody',
+  'l2.drivetrain.release_ratchet': 'derailleurBody',
+  'l2.drivetrain.cable_spool': 'derailleurBody',
+  'l2.drivetrain.release_pawl': 'anodizedAluminumRaw',
+  'l2.drivetrain.front_guide_cage': 'derailleurBody',
+  'l2.drivetrain.front_cable_linkage': 'derailleurBody',
+
+  // L2 无螺纹碗组 12 零件
+  'l2.headset.top_cap': 'anodizedAluminumGraphite',
+  'l2.headset.preload_bolt': 'anodizedAluminumRaw',
+  'l2.headset.stem_clamp': 'anodizedAluminumGraphite',
+  'l2.headset.spacer': 'anodizedAluminumRaw',
+  'l2.headset.dust_cover': 'engineeringPolymer',
+  'l2.headset.compression_ring': 'anodizedAluminumRaw',
+  'l2.headset.upper_bearing': 'chromeStanchion',
+  'l2.headset.upper_cup': 'anodizedAluminumRaw',
+  'l2.headset.head_tube': 'frameSatinTitanium',
+  'l2.headset.lower_cup': 'anodizedAluminumRaw',
+  'l2.headset.lower_bearing': 'chromeStanchion',
+  'l2.headset.crown_race_steerer': 'anodizedAluminumRaw',
+
+  // L2 后花鼓与塔基 10 零件
+  'l2.hub.hub_shell': 'anodizedAluminumGraphite',
+  'l2.hub.axle': 'blackOxideSteel',
+  'l2.hub.end_caps': 'anodizedAluminumRaw',
+  'l2.hub.cartridge_bearings': 'chromeStanchion',
+  'l2.hub.freehub_body': 'anodizedAluminumRaw',
+  'l2.hub.pawls': 'anodizedAluminumRaw',
+  'l2.hub.pawl_spring': 'chromeStanchion',
+  'l2.hub.ratchet_ring': 'blackOxideSteel',
+  'l2.hub.cassette_stack': 'blackOxideSteel',
+  'l2.hub.lockring': 'anodizedAluminumGraphite',
+  // L2 中轴牙盘 11 零件
+  'l2.bb.bb_shell': 'frameSatinTitanium',
+  'l2.bb.drive_cup': 'anodizedAluminumRaw',
+  'l2.bb.non_drive_cup': 'anodizedAluminumRaw',
+  'l2.bb.cartridge_bearings': 'chromeStanchion',
+  'l2.bb.spacer': 'anodizedAluminumRaw',
+  'l2.bb.inner_sleeve': 'engineeringPolymer',
+  'l2.bb.drive_crank_spindle': 'anodizedAluminumSatin',
+  'l2.bb.chainring': 'anodizedAluminumRaw',
+  'l2.bb.left_crank': 'anodizedAluminumSatin',
+  'l2.bb.preload_cap': 'anodizedAluminumRaw',
+  'l2.bb.pinch_bolts': 'blackOxideSteel',
+
+  // L2 避震前叉 10 零件
+  'l2.fork.lowers_arch': 'frameSatinTitanium',
+  'l2.fork.dust_seals': 'matteCarbonRubber',
+  'l2.fork.foam_rings': 'engineeringPolymer',
+  'l2.fork.stanchions_crown_steerer': 'anodizedAluminumSatin',
+  'l2.fork.air_top_cap': 'anodizedAluminumRaw',
+  'l2.fork.air_piston_shaft': 'anodizedAluminumSatin',
+  'l2.fork.positive_chamber': 'airChamberVolume',
+  'l2.fork.negative_chamber': 'airChamberVolume',
+  'l2.fork.damper_cartridge': 'anodizedAluminumSatin',
+  'l2.fork.lockout_knob': 'anodizedAluminumSatin',
 }
 
 /* ==========================================================================

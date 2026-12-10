@@ -1,9 +1,11 @@
-import { ArrowLeft, Focus, Layers, RotateCw } from "lucide-react";
-import { mechanical } from "../data/assembly";
+import { useMemo } from "react";
+import { ArrowLeft, Focus, Layers, RotateCw, ScanLine } from "lucide-react";
+import { selectedVariants, type AssemblyPart } from "../data/assembly";
 import { systemNames } from "../data/catalog";
 import type { SystemId } from "../data/schema";
-import type { L2SubsystemDefinition } from "../engine/subsystems";
-import { home, patch, useView } from "../state";
+import { L2SubsystemRegistry, type L2SubsystemDefinition } from "../engine/subsystems";
+import { benchFor } from "./Panels";
+import { home, openBench, patch, useView } from "../state";
 function Slider({
   label,
   value,
@@ -35,6 +37,7 @@ export function L2WorkbenchShell({
   definition: L2SubsystemDefinition;
 }) {
   const s = useView();
+  const value = (key: string, initial: number) => s.l2Params[key] ?? initial;
   return (
     <div className="hud">
       <div className="row">
@@ -47,31 +50,70 @@ export function L2WorkbenchShell({
           <ArrowLeft />
           返回整车
         </button>
-        <button aria-pressed={s.cut} onClick={() => patch({ cut: !s.cut })}>
-          {d.controls.shell}
-        </button>
-        <button
-          aria-pressed={s.offset}
-          onClick={() => patch({ offset: !s.offset })}
-        >
-          {d.controls.offset}
-        </button>
+        {d.controls
+          .filter((c) => c.kind === "toggle")
+          .map((c) => (
+            <button
+              key={c.key}
+              aria-pressed={!!value(c.key, c.initial)}
+              onClick={() =>
+                patch({
+                  l2Params: {
+                    ...s.l2Params,
+                    [c.key]: Number(!value(c.key, c.initial)),
+                  },
+                })
+              }
+            >
+              {c.label}
+            </button>
+          ))}
       </div>
-      <Slider
-        label="零件爆炸"
-        value={s.spread}
-        onChange={(spread) => patch({ spread })}
-      />
-      <Slider
-        label={d.controls.squeeze}
-        value={s.pressure}
-        onChange={(pressure) => patch({ pressure })}
-      />
+      <div className="hud-slots" role="group" aria-label="L2 工作台">
+        {L2SubsystemRegistry.map((b) => (
+          <button
+            key={b.id}
+            className="hud-slot"
+            aria-pressed={b.id === d.id}
+            disabled={!b.availableWhen(s.slotSelection)}
+            onClick={() => openBench(b.id)}
+          >
+            {b.title}
+          </button>
+        ))}
+      </div>
+      <div className="hud-controls">
+        <Slider
+          label="零件爆炸"
+          value={s.spread}
+          onChange={(spread) => patch({ spread })}
+        />
+        {d.controls
+          .filter((c) => c.kind === "slider")
+          .map((c) => (
+            <Slider
+              key={c.key}
+              label={c.label}
+              value={value(c.key, c.initial)}
+              onChange={(v) =>
+                patch({ l2Params: { ...s.l2Params, [c.key]: v } })
+              }
+            />
+          ))}
+      </div>
     </div>
   );
 }
-export function Workbench() {
+export function Workbench({ parts }: { parts: AssemblyPart[] }) {
   const s = useView();
+  const armControl = selectedVariants(s.slotSelection).find(
+    (v) => v.armControlLabel,
+  )?.armControlLabel;
+  const selected = useMemo(
+    () => parts.find((p) => p.partId === s.selected) ?? parts[0],
+    [parts, s.selected],
+  );
+  const detail = benchFor(selected, s.slotSelection);
   return (
     <div className="hud">
       <div className="row">
@@ -95,9 +137,9 @@ export function Workbench() {
         <span>50 · 总成</span>
         <span>100 · 细拆</span>
       </div>
-      {s.brake === mechanical && (
+      {armControl && (
         <Slider
-          label="拉动线碟悬臂"
+          label={armControl}
           value={s.pressure}
           onChange={(pressure) => patch({ pressure })}
         />
@@ -116,6 +158,12 @@ export function Workbench() {
           </button>
         ))}
       </div>
+      {detail && (
+        <button className="target" onClick={() => openBench(detail.id)}>
+          <ScanLine />
+          进入 L2 · {detail.title}
+        </button>
+      )}
     </div>
   );
 }
