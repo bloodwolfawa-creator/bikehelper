@@ -1,0 +1,148 @@
+/* S3-A1 后拨变速调校台专属布局。
+   共用骨架 .bh-tuner / .bh-tuner-ctrl / .bh-tuner-dial / .bh-tuner-gauge /
+   .bh-tuner-alert / .bh-tuner-preset 的外观由 S4-A 的 bh-v3-tokens.css 与
+   bh-v3-components.css 提供，本文件不重定义、不写任何色值。 */
+
+.bh-dt {
+  display: grid;
+  gap: var(--bh-space-4);
+  min-inline-size: 0;
+}
+
+.bh-dt__body {
+  display: grid;
+  gap: var(--bh-space-4);
+  min-inline-size: 0;
+}
+
+.bh-dt-preset {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bh-dt-alert {
+  overflow-wrap: anywhere;
+}
+
+.bh-dt-ctrl {
+  display: grid;
+  gap: var(--bh-space-2);
+  min-inline-size: 0;
+}
+
+.bh-dt-ctrl__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bh-space-1) var(--bh-space-3);
+  min-inline-size: 0;
+}
+
+.bh-dt-readout {
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.bh-dt-hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bh-dt-note {
+  margin: 0;
+  font-size: var(--bh-fs-xs);
+  overflow-wrap: anywhere;
+}
+
+.bh-dt-range {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: var(--bh-touch-min, 44px);
+  margin: 0;
+}
+
+.bh-dt-dial {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bh-space-2);
+}
+
+.bh-dt-gears {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+  gap: var(--bh-space-2);
+  min-inline-size: 0;
+}
+
+.bh-dt-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--bh-space-2);
+  min-inline-size: 0;
+}
+
+.bh-dt-rewire {
+  inline-size: 100%;
+}
+
+.bh-dt-trend {
+  margin: 0;
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* 量规几何（左右位置由组件内联给出）；配色全部来自共用骨架类。 */
+.bh-dt-gauge {
+  position: relative;
+  inline-size: 100%;
+  min-block-size: var(--bh-space-5);
+  overflow: hidden;
+}
+
+.bh-dt-gauge > .bh-tuner-gauge__band,
+.bh-dt-gauge > .bh-tuner-gauge__marker {
+  position: absolute;
+  inset-block: 0;
+}
+
+.bh-dt-gauge > .bh-tuner-gauge__marker {
+  inline-size: var(--bh-border-w-strong, 2px);
+  transform: translateX(-50%);
+}
+
+.bh-dt-scale {
+  display: block;
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* 触控目标下限：共用 .bh-touch 由 S4-A 提供，这里只兜底尺寸。 */
+.bh-dt button {
+  min-block-size: var(--bh-touch-min, 44px);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.bh-dt button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .bh-dt {
+    gap: var(--bh-space-3);
+  }
+
+  .bh-dt__body {
+    gap: var(--bh-space-3);
+  }
+
+  .bh-dt-dial,
+  .bh-dt-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
