@@ -1,0 +1,130 @@
+[
+  {
+    "checklistId": "inspection.pre_ride_safety",
+    "titleZh": "出发前人员、路线与应急准备检查",
+    "scenarioZh": "单日郊野、多日长途、高原或偏远骑行前，与现有全车系统检车共同使用。",
+    "globalSafetyBannerZh": "任何安全关键项不通过都先取消或停骑处理；不能用路不远、慢慢骑或服药掩盖症状替代修复。危及生命或难以判断时立即拨打120。",
+    "items": [
+      {
+        "itemId": "pre.safety.route",
+        "category": "rider_safety",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "red",
+        "actionZh": "核对路线、最慢成员能力、补给点、医疗机构、安全建筑和可执行下撤点，并把行程卡留给联系人。",
+        "passCriteriaZh": "路线适合全员，退出和逾期联络动作明确，离线副本可用。",
+        "failActionZh": "缩短或取消路线；无撤退方案时不进入偏远路段。",
+        "recommendedGuideId": "safety.guide.trip_plan"
+      },
+      {
+        "itemId": "pre.safety.body",
+        "category": "rider_safety",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "red",
+        "actionZh": "确认睡眠、进食、疲劳、疼痛和当前症状适合路线，检查车辆设定是否经过短距离试用。",
+        "passCriteriaZh": "无意识、呼吸或协调异常，疲劳与疼痛可控，无需要硬撑的症状。",
+        "failActionZh": "休息、减量或求医；出现急症信号立即拨打120。",
+        "recommendedGuideId": "safety.guide.fatigue_bike_fit"
+      },
+      {
+        "itemId": "pre.safety.hydration",
+        "category": "rider_safety",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "yellow",
+        "actionZh": "按路线准备饮水和易消化碳水，确认补给点失效时仍有余量，并约定按口渴饮水、规律进食。",
+        "passCriteriaZh": "补给与备用量满足路线，不采用固定强迫灌水计划。",
+        "failActionZh": "补足供给或改短路线；途中神经症状出现时立即停骑呼救。",
+        "recommendedGuideId": "safety.guide.hydration_fueling"
+      },
+      {
+        "itemId": "pre.safety.communication",
+        "category": "rider_safety",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "red",
+        "actionZh": "下载离线地图，检查电源、报平安时间、位置共享和弱网备份，必要时测试卫星通讯覆盖。",
+        "passCriteriaZh": "联系人掌握路线与最后位置用途，无网时仍有纸质路线和人工联络预案。",
+        "failActionZh": "恢复通讯与备份后再出发；不能把单一SOS设备视为必然可求救。",
+        "recommendedGuideId": "safety.guide.communication_lost"
+      },
+      {
+        "itemId": "pre.safety.medication",
+        "category": "rider_safety",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "red",
+        "actionZh": "核对个人药品通用成分、说明书、禁忌、合并用药和有效期，确认首次用药及当前无困倦或判断异常。",
+        "passCriteriaZh": "无重复成分和不当共用，个人风险已获专业指导，当前操控能力不受影响。",
+        "failActionZh": "停止骑行并咨询医生或药师；疑似过量或严重反应立即拨打120。",
+        "recommendedGuideId": "safety.guide.otc_label_check"
+      }
+    ],
+    "completionNoteZh": "本清单与现有机械检车互补；出发后仍须按人员症状、天气、补给和通讯变化动态升级风险。"
+  },
+  {
+    "checklistId": "inspection.weather_go_no_go",
+    "titleZh": "出发前与途中天气熔断检查",
+    "scenarioZh": "路线全时段、多行政区和不同海拔带的天气核查，以及途中条件变化后的复核。",
+    "globalSafetyBannerZh": "官方预警、封路和救援指令优先；听到雷声立即避险，人员症状和失控风险优先于任何App数字。",
+    "items": [
+      {
+        "itemId": "pre.weather.alerts",
+        "category": "weather",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "red",
+        "actionZh": "核对路线沿线当前官方预警、封路、救援指令、发布时间和覆盖区域。",
+        "passCriteriaZh": "当前官方信息允许出行，已保存更新时间和安全建筑位置。",
+        "failActionZh": "按官方要求取消、停骑或进入安全场所。",
+        "recommendedGuideId": "safety.guide.weather_stop_recovery"
+      },
+      {
+        "itemId": "pre.weather.wind_gust",
+        "category": "weather",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "red",
+        "actionZh": "分别检查平均风、阵风、风向及桥梁、山口、开阔侧风段，途中确认控线和飞散物风险。",
+        "passCriteriaZh": "无生效停骑指令，现场可稳定控车并保持安全间距。",
+        "failActionZh": "进入坚固建筑避风，远离广告牌、棚架、树木和电杆。",
+        "recommendedGuideId": "safety.guide.weather_stop_recovery"
+      },
+      {
+        "itemId": "pre.weather.thunder",
+        "category": "weather",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "red",
+        "actionZh": "核查雷暴时间窗和临近预警；途中观察闪电、雷声和云系快速演变。",
+        "passCriteriaZh": "当前无雷电熔断信号，最近安全建筑或硬顶金属车辆路线明确。",
+        "failActionZh": "听到雷声或看到闪电立即避险，最后一次雷声后至少30分钟再复核。",
+        "recommendedGuideId": "safety.guide.weather_stop_recovery"
+      },
+      {
+        "itemId": "pre.weather.heat",
+        "category": "weather",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "red",
+        "actionZh": "核对高温预警及适用的热指数或WBGT活动指导，确认阴影、饮水、降温和下撤条件。",
+        "passCriteriaZh": "路线热风险与人员适应情况可控，无异常乏力、头晕或神经症状。",
+        "failActionZh": "立即停骑降温；意识、行为异常或抽搐时拨打120并快速物理降温。",
+        "recommendedGuideId": "safety.guide.heat_illness"
+      },
+      {
+        "itemId": "pre.weather.cold_wet",
+        "category": "weather",
+        "targetPartIds": [],
+        "severity": "safety_critical",
+        "riskLevel": "red",
+        "actionZh": "检查风寒、降水、遮蔽、分层穿衣和干衣替换，途中观察持续寒战、动作和言语变化。",
+        "passCriteriaZh": "能够保持干燥保暖，无持续寒战、动作笨拙或行为异常。",
+        "failActionZh": "停骑避风、去湿包裹；中重度或意识异常立即拨打120并减少搬动。",
+        "recommendedGuideId": "safety.guide.cold_altitude"
+      }
+    ],
+    "completionNoteZh": "不设置脱离路线和人群的全球统一风速、能见度或WBGT数字；恢复骑行必须同时满足官方与现场条件。"
+  }
+]
