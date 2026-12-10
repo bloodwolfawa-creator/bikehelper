@@ -1,0 +1,31 @@
+{
+  "riskLevels": [
+    {
+      "riskLevel": "green",
+      "titleZh": "当前可控",
+      "actionZh": "按方案执行并持续复核，条件恶化立即升级。",
+      "requiresStopRide": false,
+      "defaultAction": "continue_and_monitor"
+    },
+    {
+      "riskLevel": "yellow",
+      "titleZh": "立即停骑评估",
+      "actionZh": "转移至安全处，消除风险、下撤或求医。",
+      "requiresStopRide": true,
+      "defaultAction": "stop_and_assess"
+    },
+    {
+      "riskLevel": "red",
+      "titleZh": "立即停骑并按情形呼救",
+      "actionZh": "执行现场安全与急救流程；危及生命或难以判断时拨打 120。",
+      "requiresStopRide": true,
+      "defaultAction": "stop_and_execute_rule"
+    }
+  ],
+  "decisionPriority": [
+    "local_official_directive",
+    "person_symptoms_and_control",
+    "scene_conditions",
+    "route_plan_threshold"
+  ]
+}
