@@ -29,6 +29,8 @@ export interface RiskLevelsData {
  * 紧急呼救 6W 速查框与院前安全科普声明。字段名即 UI 侧消费契约。
  */
 export interface SafetyQuickNavData {
+  titleZh: string;
+  sceneOrderZh: string[];
   rows: Array<{
     riskLevel: RiskLevel;
     labelZh: string;

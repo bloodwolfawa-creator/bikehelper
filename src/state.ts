@@ -151,12 +151,15 @@ export function focusTopic(topic: TopicDefinition) {
   const ids = topic.focusPartIds.flatMap(
     (id) => parts.find((p) => p.baseId === id || p.partId === id)?.partId ?? [],
   );
+  // A safety topic carries no L1 parts of its own, so isolating its system
+  // would blank the bike; highlight the parts it talks about instead.
+  const isolated = parts.some((p) => p.systemId === topic.systemId);
   patch({
     topic: topic.topicId,
     cameraPreset: undefined,
     bench: "",
     workTarget: false,
-    filter: topic.systemId,
+    filter: isolated ? topic.systemId : "",
     highlight: ids,
     selected: ids[0] ?? parts[0].partId,
     explosion: 0,

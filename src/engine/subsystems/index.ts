@@ -3,19 +3,21 @@ import { Fabricator } from "../geometry";
 import { release, type Unit } from "../sceneTypes";
 import { defaultSelection } from "../../data/assembly";
 import { bbBench } from "./bottomBracketCrank";
-import { brakeBench } from "./hydraulicDisc";
-import { drivetrainBench } from "./drivetrainShift";
-import { headsetBench } from "./headset";
 import { hubBench } from "./rearHubCassette";
 import { forkBench } from "./suspensionFork";
+import { discBrakeBench } from "../simulators/discBrakeTuner";
+import { drivetrainTunerBench } from "../simulators/drivetrainTuner";
+import { headsetTunerBench } from "../simulators/headsetTuner";
+import { wheelTruingBench } from "../simulators/wheelTruingBench";
 import type { L2SubsystemDefinition } from "./types";
-export { bbBench, brakeBench, drivetrainBench, forkBench, headsetBench, hubBench };
+export { bbBench, forkBench, hubBench };
 export type * from "./types";
 
 export const L2SubsystemRegistry: L2SubsystemDefinition[] = [
-  brakeBench,
-  drivetrainBench,
-  headsetBench,
+  discBrakeBench,
+  drivetrainTunerBench,
+  headsetTunerBench,
+  wheelTruingBench,
   hubBench,
   bbBench,
   forkBench,

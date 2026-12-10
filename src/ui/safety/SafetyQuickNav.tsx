@@ -17,6 +17,13 @@ export function SafetyQuickNav({ data }: { data: SafetyQuickNavData }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="bh-safety-quicknav">
+      <h2>{data.titleZh}</h2>
+      <ol className="bh-quicknav__order">
+        {data.sceneOrderZh.map((scene) => (
+          <li key={scene}>{scene}</li>
+        ))}
+      </ol>
+
       <section className="bh-call6w">
         <div className="bh-call6w__head">
           <h3 className="bh-call6w__title">{data.call6w.titleZh}</h3>

@@ -1,10 +1,11 @@
-import type { SafetyData, SafetyQuickNavData, RiskLevelsData } from "./types";
+import type { SafetyData, RiskLevelsData } from "./types";
 import type {
   SafetyChecklist,
   SafetyGuide,
   SafetySymptom,
   SafetyTopic,
 } from "./types";
+import { toQuickNavData } from "./quickNav";
 
 /**
  * IF-V3-07 的数据文件按文件名消费；`import.meta.glob` 让每个 JSON / 章节 MD
@@ -36,7 +37,7 @@ export async function loadSafetyData(): Promise<SafetyData> {
   const [riskLevels, quickNav, topics, checklists, guides, symptoms] =
     await Promise.all([
       loadJson<RiskLevelsData>("risk-levels.json"),
-      loadJson<SafetyQuickNavData>("quick-nav-30s.json"),
+      loadJson<unknown>("quick-nav-30s.json"),
       loadJson<SafetyTopic[]>("safety-topics.json"),
       loadJson<SafetyChecklist[]>("safety-checklists.json"),
       loadJson<SafetyGuide[]>("safety-guides.json"),
@@ -44,7 +45,8 @@ export async function loadSafetyData(): Promise<SafetyData> {
     ]);
   return {
     riskLevels,
-    quickNav,
+    // A missing file leaves the card out; a malformed one fails loudly.
+    quickNav: quickNav === undefined ? undefined : toQuickNavData(quickNav),
     topics: topics ?? [],
     checklists: checklists ?? [],
     guides: guides ?? [],
