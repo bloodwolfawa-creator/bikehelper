@@ -35,12 +35,12 @@ const R_COG = pitchRadius(COGS[0]),
   R_PULLEY = pitchRadius(PULLEY_TEETH);
 
 /** Guide pulley sits clear below the largest cog's outer edge. */
-const GUIDE: [number, number] = [
+export const GUIDE: [number, number] = [
   rear + Math.cos(-1.815) * (R_COG * 1.05 + 0.012 + R_PULLEY),
   axle + Math.sin(-1.815) * (R_COG * 1.05 + 0.012 + R_PULLEY),
 ];
 /** Long-cage (SGS) pulley spacing, angled down and forward. */
-const TENSION: [number, number] = [
+export const TENSION: [number, number] = [
   GUIDE[0] + 0.19 * Math.cos(-0.9076),
   GUIDE[1] + 0.19 * Math.sin(-0.9076),
 ];
@@ -306,35 +306,68 @@ const LINK_OFF = 0.026; // half the spacing between the two parallelogram links
 const LINK_HALF = 0.0145; // link half-width, and the radius of its pivot lobes
 const LINK_DEPTH = 0.044; // link thickness along the pivot pins
 
-/** The B axle, and the housing stop the shift cable's barrel adjuster screws into. */
-const RD_B: Vec3 = [rear - 0.024, 0.798, 0.215];
-const RD_STOP = v(RD_B).add(new T.Vector3(0.049, -0.016, -0.043));
-const RD_STOP_DIR = new T.Vector3(0.816, 0.574, -0.065).normalize();
+/* Rear-derailleur geometry. The tuning benches read their read-outs from these
+   same numbers, so a solved pose can never drift away from the mesh. */
+
+/** The B axle: the hanger bolt the whole derailleur body turns about. It sits
+ *  well behind the dropout, off the axle→guide-pulley line, so turning about it
+ *  carries the guide pulley in and out of the cassette instead of along the
+ *  tangent of the largest cog. */
+export const RD_B: Vec3 = [rear - 0.1, 0.798, 0.215];
+/** The P pivot the cage hangs from, just above the guide pulley. */
+export const RD_P: Vec3 = [GUIDE[0] + 0.016, GUIDE[1] + 0.05, 0.126];
+const RD_SPAN = Math.hypot(RD_P[0] - RD_B[0], RD_P[1] - RD_B[1]),
+  RD_AX = (RD_P[0] - RD_B[0]) / RD_SPAN,
+  RD_AY = (RD_P[1] - RD_B[1]) / RD_SPAN;
+/** Across the links, in the plane the links swing in. */
+export const RD_ACROSS = new T.Vector3(-RD_AY, RD_AX, 0);
+export const rdArmZ = (t: number) =>
+  RD_B[2] - 0.004 + t * (RD_P[2] + 0.006 - (RD_B[2] - 0.004));
+/** A point on the linkage: `t` along the links from the B axle, `s` across them. */
+export const rdAlong = (t: number, s: number, z = rdArmZ(t)): Vec3 => [
+  RD_B[0] + RD_AX * RD_SPAN * t + s * LINK_OFF * RD_ACROSS.x,
+  RD_B[1] + RD_AY * RD_SPAN * t + s * LINK_OFF * RD_ACROSS.y,
+  z,
+];
+const RD_LINK = v(rdAlong(1, 0)).sub(v(rdAlong(0, 0)));
+export const RD_LINK_LEN = RD_LINK.length();
+export const RD_LINK_UP = RD_LINK.clone().normalize();
+/** The four pivot pins are parallel; this is their outboard direction. */
+export const RD_PIN_AXIS = new T.Vector3().crossVectors(RD_LINK_UP, RD_ACROSS).normalize();
+/**
+ * The axis a B-tension adjustment turns the body about, pointing inboard: a
+ * right-handed turn by a positive angle is the way the B screw drives it,
+ * swinging the cage back and opening the guide-pulley gap.
+ */
+export const RD_B_AXIS: Vec3 = [-RD_PIN_AXIS.x, -RD_PIN_AXIS.y, -RD_PIN_AXIS.z];
+/** The B-tension screw's seat on the knuckle, and the way it points. */
+export const RD_BT_DIR = new T.Vector3(-0.94, 0.34, 0).normalize();
+export const RD_B_SCREW = v(RD_B)
+  .addScaledVector(RD_PIN_AXIS, -0.008)
+  .addScaledVector(RD_BT_DIR, 0.028);
+/** The housing stop the shift cable's barrel adjuster screws into. */
+export const RD_STOP = v(RD_B).add(new T.Vector3(0.049, -0.016, -0.043));
+export const RD_STOP_DIR = new T.Vector3(0.816, 0.574, -0.065).normalize();
+/** The chain plane of the largest cog, where both pulleys ride. */
+export const RD_CHAIN_PLANE_Z = cogZ(0);
+/** Tooth-tip radii the guide-pulley gap is measured between. */
+export const RD_COG_TIP = R_COG * 1.05,
+  RD_PULLEY_TIP = R_PULLEY * 1.06;
+export const rdLift = (p: Vec3 | T.Vector3, d: number) =>
+  v(p as Vec3).addScaledVector(RD_PIN_AXIS, d);
 
 export function rearDerailleur(id: string, major: Vec3, minor: Vec3, rearHalfWidth = REAR_HALF_WIDTH): Unit[] {
   const [gx, gy] = GUIDE,
     [tx, ty] = TENSION;
   const B = RD_B,
-    P: Vec3 = [gx + 0.016, gy + 0.05, 0.126];
-  const span = Math.hypot(P[0] - B[0], P[1] - B[1]),
-    ax = (P[0] - B[0]) / span,
-    ay = (P[1] - B[1]) / span;
-  /** Across the links, in the plane the links swing in. */
-  const across = new T.Vector3(-ay, ax, 0);
-  const armZ = (t: number) =>
-    B[2] - 0.004 + t * (P[2] + 0.006 - (B[2] - 0.004));
-  const along = (t: number, s: number, z = armZ(t)): Vec3 => [
-    B[0] + ax * span * t + s * LINK_OFF * across.x,
-    B[1] + ay * span * t + s * LINK_OFF * across.y,
-    z,
-  ];
-  const linkVec = v(along(1, 0)).sub(v(along(0, 0))),
-    linkLen = linkVec.length(),
-    linkUp = linkVec.clone().normalize();
-  /** The four pivot pins are parallel; this is their outboard direction. */
-  const pinAxis = new T.Vector3().crossVectors(linkUp, across).normalize();
-  const lift = (p: Vec3 | T.Vector3, d: number) =>
-    v(p as Vec3).addScaledVector(pinAxis, d);
+    P = RD_P;
+  const across = RD_ACROSS,
+    pinAxis = RD_PIN_AXIS;
+  const armZ = rdArmZ,
+    along = rdAlong,
+    lift = rdLift;
+  const linkLen = RD_LINK_LEN,
+    linkUp = RD_LINK_UP;
   const point = (p: T.Vector3): Vec3 => [p.x, p.y, p.z];
 
   const body = partMaterial("derailleurBody");
@@ -356,8 +389,8 @@ export function rearDerailleur(id: string, major: Vec3, minor: Vec3, rearHalfWid
     hSide = new T.Vector3().crossVectors(hUp, hAxis).normalize(),
     hMid = v(hA).lerp(v(hB), 0.5);
   /** The B-tension screw pushes against this tab on the hanger. */
-  const btDir = new T.Vector3(-0.94, 0.34, 0).normalize(),
-    btBase = lift(B, -0.008).addScaledVector(btDir, 0.028),
+  const btDir = RD_BT_DIR,
+    btBase = RD_B_SCREW.clone(),
     btTip = btBase.clone().addScaledVector(btDir, 0.038),
     tabPos = btTip.clone().addScaledVector(btDir, 0.007);
   root.add(
