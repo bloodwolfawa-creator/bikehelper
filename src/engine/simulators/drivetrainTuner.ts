@@ -1,12 +1,31 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { rearDerailleur, shifterCable } from "../bike";
+import {
+  GUIDE as RD_GUIDE,
+  RD_ACROSS,
+  RD_B,
+  RD_B_AXIS,
+  RD_B_SCREW,
+  RD_BT_DIR,
+  RD_CHAIN_PLANE_Z,
+  RD_COG_TIP,
+  RD_LINK_LEN,
+  RD_LINK_UP,
+  RD_P,
+  RD_PIN_AXIS,
+  RD_PULLEY_TIP,
+  RD_STOP,
+  RD_STOP_DIR,
+  TENSION as RD_TENSION,
+  rdAlong,
+  rearDerailleur,
+  shifterCable,
+} from "../bike";
 import { boneShape, pinPositions, type Sprocket } from "../chain";
 import {
   AXLE_Y as axle,
   BB as bb,
   CHAIN_PITCH,
-  CHAIN_Z,
   REAR_X as rear,
   RIM,
   TIRE,
@@ -41,14 +60,12 @@ const PULLEY_TEETH = 11;
 
 const RING_R = pitchRadius(RING_TEETH);
 const PULLEY_R = pitchRadius(PULLEY_TEETH);
-/** 51T 齿尖圆与导轮齿尖圆，系数与 bike.ts 的齿轮配方一致。 */
-const COG_TIP = pitchRadius(GEARS[LAST_GEAR]) * 1.05;
-const PULLEY_TIP = PULLEY_R * 1.06;
 /** 模型单位 → 毫米，与 frameDatums.mm() 互逆。 */
 const TO_MM = 622 / (2 * RIM);
 /** 飞轮片间距，与 bike.ts 的 cogZ 步长一致。 */
 const COG_STEP = 0.0085;
-const COG_Z0 = CHAIN_Z - 0.003 + LAST_GEAR * COG_STEP;
+/** 档位 0 的飞轮平面；最大飞轮（档位 11）正好落在 bike.ts 的链线平面上。 */
+const COG_Z0 = RD_CHAIN_PLANE_Z + LAST_GEAR * COG_STEP;
 /** 档位 → 飞轮平面 z。允许外推到档位区间之外，用于掉链 / 打辐条。 */
 export const cogZ = (index: number) => COG_Z0 - index * COG_STEP;
 
@@ -61,6 +78,8 @@ export const BARREL_PITCH_MM = 0.8;
 const OVER_TRAVEL = 0.6;
 /** 导轮—最大飞轮齿尖间隙的工位交互绿区（mm）。 */
 export const B_GAP_GREEN: readonly [number, number] = [6, 12];
+/** 绿区端点含界：反解误差在 1e-9 mm 量级，留一点余量让 6 / 12 mm 不被判成越界。 */
+const B_GAP_EPS = 1e-6;
 export const B_GAP_RANGE: readonly [number, number] = [0, 16];
 export const LIMIT_MIN = -1.5;
 export const LIMIT_MAX = LAST_GEAR + 1.5;
@@ -71,61 +90,34 @@ export const WIND_WARN = 2;
 export const WIND_FAULT = 3;
 
 /* --- 后拨运动学骨架 ---------------------------------------------------------
-   B 枢轴、P 枢轴与两个导轮的位置与 bike.ts 的 rearDerailleur() 配方一致，
-   这里只做解析建模，供物理读数与场景动画共用，保证数字与画面同源。 */
-const GUIDE_D = COG_TIP + 0.012 + PULLEY_R;
-const GUIDE_X = rear + Math.cos(-1.815) * GUIDE_D;
-const GUIDE_Y = axle + Math.sin(-1.815) * GUIDE_D;
-const B_AXLE = new T.Vector3(rear - 0.024, 0.798, 0.215);
-const P_PIVOT = new T.Vector3(GUIDE_X + 0.016, GUIDE_Y + 0.05, 0.126);
-const GUIDE = new T.Vector3(GUIDE_X, GUIDE_Y, CHAIN_Z);
-const TENSION = new T.Vector3(
-  GUIDE_X + 0.19 * Math.cos(-0.9076),
-  GUIDE_Y + 0.19 * Math.sin(-0.9076),
-  CHAIN_Z,
-);
-const LINK = new T.Vector3().subVectors(P_PIVOT, B_AXLE);
-const LINK_SPAN = Math.hypot(LINK.x, LINK.y);
+   B 枢轴、P 枢轴、连杆与两个导轮全部取自 bike.ts 的导出，调校台只做解析建模，
+   供物理读数与场景动画共用，保证数字与画面同源。 */
+const B_AXLE = new T.Vector3(...RD_B);
+const P_PIVOT = new T.Vector3(...RD_P);
+const GUIDE = new T.Vector3(RD_GUIDE[0], RD_GUIDE[1], RD_CHAIN_PLANE_Z);
+const TENSION = new T.Vector3(RD_TENSION[0], RD_TENSION[1], RD_CHAIN_PLANE_Z);
+const LINK = RD_LINK_UP.clone().multiplyScalar(RD_LINK_LEN);
 /** 平行四边形的摆动轴（连杆平面内、垂直于连杆）。 */
-const ACROSS = new T.Vector3(-LINK.y / LINK_SPAN, LINK.x / LINK_SPAN, 0);
-/** B 枢轴销轴方向，也是 B 螺钉推动后拨本体转动的转轴。 */
-const PIN_AXIS = new T.Vector3()
-  .crossVectors(LINK.clone().normalize(), ACROSS)
-  .normalize();
-const LINK_OFF = 0.026;
-const armZ = (t: number) =>
-  B_AXLE.z - 0.004 + t * (P_PIVOT.z + 0.006 - (B_AXLE.z - 0.004));
+const ACROSS = RD_ACROSS.clone();
+/** B 枢轴销轴方向。 */
+const PIN_AXIS = RD_PIN_AXIS.clone();
 /** 平行四边形连杆上的点：t 沿连杆 0→1，s 为两根连杆的横向偏置。 */
-const along = (t: number, s: number) =>
-  new T.Vector3(
-    B_AXLE.x + LINK.x * t + s * LINK_OFF * ACROSS.x,
-    B_AXLE.y + LINK.y * t + s * LINK_OFF * ACROSS.y,
-    armZ(t),
-  );
-/** H / L 限位螺钉与 B 螺钉在各自子组上的静止位置。 */
+const along = (t: number, s: number) => new T.Vector3(...rdAlong(t, s));
+/** H / L 限位螺钉在连杆子组上的静止位置。 */
 const H_SCREW = along(0.36, 1);
 const L_SCREW = along(0.52, 1);
 const SCREW_LIFT = 0.06;
-const BT_DIR = new T.Vector3(-0.94, 0.34, 0).normalize();
 /**
- * B 张力转轴：取 bike.ts 自己的 B 螺钉轴线。
- * bike.ts 把 B 枢轴、导轮中心与后轴放在同一条线上（夹角 1.6°），绕吊耳螺栓的横向
- * 轴线转动时导轮几乎沿飞轮切向移动，间隙变化不足 0.3 mm；绕 B 螺钉轴线转动才会把
- * 导轮沿径向推离最大飞轮。读数与画面同源，方向仍是「锁入 → 间隙增大」。
+ * B 张力转轴：bike.ts 导出的 B 轴，指向内侧；右手正转即 B 螺钉锁入，导轮被推离
+ * 最大飞轮，间隙增大。
  */
-const B_AXIS = BT_DIR.clone();
-/** B 转角的可解范围：超出后平行四边形摆角饱和，导轮会离开最大飞轮平面。 */
-const B_ANGLE_MIN = -0.3;
-const B_ANGLE_MAX = 0.22;
-const B_SCREW = B_AXLE.clone()
-  .addScaledVector(PIN_AXIS, -0.008)
-  .addScaledVector(BT_DIR, 0.028);
+const B_AXIS = new T.Vector3(...RD_B_AXIS);
+const BT_DIR = RD_BT_DIR.clone();
+const B_SCREW = RD_B_SCREW.clone();
 const B_SCREW_LIFT = 0.027;
-/** 后拨线管座与微调旋钮（常量取自 bike.ts 的 RD_STOP / RD_STOP_DIR）。 */
-const STOP_DIR = new T.Vector3(0.816, 0.574, -0.065).normalize();
-const STOP = B_AXLE.clone()
-  .add(new T.Vector3(0.049, -0.016, -0.043))
-  .addScaledVector(STOP_DIR, 0.038);
+/** 后拨线管座与微调旋钮。 */
+const STOP_DIR = RD_STOP_DIR.clone();
+const STOP = RD_STOP.clone().addScaledVector(STOP_DIR, 0.038);
 const BARREL_LEN = 0.034;
 /** 后拨夹线座。 */
 const ANCHOR = new T.Vector3(P_PIVOT.x + 0.056, P_PIVOT.y + 0.029, 0.152);
@@ -192,20 +184,25 @@ function solveSwing(targetZ: number, bAngle: number) {
 function gapAt(bAngle: number) {
   poseInto(scratchB, bAngle, solveSwing(cogZ(LAST_GEAR), bAngle));
   const reach = Math.hypot(scratchB.guide.x - rear, scratchB.guide.y - axle);
-  return (reach - COG_TIP - PULLEY_TIP) * TO_MM;
+  return (reach - RD_COG_TIP - RD_PULLEY_TIP) * TO_MM;
 }
 
-/** 反解 B 螺钉转角。间隙随 bAngle 单调递增（B 螺钉锁入 → 间隙增大）。 */
-function solveBAngle(gapMm: number) {
-  let lo = B_ANGLE_MIN,
-    hi = B_ANGLE_MAX;
-  for (let i = 0; i < 32; i++) {
+/** 反解给定间隙的 B 转角。间隙随 bAngle 单调递增（B 螺钉锁入 → 间隙增大）。 */
+function angleForGap(gapMm: number, lo: number, hi: number) {
+  for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
     if (gapAt(mid) < gapMm) lo = mid;
     else hi = mid;
   }
   return (lo + hi) / 2;
 }
+
+/**
+ * B 转角的可解范围。下限取 0 mm 间隙处，再往里导轮就会贴齿穿模；上限留到 18 mm
+ * 以外，工位 6–12 mm 绿区与 0–16 mm 控件范围都落在其中。
+ */
+const B_ANGLE_MAX = 0.45;
+const B_ANGLE_MIN = angleForGap(0, -0.3, B_ANGLE_MAX);
 
 /** 当前后拨模型能撑到的最大 B 间距（mm）。 */
 const B_GAP_MODEL_MAX = gapAt(B_ANGLE_MAX);
@@ -242,7 +239,7 @@ function solve(params: L2Params): DrivetrainView {
       : pull;
   const index = Math.min(Math.max(reach, high), low);
   const seated = Math.min(LAST_GEAR, Math.max(0, Math.round(index)));
-  const bAngle = solveBAngle(params.bGapMm ?? 9);
+  const bAngle = angleForGap(params.bGapMm ?? 9, B_ANGLE_MIN, B_ANGLE_MAX);
   return {
     index,
     seated,
@@ -323,13 +320,13 @@ export function readDrivetrain(params: L2Params): SimulationState {
       messageZh: "微调旋钮过紧：拉线已经把导轮顶死在 L 限位上，再旋出就会向内打辐条。把旋钮旋入（↺ 顺时针）放松。",
       stop: false,
     });
-  if (v.gapMm < B_GAP_GREEN[0])
+  if (v.gapMm < B_GAP_GREEN[0] - B_GAP_EPS)
     warnings.push({
       code: "b_gap_tight",
       messageZh: `B 间距 ${v.gapMm.toFixed(1)} mm 过近：导轮会打齿。把 B 螺钉锁入（↺ 顺时针）把间隙撑开。`,
       stop: false,
     });
-  else if (v.gapMm > B_GAP_GREEN[1])
+  else if (v.gapMm > B_GAP_GREEN[1] + B_GAP_EPS)
     warnings.push({
       code: "b_gap_loose",
       messageZh: `B 间距 ${v.gapMm.toFixed(1)} mm 过远：变速迟钝、容易跳挡。把 B 螺钉旋出（↻ 逆时针）把间隙收小。`,
@@ -338,7 +335,7 @@ export function readDrivetrain(params: L2Params): SimulationState {
   if ((params.bGapMm ?? 9) > B_GAP_MODEL_MAX + 1e-6)
     warnings.push({
       code: "b_gap_model_limit",
-      messageZh: `当前后拨模型最多只能把 B 间距撑到 ${B_GAP_MODEL_MAX.toFixed(1)} mm：上游把 B 枢轴、导轮与后轴放在同一条线上，绕螺栓转动推不开间隙，6–12 mm 绿区暂不可达。`,
+      messageZh: `当前后拨模型最多只能把 B 间距撑到 ${B_GAP_MODEL_MAX.toFixed(1)} mm，已超出工位 0–16 mm 的可调范围。`,
       stop: false,
     });
   if (!v.clamped) {
@@ -402,7 +399,7 @@ function buildCassette() {
   GEARS.forEach((teeth, index) => {
     const slot = LAST_GEAR - index;
     f.gear(
-      [rear, axle, CHAIN_Z - 0.003 + slot * COG_STEP],
+      [rear, axle, RD_CHAIN_PLANE_Z + slot * COG_STEP],
       pitchRadius(teeth) * 1.05,
       teeth,
       index % 2 ? palette.alloy : palette.steel,
@@ -751,10 +748,11 @@ function seatScrew(
   q: T.Quaternion,
   turns: number,
   lift: number,
+  travel = 1,
 ) {
   vA.copy(rest).sub(B_AXLE).applyQuaternion(q).add(B_AXLE);
   vB.copy(axis).applyQuaternion(q);
-  mesh.position.copy(vA).addScaledVector(vB, lift + turns * 0.0016);
+  mesh.position.copy(vA).addScaledVector(vB, lift + turns * 0.0016 * travel);
   mesh.quaternion
     .setFromUnitVectors(Y_AXIS, vB)
     .multiply(qSpin.setFromAxisAngle(Y_AXIS, turns * 2.2));
@@ -847,8 +845,10 @@ function animate(unit: Unit, params: L2Params, dt: number) {
   // H / L 限位螺钉：旋入（↺）把限位向内收，旋出（↻）把限位向外放。
   seatScrew(r.hScrew, H_SCREW, PIN_AXIS, linkQ, high, SCREW_LIFT);
   seatScrew(r.lScrew, L_SCREW, PIN_AXIS, linkQ, LAST_GEAR - low, SCREW_LIFT);
-  // B 螺钉：锁入（↺）把本体推离吊耳凸台，导轮与最大飞轮的间隙随之变大。
-  seatScrew(r.bScrew, B_SCREW, BT_DIR, pose.bQ, smooth.bAngle * 20, B_SCREW_LIFT);
+  // B 螺钉：锁入（↺）把本体推离吊耳凸台，导轮与最大飞轮的间隙随之变大。螺钉座到
+  // B 轴的力臂只有 1.2 mm，本体转动时螺钉座沿自身轴线几乎不动，所以只给转角、
+  // 不给行程，否则螺钉会被顶进吊耳挡片。
+  seatScrew(r.bScrew, B_SCREW, BT_DIR, pose.bQ, smooth.bAngle * 20, B_SCREW_LIFT, 0);
 
   // 后拨侧微调旋钮：旋出（↻）让旋钮远离本体，等于把线管加长、拉线收紧。
   vA.copy(STOP).sub(B_AXLE).applyQuaternion(pose.bQ).add(B_AXLE);
@@ -893,8 +893,8 @@ function animate(unit: Unit, params: L2Params, dt: number) {
   r.gauge.visible = onBig;
   if (onBig) {
     vB.set(pose.guide.x - rear, pose.guide.y - axle, 0).normalize();
-    vA.set(rear, axle, pose.guide.z).addScaledVector(vB, COG_TIP);
-    vC.copy(pose.guide).addScaledVector(vB, -PULLEY_TIP);
+    vA.set(rear, axle, pose.guide.z).addScaledVector(vB, RD_COG_TIP);
+    vC.copy(pose.guide).addScaledVector(vB, -RD_PULLEY_TIP);
     aim(r.gauge, vA, vC, 0.0022);
   }
 
