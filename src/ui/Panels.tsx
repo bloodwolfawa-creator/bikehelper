@@ -83,9 +83,15 @@ function KnowledgeCard({ info }: { info: PartKnowledgeEntry }) {
               {t.applicableSpec} · {t.fastenerZh} ·{" "}
               <span className="mono">{t.rangeNm ?? "以本体刻字为准"}</span>{" "}
               {t.toolSize} {t.tighteningPattern} {t.safetyNoteZh}{" "}
-              <a href={t.sourceDocRef.url}>
-                {t.sourceDocRef.publisher} · {t.sourceDocRef.docCodeOrTitle}
-              </a>
+              {t.sourceDocRef.url ? (
+                <a href={t.sourceDocRef.url}>
+                  {t.sourceDocRef.publisher} · {t.sourceDocRef.docCodeOrTitle}
+                </a>
+              ) : (
+                <span>
+                  {t.sourceDocRef.publisher} · {t.sourceDocRef.docCodeOrTitle}
+                </span>
+              )}
             </p>
           ))
         ) : (

@@ -357,17 +357,28 @@ try {
       );
     const expected = mode === "data" ? frozen : active;
     // User-facing copy must never expose internal placeholders or design-doc notes.
+    // Schema enum values are metadata the UI translates before rendering, so
+    // those keys are skipped; anywhere else a bare enum id is a real leak.
+    const enumMetadataKeys = new Set([
+      "severity",
+      "verificationStatus",
+      "availability",
+    ]);
+    const enumIdentifier =
+      /\b(safety_critical|pending_searcher_check|implemented_v1|implemented_v2|schema_reserved|verified_primary)\b/;
     const leaks = [];
-    const scan = (node, path) => {
+    const scan = (node, path, key) => {
       if (typeof node === "string") {
-        if (/\[待|核验\]|设计书/.test(node)) leaks.push(path + " :: " + node);
+        if (enumMetadataKeys.has(key)) return;
+        if (/\[待|核验\]|设计书/.test(node) || enumIdentifier.test(node))
+          leaks.push(path + " :: " + node);
         return;
       }
       if (Array.isArray(node))
-        return node.forEach((v, i) => scan(v, path + "[" + i + "]"));
+        return node.forEach((v, i) => scan(v, path + "[" + i + "]", key));
       if (node && typeof node === "object")
         return Object.entries(node).forEach(([k, v]) =>
-          scan(v, path + "." + k),
+          scan(v, path + "." + k, k),
         );
     };
     for (const [name, set] of Object.entries({
