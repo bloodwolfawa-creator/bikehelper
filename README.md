@@ -49,9 +49,10 @@ VITE_BASE_PATH=/bikehelper/ npm run build
 | --- | --- | --- |
 | `npm run typecheck` | `tsc --noEmit` 严格类型检查 | 每次改代码 |
 | `npm run build` | Vite 生产构建 + 生成 SW 预缓存清单 | 提交前 |
-| `node scripts/asset-check.mjs` | 数据包完整性、引用闭合、内部标记拦截与 GLB 适配器单测 | 改 `src/data/` 或 `GlbAssetAdapter` 后 |
-| `node scripts/asset-check.mjs --mode=full` | 全量门禁：360 组合逐个真实构建几何体 + 安全包校验 | 合流 / 发版前 |
+| `node scripts/asset-check.mjs` | 数据包完整性、引用闭合、内部标记拦截、GLB 适配器单测，以及 360 组合逐个真实构建几何体 | 改 `src/data/` 或 `GlbAssetAdapter` 后；合流 / 发版前 |
 | `npm run test:browser` | 无头浏览器端到端自测（桌面 1400×900 + 移动 390×844） | **先 `npm run build`**，再运行 |
+
+`asset-check.mjs` 不带参数时即为 `--mode=full`（全量门禁）；另有 `3d` / `data` / `safety` 三个子模式可用于局部排查。
 
 `npm run test:browser` 依赖本机已安装的 Microsoft Edge（`msedge`）；本机只装了 Chrome 时，先设置环境变量再运行：
 
@@ -114,7 +115,7 @@ $env:BROWSER_CHANNEL = "chrome"; npm.cmd run test:browser
 | `npm run test:browser` | 退出码 0；实播 **39 篇 / 231 步**；`pageErrors: []`；`groundDatum` 全部为 **0** |
 | Draw Calls（预算 ≤ 80） | 桌面 L1 **35**；7 个 L2 工作台 **21–46**；最重槽位组合（软尾 + 2x + 12s + 升降座管 + 油压碟刹）**40**；移动端 L1 **36** / L2 **29**；**全站峰值 46**（后拨变速调校台） |
 | 轮径接地误差 | 29″ 与 27.5″ 实测均为 **0**（V2 时期 `−0.008` / `−0.0076` 的补偿残差已清零） |
-| 运行期第三方网络请求 | **0 个**（实播与遍历交互后全部请求同源，无统计 / 广告 / 字体 CDN） |
+| 运行期第三方网络请求 | **0 个**（S5-A 隐私安全评估实测：遍历全部可交互元素后共 14 条请求，跨域 0；`dist/index.html` 的资源引用亦全部同源） |
 
 ## 目录结构
 
