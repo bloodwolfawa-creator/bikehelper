@@ -219,8 +219,8 @@
     "titleZh": "前拨导板在 1-1、2-1 或 3-max 等档位蹭链",
     "category": "drivetrain",
     "possibleCauses": [
-      {"causeZh":"前拨高度、外导板角度或固定后位移不合适","likelihood":"high","targetPartIds":["front_derailleur","crankset_2x","l2.drivetrain.front_guide_cage"],"recommendedGuideId":"repair.front_derailleur_setup"},
-      {"causeZh":"L/H 限位、索张力或三盘中盘索引与当前测试档位不匹配","likelihood":"high","targetPartIds":["front_derailleur","shifter_left_cable","chain_1x","l2.drivetrain.front_cable_linkage"],"recommendedGuideId":"repair.front_derailleur_setup"},
+      {"causeZh":"前拨高度、外导板角度或固定后位移不合适","likelihood":"high","targetPartIds":["front_derailleur","crankset_2x"],"recommendedGuideId":"repair.front_derailleur_setup"},
+      {"causeZh":"L/H 限位、索张力或三盘中盘索引与当前测试档位不匹配","likelihood":"high","targetPartIds":["front_derailleur","shifter_left_cable","chain_1x"],"recommendedGuideId":"repair.front_derailleur_setup"},
       {"causeZh":"极端交叉链线、链条磨耗或受力时导板瞬时挠动","likelihood":"medium","targetPartIds":["chain_1x","crankset_2x","cassette","front_derailleur"],"recommendedGuideId":"repair.front_derailleur_setup"}
     ]
   },
@@ -229,10 +229,10 @@
     "titleZh": "前拨升降盘卡滞，左指拨难以拨动或内部像卷线",
     "category": "drivetrain",
     "possibleCauses": [
-      {"causeZh":"未固线时反复拨指拨，线头、线轴或棘轮区域发生卷线","likelihood":"high","targetPartIds":["shifter_left_cable","l2.drivetrain.cable_spool","l2.drivetrain.takeup_ratchet","l2.drivetrain.release_pawl"],"recommendedGuideId":"repair.front_derailleur_setup"},
-      {"causeZh":"内线未入规定线槽、线管急折锈蚀或固线位置错误","likelihood":"high","targetPartIds":["shifter_left_cable","front_derailleur","l2.drivetrain.front_cable_linkage"],"recommendedGuideId":"repair.front_derailleur_setup"},
+      {"causeZh":"未固线时反复拨指拨，线头、线轴或棘轮区域发生卷线","likelihood":"high","targetPartIds":["shifter_left_cable"],"recommendedGuideId":"repair.front_derailleur_setup"},
+      {"causeZh":"内线未入规定线槽、线管急折锈蚀或固线位置错误","likelihood":"high","targetPartIds":["shifter_left_cable","front_derailleur"],"recommendedGuideId":"repair.front_derailleur_setup"},
       {"causeZh":"左指拨与前拨拉线比、盘数、链线或安装制式不兼容","likelihood":"medium","targetPartIds":["shifter_left_cable","front_derailleur","crankset_2x"],"recommendedGuideId":"repair.front_derailleur_setup"},
-      {"causeZh":"限位过紧、固定座变形或前拨结构损伤","likelihood":"medium","targetPartIds":["front_derailleur","frame_main","l2.drivetrain.front_guide_cage"],"recommendedGuideId":"repair.front_derailleur_setup"}
+      {"causeZh":"限位过紧、固定座变形或前拨结构损伤","likelihood":"medium","targetPartIds":["front_derailleur","frame_main"],"recommendedGuideId":"repair.front_derailleur_setup"}
     ]
   },
   {
