@@ -427,18 +427,10 @@ try {
     for (const value of enumValues) assert(copyLeak("状态：" + value), "Missing enum guard: " + value);
     for (const text of ["由社长审批", "须参加押后考核", "CAPU", "上缴社费", "到28楼办公室", "押后考挂", "借包财务缴费"]) assert(copyLeak(text));
     assert(!copyLeak("结伴骑行前检查车轮"));
-    const citationGuide = guides.findIndex(g => g.guideId === "repair.front_derailleur_setup");
-    const legacyCitationPath = "repair-maintenance-guides[" + citationGuide + "].steps[6].pitfallWarningZh";
-    const legacyCitation = "CAPU 押后手册 2.1 第25–28页";
     const leaks = [];
     function scan(node, path, key = "") {
       if (typeof node === "string") {
-        // V2 cites its source manual once by its full bibliographic name. This
-        // allowance is pinned to that one path: the citation is knowledge-pack
-        // content the geometry stage may not edit, and it stops applying the
-        // moment the guide is revised or the text moves.
-        const copy = path === legacyCitationPath ? node.replace(legacyCitation, "") : node;
-        if (admin.test(copy) || (!metadata.has(key) && !/(Id|Ids)$/.test(key) && copyLeak(copy)))
+        if (admin.test(node) || (!metadata.has(key) && !/(Id|Ids)$/.test(key) && copyLeak(node)))
           leaks.push(path + " :: " + node);
       } else if (Array.isArray(node)) node.forEach((v, i) => scan(v, path + "[" + i + "]", key));
       else if (node && typeof node === "object")

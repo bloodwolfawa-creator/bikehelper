@@ -93,6 +93,14 @@ try {
     await alert.waitFor({ timeout: 8000 });
     return alert.innerText();
   };
+  /** React repaints within one click; poll to the expected state before asserting. */
+  async function until(check, label) {
+    for (let i = 0; i < 40; i++) {
+      if (await check()) return;
+      await page.waitForTimeout(50);
+    }
+    assert.fail(label);
+  }
   const fillField = (label, value) =>
     page.getByLabel(label).first().fill(value, { timeout: 8000 });
   /** One `.bh-calc-card` read-out, unit included. */
@@ -214,6 +222,61 @@ try {
         await page.getByRole("button", { name: "按动指拨（0 次）" }).waitFor();
         await click("锁紧夹线座");
         await page.getByText("已锁紧", { exact: true }).waitFor();
+        // B 张力螺钉：读数来自 poseInto() 的真实连杆反解，不是滑块回显。
+        const bControl = page
+          .locator(".bh-dt-ctrl")
+          .filter({ hasText: "B 张力螺钉" });
+        const bSlider = page.getByRole("slider", { name: "B 间距", exact: true });
+        const bGapReadout = async () =>
+          Number(
+            (
+              await bControl.locator(".bh-tuner-ctrl__readout").innerText()
+            ).match(/B 间距 (-?[\d.]+) mm/)[1],
+          );
+        const bAlert = async () => {
+          const alert = page.locator(".bh-tuner-alert").first();
+          return (await alert.getAttribute("data-visible")) === "true"
+            ? (await alert.innerText()).trim()
+            : "";
+        };
+        const setGap = async (mm) => {
+          await bSlider.fill(String(mm));
+          await until(
+            async () => (await bGapReadout()) === mm,
+            "B 间距读回应为 " + mm + " mm",
+          );
+        };
+        for (const mm of [0, 6, 12, 16]) await setGap(mm);
+        await setGap(8);
+        let previous = await bGapReadout();
+        for (let i = 0; i < 4; i++) {
+          await bControl.getByRole("button", { name: /锁入/ }).click();
+          await until(
+            async () => (await bGapReadout()) > previous,
+            "锁入 B 螺钉必须让间隙变大（当前 " + previous + " mm）",
+          );
+          previous = await bGapReadout();
+        }
+        assert.equal(previous, 10, "四次锁入应把 8 mm 撑到 10 mm");
+        for (const mm of [6, 9, 12]) {
+          await setGap(mm);
+          await until(
+            async () => (await bAlert()) === "",
+            mm + " mm 落在 6–12 mm 绿区，不应触发 B 间距告警",
+          );
+        }
+        await setGap(5);
+        await until(
+          async () => (await bAlert()).includes("过近"),
+          "B 间距 < 6 mm 必须报「过近」",
+        );
+        await setGap(13);
+        await until(
+          async () => (await bAlert()).includes("过远"),
+          "B 间距 > 12 mm 必须报「过远」",
+        );
+        await setGap(9);
+        await until(async () => (await bAlert()) === "", "恢复 9 mm 后不应有告警");
       },
     },
     {
@@ -222,7 +285,11 @@ try {
       drive: async () => {
         await tunerSlider("把立夹紧螺栓 ①", 100);
         await tunerSlider("把立夹紧螺栓 ②", 0);
-        await alertText();
+        const headsetAlert = await alertText();
+        assert(
+          headsetAlert.includes("仍有旷量"),
+          "① 锁死、② 松开后预压只剩 15%，必须报「仍有旷量」，实际：" + headsetAlert,
+        );
         // The toggle relabels itself while running, so target it by its hint.
         const rock = page.locator("button[aria-describedby='bh-headset-rock-hint']");
         await rock.click();

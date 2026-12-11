@@ -67,7 +67,7 @@ function VerifiedRefs({ refs }: { refs?: LooseClaim[] }) {
       {refs.map((r) => (
         <p key={r.claimZh}>
           {r.claimZh}{" "}
-          <a href={r.sourceDocRef.url}>
+          <a href={r.sourceDocRef.url} target="_blank" rel="noopener noreferrer">
             {r.sourceDocRef.publisher} · {r.sourceDocRef.docCodeOrTitle}
           </a>
         </p>
@@ -97,7 +97,11 @@ function KnowledgeCard({ info }: { info: PartKnowledgeEntry }) {
               <span className="mono">{t.rangeNm ?? "以本体刻字为准"}</span>{" "}
               {t.toolSize} {t.tighteningPattern} {t.safetyNoteZh}{" "}
               {t.sourceDocRef.url ? (
-                <a href={t.sourceDocRef.url}>
+                <a
+                  href={t.sourceDocRef.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   {t.sourceDocRef.publisher} · {t.sourceDocRef.docCodeOrTitle}
                 </a>
               ) : (
