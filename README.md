@@ -61,7 +61,7 @@ $env:BROWSER_CHANNEL = "chrome"; npm.cmd run test:browser
 | 安全检车清单 | **3** 套 / **43** 项 | `src/data/inspection-checklists.json` |
 | 机械原理 | **11** 篇（含槽位联动 `variantOverrides`） | `src/data/mechanical-principles.json` |
 | 专题模块 | **3** 个（变速与链条 / 人机工学 Fitting / 常用拆装工具与规格） | `src/data/topics.json` |
-| 一手权威核验口径 | **133** 条 | 各数据包的 `verifiedRefs` |
+| 一手权威核验口径 | **138** 条 | 各数据包的 `verifiedRefs` |
 
 6 个 L2 工作台：液压碟刹系统、后拨与变速系统（拉线换挡、离合器阻尼、指拨剖视）、无螺纹碗组（12 件同轴压入式结构）、后花鼓与飞轮塔基（棘爪咬合演示）、BSA 73mm 外挂中轴与牙盘、单气室避震前叉（下压 / 回弹 / 锁死演示）。
 
@@ -245,6 +245,6 @@ V1 阶段记录的三条架构限制已在 V2 全部清零：槽位状态已泛�
 
 ## 维修资料与安全边界
 
-检车场景参考任务附件《押后手册 2.1》，仅吸收通用单车机械、保养与检车经验并独立改写，不含社团内部行政条文。制动与变速指南的技术依据包括 [Shimano 后拨经销商手册](https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=9)、[Shimano 碟刹安全要求](https://si.shimano.com/en/pdfs/dm/MBDBR10/DM-MBDBR10-00-ENG.pdf#page=4)、[Park Tool 机械碟刹校准](https://www.parktool.com/en-us/blog/repair-help/mechanical-disc-brake-alignment) 与 [Park Tool 后拨调整](https://www.parktool.com/en-us/blog/repair-help/rear-derailleur-adjustment)。
+检车场景参考任务附件（内部）的一手实战资料，仅吸收通用单车机械、保养与检车经验并独立改写，不含内部行政管理条文。制动与变速指南的技术依据包括 [Shimano 后拨经销商手册](https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=9)、[Shimano 碟刹安全要求](https://si.shimano.com/en/pdfs/dm/MBDBR10/DM-MBDBR10-00-ENG.pdf#page=4)、[Park Tool 机械碟刹校准](https://www.parktool.com/en-us/blog/repair-help/mechanical-disc-brake-alignment) 与 [Park Tool 后拨调整](https://www.parktool.com/en-us/blog/repair-help/rear-derailleur-adjustment)。
 
 全局置顶提示：**规格与扭矩以零件本体刻字或原厂手册为准；碳纤维部件严禁套用铝合金扭矩。** 扭矩条目一律绑定具体型号，未确定型号时显示 `null` 并提示以本体刻字为准。涉及油路放气与换油、无调圈台调圈、断条与严重轮圈变形等场景，界面明确标注「交车店」安全红线。
