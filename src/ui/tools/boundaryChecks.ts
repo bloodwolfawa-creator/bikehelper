@@ -86,7 +86,7 @@ export function runBoundaryChecks(): BoundaryCheck[] {
   });
   add(
     "gear-worked-example",
-    "IF-V3-06 复算例 34/17",
+    "齿比复算例 34/17",
     worked.status === "ok" &&
       worked.ratio === 2 &&
       worked.developmentM === 4.61 &&

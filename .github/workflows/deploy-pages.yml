@@ -27,8 +27,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm audit --audit-level=high
-      # S4-A 接入 vite.config.ts 的 VITE_BASE_PATH 后，--base 参数可删；两者同时存在时结果一致。
-      - run: npm run build -- --base=/bikehelper/
+      - env:
+          VITE_BASE_PATH: /bikehelper/
+        run: npm run build
       - run: node scripts/generate-sw-manifest.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
