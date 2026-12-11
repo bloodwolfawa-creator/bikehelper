@@ -1,7 +1,18 @@
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+
+const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+const mechanicalGuides = readJson("src/data/repair-maintenance-guides.json");
+const safetyGuides = readJson("src/data/safety/safety-guides.json");
+const quickNavRaw = readJson("src/data/safety/quick-nav-30s.json");
+// The safety pack owns every id it defines, exactly like `mergeGuides` does.
+const owned = new Set(safetyGuides.map((g) => g.guideId));
+const guideFlows = [
+  ...mechanicalGuides.filter((g) => !owned.has(g.guideId)),
+  ...safetyGuides,
+];
 
 const previewDir = "../previews";
 if (process.env.SAVE_PREVIEWS) mkdirSync(previewDir, { recursive: true });
@@ -515,22 +526,95 @@ try {
   await click("在模型上查看");
   await click("结构探索");
 
+  // --- Every guide plays from its first step to its last on a default build.
+  await openSlots();
+  await resetSlots();
+  await closeSlots();
+  await click("结构探索");
+  const geometriesBeforeGuides = await geometriesNow();
+  await click("修车与保养");
+  await page.getByLabel("维修分类").selectOption("");
+  await page.getByRole("textbox", { name: "搜索故障症状" }).fill("");
+  let playedSteps = 0;
+  // The panel swaps the two legacy brake guides unless the build matches, so
+  // each one is opened on the brakes variant it was authored for.
+  const brakesFor = {
+    "repair.disc_brake_rub": "双活塞油压碟刹",
+    "repair.mechanical_disc_cable_centering": "机械单边线拉碟刹",
+  };
+  for (const flow of guideFlows) {
+    await openSlots();
+    await resetSlots();
+    if (brakesFor[flow.guideId]) await click(brakesFor[flow.guideId]);
+    await closeSlots();
+    await click(flow.titleZh);
+    await page
+      .getByRole("heading", { name: flow.titleZh, exact: true })
+      .waitFor({ timeout: 15000 });
+    for (const [i, step] of flow.steps.entries()) {
+      await page
+        .locator(".gp-step h3", { hasText: step.titleZh })
+        .waitFor({ timeout: 15000 });
+      await page.waitForFunction(
+        (n) => document.querySelector(".gp-head__meta b")?.textContent === n,
+        String(i + 1),
+        { timeout: 15000 },
+      );
+      playedSteps++;
+      if (i < flow.steps.length - 1) await click("下一步");
+    }
+    await ready("guide " + flow.guideId);
+    const back = page.getByRole("button", { name: "返回整车", exact: true });
+    if (await back.isVisible()) await back.click();
+    await click("全部指南");
+  }
+  assert.equal(guideFlows.length, 39, "unexpected merged guide count");
+  assert.equal(playedSteps, 231, "unexpected merged step count");
+  await openSlots();
+  await resetSlots();
+  await closeSlots();
+  await click("结构探索");
+  assert.equal(
+    await geometriesNow(),
+    geometriesBeforeGuides,
+    "playing every guide leaked GPU geometry",
+  );
+
   // --- V2.1 safety hub: 30 second nav, 6W call, disclaimer and lazy chapters.
   await click("安全急救");
   await page.locator(".bh-safety-quicknav").waitFor();
-  await page.getByRole("heading", { name: "路边 30 秒总导航" }).waitFor();
+  // Every line of the card is read back from the S3-D pack, never from UI copy.
+  assert.equal(
+    await page.locator(".bh-safety-quicknav h2").innerText(),
+    quickNavRaw.titleZh,
+  );
   assert.deepEqual(
     await page.locator(".bh-quicknav__order li").allInnerTexts(),
-    ["先避免二次伤害", "再呼救", "再做能力范围内的急救"],
+    quickNavRaw.sceneOrderZh,
+  );
+  assert.equal(
+    await page.locator(".bh-call6w__title").innerText(),
+    quickNavRaw.emergencyCall6W.titleZh,
+  );
+  assert(
+    (await page.locator(".bh-safety-call6w__intro").textContent()).includes(
+      quickNavRaw.emergencyCall6W.introZh,
+    ),
+    "the 6W intro must come from the pack",
   );
   await click("展开 6W 速查");
-  assert.equal(await page.locator(".bh-call6w__item").count(), 6);
-  assert(
-    (await page.locator(".bh-call6w__item").first().textContent()).includes(
-      "Where · 地点",
-    ),
-    "the 6W card must keep the authored key and title",
+  assert.equal(
+    await page.locator(".bh-call6w__item").count(),
+    quickNavRaw.emergencyCall6W.items.length,
   );
+  for (const [i, item] of quickNavRaw.emergencyCall6W.items.entries()) {
+    const text = await page.locator(".bh-call6w__item").nth(i).textContent();
+    assert(
+      text.includes(`${item.key} · ${item.titleZh}`) &&
+        text.includes(item.contentZh),
+      "6W item " + i + " must keep its authored key, title and content",
+    );
+  }
   assert.equal(
     await page.getByRole("link", { name: "拨打 120" }).getAttribute("href"),
     "tel:120",
@@ -539,13 +623,34 @@ try {
     await page.locator(".bh-disclaimer__title").innerText(),
     "院前安全科普声明",
   );
-  assert.equal(await page.locator(".bh-quicknav__row").count(), 3);
   assert(
-    (await page.locator(".bh-quicknav__row--red").innerText()).includes("立即停骑、呼救"),
+    (await page.locator(".bh-disclaimer").textContent()).includes(
+      quickNavRaw.disclaimerZh,
+    ),
+    "the disclaimer body must come from the pack",
   );
-  assert(
-    (await page.locator(".bh-safety-prohibited").innerText()).includes("不围观拥堵"),
+  assert.equal(
+    await page.locator(".bh-quicknav__row").count(),
+    quickNavRaw.levels.length,
   );
+  for (const [i, level] of quickNavRaw.levels.entries()) {
+    const row = page.locator(".bh-quicknav__row").nth(i);
+    if (level.riskLevel !== "green")
+      assert(
+        (await row.getAttribute("class")).includes("--" + level.riskLevel),
+        "row " + i + " must carry its risk level",
+      );
+    const text = await row.textContent();
+    assert(
+      text.includes(level.titleZh) &&
+        text.includes(level.signalsZh.join("、")) &&
+        text.includes(level.actionZh),
+      "row " + i + " must render the authored title, signals and action",
+    );
+  }
+  const prohibited = await page.locator(".bh-safety-prohibited").textContent();
+  for (const line of quickNavRaw.neverForEveryoneZh)
+    assert(prohibited.includes(line), "missing prohibited line " + line);
   await page.getByRole("heading", { name: /完整章节/ }).waitFor();
   assert.equal(await page.locator(".bh-safety-chapters .part-list button").count(), 6);
   await click("院前现场急救");
@@ -716,7 +821,12 @@ try {
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify(
-      { counts, groundDatum: { wheelset29: datum29, wheelset275: datum275 }, pageErrors: errors },
+      {
+        counts,
+        guides: { played: guideFlows.length, steps: playedSteps },
+        groundDatum: { wheelset29: datum29, wheelset275: datum275 },
+        pageErrors: errors,
+      },
       null,
       2,
     ),
