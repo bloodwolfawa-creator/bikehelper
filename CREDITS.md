@@ -27,14 +27,14 @@ V3 采用「参数化程序化建模」，整车、17 个槽位变体与 7 个 L
 | 材质与光照 | `src/engine/materials.ts` | 0 |
 | 基础几何原语 | `src/engine/geometry.ts`（`Fabricator`、`palette`） | 0 |
 
-合计 **143 个程序化原创部件绑定**（143 个冻结 ID，含 19 个变体部件与 102 个 L2 零件），与 `node scripts/asset-check.mjs --mode=full` 的 `143 active bindings, 152 frozen IDs` 实测一致。152 个冻结 ID 比 143 个活跃绑定多出的 **9 个**，全部是 V2 `drivetrain_shift` 工作台被 V3 后拨变速调校台取代后不再绑定的零件（`shifter_barrel_cable_group`、`linkage_return_spring`、`shifter_cover`、`takeup_ratchet`、`release_ratchet`、`cable_spool`、`release_pawl`、`front_guide_cage`、`front_cable_linkage`）；它们的 V2 冻结清单按约定保留不动。
+合计 **143 个程序化原创部件绑定**（143 个活跃部件 ID，含 19 个变体部件与 102 个 L2 零件），与 `node scripts/asset-check.mjs --mode=full` 的 `143 active bindings, 152 frozen IDs` 实测一致。冻结 ID 总数是 **152**，比 143 个活跃绑定多出的 **9 个**全部是 V2 `drivetrain_shift` 工作台被 V3 后拨变速调校台取代后不再绑定的零件（`shifter_barrel_cable_group`、`linkage_return_spring`、`shifter_cover`、`takeup_ratchet`、`release_ratchet`、`cable_spool`、`release_pawl`、`front_guide_cage`、`front_cable_linkage`）；它们的 V2 冻结清单按约定保留不动。143 对应的是活跃绑定，不是冻结 ID 总数。
 
 `GlbAssetAdapter`（`src/engine/GlbAssetAdapter.ts`）当前为**可扩展预留接口**：生产未启用，`main.tsx` 未传入该适配器；它唯一的 GLB 输入是 `scripts/asset-check.mjs` 内联构造的 base64 三角形夹具，用于固化授权校验与世界变换用例。
 
-由此带来两点实际收益：
+由此带来两点可核验的事实：
 
-- **零商标侵权风险**：模型上没有任何品牌贴花、Logo 或产品外形照搬，不构成对 SRAM、Shimano 等厂商外观设计权的使用。
-- **零协议洗白风险**：不存在「CC-BY 素材被当作自有资产」「NC 协议素材被商用」这类需要逐条追溯的授权链条。
+- **未发现品牌贴花、外部模型或第三方素材授权链条**：模型上没有任何品牌贴花、Logo 或产品外形照搬，仓库内第三方 3D 模型、图片与字体资产为 0 个。这是对仓库内容的扫描结论，不构成对任何厂商外观设计权的法律判断。
+- **本轮未发现协议洗白情形**：本轮扫描未发现「CC-BY 素材被当作自有资产」「NC 协议素材被商用」这类需要逐条追溯的授权链条。后续若接入外部模型，须按下方登记规则先登记再合入。
 
 ### 未来接入外部 `.glb` 模型时的登记规则
 

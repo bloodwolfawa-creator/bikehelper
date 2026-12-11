@@ -2,7 +2,7 @@
 
 互动式可分解山地车结构与修理 Web 应用。默认预设为**硬尾、气压避震前叉、单盘 11 速、油压双活塞碟刹、29 英寸桶轴轮组、铝合金直座管**；**7 个可替换槽位全部实体化**，共 **17 个变体**、**360 个可达槽位组合**，可在槽位配置中实时切换，3D 模型、部件百科与维修步骤同步联动。
 
-**7 个 L2 深度拆解工作台全部上线**，其中 4 座是 V3 新增的**互动调校台**：后拨变速调校台、碟刹调碟与闸程台、碗组预压与晃/涩调校台、辐条拿龙偏摆可视化台。维修指南支持**分步联播**——点选步骤即驱动 3D 视角、爆炸层级与部件高亮，必要时自动钻进对应 L2 工作台。
+**7 个 L2 深度拆解工作台全部实现**，其中 4 座是 V3 新增的**互动调校台**：后拨变速调校台、碟刹调碟与闸程台、碗组预压与晃/涩调校台、辐条拿龙偏摆可视化台。维修指南支持**分步联播**——点选步骤即驱动 3D 视角、爆炸层级与部件高亮，必要时自动钻进对应 L2 工作台。
 
 六大工作模式：**结构探索**（L1 整车爆炸 + 7 个 L2 深度拆解工作台）、**修车与保养**（症状反查 + 分步向导 + 3D 联播）、**安全检车**（5 套互动 Checklist）、**机械原理**（11 篇原理 + 9 个专题）、**安全急救**（路边 30 秒速查、红/黄/绿风险分级、6W 呼救框与按需离线阅读）、**实用工具**（3 大联动计算器 + 「我的爱车」本地存档）。
 
@@ -72,11 +72,11 @@ $env:BROWSER_CHANNEL = "chrome"; npm.cmd run test:browser
 | 槽位变体 | **17** 个 | `src/data/v2-ids.ts` 的 `slotVariantIds` |
 | 可达槽位组合 | **360** 个 | `scripts/asset-check.mjs` 逐个解析并真实构建 |
 | `schema_reserved` 残留 | **0** | `scripts/asset-check.mjs` 断言 |
-| L2 深度拆解工作台 | **7 / 7** 全部上线 | `src/engine/subsystems/index.ts` 的 `L2SubsystemRegistry` |
+| L2 深度拆解工作台 | **7 / 7** 全部实现 | `src/engine/subsystems/index.ts` 的 `L2SubsystemRegistry` |
 | L1 整车基础部件 | **22** 个 | `src/data/catalog.ts` 的 `baseParts` |
 | 变体部件 | **19** 个 | `src/data/v2-ids.ts` 的 `partNames` / `variantChanges` |
 | L2 零件 | **102** 个（4 座 V3 调校台 71 个 + 3 座既有工作台 31 个） | `src/data/v3-ids.ts` 与 `src/data/v2-ids.ts` 的 `subsystemPartIds` |
-| 部件知识条目合计 | **143** 条（143 个冻结 ID） | `src/data/parts-knowledge.json` |
+| 部件知识条目合计 | **143** 条（恰好覆盖 143 个活跃部件 ID） | `src/data/parts-knowledge.json` |
 | 维修保养指南 | **40** 篇 / **234** 步（数据包口径） | `src/data/repair-maintenance-guides.json` + `src/data/safety/safety-guides.json` |
 | 症状反查条目 | **43** 条（机械 29 + 安全 14） | `symptom-mappings.json` + `safety/safety-symptoms.json` |
 | 安全检车清单 | **5** 套 / **53** 项（机械 3 套 43 项 + 安全 2 套 10 项） | `inspection-checklists.json` + `safety/safety-checklists.json` |
@@ -84,6 +84,8 @@ $env:BROWSER_CHANNEL = "chrome"; npm.cmd run test:browser
 | 专题模块 | **9** 个（机械 3 + 安全 6） | `topics.json` + `safety/safety-topics.json` |
 | 一手权威核验口径 | **138** 条（21 个发布方 / 19 个域名） | 各数据包的 `verifiedRefs` |
 | 安全手册章节 | **6** 章 Markdown + 附录 B 权威参考 **18** 条 | `src/data/safety/chapters/` |
+
+**部件 ID 的两个口径**：**143 是活跃绑定数**（22 基础部件 + 19 变体部件 + 102 个 L2 零件），`parts-knowledge.json` 恰好覆盖这 143 个活跃部件 ID。**冻结 ID 总数是 152**，比活跃绑定多出的 **9 个**全部是 V2 `drivetrain_shift` 工作台被 V3 后拨变速调校台取代后不再绑定的零件，其 V2 冻结清单按约定保留不动。两个数字都对，口径不同，不要互相替换。
 
 **指南计数的两个口径**：`asset-check` 按数据包统计为 **40 篇 / 234 步**（机械包 20 篇 136 步 + 安全包 20 篇 98 步）。运行期 `mergeGuides` 让安全包接管它自己定义的 `guideId`，机械包里同名的 `safety.guide.brake_failure`（3 步）被覆盖，因此**实际可播放的是 39 篇 / 231 步**，`browser-check` 逐篇实播的实测值也是 39 篇 / 231 步。两个数字都对，口径不同，不要互相替换。
 
