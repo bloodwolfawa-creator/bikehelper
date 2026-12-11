@@ -1,6 +1,9 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  // Dual hosting: "/" for the root deployment, "/bikehelper/" for a
+  // sub-directory one. The SW manifest script re-derives the same prefix.
+  base: process.env.VITE_BASE_PATH || "/",
   build: {
     rollupOptions: {
       output: {
@@ -10,6 +13,10 @@ export default defineConfig({
           if (id.includes("/three-stdlib/")) return "three-addons";
           if (id.includes("/node_modules/react-dom/")) return "react-dom";
           if (id.includes("/@react-three/fiber/")) return "react-three";
+          // Knowledge packs stay out of the entry chunk; the safety pack and
+          // the chapter markdown are only ever pulled in on demand.
+          if (id.includes("/src/data/safety/chapters/")) return "safety-chapters";
+          if (id.includes("/src/data/safety/")) return "safety-data";
           if (id.includes("/src/data/") && id.endsWith(".json"))
             return "knowledge";
         },

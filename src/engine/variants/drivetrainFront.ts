@@ -1,3 +1,4 @@
+import { BB, SEAT, HEAD, CHAIN_Z, pitchRadius } from "../frameDatums";
 import * as T from "three";
 import {
   Fabricator,
@@ -17,20 +18,6 @@ import type { VariantBuilder } from "./types";
 
 const { alloy, steel, graphite, rubber, brass, bright } = palette;
 
-/* --- Frame datums -----------------------------------------------------------
-   Mirrored from bike.ts, which cannot be imported here: bike.ts reads the
-   variant registry, so importing it back would close a cycle. */
-export const BB: Vec3 = [-0.3, 0.71, 0];
-const SEAT: Vec3 = [-0.62, 1.63, 0];
-
-export const REAR_X = -1.35;
-export const AXLE_Y = 0.87;
-/** One chain pitch drives every sprocket radius in the drivetrain. */
-export const CHAIN_PITCH = 0.0266;
-/** The chain runs on the largest cog, so that plane is the chain line. */
-export const CHAIN_Z = 0.086;
-export const pitchRadius = (teeth: number) =>
-  CHAIN_PITCH / (2 * Math.sin(Math.PI / teeth));
 
 const BIG_RING = 36;
 const SMALL_RING = 26;
@@ -149,8 +136,8 @@ const FD_CAGE_V = new T.Vector3(
   0,
 );
 /** The cage straddles both rings, so it is as wide as the ring spacing. */
-const FD_Z_IN = 0.052;
-const FD_Z_OUT = 0.097;
+const FD_Z_IN = CHAIN_Z - 0.034;
+const FD_Z_OUT = CHAIN_Z + 0.011;
 const FD_Z_MID = (FD_Z_IN + FD_Z_OUT) / 2;
 const FD_TAIL = FD_CAGE.clone().addScaledVector(FD_CAGE_U, -0.05);
 const FD_BODY_A = FD_CLAMP.clone().addScaledVector(seatFwd, 0.055).setZ(0.072);
@@ -301,7 +288,7 @@ function frontDerailleur(id: string): Unit {
 /** Handlebar centre-line between the stem and the left grip. */
 const barLeft = (t: number): Vec3 => [
   0.9 - 0.05 * t,
-  1.975 + 0.04 * t,
+  HEAD[1] + 0.195 + 0.04 * t,
   -(0.18 + 0.26 * t),
 ];
 const barDirLeft = v(barLeft(1)).sub(v(barLeft(0))).normalize();
@@ -324,8 +311,8 @@ const atLeft = (t: number, fwd = 0, up = 0, along = 0) =>
 const pointOf = (p: T.Vector3): Vec3 => [p.x, p.y, p.z];
 
 /** Down-tube axis, and the perpendicular that points up and back. */
-const downAxis = new T.Vector3(0.7104, 0.7038, 0);
-const downUp = new T.Vector3(-0.7038, 0.7104, 0);
+const downAxis = v(HEAD).sub(v(BB)).normalize();
+const downUp = new T.Vector3(-downAxis.y, downAxis.x, 0);
 /**
  * The front cable runs along the down tube's upper drive quadrant, 40° round
  * from the rear derailleur's own run so the two housings never touch.
@@ -336,18 +323,18 @@ function downTubeStop(t: number): Vec3 {
     p = distance * Math.sin(0.6981),
     z = distance * Math.cos(0.6981);
   return [
-    BB[0] + 1.5203 * t * downAxis.x + p * downUp.x,
-    BB[1] + 1.5203 * t * downAxis.y + p * downUp.y,
+    BB[0] + v(HEAD).distanceTo(v(BB)) * t * downAxis.x + p * downUp.x,
+    BB[1] + v(HEAD).distanceTo(v(BB)) * t * downAxis.y + p * downUp.y,
     z,
   ];
 }
 
 const LEFT_CABLE_PATH: Vec3[] = [
-  [1.02, 1.83, -0.22],
-  [0.985, 1.74, -0.12],
+  [1.02, HEAD[1] + 0.05, -0.22],
+  [0.985, HEAD[1] - 0.04, -0.12],
   // In front of the head tube, where the cable crosses to the drive side.
-  [0.955, 1.71, 0],
-  [0.89, 1.665, 0.055],
+  [0.955, HEAD[1] - 0.07, 0],
+  [0.89, HEAD[1] - 0.115, 0.055],
   downTubeStop(0.86),
   downTubeStop(0.66),
   downTubeStop(0.48),

@@ -1,0 +1,247 @@
+[
+  {
+    "symptomId": "safety.symptom.fatigue_control_decline",
+    "titleZh": "疲劳后注意力漂移、反应变慢或控线不稳",
+    "category": "rider_safety",
+    "riskLevel": "yellow",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "频繁打哈欠、注意力漂移、漏看手势、操作失误增多或情绪判断异常，提示当前不适合继续骑行",
+        "emergencyStopZh": "立即到安全处休息、补给或下撤，不靠咖啡、止痛药或他人催促硬撑。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.fatigue_bike_fit"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.knee_wrist_pain",
+    "titleZh": "膝盖或手腕疼痛、麻木、肿胀或无力",
+    "category": "rider_safety",
+    "riskLevel": "yellow",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "近期训练量、行李负重或车辆设定变化可能伴随膝腕不适，需先减量并检查适配",
+        "emergencyStopZh": "减量或停骑；明显肿胀、关节交锁、无力、功能下降或持续加重时转专业评估，不用止痛药掩盖。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.fatigue_bike_fit"
+      },
+      {
+        "causeZh": "明显畸形、不能负重、骨性压痛、远端发凉或颜色异常提示需要排除严重损伤",
+        "emergencyStopZh": "立即停止骑行并尽快专业评估；开放伤口、严重畸形或远端循环感觉异常时拨打 120。",
+        "likelihood": "medium",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.bleeding_immobilization"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.heat_neurologic",
+    "titleZh": "高温或长时间运动中出现严重头痛、反复呕吐、行为或步态异常",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "热射病、运动相关低钠血症、低血糖、脱水或其他疾病可能出现重叠警讯，不能只凭出汗多区分",
+        "emergencyStopZh": "立即停骑并拨打 120，按意识和呼吸处理；意识异常或吞咽不安全时禁止经口喂食喂水，不继续盲目补液或喂糖。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.heat_illness"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.hypothermia",
+    "titleZh": "持续寒战、动作笨拙、言语含糊或寒战停止伴意识异常",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "风寒湿暴露后热量丢失可能加重，寒战停止不代表恢复，可能是严重失温",
+        "emergencyStopZh": "所有失温都联系急救服务；中重度、意识异常或寒战停止者立即拨打 120，减少搬动、去湿、防风并逐渐复温。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.cold_altitude"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.unresponsive_abnormal_breathing",
+    "titleZh": "无反应且呼吸异常或仅濒死叹息",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "无反应伴呼吸异常、仅喘息或叹息样呼吸，或不能确定呼吸是否正常，均按呼吸异常处理",
+        "emergencyStopZh": "立即拨打 120、开免提并开始 CPR，请特定同伴取 AED；不先触诊颈动脉再决定是否按压。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.cpr_aed"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.major_bleeding",
+    "titleZh": "大量出血或持续涌出血液",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "外伤后出现大量或持续出血，可能迅速危及生命",
+        "emergencyStopZh": "立即用敷料或清洁布直接、持续、有力压迫并拨打 120；敷料浸透时在上面加盖，不揭开原敷料。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.bleeding_immobilization"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.complete_airway_obstruction",
+    "titleZh": "不能有效咳嗽、说话或呼吸，疑似完全气道梗阻",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "咳嗽变弱、不能说话或呼吸、出现意识变化，提示梗阻已严重或正在恶化",
+        "emergencyStopZh": "立即呼救，按调度员和所受培训先拍背、无效再腹部冲击；无反应时立即 CPR 并取 AED，禁止盲目扫掏。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.choking"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.suspected_spinal_injury",
+    "titleZh": "高速撞击后颈背痛、肢体麻木无力或协调异常",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "高速撞击、头颈受击后意识异常、颈背痛、肢体麻木无力或协调异常，应按疑似脊柱损伤处理",
+        "emergencyStopZh": "立即拨打 120，保持不动，不扶坐、不背负、不自行骑车或步行下撤；普通施救者不使用颈托、不绑扎头颈。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.bleeding_immobilization"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.heatstroke",
+    "titleZh": "高热环境中意识混乱、异常行为、抽搐或无反应",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "中枢神经异常是热射病的关键警讯，皮肤可干也可仍出汗，不能以有无汗液排除",
+        "emergencyStopZh": "立即拨打 120 并快速物理降温，不等体温计或救护车；禁止酒精擦浴，意识异常者禁止经口补液或喂药。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.heat_illness"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.anaphylaxis",
+    "titleZh": "呼吸困难、喉头发紧、舌唇肿胀伴全身反应或晕厥",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "严重过敏可表现为气道、呼吸、循环或意识异常，不能只等皮疹出现才处理",
+        "emergencyStopZh": "立即拨打 120，停止接触可疑过敏原；按本人既定方案协助肾上腺素自动注射器，抗组胺药不能替代急救。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.allergy_glucose_bites"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.hace_hape",
+    "titleZh": "高原意识或协调异常、步态不稳、异常气促或静息呼吸困难",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "意识或行为改变、协调下降和步态不稳提示高原脑水肿警讯",
+        "emergencyStopZh": "立即求援并在支持下安全下撤，尽量减少患者用力，不让其独自行进或独自高速放坡。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.cold_altitude"
+      },
+      {
+        "causeZh": "异常气促、运动能力明显下降或静息呼吸困难提示高原肺水肿警讯",
+        "emergencyStopZh": "立即求援并在支持下安全下撤；无法安全转运时请求山地救援，不靠忍一忍继续上升。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.cold_altitude"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.unsafe_swallow",
+    "titleZh": "意识下降、抽搐、无反应或吞咽不安全",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "低血糖、热病、严重过敏或其他急症导致意识下降、抽搐、无反应或不配合时，经口喂食喂水不安全",
+        "emergencyStopZh": "禁止经口喂食喂水，立即拨打 120 并按呼吸情况处理；不要强行喂糖、补液或喂药。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.allergy_glucose_bites"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.medication_drowsiness",
+    "titleZh": "服药后困倦、头晕、反应变慢或判断异常",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "首次用药、多药同用、复方重复成分或与酒精、镇静物质叠加后，可能影响清醒和稳定操控",
+        "emergencyStopZh": "立即停骑到安全处，不继续到目的地再处理；保留原包装和用药清单并咨询医生或药师。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.medication_no_ride"
+      }
+    ]
+  },
+  {
+    "symptomId": "safety.symptom.suspected_overdose",
+    "titleZh": "疑似药物过量、重复成分或服药后严重不适",
+    "category": "rider_safety",
+    "riskLevel": "red",
+    "actionDomain": "medical",
+    "possibleCauses": [
+      {
+        "causeZh": "自行加量、缩短间隔、叠加同类药或复方产品重复成分可能造成过量，即使暂无症状也不能等待",
+        "emergencyStopZh": "立即停止骑行并求助；疑似过量即使无症状也立即联系急救或医疗机构，不自行再加其他药抵消。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.medication_no_ride"
+      },
+      {
+        "causeZh": "服药后黑便、呕血、严重腹痛、呼吸困难、严重过敏或意识吞咽异常属于急症警讯",
+        "emergencyStopZh": "立即拨打 120，携带药品原包装和合并用药信息，按调度员指引处理。",
+        "likelihood": "high",
+        "targetPartIds": [],
+        "recommendedGuideId": "safety.guide.otc_label_check"
+      }
+    ]
+  }
+]

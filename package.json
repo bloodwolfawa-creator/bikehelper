@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/generate-sw-manifest.mjs",
     "typecheck": "tsc --noEmit",
     "test:browser": "node scripts/browser-check.mjs"
   },

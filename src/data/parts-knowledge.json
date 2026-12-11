@@ -428,6 +428,134 @@
     "relatedGuideIds": []
   },
   {
+    "partId": "l2.brake.mech_body",
+    "summaryZh": "线碟卡钳固定座（caliper body）承载来令片、摆臂枢轴与调节机构，并把制动反力传到安装座。",
+    "workingPrincipleZh": "固定座跨过碟片连接内外侧结构，摆臂推动来令片时由壳体承受反力；安装面与碟片的相对位置决定两侧工作间隙。",
+    "wearAndInspectionZh": ["检查安装耳、枢轴和壳体有无裂纹、松动或异常磨痕；卡钳本体损伤时停用，不靠加力锁紧补救。"],
+    "advancedSpecs": {"commonStandards": ["单边或双边机械碟刹卡钳壳体"], "compatibilityTipsZh": ["壳体、摆臂、来令片与安装座按完整卡钳型号配套。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.mech_arm_outer",
+    "summaryZh": "外侧摆臂（outer actuating arm）把刹车线拉力转换为外侧来令片的推进动作。",
+    "workingPrincipleZh": "内线拉动摆臂绕枢轴转动，力臂把位移传到来令片；单边线碟由这一侧先接触碟片，再使碟片向固定侧贴合。",
+    "wearAndInspectionZh": ["检查摆臂回位、枢轴松旷和固线端滑移；回位迟缓时同时排查内线与线管阻力。"],
+    "advancedSpecs": {"commonStandards": ["单边或双边线拉碟刹外侧摆臂"], "compatibilityTipsZh": ["摆臂长度、枢轴与来令片推进机构按卡钳型号匹配。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.mech_arm_inner",
+    "summaryZh": "内侧摆臂（inner actuating arm）用于双边线拉卡钳，与外侧摆臂协同推动两侧来令片。",
+    "workingPrincipleZh": "联动机构让内外摆臂同步进给，两侧来令片共同夹持碟片，减少单侧驱动造成的碟片横向挠曲。",
+    "wearAndInspectionZh": ["比较两侧动作与回位是否一致；单侧卡滞、枢轴松动或持续蹭碟时停止继续加力调整。"],
+    "advancedSpecs": {"commonStandards": ["双边机械碟刹内侧摆臂"], "compatibilityTipsZh": ["该摆臂不属于单边线碟的固定侧结构，不可按单边卡钳方式调整。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.mech_cable_anchor",
+    "summaryZh": "线缆锚固螺栓（cable anchor bolt）把刹车内线固定在摆臂下端，建立初始间隙与刹把行程。",
+    "workingPrincipleZh": "压线结构夹住内线，锁紧后把刹把拉力传给摆臂；线头未按指定路径就位或夹持不足会在负载下滑脱。",
+    "wearAndInspectionZh": ["检查内线压痕、散丝、固线位置和螺栓螺纹；重新固线后做渐进负载制动检查。"],
+    "advancedSpecs": {"commonStandards": ["机械碟刹摆臂压线结构"], "compatibilityTipsZh": ["线槽、压线片和螺栓方向按卡钳原厂爆炸图核对。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.mech_cable",
+    "summaryZh": "刹车线与线管（brake cable and housing）把刹把输入传到机械或线拉油压卡钳。",
+    "workingPrincipleZh": "内线传递拉力，外线管提供反力支点并限制压缩；弯折、锈蚀或端帽未座入会损失有效行程。",
+    "wearAndInspectionZh": ["检查内线散丝、锈蚀、急折和线管端部；发现滑脱、卡滞或严重阻力时先修线路再调卡钳。"],
+    "advancedSpecs": {"commonStandards": ["制动专用内线与耐压缩外线管"], "compatibilityTipsZh": ["刹车线管不可与变速线管混用，刹把拉线比也须与卡钳匹配。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.pad_adjuster_inner",
+    "summaryZh": "内侧来令片调节旋钮（inner pad adjuster）改变内侧来令片的静态位置与工作间隙。",
+    "workingPrincipleZh": "旋钮经螺纹或凸轮结构推进来令片；单边线碟用它设定固定侧间隙，双边结构还需与外侧同步调整。",
+    "wearAndInspectionZh": ["小幅调节后转轮复查，确认螺纹与旋钮无卡滞；不要用旋钮过压来令片掩盖碟片偏摆或卡钳偏移。"],
+    "advancedSpecs": {"commonStandards": ["机械碟刹内侧来令片调节机构"], "compatibilityTipsZh": ["旋向和每圈进给量按具体卡钳说明，不把工作台示意量当原厂规格。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.pad_adjuster_outer",
+    "summaryZh": "外侧来令片调节旋钮（outer pad adjuster）用于具备外侧静态调节功能的双边线拉卡钳。",
+    "workingPrincipleZh": "外侧旋钮与内侧调节共同确定两片来令片的基准位置，使两侧间隙与推进动作更均衡。",
+    "wearAndInspectionZh": ["调整后检查两侧来令片是否都能自由回位；持续单侧重磨时复查卡钳居中与摆臂动作。"],
+    "advancedSpecs": {"commonStandards": ["双边机械碟刹外侧来令片调节机构"], "compatibilityTipsZh": ["并非所有机械卡钳都有外侧旋钮，调整前先确认实际结构。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.hybrid_body",
+    "summaryZh": "线拉油碟集成液压本体（cable-actuated hydraulic caliper body）把线输入与卡钳内主缸组合在一起。",
+    "workingPrincipleZh": "刹车线先驱动卡钳内主缸建立油压，再由油压推动活塞夹持碟片；机械线路与封闭液压段串联工作。",
+    "wearAndInspectionZh": ["分别检查外线滑脱、摆臂回位和液压段渗油；出现漏油、异常绵软或制动力下降时停用检修。"],
+    "advancedSpecs": {"commonStandards": ["卡钳集成主缸的线拉油压碟刹"], "compatibilityTipsZh": ["油液、密封件和维修范围按具体型号确认，不与普通单边线碟互换零件。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering", "repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.hybrid_arm",
+    "summaryZh": "线拉油碟外侧线臂（hybrid actuating arm）把刹车线拉力传给卡钳内主缸。",
+    "workingPrincipleZh": "摆臂绕枢轴转动并压缩主缸活塞，把机械位移转换为油压；它不像普通单边线碟那样直接推动来令片。",
+    "wearAndInspectionZh": ["检查摆臂自由行程、回位与固线状态；卡钳侧无动作时先区分线路滑脱和液压故障。"],
+    "advancedSpecs": {"commonStandards": ["线拉油压卡钳主缸驱动臂"], "compatibilityTipsZh": ["摆臂与主缸按完整卡钳型号配套，不能改接普通油压刹把。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.levers_body",
+    "summaryZh": "刹把本体（brake lever body）支承拉臂枢轴，并为油压主缸或机械内线提供安装与走线基准。",
+    "workingPrincipleZh": "本体把拉臂动作导向主缸活塞或内线；机械刹把的微调、锁紧环与穿线槽共同保持内线位置。",
+    "wearAndInspectionZh": ["检查夹环、枢轴、穿线槽和本体裂纹；摔车后若拉臂松旷或本体变形，应停用检查。"],
+    "advancedSpecs": {"commonStandards": ["油压或机械碟刹刹把本体"], "compatibilityTipsZh": ["机械刹把拉线比须匹配卡钳，油压刹把则须匹配对应油液与卡钳系统。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering", "repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.levers_blade",
+    "summaryZh": "刹把拉臂（lever blade）把手指作用力送到主缸活塞或刹车内线。",
+    "workingPrincipleZh": "拉臂绕枢轴转动，通过力臂放大手部输入；有效行程用于消除来令片间隙并建立夹紧力。",
+    "wearAndInspectionZh": ["检查拉臂弯曲、裂纹、枢轴卡滞与异常空行程；拉臂能碰把横或回位不全时不得继续骑行。"],
+    "advancedSpecs": {"commonStandards": ["机械或油压碟刹拉臂"], "compatibilityTipsZh": ["reach 调节只改变手指接触位置，不应被当作修复油路进气或线路滑脱的方法。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering", "repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.levers_barrel",
+    "summaryZh": "刹把微调旋钮（lever barrel adjuster）小量改变机械刹车外线管的有效长度。",
+    "workingPrincipleZh": "旋动微调改变线管端点位置，从而修正内线静态张力与初始闸程；旋钮线槽还须与锁紧环配合防止内线滑脱。",
+    "wearAndInspectionZh": ["检查螺纹、线槽和端帽座入状态；需要持续拧到头才能保持制动时，重新检查来令片磨耗与固线。"],
+    "advancedSpecs": {"commonStandards": ["机械碟刹刹把筒式微调"], "compatibilityTipsZh": ["微调只用于小量校正，不替代重新固线或卡钳间隙调整。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.levers_lockring",
+    "summaryZh": "刹把锁紧环（lever lockring）固定微调位置，并与本体、微调旋钮的线槽共同约束内线。",
+    "workingPrincipleZh": "锁紧环贴紧后使穿线槽错开，内线沿折转路径被保持；锁紧环退松且线槽对齐时，负载下内线可能滑脱。",
+    "wearAndInspectionZh": ["调整微调后确认锁紧环贴合、线槽错开且内线无松动；发现滑脱痕迹时重新检查完整走线路径。"],
+    "advancedSpecs": {"commonStandards": ["机械刹把微调锁紧环"], "compatibilityTipsZh": ["不同刹把的槽位与锁紧方向按原厂说明核对。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.mechanical_disc_cable_centering"]
+  },
+  {
+    "partId": "l2.brake.levers_reservoir",
+    "summaryZh": "油壶与隔膜（reservoir and diaphragm）为开放式油压系统储存补偿油液并隔绝外部空气。",
+    "workingPrincipleZh": "来令片磨耗和油液热胀冷缩引起容积变化时，油壶补偿油路油量；弹性隔膜随液面变形，正常系统不与大气直接相通。",
+    "wearAndInspectionZh": ["检查油壶盖、注油口和隔膜是否完整、有无渗油；进气或油液异常时按对应型号流程检修。"],
+    "advancedSpecs": {"commonStandards": ["开放式油压碟刹油壶与弹性隔膜"], "compatibilityTipsZh": ["矿物油与 DOT 油系统不得混用，油壶盖与隔膜按刹把型号配套。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.air_bubbles",
+    "summaryZh": "油路气泡（air bubbles）是工作台显示封闭液压系统夹带空气的可视化标记，不是独立实车备件。",
+    "workingPrincipleZh": "气体比制动液更易被压缩，油路进气会吸收部分活塞行程，使刹把行程变长、手感绵软并降低有效夹紧响应。",
+    "wearAndInspectionZh": ["若刹把突然变软、行程明显增加或伴随渗油，应停止骑行并按具体系统检查漏油与进气。"],
+    "advancedSpecs": {"commonStandards": ["油压及线拉油压系统的进气可视化"], "compatibilityTipsZh": ["排空气流程和制动液按具体品牌型号执行；本可视化对象无通用紧固扭矩，实车拆装以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
+    "partId": "l2.brake.backlight_phone",
+    "summaryZh": "手机白屏光源（phone backlight）是背光调碟法的辅助照明道具，用来观察卡钳窗口两侧的透光间隙。",
+    "workingPrincipleZh": "白屏置于卡钳后方提供均匀背景光，观察者可比较来令片与碟片之间的光带宽度，辅助判断卡钳是否居中。",
+    "wearAndInspectionZh": ["保持光源与油污隔离，转动轮组复查整圈间隙；背光观察不能替代低速渐进制动检查。"],
+    "advancedSpecs": {"commonStandards": ["卡钳居中辅助背光观察"], "compatibilityTipsZh": ["光源不属于自行车零件；本可视化对象无通用紧固扭矩，实车拆装以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.disc_brake_rub"]
+  },
+  {
     "partId": "l2.drivetrain.hanger_group",
     "summaryZh": "尾勾组（derailleur hanger group）把车架与后拨连接起来，并为后拨提供正确的安装基准。",
     "workingPrincipleZh": "尾勾承受后拨的安装载荷，可替换结构还能在严重撞击时优先发生变形；尾勾偏斜会让整条后拨导轮路线跟着倾斜，单靠拉线微调无法恢复所有档位。",
@@ -879,341 +1007,76 @@
     ]
   },
   {
-    "partId": "l2.drivetrain.shifter_barrel_cable_group",
-    "summaryZh": "微调与入线组（barrel adjuster and cable entry）为内线建立入口，并小量改变外线管的有效长度。",
-    "workingPrincipleZh": "旋动微调会改变线管端点位置，从而调整内线静态张力与拨链器位置；它适合校正细小索引偏差，不能补偿限位错误、尾勾弯曲或严重线管阻力。",
-    "wearAndInspectionZh": [
-      "检查微调螺纹、锁紧结构、线管端帽和入线口，确认线管完全座入且无急折。",
-      "调节时记录方向和圈数；需要不断拧到头才能维持换挡，说明应重新排查系统。"
-    ],
-    "advancedSpecs": {
-      "commonStandards": [
-        "变速外线管与内线入口",
-        "筒式微调按指拨或拨链器型号"
-      ],
-      "compatibilityTipsZh": [
-        "变速线管与刹车线管不可混用；端帽和线管直径须与入口匹配。"
-      ],
-      "torqueSpecs": [],
-      "verifiedRefs": [
-        {
-          "claimZh": "前拨索张力调整须在规定档位和导板间隙基准下进行，不能只旋转微调。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "DM-MBFD002-02（前拨经销商手册）",
-            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf",
-            "verificationStatus": "verified_primary"
-          }
-        }
-      ]
-    },
-    "relatedGuideIds": [
-      "repair.rear_derailleur_indexing"
-    ]
+    "partId": "l2.drivetrain.cassette",
+    "summaryZh": "工作台飞轮组（cassette）展示各档飞轮片与链条、后拨导轮之间的横向对应关系。",
+    "workingPrincipleZh": "指拨与后拨把上导轮移到目标飞轮平面，链条随后落到对应齿片；飞轮片齿数变化同时改变传动比与链条路线。",
+    "wearAndInspectionZh": ["检查齿形尖钩、飞轮片松动和链条跳齿；新链仍在多片飞轮上跳齿时，应同时评估飞轮磨耗与后拨调整。"],
+    "advancedSpecs": {"commonStandards": ["多速卡式飞轮与匹配塔基"], "compatibilityTipsZh": ["速别、塔基、齿片组合和链条须按完整系统匹配。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.rear_derailleur_indexing", "repair.chain_drop_quicklink", "repair.multispeed_chain_length_drop"]
   },
   {
-    "partId": "l2.drivetrain.linkage_return_spring",
-    "summaryZh": "连杆复位弹簧（linkage return spring）在内线释放时驱动后拨连杆回到小飞轮方向。",
-    "workingPrincipleZh": "指拨收线克服弹簧力，释线后弹簧提供反向驱动力；弹簧力、线管摩擦与枢轴阻力共同决定换挡是否干脆，拉线过紧并不是更好的复位。",
-    "wearAndInspectionZh": [
-      "检查弹簧锈蚀、断裂、变形和锚点脱位，确认连杆全行程无卡滞。",
-      "复位慢时同时检查线管与内线；仅换弹簧不能解决严重线路污染。"
-    ],
-    "advancedSpecs": {
-      "commonStandards": [
-        "后拨平行四边形复位弹簧",
-        "弹簧方向与锚点按后拨型号"
-      ],
-      "compatibilityTipsZh": [
-        "弹簧预紧和安装孔位不可随意改变；不同后拨的弹簧刚度与长度不通用。"
-      ],
-      "torqueSpecs": [],
-      "verifiedRefs": [
-        {
-          "claimZh": "后拨换挡动作需要完整机械路径与匹配索引共同配合。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "DM-MARD001-06（RD-M5100 后拨经销商手册）",
-            "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf",
-            "verificationStatus": "verified_primary"
-          }
-        }
-      ]
-    },
-    "relatedGuideIds": [
-      "repair.rear_derailleur_indexing",
-      "repair.routine_post_rain_maintenance"
-    ]
+    "partId": "l2.drivetrain.spokes",
+    "summaryZh": "后轮辐条（rear-wheel spokes）连接花鼓与轮圈，在传动工作台中也用于显示链条越过后最大飞轮后的干涉风险。",
+    "workingPrincipleZh": "辐条共同支承轮圈并传递驱动与制动载荷；后拨向内侧越过允许行程时，链条或导轮可能进入辐条区域。",
+    "wearAndInspectionZh": ["检查辐条松动、折弯、锈蚀和条帽区域裂纹；发生链条打入辐条后，先停用检查轮组、尾勾与后拨再调整。"],
+    "advancedSpecs": {"commonStandards": ["后轮辐条与条帽"], "compatibilityTipsZh": ["辐条长度、编法与花鼓及轮圈规格配套，张力调整须以轮组整体状态为基准。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.rear_derailleur_indexing", "repair.multispeed_chain_length_drop"]
   },
   {
-    "partId": "l2.drivetrain.shifter_cover",
-    "summaryZh": "指拨盖板（shifter cover）封闭机芯维护口，减少污物直接进入并提供必要的外观保护。",
-    "workingPrincipleZh": "盖板通过卡扣或螺钉定位，让内部棘轮在稳定环境中动作；它通常不等于完全防水密封，也不能承受拨杆或夹环的结构载荷。",
-    "wearAndInspectionZh": [
-      "检查盖板卡扣、裂纹、松动和异常缝隙；进水进泥后不要继续猛烈拨动。",
-      "拆盖观察不等于机芯可任意拆修，按原厂允许的服务范围操作。"
-    ],
-    "advancedSpecs": {
-      "commonStandards": [
-        "指拨机芯外盖",
-        "卡扣或螺钉固定方式按型号"
-      ],
-      "compatibilityTipsZh": [
-        "盖板、密封件与机芯壳体配套，不用强力胶封堵通气或走线结构。"
-      ],
-      "torqueSpecs": [],
-      "verifiedRefs": [
-        {
-          "claimZh": "指拨机芯与线槽检查应在正确装线状态下进行。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "DM-MBFD002-02（前拨经销商手册）",
-            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf",
-            "verificationStatus": "verified_primary"
-          }
-        }
-      ]
-    },
-    "relatedGuideIds": [
-      "repair.rear_derailleur_indexing"
-    ]
+    "partId": "l2.drivetrain.chain",
+    "summaryZh": "工作台链条（chain）按当前档位绕过飞轮、上导轮与张力轮，直观显示传动路线和链条张力。",
+    "workingPrincipleZh": "滚子与齿面啮合传递踩踏力，链节铰接使链条绕过后拨导轮；导轮横移和张力臂转动共同完成换挡与松弛量补偿。",
+    "wearAndInspectionZh": ["检查死目、翘片、脱销、锈蚀和磨耗；链条未正确穿过导轮挡板或出现结构损伤时不得继续重载骑行。"],
+    "advancedSpecs": {"commonStandards": ["多速传动链条与匹配魔术扣或连接销"], "compatibilityTipsZh": ["链条速别、连接件和截链接口按制造商要求匹配。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.rear_derailleur_indexing", "repair.chain_drop_quicklink", "repair.multispeed_chain_length_drop"]
   },
   {
-    "partId": "l2.drivetrain.takeup_ratchet",
-    "summaryZh": "收线棘轮（take-up ratchet）把拨杆动作分成固定档位，并保持每次收线后的角位置。",
-    "workingPrincipleZh": "棘轮齿距与线轮直径共同决定每档卷线量；棘爪锁定齿位，使内线不会在后拨弹簧作用下自行退回。齿位或配对机芯错误会直接破坏索引。",
-    "wearAndInspectionZh": [
-      "若每档手感消失、棘轮打滑或档位数异常，应停止强拨并检查机芯。",
-      "不向棘轮随意灌油掩盖磨损；明显断齿或裂损按原厂维修政策处理。"
-    ],
-    "advancedSpecs": {
-      "commonStandards": [
-        "索引指拨收线棘轮",
-        "齿位与线轮拉线量成套设计"
-      ],
-      "compatibilityTipsZh": [
-        "不同速别、盘数和代际的棘轮不能按外观互换；完整兼容以原厂矩阵为准。"
-      ],
-      "torqueSpecs": [],
-      "verifiedRefs": [
-        {
-          "claimZh": "一次拨动拉线量与拨链器位移必须匹配，不能凭相同速别推定兼容。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "Products Compatibility Information v2.9",
-            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
-            "verificationStatus": "verified_primary"
-          }
-        }
-      ]
-    },
-    "relatedGuideIds": [
-      "repair.rear_derailleur_indexing"
-    ]
+    "partId": "l2.drivetrain.rig",
+    "summaryZh": "调校指示件（adjustment rig）汇集工作台中的 H/L/B 螺钉、微调旋钮、线管、拉线与 B 间距量规。",
+    "workingPrincipleZh": "限位螺钉约束行程端点，微调改变内线静态张力，B 螺钉改变后拨相对尾勾的角度，量规则显示导轮与飞轮的关系。",
+    "wearAndInspectionZh": ["逐项确认指示件名称与调整方向，避免把限位、索引和 B 间隙混为同一个调整；实车螺钉滑牙或卡滞时停止加力。"],
+    "advancedSpecs": {"commonStandards": ["后拨调校教学指示件集合"], "compatibilityTipsZh": ["该对象是多个教学可视件的集合，不是单一备件；实车调整以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.rear_derailleur_indexing"]
   },
   {
-    "partId": "l2.drivetrain.release_ratchet",
-    "summaryZh": "释线棘轮（release ratchet）与锁定结构配合，在拨杆触发后按设定齿位放线。",
-    "workingPrincipleZh": "释线拨杆解除当前定位，棘轮在弹簧和线张力作用下转到下一个允许位置，再由棘爪锁住；它决定放线档位，而不是靠后拨自行选择档位。",
-    "wearAndInspectionZh": [
-      "检查放线是否跳档、无法停位或伴随机芯异响，发现问题后停止连续操作。",
-      "不要为追求更顺而打磨棘齿或改变弹簧；这样会破坏索引基准。"
-    ],
-    "advancedSpecs": {
-      "commonStandards": [
-        "指拨释线棘轮与定位齿",
-        "齿距与配套线轮、棘爪匹配"
-      ],
-      "compatibilityTipsZh": [
-        "收线与释线齿位是完整机芯设计，不能只替换其中一个零件改变速别。"
-      ],
-      "torqueSpecs": [],
-      "verifiedRefs": [
-        {
-          "claimZh": "索引系统的档位由指拨与拨链器匹配关系共同确定。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "Products Compatibility Information v2.9",
-            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
-            "verificationStatus": "verified_primary"
-          }
-        }
-      ]
-    },
-    "relatedGuideIds": [
-      "repair.rear_derailleur_indexing"
-    ]
+    "partId": "l2.headset.star_nut",
+    "summaryZh": "星形螺母（star nut）压入金属舵管，为顶盖预紧螺栓提供固定螺纹锚点。",
+    "workingPrincipleZh": "弹性齿咬合舵管内壁，预紧螺栓旋入后拉动顶盖压紧碗组堆叠；把立夹紧后转向固定由把立承担。",
+    "wearAndInspectionZh": ["检查星形螺母是否松动、上移、倾斜或螺纹损伤；锚点位移时停用并检查舵管，不靠继续拧紧螺栓补偿。"],
+    "advancedSpecs": {"commonStandards": ["金属舵管用星形螺母锚点"], "compatibilityTipsZh": ["碳纤维舵管通常使用制造商规定的膨胀吊芯，不能直接套用星形螺母。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.headset_preload_align"]
   },
   {
-    "partId": "l2.drivetrain.cable_spool",
-    "summaryZh": "线轮（cable spool）把机芯角位移转换为内线的收放长度，并为线头提供规定位置。",
-    "workingPrincipleZh": "线轮转动时内线沿绳槽卷绕或释放；有效半径、绳槽和棘轮齿位共同决定每档拉线量。线头未座入或叠绕会改变实际线量并造成换挡漂移。",
-    "wearAndInspectionZh": [
-      "检查线头是否座入指定槽、内线有无交叉叠绕、散丝和急折。",
-      "装线前按原厂要求回到装线档；发现松线卷入机芯时停止强拨并拆解到允许的检查层级。"
-    ],
-    "advancedSpecs": {
-      "commonStandards": [
-        "指拨卷线轮与线头定位槽",
-        "线轮直径和槽形按机芯型号"
-      ],
-      "compatibilityTipsZh": [
-        "内线端头形状、线径和线轮槽须匹配，不把刹车线端头硬装入变速指拨。"
-      ],
-      "torqueSpecs": [],
-      "verifiedRefs": [
-        {
-          "claimZh": "前拨装线须核对装线档、线槽和固线路径，避免错误卷线。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "DM-MBFD002-02（前拨经销商手册）",
-            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf",
-            "verificationStatus": "verified_primary"
-          }
-        }
-      ]
-    },
-    "relatedGuideIds": [
-      "repair.rear_derailleur_indexing"
-    ]
+    "partId": "l2.headset.stem_bolt_left",
+    "summaryZh": "把立夹紧螺栓①（upper stem clamp bolt）是把立背面两颗舵管夹紧螺栓中的一颗。",
+    "workingPrincipleZh": "螺栓使把立夹孔抱紧舵管，以摩擦传递转向载荷；碗组预紧前必须松开，预紧完成后再与另一颗交替锁紧。",
+    "wearAndInspectionZh": ["检查螺栓头、螺纹和夹孔有无滑牙、裂纹或锈蚀；碳舵管压伤时停用检查，不提高扭矩补偿。"],
+    "advancedSpecs": {"commonStandards": ["无牙把立舵管夹紧螺栓"], "compatibilityTipsZh": ["两颗夹紧螺栓按原厂顺序交替分次锁紧，不能与顶盖预紧螺栓扭矩混用。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.headset_preload_align"]
   },
   {
-    "partId": "l2.drivetrain.release_pawl",
-    "summaryZh": "释线棘爪（release pawl）在收线后锁定棘轮，并在释线拨杆触发时短时脱开。",
-    "workingPrincipleZh": "小弹簧让棘爪压向棘轮，拨杆驱动它越过或释放齿面；棘爪与齿面的接触决定档位能否稳定保持，过厚或错误的润滑脂可能让动作粘滞。",
-    "wearAndInspectionZh": [
-      "观察棘爪是否回位、断裂或被污物粘住；机芯不能稳定停档时停止继续操作。",
-      "不在不可维修机芯内随意加脂或拆弹簧，防止小件弹出和索引失效。"
-    ],
-    "advancedSpecs": {
-      "commonStandards": [
-        "指拨释线棘爪与回位小弹簧",
-        "接触齿面按机芯结构"
-      ],
-      "compatibilityTipsZh": [
-        "棘爪与收线、释线棘轮成套配合，不与花鼓棘爪混淆或互换。"
-      ],
-      "torqueSpecs": [],
-      "verifiedRefs": [
-        {
-          "claimZh": "指拨与拨链器的完整索引匹配是稳定档位的前提。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "Products Compatibility Information v2.9",
-            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
-            "verificationStatus": "verified_primary"
-          }
-        }
-      ]
-    },
-    "relatedGuideIds": [
-      "repair.rear_derailleur_indexing"
-    ]
+    "partId": "l2.headset.stem_bolt_right",
+    "summaryZh": "把立夹紧螺栓②（lower stem clamp bolt）与螺栓①共同提供把立对舵管的均匀夹持。",
+    "workingPrincipleZh": "两颗螺栓共同收紧把立夹孔，保存已调好的碗组预紧并传递转向力；单侧先锁死容易造成夹持偏载。",
+    "wearAndInspectionZh": ["检查夹紧后把立是否滑移、螺栓是否受力异常；每次重新调预紧都要再次按原厂顺序与扭矩复核。"],
+    "advancedSpecs": {"commonStandards": ["无牙把立舵管夹紧螺栓"], "compatibilityTipsZh": ["螺栓①与②须成组检查并交替锁紧，具体间隙和顺序按把立结构。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.headset_preload_align"]
   },
   {
-    "partId": "l2.drivetrain.front_guide_cage",
-    "summaryZh": "前拨导板（front guide cage）用内外导板推动链条在前后齿片间移动，并限制过度横移。",
-    "workingPrincipleZh": "拉线机构带动导板横移，导板侧面在换挡时推链；L、H 限位约束内侧和外侧终点，安装高度与角度则决定导板和大盘齿尖的相对关系。",
-    "wearAndInspectionZh": [
-      "检查导板变形、异常磨痕和安装平行度，记录链条碰的是内导板还是外导板以及当时档位。",
-      "FD-M5100-M 按大盘齿尖至外导板下沿 1–3 mm 安装；固定后复测，不用放松 H 限位掩盖交叉链线摩擦。"
-    ],
-    "advancedSpecs": {
-      "commonStandards": [
-        "双盘或三盘机械前拨导板",
-        "FD-M5100-M 高度示例 1–3 mm"
-      ],
-      "compatibilityTipsZh": [
-        "导板形状须匹配盘数、最大盘齿数、齿差和链线；直装与夹环安装基准不同。"
-      ],
-      "torqueSpecs": [
-        {
-          "fastenerZh": "前拨导板关联紧固件",
-          "applicableSpec": "未指定前拨具体紧固位置",
-          "rangeNm": null,
-          "toolSize": "以本体刻字和对应型号原厂手册为准",
-          "safetyNoteZh": "夹环、直装、固线和限位是不同位置，必须分别查手册。",
-          "sourceDocRef": {
-            "publisher": "前拨制造商",
-            "docCodeOrTitle": "对应型号原厂手册",
-            "url": "",
-            "verificationStatus": "pending_searcher_check"
-          }
-        }
-      ],
-      "verifiedRefs": [
-        {
-          "claimZh": "FD-M5100-M 的外导板下沿距大盘齿尖 1–3 mm，并按大盘平面校正平行度。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "DM-MBFD002-02 p.7–15",
-            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf#page=7",
-            "verificationStatus": "verified_primary"
-          }
-        }
-      ]
-    },
-    "relatedGuideIds": [
-      "repair.front_derailleur_setup",
-      "repair.multispeed_chain_length_drop"
-    ]
+    "partId": "l2.headset.spacer_above",
+    "summaryZh": "把立上方垫圈（spacer above stem）位于把立与顶盖之间，用于建立正确的舵管端面与顶盖相对高度。",
+    "workingPrincipleZh": "上方垫圈延续轴向堆叠，使顶盖能拉动整个碗组而不提前顶到舵管端面；它不参与把立对舵管的径向夹紧。",
+    "wearAndInspectionZh": ["检查垫圈端面平整、叠放同轴和顶盖活动间隙；顶盖提前触底时先调整堆叠，不继续加大预紧力。"],
+    "advancedSpecs": {"commonStandards": ["无牙碗组把立上方轴向垫圈"], "compatibilityTipsZh": ["内径须匹配舵管，堆叠高度还须满足把立与前叉制造商的支撑要求。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.headset_preload_align"]
   },
   {
-    "partId": "l2.drivetrain.front_cable_linkage",
-    "summaryZh": "前拨拉线连杆（front cable linkage）把左指拨的收放线转换为前拨导板的横向动作。",
-    "workingPrincipleZh": "内线张力驱动连杆，释线后弹簧带动导板回位；L 限位控制小盘方向终点，H 限位控制大盘方向终点，索引张力负责中间工作位置。",
-    "wearAndInspectionZh": [
-      "检查固线槽、线头、线管端帽和连杆活动，未固线时不要反复拨左指拨。",
-      "1-1、2-1、3-max 等测试点先记录碰导板位置，再按车型检查安装、链线、索引与限位；双盘没有中盘诊断。"
-    ],
-    "advancedSpecs": {
-      "commonStandards": [
-        "机械前拨拉线连杆与固线结构",
-        "双盘 / 三盘索引按完整组件匹配"
-      ],
-      "compatibilityTipsZh": [
-        "相同速别不代表前拨拉线比兼容；还须核对盘数、链线、齿差和安装形式。"
-      ],
-      "torqueSpecs": [
-        {
-          "fastenerZh": "前拨固线螺栓",
-          "applicableSpec": "未指定前拨型号",
-          "rangeNm": null,
-          "toolSize": "以本体刻字和对应型号原厂手册为准",
-          "safetyNoteZh": "内线须落在指定线槽与压线片下，不靠过度锁紧补偿走错线。",
-          "sourceDocRef": {
-            "publisher": "前拨制造商",
-            "docCodeOrTitle": "对应型号原厂手册",
-            "url": "",
-            "verificationStatus": "pending_searcher_check"
-          }
-        }
-      ],
-      "verifiedRefs": [
-        {
-          "claimZh": "Shimano 兼容矩阵分别列出 2x11 与 3x9 前传动路径，跨代兼容须逐项核对。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "Products Compatibility Information v2.9",
-            "url": "https://productinfo.shimano.com/pdfs/product/thisyear/2026-2027_Compatibility_v029_en.pdf",
-            "verificationStatus": "verified_primary"
-          }
-        },
-        {
-          "claimZh": "FD-M5100 系列的 L、索张力与 H 调整各有规定档位和 0–0.5 mm 观察基准。",
-          "sourceDocRef": {
-            "publisher": "Shimano",
-            "docCodeOrTitle": "DM-MBFD002-02 p.16–21",
-            "url": "https://si.shimano.com/en/pdfs/dm/MBFD002/DM-MBFD002-02-ENG.pdf#page=16",
-            "verificationStatus": "verified_primary"
-          }
-        }
-      ]
-    },
-    "relatedGuideIds": [
-      "repair.front_derailleur_setup",
-      "repair.multispeed_chain_length_drop"
-    ]
+    "partId": "l2.headset.spacer_below_2",
+    "summaryZh": "把立下方第二片垫圈（second spacer below stem）参与确定把立高度并传递顶盖预紧力。",
+    "workingPrincipleZh": "垫圈位于防尘上盖与把立之间，同轴传递轴向载荷；抽走或增加垫圈会同时改变把立高度和舵管端面相对位置。",
+    "wearAndInspectionZh": ["检查端面毛刺、裂纹和堆叠歪斜；改变该片位置后重新检查把立夹持长度、吊芯支撑与碗组预紧。"],
+    "advancedSpecs": {"commonStandards": ["无牙碗组把立下方轴向垫圈"], "compatibilityTipsZh": ["不能只按外观高度增减垫圈，须同时满足舵管支撑和顶盖间隙要求。", "紧固扭矩以本体刻字或原厂手册为准。"], "torqueSpecs": []},
+    "relatedGuideIds": ["repair.headset_preload_align"]
   },
   {
     "partId": "l2.headset.top_cap",
@@ -3703,6 +3566,278 @@
     },
     "relatedGuideIds": [
       "repair.dropper_external_checks"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.rim_hoop",
+    "summaryZh": "轮圈环（rim hoop）连接胎圈座、条帽孔与制动或碟片安装相关的轮组边界，是辐条张力共同作用的受力外环。",
+    "workingPrincipleZh": "多根辐条的预张力把轮圈悬置在花鼓周围；局部收紧或放松会改变轮圈位置，也会同时影响侧摆、径跳、碟形与整体张力分布。",
+    "wearAndInspectionZh": [
+      "在良好光线下检查条帽孔、胎圈座、轮圈接缝和撞击区域；裂纹、明显凹陷或严重折弯不是继续调张力的理由。",
+      "分别观察侧向偏摆与径向跳动，并先排除外胎未坐正、花鼓框量和轮轴未就位，避免把移动参照当成轮圈变形。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "轮圈材料、胎圈座和辐条孔结构按轮组原厂定义",
+        "侧摆、径跳、碟形与张力需作为一组状态复查"
+      ],
+      "compatibilityTipsZh": [
+        "碳纤维轮圈、严重撞击变形或反复失稳时按原厂限制交专业轮组技师；不能用调圈恢复结构强度。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "侧摆与径跳需分别诊断，调圈还须保持轮圈居中和整体张力；裂纹或严重变形超出继续调圈的边界。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.hub_flange",
+    "summaryZh": "花鼓法兰（hub flange）提供左右侧辐条的锚点与出射位置，法兰间距和几何会影响轮组碟形、侧向支撑与两侧张力关系。",
+    "workingPrincipleZh": "辐条把花鼓法兰的载荷传到轮圈；左右法兰各自形成张力网络，后轮的碟片与飞轮空间通常使两侧角度和目标张力不同。",
+    "wearAndInspectionZh": [
+      "检查法兰孔周围裂纹、辐条头部拉伤、异常磨痕和花鼓框量；法兰损伤时不要用换辐条或调圈继续补救。",
+      "比较同侧相邻辐条的张力变化，不把左右侧读数相等当作目标；发现轴心或轴承问题时先处理花鼓基准。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "左右法兰、直拉或 J 弯辐条结构按花鼓设计",
+        "后轮非对称碟形允许左右侧设计张力不同"
+      ],
+      "compatibilityTipsZh": [
+        "辐条长度、编织方式与法兰孔匹配须按花鼓和轮组规格；本条目不提供跨轮组统一长度或张力值。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "轮组偏摆校正不能脱离轮圈居中与整体张力；后轮左右侧可因碟形设计而有不同目标张力。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.spokes_left",
+    "summaryZh": "左侧辐条组连接左侧花鼓法兰与轮圈，在调圈台中用于观察和控制轮圈向左侧的张力牵引。",
+    "workingPrincipleZh": "从轮圈外侧看条帽，通常顺时针转动会收紧辐条、逆时针会放松；局部左侧张力增加会把该轮圈区段向左侧拉动，同时改变邻近辐条载荷。",
+    "wearAndInspectionZh": [
+      "逐根检查弯曲、锈蚀、扭麻花和法兰根部损伤，轻握相邻同侧辐条比较异常松紧差，不用弹声音代替张力测量。",
+      "调整后释放辐条扭转再复测；若辐条随条帽一起转动或需要持续大力，停止加力并检查螺纹与润滑状态。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "左侧为调圈台视角的分组标签，不替代实际轮组的传动侧/非传动侧定义",
+        "常用小步为 1/8 或 1/4 圈后复查"
+      ],
+      "compatibilityTipsZh": [
+        "旋向必须以从轮圈外侧观察条帽为基准；具体辐条、条帽或轮组另有规定时从原厂手册。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "从轮圈外侧看，条帽通常顺时针收紧、逆时针放松；横向校正可用 1/8、1/4 圈小步并反复检查。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.spokes_right",
+    "summaryZh": "右侧辐条组连接右侧花鼓法兰与轮圈，与左侧共同维持轮圈碟形；调侧摆时需与对侧小量配合，而非单边猛拉。",
+    "workingPrincipleZh": "局部右侧张力增加会把轮圈区段向右牵引；处理接触侧摆时通常选择来自指示侧对面法兰的辐条，并在同区检查径跳和同侧张力平顺性。",
+    "wearAndInspectionZh": [
+      "检查右侧辐条是否松动、断损、严重扭曲或与飞轮、碟片区域发生异常接触；卷入损伤应先停骑评估。",
+      "每次微调后整圈复查，防止把侧摆转移到相邻区段；后轮不把左右两侧调成相同张力读数。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "右侧为调圈台分组标签，须与实车轮组方向一起记录",
+        "相邻成组微调并复测侧摆、径跳与碟形"
+      ],
+      "compatibilityTipsZh": [
+        "左右侧不是张力相等的对称件；轮组原厂给出的碟形和张力范围优先于任何通用目标值。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "横向偏摆可小量调整来自接触侧对面法兰的辐条，并在整个过程中复查轮圈居中与张力分布。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.nipples_left",
+    "summaryZh": "左侧条帽（spoke nipples）把辐条螺纹端连接到轮圈，是调整该侧辐条有效长度与张力的直接接口。",
+    "workingPrincipleZh": "条帽沿辐条螺纹旋进或旋出，改变辐条有效长度；从轮圈外侧观察时通常顺时针收紧、逆时针放松，但调圈台中的视觉方向可能相反。",
+    "wearAndInspectionZh": [
+      "检查条帽开裂、圆角被扳手打圆、螺纹卡滞和条帽孔周围裂纹；接口损伤时不能靠增加扳手力继续调整。",
+      "使用完全匹配条帽外形的辐条扳手并充分套入，小步调整后释放扭转；滑牙或条帽孔裂纹交专业技师。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "条帽规格、材料和防转要求按轮组与辐条系统匹配",
+        "调整量以 1/8、1/4 圈小步和复测记录"
+      ],
+      "compatibilityTipsZh": [
+        "条帽与辐条螺纹、轮圈孔和工具须匹配；不把旋向口诀脱离观察方向使用。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "条帽旋向必须连同观察方向说明：从轮圈外侧看通常顺时针收紧、逆时针放松，并采用小步复查。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.nipples_right",
+    "summaryZh": "右侧条帽与右侧辐条螺纹配合，是右侧局部张力的调整点；其转动会同时影响轮圈位置和相邻辐条受力。",
+    "workingPrincipleZh": "从轮圈外侧看，通常顺时针收紧右侧条帽会使局部右侧张力增加并牵引轮圈向右，逆时针则放松；径向高点需在同区两侧协调调整。",
+    "wearAndInspectionZh": [
+      "观察条帽是否变形、滑牙、锈蚀或与辐条共同扭转，记录每轮转动量，避免只追卡尺读数而失去整体张力平衡。",
+      "径向纠偏后必须回查侧摆；出现新的高点、侧摆或异常张力时退回检查，不继续累积调整量。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "侧摆按左右侧补偿，径向高点按同区两侧成对协调",
+        "1/8、1/4 圈是复测步长而非统一目标调整量"
+      ],
+      "compatibilityTipsZh": [
+        "低点、高点和侧摆的修正方向不同；本条目只描述原理，具体轮组按原厂范围与专业调圈流程。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "径向高点可在两侧成对均匀收紧，低点成对放松，并以小步操作同时复查侧向偏摆。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.truing_stand_caliper",
+    "summaryZh": "调圈台侧向卡尺提供固定参照，用来显示轮圈左右偏摆的位置和范围，而不是直接测量辐条张力。",
+    "workingPrincipleZh": "轮组在调圈台上绕固定轴心旋转，侧向指示端靠近轮圈侧面；当偏摆区经过指示端时间隙缩小或接触，据此标记需要检查的区段。",
+    "wearAndInspectionZh": [
+      "先确认轮组在调圈台中固定、轴心稳定且轮圈洁净，再缓慢靠近指示端；不要以碰碟片或外胎代替轮圈参照。",
+      "用间隙和接触位置比较调整前后变化，不把指示器接触当作允许继续加力的信号；轮组松动会先破坏测量基准。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "侧向偏摆（lateral runout）固定参照",
+        "接触侧与对面法兰辐条成组关联诊断"
+      ],
+      "compatibilityTipsZh": [
+        "不同调圈台的夹持和指示结构不同，按设备说明安装轮组；没有调圈台时不进行本指南的辐条调整。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "侧向卡尺用于定位横向偏摆，偏摆校正仍需结合径向跳动、轮圈居中和整体张力分布。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
+    ]
+  },
+  {
+    "knowledgeOrigin": "field_practice",
+    "partId": "l2.truing.radial_gauge",
+    "summaryZh": "径向指示器从轮圈圆周方向提供固定参照，用于识别离轴心更远的高点与更近的低点，即上下跳或径向跳动。",
+    "workingPrincipleZh": "轮组慢转时，径向指示端与轮圈之间的间隙随半径变化；高点和低点需要同区两侧协调调整，并同时复查是否引入新的侧摆。",
+    "wearAndInspectionZh": [
+      "标记径向高点与低点的起止范围，先排除胎圈未坐正、外胎变形和轴心松动，再判断裸轮圈的真实径跳。",
+      "每次同区小幅调整后释放扭转并整圈复测；严重凹陷、折弯或裂纹不能用径向归零证明结构安全。"
+    ],
+    "advancedSpecs": {
+      "commonStandards": [
+        "径向跳动（radial runout）固定参照",
+        "高点两侧成对均匀收紧、低点成对放松后复查侧摆"
+      ],
+      "compatibilityTipsZh": [
+        "径向指示器不提供统一的合格毫米数；轮组原厂限值、整体张力和结构状态优先。"
+      ],
+      "torqueSpecs": [],
+      "verifiedRefs": [
+        {
+          "claimZh": "径向校正处理圆度，高点可两侧成对收紧、低点成对放松；严重变形不能靠调圈宣称恢复结构安全。",
+          "sourceDocRef": {
+            "publisher": "Park Tool",
+            "docCodeOrTitle": "Wheel and Rim Truing",
+            "url": "https://www.parktool.com/en-int/blog/repair-help/wheel-and-rim-truing",
+            "verificationStatus": "verified_primary"
+          }
+        }
+      ]
+    },
+    "relatedGuideIds": [
+      "repair.wheel_truing_basics"
     ]
   }
 ]

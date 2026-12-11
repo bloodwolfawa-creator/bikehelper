@@ -1,11 +1,45 @@
-import { useMemo } from "react";
+import { Suspense, lazy, useMemo } from "react";
 import { ArrowLeft, Focus, Layers, RotateCw, ScanLine } from "lucide-react";
 import { selectedVariants, type AssemblyPart } from "../data/assembly";
 import { systemNames } from "../data/catalog";
 import type { SystemId } from "../data/schema";
-import { L2SubsystemRegistry, type L2SubsystemDefinition } from "../engine/subsystems";
+import {
+  L2SubsystemRegistry,
+  type L2Params,
+  type L2SubsystemDefinition,
+  type SimulationState,
+} from "../engine/subsystems";
 import { benchFor } from "./Panels";
 import { home, openBench, patch, useView } from "../state";
+
+/** Each tuner HUD keeps its own param key union, so they are loaded one by one. */
+const TunerHuds = {
+  hydraulic_disc: lazy(() =>
+    import("./simulators/DiscBrakeTunerHud").then((m) => ({
+      default: m.discBrakeSimulator.Hud,
+    })),
+  ),
+  drivetrain_shift: lazy(() =>
+    import("./simulators/DrivetrainTunerHud").then((m) => ({
+      default: m.drivetrainTunerModule.Hud,
+    })),
+  ),
+  headset_threadless: lazy(() =>
+    import("./simulators/HeadsetTunerHud").then((m) => ({
+      default: m.headsetSimulatorModule.Hud,
+    })),
+  ),
+  wheel_truing: lazy(() =>
+    import("./simulators/WheelTruingHud").then((m) => ({
+      default: m.wheelTruingModule.Hud,
+    })),
+  ),
+};
+/** The truing HUD ships its own 返回整车 and 零件爆炸 controls. */
+const HUD_OWNS_CHROME = new Set(["wheel_truing"]);
+const IDLE_STATE: SimulationState = { readings: {}, warnings: [] };
+const LOADING = <p className="note">正在加载调校台…</p>;
+
 function Slider({
   label,
   value,
@@ -38,36 +72,49 @@ export function L2WorkbenchShell({
 }) {
   const s = useView();
   const value = (key: string, initial: number) => s.l2Params[key] ?? initial;
+  const tuner = d.id in TunerHuds;
+  const ownsChrome = HUD_OWNS_CHROME.has(d.id);
+  const state = useMemo(
+    () => d.evaluateState?.(s.l2Params) ?? IDLE_STATE,
+    [d, s.l2Params],
+  );
+  const onChange = (key: string, value: number) =>
+    patch({
+      l2Params: { ...useView.getState().l2Params, [key]: value },
+    });
   return (
     <div className="hud">
       <div className="row">
-        <button
-          onClick={() => {
-            patch({ bench: "" });
-            home();
-          }}
-        >
-          <ArrowLeft />
-          返回整车
-        </button>
-        {d.controls
-          .filter((c) => c.kind === "toggle")
-          .map((c) => (
-            <button
-              key={c.key}
-              aria-pressed={!!value(c.key, c.initial)}
-              onClick={() =>
-                patch({
-                  l2Params: {
-                    ...s.l2Params,
-                    [c.key]: Number(!value(c.key, c.initial)),
-                  },
-                })
-              }
-            >
-              {c.label}
-            </button>
-          ))}
+        {!ownsChrome && (
+          <button
+            onClick={() => {
+              patch({ bench: "" });
+              home();
+            }}
+          >
+            <ArrowLeft />
+            返回整车
+          </button>
+        )}
+        {!tuner &&
+          d.controls
+            .filter((c) => c.kind === "toggle")
+            .map((c) => (
+              <button
+                key={c.key}
+                aria-pressed={!!value(c.key, c.initial)}
+                onClick={() =>
+                  patch({
+                    l2Params: {
+                      ...s.l2Params,
+                      [c.key]: Number(!value(c.key, c.initial)),
+                    },
+                  })
+                }
+              >
+                {c.label}
+              </button>
+            ))}
       </div>
       <div className="hud-slots" role="group" aria-label="L2 工作台">
         {L2SubsystemRegistry.map((b) => (
@@ -82,25 +129,72 @@ export function L2WorkbenchShell({
           </button>
         ))}
       </div>
-      <div className="hud-controls">
-        <Slider
-          label="零件爆炸"
-          value={s.spread}
-          onChange={(spread) => patch({ spread })}
-        />
-        {d.controls
-          .filter((c) => c.kind === "slider")
-          .map((c) => (
-            <Slider
-              key={c.key}
-              label={c.label}
-              value={value(c.key, c.initial)}
-              onChange={(v) =>
-                patch({ l2Params: { ...s.l2Params, [c.key]: v } })
-              }
-            />
-          ))}
-      </div>
+      {d.id === "hydraulic_disc" && (
+        <Suspense fallback={LOADING}>
+          <TunerHuds.hydraulic_disc
+            params={s.l2Params}
+            onChange={onChange}
+            state={state}
+          />
+        </Suspense>
+      )}
+      {d.id === "drivetrain_shift" && (
+        <Suspense fallback={LOADING}>
+          <TunerHuds.drivetrain_shift
+            params={s.l2Params}
+            onChange={onChange}
+            state={state}
+          />
+        </Suspense>
+      )}
+      {d.id === "headset_threadless" && (
+        <Suspense fallback={LOADING}>
+          <TunerHuds.headset_threadless
+            params={s.l2Params}
+            onChange={onChange}
+            state={state}
+          />
+        </Suspense>
+      )}
+      {d.id === "wheel_truing" && (
+        <Suspense fallback={LOADING}>
+          <TunerHuds.wheel_truing
+            params={s.l2Params}
+            onChange={onChange}
+            state={state}
+          />
+        </Suspense>
+      )}
+      {!tuner && (
+        <div className="hud-controls">
+          <Slider
+            label="零件爆炸"
+            value={s.spread}
+            onChange={(spread) => patch({ spread })}
+          />
+          {d.controls
+            .filter((c) => c.kind === "slider")
+            .map((c) => (
+              <Slider
+                key={c.key}
+                label={c.label}
+                value={value(c.key, c.initial)}
+                onChange={(v) =>
+                  patch({ l2Params: { ...s.l2Params, [c.key]: v } })
+                }
+              />
+            ))}
+        </div>
+      )}
+      {tuner && !ownsChrome && (
+        <div className="hud-controls">
+          <Slider
+            label="零件爆炸"
+            value={s.spread}
+            onChange={(spread) => patch({ spread })}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -145,7 +239,14 @@ export function Workbench({ parts }: { parts: AssemblyPart[] }) {
         />
       )}
       <div className="filters">
-        {(["", ...Object.keys(systemNames)] as (SystemId | "")[]).map((id) => (
+        {(
+          [
+            "",
+            ...Object.keys(systemNames).filter((id) =>
+              parts.some((p) => p.systemId === id),
+            ),
+          ] as (SystemId | "")[]
+        ).map((id) => (
           <button
             key={id}
             aria-pressed={s.filter === id}

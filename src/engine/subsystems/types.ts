@@ -5,11 +5,18 @@ import type { Fabricator } from "../geometry";
 import type { Unit } from "../sceneTypes";
 
 export type L2Params = Record<string, number>;
-export interface L2ControlSpec {
+interface ControlBase {
   key: string;
-  kind: "slider" | "toggle";
   label: string;
   initial: number;
+}
+export type L2ControlSpec = ControlBase & (
+  | { kind: "slider" | "toggle" }
+  | { kind: "segmented"; options: readonly { value: number; label: string }[] }
+);
+export interface SimulationState {
+  readings: Record<string, number>;
+  warnings: readonly { code: string; messageZh: string; stop: boolean }[];
 }
 export interface DetailPart {
   id: string;
@@ -28,6 +35,7 @@ export interface L2SubsystemDefinition {
   parents: string[];
   parts: DetailPart[];
   controls: L2ControlSpec[];
+  evaluateState?: (params: L2Params) => SimulationState;
   defaultCamera: {
     target: Vec3;
     direction: Vec3;

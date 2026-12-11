@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Bike,
   Box,
   BookOpen,
+  Calculator,
   ClipboardCheck,
+  HeartPulse,
   SlidersHorizontal,
   Wrench,
   Move3d,
@@ -22,8 +24,15 @@ import type {
   SlotVariantSpec,
   SwappableSlotDefinition,
 } from "./data/schema";
+import {
+  mergeChecklists,
+  mergeGuides,
+  mergeSymptoms,
+  mergeTopics,
+} from "./data/knowledge";
 import { variantAvailable } from "./engine/variants";
 import { L2SubsystemRegistry } from "./engine/subsystems";
+import { applySag } from "./engine/overlays/fittingOverlay";
 import { Viewport } from "./ui/Viewport";
 import { Workbench, L2WorkbenchShell, CameraTools } from "./ui/Workbench";
 import {
@@ -34,13 +43,29 @@ import {
   RepairPanel,
 } from "./ui/Panels";
 import { TopicEntryCard, TopicPanel } from "./ui/Topics";
+import { loadSafetyData } from "./ui/safety/dataBridge";
+import type { SafetyData } from "./ui/safety/types";
+import { OfflineStatusBadge, registerSw } from "./pwa";
 import { changeSlot, navigate, useView } from "./state";
 import "./styles/workshop.css";
+
+const SafetyHubPanel = lazy(() =>
+  import("./ui/safety").then((m) => ({ default: m.SafetyHubPanel })),
+);
+const ToolsHubPanel = lazy(() =>
+  import("./ui/tools").then((m) => ({ default: m.ToolsHubPanel })),
+);
+const FittingOverlay = lazy(() =>
+  import("./ui/tools").then((m) => ({ default: m.FittingOverlay })),
+);
+
 const modes = [
   { label: "结构探索", icon: Box },
   { label: "修车与保养", icon: Wrench },
   { label: "安全检车", icon: ClipboardCheck },
   { label: "机械原理", icon: BookOpen },
+  { label: "安全急救", icon: HeartPulse },
+  { label: "实用工具", icon: Calculator },
 ];
 const variantOf = (slot: SwappableSlotDefinition, variantId: string) =>
   slot.variants.find((v) => v.variantId === variantId) ?? slot.variants[0];
@@ -78,9 +103,11 @@ function App() {
     [terms, setTerms] = useState(true),
     [notice, setNotice] = useState<{ slotId?: string; text: string } | null>(
       null,
-    );
+    ),
+    [safety, setSafety] = useState<SafetyData | null>(null);
   const mode = useView((s) => s.mode),
     topic = useView((s) => s.topic),
+    guide = useView((s) => s.guide),
     selection = useView((s) => s.slotSelection),
     benchId = useView((s) => s.bench),
     parts = useMemo(() => AssemblyResolver(selection), [selection]);
@@ -97,6 +124,28 @@ function App() {
       }
     );
   }, [benchId, selection]);
+  // The safety pack is the second half of every knowledge list, so it is
+  // loaded once here and handed to the panels that merge it.
+  useEffect(() => {
+    let alive = true;
+    loadSafetyData()
+      .then((data) => alive && setSafety(data))
+      .catch(() => alive && setSafety(null));
+    void registerSw();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const guides = useMemo(() => mergeGuides(safety?.guides ?? []), [safety]);
+  const symptoms = useMemo(
+    () => mergeSymptoms(safety?.symptoms ?? []),
+    [safety],
+  );
+  const checklists = useMemo(
+    () => mergeChecklists(safety?.checklists ?? []),
+    [safety],
+  );
+  const topics = useMemo(() => mergeTopics(safety?.topics ?? []), [safety]);
   const changed = SwappableSlotRegistry.filter(
     (s) => selection[s.slotId] !== s.defaultVariantId,
   );
@@ -133,7 +182,7 @@ function App() {
   }
   return (
     <>
-      <header>
+      <header className="app-header">
         <div className="brand">
           <Bike />
           <b>BikeHelper</b>
@@ -153,6 +202,7 @@ function App() {
             </button>
           ))}
         </nav>
+        <OfflineStatusBadge />
         <button
           className="slot-button"
           aria-expanded={slots}
@@ -167,7 +217,9 @@ function App() {
       </header>
       <div className="safety">
         <Info />
-        规格与扭矩以零件本体刻字或原厂手册为准；碳纤维部件严禁套用铝合金扭矩
+        规格与扭矩以零件本体刻字或原厂手册为准；碳纤维部件严禁套用铝合金扭矩。
+        本站内容为科普与检修参考，不替代执业医疗诊断：出现危及生命或难以判断的急症，立即停骑并拨打
+        120。
       </div>
       <main>
         <section className="studio">
@@ -206,7 +258,16 @@ function App() {
             </div>
             <CameraTools bench={!!bench} />
           </div>
-          <Viewport parts={parts} bench={bench} />
+          <Viewport
+            parts={parts}
+            bench={bench}
+            applySag={applySag}
+            fittingOverlay={
+              <Suspense fallback={null}>
+                <FittingOverlay />
+              </Suspense>
+            }
+          />
           <div className="orbit-hint">
             <Move3d />
             拖动旋转 · 滚轮或双指缩放
@@ -304,12 +365,20 @@ function App() {
             </>
           )}
           <div hidden={slots}>
-            <div hidden={!!bench}>
+            {/* A guide step can drive an L2 bench, so the player has to stay readable while one is open. */}
+            <div hidden={!!bench && !(mode === 1 && guide)}>
               {topic ? (
-                <TopicPanel parts={parts} />
+                <TopicPanel
+                  parts={parts}
+                  topics={topics}
+                  guides={guides}
+                  symptoms={symptoms}
+                  checklists={checklists}
+                  safety={safety}
+                />
               ) : mode === 0 ? (
                 <>
-                  <TopicEntryCard parts={parts} />
+                  <TopicEntryCard parts={parts} topics={topics} />
                   <Explorer parts={parts} terms={terms} />
                   <label className="terms">
                     <input
@@ -322,13 +391,25 @@ function App() {
                 </>
               ) : mode === 1 ? (
                 <>
-                  <TopicEntryCard parts={parts} />
-                  <RepairPanel parts={parts} />
+                  <TopicEntryCard parts={parts} topics={topics} />
+                  <RepairPanel guides={guides} symptoms={symptoms} />
                 </>
               ) : mode === 2 ? (
-                <InspectionPanel parts={parts} />
+                <InspectionPanel
+                  parts={parts}
+                  checklists={checklists}
+                  safety={safety}
+                />
+              ) : mode === 3 ? (
+                <PrinciplePanel parts={parts} guides={guides} />
+              ) : mode === 4 ? (
+                <Suspense fallback={<p className="note">正在加载安全急救…</p>}>
+                  <SafetyHubPanel data={safety ?? undefined} />
+                </Suspense>
               ) : (
-                <PrinciplePanel parts={parts} />
+                <Suspense fallback={<p className="note">正在加载实用工具…</p>}>
+                  <ToolsHubPanel />
+                </Suspense>
               )}
             </div>
             {bench && <DetailPanel bench={bench} />}

@@ -1,0 +1,184 @@
+[
+  {
+    "topicId": "safety.trip_readiness",
+    "titleZh": "行前准备与长途安全",
+    "taglineZh": "路线与下撤点、分级应急包、补给、疲劳、车辆适配、编队、夜骑和失联预案。",
+    "systemId": "rider_safety",
+    "supportedRiskLevels": [
+      "green",
+      "yellow",
+      "red"
+    ],
+    "focusPartIds": [
+      "brake_levers_hoses",
+      "wheel_front_rim_hub",
+      "wheel_rear_rim_hub"
+    ],
+    "principleIds": [],
+    "guideIds": [
+      "safety.guide.trip_plan",
+      "safety.guide.hydration_fueling",
+      "safety.guide.group_night_riding",
+      "safety.guide.fatigue_bike_fit",
+      "safety.guide.communication_lost"
+    ],
+    "symptomIds": [
+      "safety.symptom.fatigue_control_decline",
+      "safety.symptom.knee_wrist_pain"
+    ],
+    "inspectionItemIds": [
+      "pre.safety.route",
+      "pre.safety.body",
+      "pre.safety.hydration",
+      "pre.safety.communication"
+    ],
+    "extensionSlots": [],
+    "markdownChapterId": "ch01"
+  },
+  {
+    "topicId": "safety.weather_decision",
+    "titleZh": "天气观测与停骑熔断",
+    "taglineZh": "多源气象卡、弱网观察和雷暴、大风、暴雨、高温、湿冷五类行动线。",
+    "systemId": "rider_safety",
+    "supportedRiskLevels": [
+      "green",
+      "yellow",
+      "red"
+    ],
+    "focusPartIds": [],
+    "principleIds": [],
+    "guideIds": [
+      "safety.guide.weather_observation",
+      "safety.guide.weather_stop_recovery"
+    ],
+    "symptomIds": [
+      "safety.symptom.heat_neurologic",
+      "safety.symptom.hypothermia"
+    ],
+    "inspectionItemIds": [
+      "pre.weather.alerts",
+      "pre.weather.wind_gust",
+      "pre.weather.thunder",
+      "pre.weather.heat",
+      "pre.weather.cold_wet"
+    ],
+    "extensionSlots": [],
+    "markdownChapterId": "ch02"
+  },
+  {
+    "topicId": "safety.road_incident_response",
+    "titleZh": "骑行突发安全状况",
+    "taglineZh": "摔车二次事故防避、失控风险、机械故障停骑与同伴协同。",
+    "systemId": "rider_safety",
+    "supportedRiskLevels": [
+      "green",
+      "yellow",
+      "red"
+    ],
+    "focusPartIds": [
+      "frame_main",
+      "brake_caliper_front",
+      "brake_caliper_rear",
+      "chain_1x"
+    ],
+    "principleIds": [],
+    "guideIds": [
+      "safety.guide.crash_scene",
+      "safety.guide.brake_failure",
+      "safety.guide.roadside_mechanical_stop"
+    ],
+    "symptomIds": [
+      "safety.symptom.unresponsive_abnormal_breathing",
+      "safety.symptom.major_bleeding"
+    ],
+    "inspectionItemIds": [
+      "crash.structure",
+      "crash.brakes",
+      "crash.wheels",
+      "crash.chain_crank"
+    ],
+    "extensionSlots": [],
+    "markdownChapterId": "ch03"
+  },
+  {
+    "topicId": "safety.first_aid",
+    "titleZh": "院前现场急救",
+    "taglineZh": "环境安全、120 呼救、止血包扎、非专业者 CPR/AED、气道梗阻和损伤制动。",
+    "systemId": "rider_safety",
+    "supportedRiskLevels": [
+      "green",
+      "yellow",
+      "red"
+    ],
+    "focusPartIds": [],
+    "principleIds": [],
+    "guideIds": [
+      "safety.guide.emergency_call_6w",
+      "safety.guide.cpr_aed",
+      "safety.guide.choking",
+      "safety.guide.bleeding_immobilization"
+    ],
+    "symptomIds": [
+      "safety.symptom.unresponsive_abnormal_breathing",
+      "safety.symptom.complete_airway_obstruction",
+      "safety.symptom.suspected_spinal_injury"
+    ],
+    "inspectionItemIds": [],
+    "extensionSlots": [],
+    "markdownChapterId": "ch04"
+  },
+  {
+    "topicId": "safety.injury_environmental_care",
+    "titleZh": "常见伤情与环境伤害",
+    "taglineZh": "创伤、扭伤、烧烫伤、热病、失温冻伤、高原病、过敏、低血糖和咬蜇伤。",
+    "systemId": "rider_safety",
+    "supportedRiskLevels": [
+      "green",
+      "yellow",
+      "red"
+    ],
+    "focusPartIds": [],
+    "principleIds": [],
+    "guideIds": [
+      "safety.guide.wound_care",
+      "safety.guide.heat_illness",
+      "safety.guide.cold_altitude",
+      "safety.guide.allergy_glucose_bites"
+    ],
+    "symptomIds": [
+      "safety.symptom.heatstroke",
+      "safety.symptom.anaphylaxis",
+      "safety.symptom.hace_hape",
+      "safety.symptom.unsafe_swallow"
+    ],
+    "inspectionItemIds": [],
+    "extensionSlots": [],
+    "markdownChapterId": "ch05"
+  },
+  {
+    "topicId": "safety.otc_medication_safety",
+    "titleZh": "OTC 应急安全与避坑",
+    "taglineZh": "口服补液、常见解热镇痛和抗过敏 OTC 的适用边界、嗜睡、酒精与重复成分风险。",
+    "systemId": "rider_safety",
+    "supportedRiskLevels": [
+      "green",
+      "yellow",
+      "red"
+    ],
+    "focusPartIds": [],
+    "principleIds": [],
+    "guideIds": [
+      "safety.guide.otc_label_check",
+      "safety.guide.medication_no_ride"
+    ],
+    "symptomIds": [
+      "safety.symptom.medication_drowsiness",
+      "safety.symptom.suspected_overdose"
+    ],
+    "inspectionItemIds": [
+      "pre.safety.medication"
+    ],
+    "extensionSlots": [],
+    "markdownChapterId": "ch06"
+  }
+]

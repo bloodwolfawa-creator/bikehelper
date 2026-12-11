@@ -1,0 +1,67 @@
+/*
+ * 碟刹调校台模块样式（S3-A2）。
+ * 只做布局特化：语义色、字号、圆角一律引用 bh-v3-tokens / bh-v3-components
+ * 与 V2 tokens.css，本文件不得新增色值。
+ */
+
+.sim-discbrake__row {
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) var(--bh-tuner-readout-w);
+}
+
+.sim-discbrake__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+
+.sim-discbrake__gauge {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  min-width: 0;
+  padding-block: 0.375rem;
+}
+
+.sim-discbrake__switch {
+  justify-self: start;
+}
+
+.sim-discbrake__reset {
+  margin-left: auto;
+  flex: none;
+}
+
+.sim-discbrake__step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.sim-discbrake__manual {
+  margin-left: auto;
+  flex: none;
+  font-style: normal;
+}
+
+/* 390px 窄屏：控件行改为两行，标签与读数同行、控件独占一行。 */
+@media (max-width: 640px) {
+  .sim-discbrake__row {
+    grid-template-columns: minmax(0, 1fr) var(--bh-tuner-readout-w);
+    row-gap: var(--bh-space-1);
+  }
+  .sim-discbrake__row > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .sim-discbrake__row > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .sim-discbrake__row > .bh-tuner-ctrl__label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}

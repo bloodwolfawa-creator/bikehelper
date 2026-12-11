@@ -1,3 +1,4 @@
+import { SEAT, HEAD, downTube } from "../frameDatums";
 import { Fabricator, palette, tau } from "../geometry";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
@@ -8,7 +9,6 @@ const { alloy, steel, graphite, rubber, brass } = palette;
 
 /* The seat tube top and the saddle clamp are frozen by the frame and the
    saddle, so the post runs along the same axis as the base recipe. */
-const SEAT: Vec3 = [-0.62, 1.63, 0];
 const TOP: Vec3 = [-0.75, 1.965, 0];
 const LENGTH = Math.hypot(TOP[0] - SEAT[0], TOP[1] - SEAT[1]);
 const UNIT_X = (TOP[0] - SEAT[0]) / LENGTH;
@@ -91,7 +91,7 @@ export const dropperPost: VariantBuilder = (part) => {
 export const dropperRemote: VariantBuilder = (part) => {
   if (part.partId !== "dropper_remote") return undefined;
   const f = new Fabricator();
-  const bar: Vec3 = [0.877, 1.9935, -0.3];
+  const bar: Vec3 = [0.877, HEAD[1] + 0.2135, -0.3];
   const barDir: Vec3 = [-0.1886, 0.1509, -0.9808];
   const onBar = (t: number): Vec3 => [
     bar[0] + barDir[0] * t,
@@ -99,28 +99,23 @@ export const dropperRemote: VariantBuilder = (part) => {
     bar[2] + barDir[2] * t,
   ];
   f.rod(onBar(-0.018), onBar(0.018), 0.032, graphite);
-  f.box([0.905, 1.955, -0.3], [0.05, 0.036, 0.044], graphite);
-  f.bar([0.925, 1.94, -0.3], [0.985, 1.912, -0.312], 0.03, 0.012, alloy);
-  f.rod([0.877, 1.972, -0.268], [0.862, 1.958, -0.238], 0.012, steel);
-  // Down tube: bb [-0.3, 0.71] to head [0.78, 1.78], tapering 0.088 -> 0.065.
-  const downTube = (t: number): Vec3 => [
-    -0.3 + 1.08 * t,
-    0.71 + 1.07 * t,
-    -(0.088 - 0.023 * t) - 0.012,
-  ];
+  f.box([0.905, HEAD[1] + 0.175, -0.3], [0.05, 0.036, 0.044], graphite);
+  f.bar([0.925, HEAD[1] + 0.16, -0.3], [0.985, HEAD[1] + 0.132, -0.312], 0.03, 0.012, alloy);
+  f.rod([0.877, HEAD[1] + 0.192, -0.268], [0.862, HEAD[1] + 0.178, -0.238], 0.012, steel);
+  const cableStop = (t: number) => downTube(t, -(0.088 - 0.023 * t) - 0.012);
   f.cable(
     [
-      [0.862, 1.958, -0.238],
-      [0.8, 1.93, -0.15],
-      [0.74, 1.86, -0.1],
-      downTube(0.93),
-      downTube(0.82),
-      downTube(0.7),
-      downTube(0.58),
-      downTube(0.47),
-      downTube(0.35),
-      downTube(0.24),
-      downTube(0.16),
+      [0.862, HEAD[1] + 0.178, -0.238],
+      [0.8, HEAD[1] + 0.15, -0.15],
+      [0.74, HEAD[1] + 0.08, -0.1],
+      cableStop(0.93),
+      cableStop(0.82),
+      cableStop(0.7),
+      cableStop(0.58),
+      cableStop(0.47),
+      cableStop(0.35),
+      cableStop(0.24),
+      cableStop(0.16),
       [-0.23, 0.878, -0.098],
       [-0.32, 0.9, -0.092],
       [PORT[0], PORT[1], -SEAT_TUBE_RADIUS - 0.024],
