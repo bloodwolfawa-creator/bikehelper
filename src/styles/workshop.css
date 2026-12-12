@@ -406,8 +406,10 @@ a {
     min-height: 0;
   }
   .studio {
-    height: 64dvh;
-    min-height: 420px;
+    /* 调校台 HUD 的内容远高于视口：让 studio 随内容增长，画布拿到确定高度，
+       HUD 交给页面滚动，避免 flex 把画布压回 min-height。 */
+    height: auto;
+    min-height: 0;
   }
   .studio-head {
     padding: 13px 16px 0;
@@ -444,7 +446,9 @@ a {
     padding: 18px;
   }
   .canvas-wrap {
-    min-height: 100px;
+    flex: none;
+    height: 42dvh;
+    min-height: 300px;
   }
   .row button {
     font-size: 12px;
@@ -788,4 +792,24 @@ button.target:focus-visible {
   box-shadow: none;
   backdrop-filter: none;
   overflow: visible;
+}
+
+/* 手机端：studio 改为随内容增长后，HUD 不再需要内部滚动条，整段交给页面滚动，
+   否则画布会被 flex 压回 min-height。放在上面 .hud 规则之后以覆盖 max-height。 */
+@media (max-width: 780px) {
+  .hud {
+    max-height: none;
+  }
+  /* 触控基线：返回整车 / 复位视角 / 工作台切换 / 拆解滑块 */
+  .hud .row button,
+  .camera-tools button,
+  .hud-slot {
+    min-height: var(--bh-touch-min);
+  }
+  .camera-tools button {
+    min-width: var(--bh-touch-min);
+  }
+  .slider input[type="range"] {
+    min-height: var(--bh-touch-min);
+  }
 }

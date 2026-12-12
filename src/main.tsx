@@ -1,4 +1,12 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   Bike,
@@ -124,6 +132,15 @@ function App() {
       }
     );
   }, [benchId, selection]);
+  // L1 ↔ L2 切换会改变文档高度，浏览器把 scrollY 钳到新的最大值，用户会落在
+  // 页面底部而不是工作台。提交后立刻回顶，画布与返回入口立即可见。
+  const inL2 = !!benchId;
+  const wasInL2 = useRef(inL2);
+  useLayoutEffect(() => {
+    if (wasInL2.current === inL2) return;
+    wasInL2.current = inL2;
+    window.scrollTo(0, 0);
+  }, [inL2]);
   // The safety pack is the second half of every knowledge list, so it is
   // loaded once here and handed to the panels that merge it.
   useEffect(() => {

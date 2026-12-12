@@ -885,6 +885,327 @@ try {
   await noOverflow("mobile tuner bench");
   await shot("09-mobile-l2");
 
+  // --- 后拨变速调校台窄屏回归（NERE-61）：控件必须互不遮挡且命中自身，滑块必须
+  // 能被真实触摸拖动，L1 → L2 必须回到工作台顶部，画布必须保住高度底线。
+  const base = "http://127.0.0.1:" + server.httpServer.address().port;
+  const DT_CONTROLS =
+    ".bh-dt-ctrl button, .bh-dt-ctrl input[type=range], .bh-dt-ctrl .bh-tuner-ctrl__label, .bh-dt-ctrl .bh-tuner-ctrl__readout, .bh-dt-ctrl .bh-tuner-ctrl__hint, .bh-dt-ctrl .bh-dt-scale, .bh-dt-ctrl .bh-dt-trend";
+  /** Sample the real hit target under every element; anything covered is reported. */
+  const covered = (target, selector) =>
+    target.evaluate((sel) => {
+      const els = [...document.querySelectorAll(sel)];
+      const blocked = [];
+      let collapsed = 0;
+      for (const el of els) {
+        el.scrollIntoView({ block: "center" });
+        const b = el.getBoundingClientRect();
+        // A zero-area box has no surface to cover, so it is counted separately
+        // instead of being reported as occluded.
+        if (!b.width || !b.height) {
+          collapsed++;
+          continue;
+        }
+        let hit = 0,
+          total = 0;
+        for (let i = 1; i < 12; i++)
+          for (let j = 1; j < 6; j++) {
+            const x = b.left + (b.width * i) / 12;
+            const y = b.top + (b.height * j) / 6;
+            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+            total++;
+            const top = document.elementFromPoint(x, y);
+            if (top === el || el.contains(top)) hit++;
+          }
+        if (!total || hit < total)
+          blocked.push(
+            (el.getAttribute("aria-label") || el.textContent || el.tagName)
+              .trim()
+              .slice(0, 24) + ` (${hit}/${total})`,
+          );
+      }
+      window.scrollTo(0, 0);
+      return { count: els.length - collapsed, collapsed, blocked };
+    }, selector);
+  const DT_SLIDERS = [
+    ["H 限位档位", "H 限位螺钉", /限位 (-?[\d.]+) 档位/],
+    ["L 限位档位", "L 限位螺钉", /限位 (-?[\d.]+) 档位/],
+    ["微调旋钮圈数", "微调旋钮（线管有效长度）", /线管 ([+-]?[\d.]+) mm/],
+    ["B 间距", "B 张力螺钉（导轮 ↔ 最大飞轮齿尖）", /B 间距 (-?[\d.]+) mm/],
+  ];
+  const mobileAudit = { viewports: {}, desktop: {} };
+  async function auditDrivetrain(width, height, mobile) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile: mobile,
+      hasTouch: mobile,
+      deviceScaleFactor: mobile ? 2 : 1,
+    });
+    const p = await context.newPage();
+    p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    p.on("pageerror", (e) => errors.push(e.message));
+    const cdp = await context.newCDPSession(p);
+    const label = width + "x" + height;
+    try {
+      await p.goto(base);
+      await p.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.calls ?? 0) > 0,
+        null,
+        { timeout: 60000 },
+      );
+      // Enter L2 from the very bottom of the L1 page, the way a phone user does.
+      await p.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+      const listed = p.getByRole("button", {
+        name: "后拨变速调校台工作台",
+        exact: true,
+      });
+      if (await listed.count()) await listed.click({ timeout: 8000 });
+      else
+        await p
+          .getByRole("button", { name: "进入后拨变速调校台 L2", exact: true })
+          .click({ timeout: 8000 });
+      await p.locator(".bh-dt-gears button").first().waitFor({ timeout: 30000 });
+      assert.equal(
+        await p.evaluate(() => window.scrollY),
+        0,
+        label + ": entering L2 must land on the workbench top",
+      );
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        label + " overflows horizontally",
+      );
+
+      const canvas = await p.locator(".canvas-wrap").evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        return { top: b.top, bottom: b.bottom, height: b.height };
+      });
+      const back = p.getByRole("button", { name: "返回整车", exact: true });
+      assert(await back.isVisible(), label + ": 返回整车 must stay visible");
+      const backBox = await back.boundingBox();
+      assert(
+        backBox.y >= 0 && backBox.y + backBox.height <= height,
+        label + ": 返回整车 must sit inside the first screen",
+      );
+      if (mobile) {
+        assert(
+          canvas.height >= 300 && canvas.height >= height * 0.35,
+          label + ": the 3D canvas collapsed to " + canvas.height.toFixed(1) + "px",
+        );
+        assert(
+          canvas.top >= 0 && canvas.bottom <= height,
+          label + ": the 3D canvas is not inside the first screen",
+        );
+        // 触控基线：返回整车 / 复位视角 / 工作台切换 / 拆解滑块。
+        for (const [name, box] of [
+          ["返回整车", backBox],
+          [
+            "复位视角",
+            await p
+              .getByRole("button", { name: "复位视角", exact: true })
+              .boundingBox(),
+          ],
+          [
+            "工作台切换",
+            await p.locator(".hud-slot").first().boundingBox(),
+          ],
+          [
+            "零件爆炸滑块",
+            await p
+              .getByRole("slider", { name: "零件爆炸", exact: true })
+              .boundingBox(),
+          ],
+        ]) {
+          assert(
+            box.height >= 44,
+            `${label}: ${name} touch target is only ${box.height.toFixed(1)}px tall`,
+          );
+        }
+        assert(
+          (await p.getByRole("button", { name: "复位视角", exact: true }).boundingBox())
+            .width >= 44,
+          label + ": 复位视角 touch target is narrower than 44px",
+        );
+      }
+
+      const controls = await covered(p, DT_CONTROLS);
+      assert(controls.count > 0, label + ": no drivetrain controls were sampled");
+      assert.equal(
+        controls.collapsed,
+        0,
+        label + ": a drivetrain control collapsed to zero area",
+      );
+      assert.deepEqual(
+        controls.blocked,
+        [],
+        label + ": drivetrain controls cover each other",
+      );
+
+      // All eleven gears must be tappable and must move the read-out.
+      const gearReadout = async () =>
+        (
+          await p
+            .locator(".bh-dt-ctrl")
+            .filter({ has: p.locator(".bh-dt-gears") })
+            .locator(".bh-tuner-ctrl__readout")
+            .innerText()
+        ).trim();
+      const gearCount = await p.locator(".bh-dt-gears button").count();
+      assert.equal(gearCount, 11, label + ": expected 11 gear buttons");
+      for (let i = 0; i < gearCount; i++) {
+        const button = p.locator(".bh-dt-gears button").nth(i);
+        if (mobile) await button.tap({ timeout: 8000 });
+        else await button.click({ timeout: 8000 });
+        let text = "";
+        for (let n = 0; n < 40; n++) {
+          text = await gearReadout();
+          if (text.startsWith(`第 ${i + 1} 档`)) break;
+          await p.waitForTimeout(50);
+        }
+        assert(
+          text.startsWith(`第 ${i + 1} 档`),
+          `${label}: gear ${i + 1} did not register, read-out stayed "${text}"`,
+        );
+      }
+
+      // A real touch drag on each slider must move the value the UI reports.
+      if (mobile) {
+        for (const [slider, card, pattern] of DT_SLIDERS) {
+          const input = p.getByRole("slider", { name: slider, exact: true });
+          await input.scrollIntoViewIfNeeded();
+          const box = await input.boundingBox();
+          const readout = async () =>
+            (
+              await p
+                .locator(".bh-dt-ctrl")
+                .filter({ hasText: card })
+                .locator(".bh-tuner-ctrl__readout")
+                .innerText()
+            ).trim();
+          const before = (await readout()).match(pattern)[1];
+          const y = box.y + box.height / 2;
+          const from = { x: box.x + box.width * 0.5, y };
+          const to = { x: box.x + box.width * 0.82, y };
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [from],
+          });
+          for (let s = 1; s <= 6; s++)
+            await cdp.send("Input.dispatchTouchEvent", {
+              type: "touchMove",
+              touchPoints: [
+                {
+                  x: from.x + ((to.x - from.x) * s) / 6,
+                  y: from.y + ((to.y - from.y) * s) / 6,
+                },
+              ],
+            });
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchEnd",
+            touchPoints: [],
+          });
+          let after = before;
+          for (let n = 0; n < 40; n++) {
+            after = (await readout()).match(pattern)[1];
+            if (after !== before) break;
+            await p.waitForTimeout(50);
+          }
+          assert.notEqual(
+            after,
+            before,
+            `${label}: touch dragging ${slider} left the read-out at ${before}`,
+          );
+        }
+      }
+
+      // Returning to L1 must not strand the reader mid-page either.
+      await p.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+      await p.evaluate(() => document.querySelector(".hud .row button").click());
+      // Rebuilding the whole procedural bike blocks the main thread for a while
+      // under SwiftShader, so the L1 summary strip needs a generous budget.
+      await p.locator(".config-strip").first().waitFor({ timeout: 30000 });
+      assert.equal(
+        await p.evaluate(() => window.scrollY),
+        0,
+        label + ": returning to L1 must land on the workbench top",
+      );
+      return {
+        canvas: +canvas.height.toFixed(1),
+        sampled: controls.count,
+        blocked: controls.blocked.length,
+      };
+    } finally {
+      await context.close();
+    }
+  }
+  for (const [width, height] of [
+    [390, 844],
+    [375, 812],
+    [360, 800],
+  ]) {
+    mobileAudit.viewports[width + "x" + height] = await auditDrivetrain(
+      width,
+      height,
+      true,
+    );
+  }
+  mobileAudit.desktop["1280x800"] = await auditDrivetrain(1280, 800, false);
+
+  // The other three tuner benches must keep their narrow-screen layout intact.
+  for (const title of ["碟刹调碟与闸程", "碗组预压与晃/涩调校台", "辐条拿龙"]) {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 2,
+    });
+    const p = await context.newPage();
+    p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    p.on("pageerror", (e) => errors.push(e.message));
+    try {
+      await p.goto(base);
+      await p.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.calls ?? 0) > 0,
+        null,
+        { timeout: 60000 },
+      );
+      const listed = p.getByRole("button", {
+        name: title + "工作台",
+        exact: true,
+      });
+      if (await listed.count()) await listed.click({ timeout: 8000 });
+      else
+        await p
+          .getByRole("button", { name: "进入" + title + " L2", exact: true })
+          .click({ timeout: 8000 });
+      await p.locator(".bh-tuner-ctrl").first().waitFor({ timeout: 30000 });
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        title + " overflows horizontally at 390px",
+      );
+      const rows = await covered(p, ".bh-tuner-ctrl > *");
+      assert(rows.count > 0, title + ": no control rows were sampled");
+      assert.deepEqual(
+        rows.blocked,
+        [],
+        title + ": control rows cover each other at 390px",
+      );
+      mobileAudit.viewports["390x844 " + title] = {
+        sampled: rows.count,
+        collapsed: rows.collapsed,
+        blocked: rows.blocked.length,
+      };
+    } finally {
+      await context.close();
+    }
+  }
+
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify(
@@ -892,6 +1213,7 @@ try {
         counts,
         guides: { played: guideFlows.length, steps: playedSteps },
         groundDatum: { wheelset29: datum29, wheelset275: datum275 },
+        mobileDrivetrain: mobileAudit,
         pageErrors: errors,
       },
       null,
