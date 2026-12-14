@@ -17,10 +17,11 @@ import {
   BB,
   CHAIN_PITCH,
   CHAIN_Z,
-  REAR_X,
-  chainringTeeth,
+  REAR_X, rearHalfWidthFor,
+
   pitchRadius,
-} from "./drivetrainFront";
+} from "../frameDatums";
+import { chainringTeeth } from "./drivetrainFront";
 
 const { alloy, steel, graphite, bright } = palette;
 
@@ -167,8 +168,8 @@ function singleSpeedCog(id: string): Unit {
   const f = new Fabricator();
   const z = CHAIN_Z;
   // Freehub body, inboard spacer, the cog, an outboard spacer and the lockring.
-  f.rod([REAR_X, AXLE_Y, 0.078], [REAR_X, AXLE_Y, 0.108], 0.021, alloy, 0.021, 20);
-  f.rod([REAR_X, AXLE_Y, 0.078], [REAR_X, AXLE_Y, z - 0.004], 0.03, graphite, 0.03, 20);
+  f.rod([REAR_X, AXLE_Y, z - 0.008], [REAR_X, AXLE_Y, z + 0.022], 0.021, alloy, 0.021, 20);
+  f.rod([REAR_X, AXLE_Y, z - 0.008], [REAR_X, AXLE_Y, z - 0.004], 0.03, graphite, 0.03, 20);
   f.gear(
     [REAR_X, AXLE_Y, z - 0.0035],
     pitchRadius(SINGLE_COG) * 1.05,
@@ -195,17 +196,17 @@ const TENSIONER_DIR: [number, number] = [
   Math.sin(TENSIONER_ANGLE),
 ];
 /** Cage plates straddle the chain, so they sit either side of the chain line. */
-const CAGE_Z_IN = 0.075;
-const CAGE_Z_OUT = 0.097;
+const CAGE_Z_IN = CHAIN_Z - 0.011;
+const CAGE_Z_OUT = CHAIN_Z + 0.011;
 
-function chainTensioner(id: string): Unit {
+function chainTensioner(id: string, rearHalfWidth: number): Unit {
   const f = new Fabricator();
   const [px, py] = TENSIONER_PIVOT,
     [tx, ty] = TENSIONER_PULLEY;
 
   // Derailleur hanger under the dropout, carrying the tensioner's pivot bolt.
-  f.beam([REAR_X, AXLE_Y, 0.132], [px, py, 0.132], 0.034, 0.008, alloy, 0.002);
-  f.bolt([REAR_X, AXLE_Y, 0.138], 0.012, 0.008, bright);
+  f.beam([REAR_X, AXLE_Y, rearHalfWidth], [px, py, 0.132], 0.034, 0.008, alloy, 0.002);
+  f.bolt([REAR_X, AXLE_Y, rearHalfWidth + 0.006], 0.012, 0.008, bright);
 
   // Main body, swinging on the hanger bolt.
   f.plate(
@@ -285,7 +286,7 @@ export const cassette12sBuilder: VariantBuilder = (part, assembly) => {
 
 export const singleSpeedBuilder: VariantBuilder = (part, assembly) => {
   if (part.partId === "single_speed_cog") return [singleSpeedCog(part.partId)];
-  if (part.partId === "chain_tensioner") return [chainTensioner(part.partId)];
+  if (part.partId === "chain_tensioner") return [chainTensioner(part.partId, rearHalfWidthFor(part.geometryHints))];
   if (part.partId === "chain_1x")
     return chainUnits(part.partId, singleSpeedLoop(assembly));
   return undefined;

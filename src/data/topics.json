@@ -65,7 +65,7 @@
         "slotId": "topic.shifting.deep_knowledge",
         "titleZh": "变速系统深度知识",
         "status": "reserved",
-        "noteZh": "后拨换挡由指拨拉线量、后拨拉线比和飞轮齿距共同决定；微调只改变索张力，不能修复弯曲尾勾、错误 B 张力、卡涩线管或不兼容组合。稳链器增加导轮架转动阻力，目的是降低颠簸中的链条摆动，不是消除所有链条噪声。H/L 限位约束两端，B 张力影响上导轮与飞轮间距，三者不能互相替代。前拨则先确定制式、高度和角度，再依次设置 L、装线、索张力和 H；FD-M5100-M 的导板高度为 1–3 mm，FD-M5100 的 L、索引观察与 H 间隙均为对应档位下 0–0.5 mm。双盘没有中盘索引，三盘中盘必须按对应手册。极端交叉链线的摩擦应通过换用更合理齿比减少，不能用放松防掉链限位来换取安静。"
+        "noteZh": "后拨换挡由指拨拉线量、后拨拉线比和飞轮齿距共同决定；微调只改变索张力，不能修复弯曲尾勾、错误 B 张力、卡涩线管或不兼容组合。稳链器增加导轮架转动阻力，目的是降低颠簸中的链条摆动，不是消除所有链条噪声。H/L 限位约束两端，B 张力影响上导轮与飞轮间距，三者不能互相替代。前拨则先确定制式、高度和角度，再依次设置 L、装线、索张力和 H；FD-M5100-M 的导板高度为 1–3 mm，FD-M5100 的 L、索引观察与 H 间隙均为对应档位下 0–0.5 mm。双盘没有中盘索引，三盘中盘必须按对应手册。极端交叉链线的摩擦应通过换用更合理齿比减少，不能用放松防掉链限位来换取安静。 指拨微调通常旋出会增加有效线管长度、提高线张力，旋入则相反；每次小幅调整并保留螺纹啮合，不能完全旋出。打链的‘紧—松—紧’仅是顶针接近目标位置时减小卡滞的手感线索，属实战经验参考、非原厂统一规范；普通铆钉与专用连接销必须按实际链条型号和原厂图辨认，禁止把不允许复用的普通销压回。"
       }
     ]
   },
@@ -136,7 +136,10 @@
       "suspension_fork",
       "tires_tubeless",
       "wheel_front_rim_hub",
-      "wheel_rear_rim_hub"
+      "wheel_rear_rim_hub",
+      "tires_tubes",
+      "brake_caliper_mechanical_front",
+      "brake_caliper_mechanical_rear"
     ],
     "principleIds": [
       "principle.freehub_ratchet_pawl",
@@ -150,20 +153,33 @@
       "repair.bsa73_crank_service",
       "repair.suspension_sag_care",
       "repair.tubeless_sealant_service",
-      "repair.wheel_axle_qr_thru"
+      "repair.wheel_axle_qr_thru",
+      "repair.flat_tire_tube",
+      "repair.chain_drop_quicklink",
+      "repair.mechanical_disc_cable_centering",
+      "repair.wheel_truing_basics"
     ],
-    "symptomIds": [],
+    "symptomIds": [
+      "symptom.tire_repeated_soft",
+      "symptom.wheel_wobble",
+      "symptom.chain_stiff_link",
+      "symptom.mechanical_long_lever"
+    ],
     "inspectionItemIds": [
       "pre.drivetrain",
       "pre.crank_pedals",
-      "pre.cockpit"
+      "pre.cockpit",
+      "pre.tires",
+      "pre.rims_spokes",
+      "pre.brake_static",
+      "descent.bags_controls"
     ],
     "extensionSlots": [
       {
         "slotId": "topic.tools.task_matrix",
         "titleZh": "任务—工具—风险矩阵",
         "status": "reserved",
-        "noteZh": "日常清洁检查需要合适刷具、链条润滑剂和量具；飞轮拆装按飞轮与塔基制式选择套筒、链鞭及锁环工具；BSA 中轴和牙盘分别使用匹配花键或外齿工具，并核实施力方向；前叉与后胆外部气压设定使用避震打气筒，普通落地打气筒不能替代小量高压调节。扭力扳手要在量程内使用，碳纤部件、碳舵管和未知规格不能凭手感补值。高压气室、后胆氮气腔、阻尼油路和碳纤维结构损伤不属于通用家用工具任务，应转交合格车店或授权中心。"
+        "noteZh": "日常清洁检查需要合适刷具、链条润滑剂和量具；飞轮拆装按飞轮与塔基制式选择套筒、链鞭及锁环工具；BSA 中轴和牙盘分别使用匹配花键或外齿工具，并核实施力方向；前叉与后胆外部气压设定使用避震打气筒，普通落地打气筒不能替代小量高压调节。扭力扳手要在量程内使用，碳纤部件、碳舵管和未知规格不能凭手感补值。高压气室、后胆氮气腔、阻尼油路和碳纤维结构损伤不属于通用家用工具任务，应转交合格车店或授权中心。 外出工具包按轮胎/补胎、链传动、紧固工具、润滑清洁四区清点；出发前按实车接口核对，回程后补齐消耗。带油零件入托盘、内六角插到底、异常大力先停、调试前记录原状态，这些做法属实战经验参考、非原厂统一规范。临时胎衬、应急接链和借垫圈只能用于明确的临时边界，不能替代回驻地后的永久修复与复测。"
       }
     ]
   }

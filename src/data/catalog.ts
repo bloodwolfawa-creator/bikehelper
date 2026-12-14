@@ -5,6 +5,7 @@ export const systemNames: Record<SystemId, string> = {
   braking: "制动",
   drivetrain: "传动",
   wheelset: "轮组",
+  rider_safety: "骑行安全",
 };
 export interface Part {
   partId: string;

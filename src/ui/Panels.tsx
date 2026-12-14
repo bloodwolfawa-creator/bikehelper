@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   ChevronRight,
   ScanLine,
   ShieldAlert,
-  Wrench,
   Search,
 } from "lucide-react";
 import {
@@ -21,30 +19,45 @@ import {
   type L2SubsystemDefinition,
 } from "../engine/subsystems";
 import knowledge from "../data/parts-knowledge.json";
-import guides from "../data/repair-maintenance-guides.json";
-import symptoms from "../data/symptom-mappings.json";
-import inspections from "../data/inspection-checklists.json";
 import principles from "../data/mechanical-principles.json";
 import type {
+  InspectionChecklist,
   MechanicalPrinciple,
   PartKnowledgeEntry,
   RepairGuideFlow,
-  RepairStep,
+  SymptomMapping,
+  SystemId,
 } from "../data/schema";
+import { toRiskDefinitions } from "./safety/riskLevels";
+import type { SafetyData } from "./safety/types";
 import {
   changeSlot,
   selectDetail,
   locate,
   openBench,
+  openGuide,
   patch,
   useView,
 } from "../state";
+
+const GuidePlayerBar = lazy(() =>
+  import("./guidePlayer").then((m) => ({ default: m.GuidePlayerBar })),
+);
+const SymptomCauseList = lazy(() =>
+  import("./guidePlayer").then((m) => ({ default: m.SymptomCauseList })),
+);
+const SafetyChecklistView = lazy(() =>
+  import("./safety").then((m) => ({ default: m.SafetyChecklistView })),
+);
 
 // JSON imports widen `verificationStatus` to string, so accept the loose shape.
 type LooseClaim = {
   claimZh: string;
   sourceDocRef: { publisher: string; docCodeOrTitle: string; url: string };
 };
+
+/** A `<select>` hands back plain strings; only a known key becomes a filter. */
+const isSystemId = (id: string): id is SystemId => id in systemNames;
 
 function VerifiedRefs({ refs }: { refs?: LooseClaim[] }) {
   if (!refs?.length) return null;
@@ -54,7 +67,7 @@ function VerifiedRefs({ refs }: { refs?: LooseClaim[] }) {
       {refs.map((r) => (
         <p key={r.claimZh}>
           {r.claimZh}{" "}
-          <a href={r.sourceDocRef.url}>
+          <a href={r.sourceDocRef.url} target="_blank" rel="noopener noreferrer">
             {r.sourceDocRef.publisher} · {r.sourceDocRef.docCodeOrTitle}
           </a>
         </p>
@@ -84,7 +97,11 @@ function KnowledgeCard({ info }: { info: PartKnowledgeEntry }) {
               <span className="mono">{t.rangeNm ?? "以本体刻字为准"}</span>{" "}
               {t.toolSize} {t.tighteningPattern} {t.safetyNoteZh}{" "}
               {t.sourceDocRef.url ? (
-                <a href={t.sourceDocRef.url}>
+                <a
+                  href={t.sourceDocRef.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   {t.sourceDocRef.publisher} · {t.sourceDocRef.docCodeOrTitle}
                 </a>
               ) : (
@@ -164,25 +181,27 @@ export function Explorer({
         整车部件 <em>{parts.length}</em>
       </h3>
       <div className="part-list">
-        {Object.entries(systemNames).map(([id, name]) => (
-          <details key={id} open={id === p.systemId || undefined}>
-            <summary>{name}</summary>
-            {parts
-              .filter((x) => x.systemId === id)
-              .map((x) => (
-                <button
-                  key={x.partId}
-                  aria-pressed={x.partId === p.partId}
-                  onClick={() => locate([x.partId])}
-                >
-                  {x.nameZh}
-                  {benchFor(x, s.slotSelection) && (
-                    <span className="bh-level">进入 L2</span>
-                  )}
-                </button>
-              ))}
-          </details>
-        ))}
+        {Object.entries(systemNames)
+          .filter(([id]) => parts.some((x) => x.systemId === id))
+          .map(([id, name]) => (
+            <details key={id} open={id === p.systemId || undefined}>
+              <summary>{name}</summary>
+              {parts
+                .filter((x) => x.systemId === id)
+                .map((x) => (
+                  <button
+                    key={x.partId}
+                    aria-pressed={x.partId === p.partId}
+                    onClick={() => locate([x.partId])}
+                  >
+                    {x.nameZh}
+                    {benchFor(x, s.slotSelection) && (
+                      <span className="bh-level">进入 L2</span>
+                    )}
+                  </button>
+                ))}
+            </details>
+          ))}
       </div>
       <h3>
         L2 深度拆解工作台{" "}
@@ -285,17 +304,22 @@ type GuideConfiguration = Pick<RepairGuideFlow, "guideId" | "slotRequirements">;
 function requirements(g: GuideConfiguration) {
   return g.slotRequirements ?? legacyGuideRequirements[g.guideId] ?? {};
 }
-const categories = (id: string) =>
-  symptoms
-    .filter((s) => s.possibleCauses.some((c) => c.recommendedGuideId === id))
-    .map((s) => s.category);
-export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
+export function RepairPanel({
+  guides,
+  symptoms,
+}: {
+  guides: RepairGuideFlow[];
+  symptoms: SymptomMapping[];
+}) {
   const selection = useView((s) => s.slotSelection);
   const requestedId = useView((s) => s.guide);
   const [query, setQuery] = useState(""),
-    [category, setCategory] = useState(""),
-    [active, setActive] = useState(""),
-    [index, setIndex] = useState(0);
+    [category, setCategory] = useState<SystemId | "">(""),
+    [active, setActive] = useState("");
+  const categories = (id: string) =>
+    symptoms
+      .filter((s) => s.possibleCauses.some((c) => c.recommendedGuideId === id))
+      .map((s) => s.category);
   const requested = guides.find((g) => g.guideId === active);
   const matches = (g: GuideConfiguration) =>
     Object.entries(requirements(g)).every(
@@ -303,35 +327,25 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
     );
   const guide =
     requested && !matches(requested)
-      ? guides.find(
+      ? (guides.find(
           (g) =>
             legacyGuideRequirements[requested.guideId] &&
             legacyGuideRequirements[g.guideId] &&
             matches(g),
-        )
+        ) ?? requested)
       : requested;
-  const current = Math.min(index, (guide?.steps.length ?? 1) - 1);
-  function visit(g: (typeof guides)[number], i: number) {
-    const step = g.steps[i];
-    setIndex(i);
+  // The step cursor and every 3D move belong to the player, so opening a guide
+  // only has to point the panel at it.
+  function open(g: RepairGuideFlow) {
     setActive(g.guideId);
     patch({ guide: g.guideId });
-    for (const [slot, id] of Object.entries(requirements(g))) {
-      if (useView.getState().slotSelection[slot] !== id) changeSlot(slot, id);
-    }
-    const ids = resolved(
-      step.highlightPartIds,
-      AssemblyResolver(useView.getState().slotSelection),
-    );
-    locate(ids, step.targetExplodeLevel, true);
   }
   // A topic or another panel can request a guide by id; open it at step one.
   useEffect(() => {
     const g = guides.find((x) => x.guideId === requestedId);
-    if (g && g.guideId !== active) visit(g, 0);
+    if (g && g.guideId !== active) open(g);
   }, [requestedId]);
   if (guide) {
-    const step: RepairStep = guide.steps[current];
     return (
       <>
         <button
@@ -344,68 +358,9 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
           <ArrowLeft />
           全部指南
         </button>
-        <h2>{guide.titleZh}</h2>
-        <small>
-          {guide.difficulty === "beginner" ? "入门" : "进阶"} · 约{" "}
-          {guide.estimatedMinutes} 分钟
-        </small>
-        <p className="warning">
-          <ShieldAlert />
-          {guide.globalSafetyBannerZh}
-        </p>
-        <div className="row">
-          <Wrench />
-          {guide.toolsRequired.join(" · ")}
-        </div>
-        <div className="step">
-          <small>
-            步骤 {current + 1} / {guide.steps.length}
-          </small>
-          <progress value={current + 1} max={guide.steps.length} />
-          <h3>{step.titleZh}</h3>
-          <p>{step.actionZh}</p>
-          {(step.requiredTools?.length ?? 0) > 0 && step.requiredTools && (
-            <small>{step.requiredTools.join(" · ")}</small>
-          )}
-          {step.pitfallWarningZh && (
-            <p className="note">{step.pitfallWarningZh}</p>
-          )}
-          {step.stopAndShopConditionZh && (
-            <p className="warning">{step.stopAndShopConditionZh}</p>
-          )}
-        </div>
-        {findDetail(step.highlightPartIds, step.enterL2SubsystemId) && (
-          <button
-            onClick={() =>
-              focusDetail(step.highlightPartIds, step.enterL2SubsystemId)
-            }
-          >
-            <ScanLine />
-            观察内部结构
-          </button>
-        )}
-        {current === guide.steps.length - 1 && (
-          <p className="note">修后复检 · {guide.postRepairCheckZh.join(" ")}</p>
-        )}
-        <VerifiedRefs refs={guide.verifiedRefs} />
-        <div className="row">
-          <button disabled={!current} onClick={() => visit(guide, current - 1)}>
-            上一步
-          </button>
-          {current < guide.steps.length - 1 ? (
-            <button
-              className="primary"
-              onClick={() => visit(guide, current + 1)}
-            >
-              下一步
-              <ArrowRight />
-            </button>
-          ) : (
-            <button className="primary" onClick={() => setActive("")}>
-              完成复检
-            </button>
-          )}
-        </div>
+        <Suspense fallback={<p className="note">正在加载分步联播…</p>}>
+          <GuidePlayerBar guide={guide} />
+        </Suspense>
       </>
     );
   }
@@ -433,7 +388,9 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
       <select
         aria-label="维修分类"
         value={category}
-        onChange={(e) => setCategory(e.target.value)}
+        onChange={(e) =>
+          setCategory(isSystemId(e.target.value) ? e.target.value : "")
+        }
       >
         <option value="">所有系统</option>
         {Object.entries(systemNames).map(([id, name]) => (
@@ -448,28 +405,22 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
           .map((sym) => (
             <details key={sym.symptomId}>
               <summary>{sym.titleZh}</summary>
-              {sym.possibleCauses.map((c) => (
-                <p key={c.causeZh}>
-                  {c.causeZh}{" "}
-                  <button
-                    onClick={() => locate(resolved(c.targetPartIds, parts))}
-                  >
-                    定位部件
-                  </button>
-                </p>
-              ))}
+              <Suspense fallback={<p className="note">正在加载症状分流…</p>}>
+                <SymptomCauseList symptom={sym} />
+              </Suspense>
             </details>
           ))}
       <div className="part-list">
         {guides
           .filter(
             (g) =>
-              (!category || categories(g.guideId).includes(category)) &&
+              (category === "" ||
+                categories(g.guideId).includes(category)) &&
               (g.titleZh.includes(query.trim()) || ids.includes(g.guideId)),
           )
           .sort((a, b) => Number(matches(b)) - Number(matches(a)))
           .map((g) => (
-            <button key={g.guideId} onClick={() => visit(g, 0)}>
+            <button key={g.guideId} onClick={() => open(g)}>
               {g.titleZh}
               <ChevronRight />
             </button>
@@ -478,16 +429,25 @@ export function RepairPanel({ parts }: { parts: AssemblyPart[] }) {
     </>
   );
 }
-export function InspectionPanel({ parts }: { parts: AssemblyPart[] }) {
+export function InspectionPanel({
+  parts,
+  checklists,
+  safety,
+}: {
+  parts: AssemblyPart[];
+  checklists: InspectionChecklist[];
+  safety: SafetyData | null;
+}) {
   const requestedId = useView((s) => s.checklist);
-  const [id, setId] = useState(inspections[0].checklistId),
+  const [id, setId] = useState(checklists[0].checklistId),
     [checked, setChecked] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (requestedId && requestedId !== id) setId(requestedId);
   }, [requestedId]);
-  const list = inspections.find((l) => l.checklistId === id)!,
+  const list = checklists.find((l) => l.checklistId === id) ?? checklists[0],
     key = (v: string) => id + "/" + v;
   const count = list.items.filter((i) => checked[key(i.itemId)]).length;
+  const safetyList = safety?.checklists.find((l) => l.checklistId === id);
   return (
     <>
       <div className="eyeline">检车清单 / 场景</div>
@@ -500,53 +460,72 @@ export function InspectionPanel({ parts }: { parts: AssemblyPart[] }) {
           patch({ checklist: e.target.value });
         }}
       >
-        {inspections.map((l) => (
+        {checklists.map((l) => (
           <option key={l.checklistId} value={l.checklistId}>
             {l.titleZh}
           </option>
         ))}
       </select>
-      <p>{list.scenarioZh}</p>
-      <h3>
-        已通过 {count} / {list.items.length}
-      </h3>
-      <progress max={list.items.length} value={count} />
-      <p className="warning">{list.globalSafetyBannerZh}</p>
-      {count === list.items.length && <p>{list.completionNoteZh}</p>}
-      {list.items.map((i, index) => (
-        <div className="check" key={i.itemId}>
-          <input
-            aria-label={`${list.titleZh} · 通过第 ${index + 1} 项 · ${i.actionZh}`}
-            type="checkbox"
-            checked={!!checked[key(i.itemId)]}
-            onChange={(e) => {
-              setChecked({ ...checked, [key(i.itemId)]: e.target.checked });
-              locate(resolved(i.targetPartIds, parts), 0);
-            }}
+      {safetyList ? (
+        <Suspense fallback={<p className="note">正在加载红黄绿检车项…</p>}>
+          <SafetyChecklistView
+            checklist={safetyList}
+            definitions={toRiskDefinitions(safety?.riskLevels)}
+            onLocate={(ids) => locate(resolved(ids, parts), 0)}
+            onOpenGuide={openGuide}
           />
-          <button onClick={() => locate(resolved(i.targetPartIds, parts), 0)}>
-            <small
-              className={
-                i.severity === "safety_critical"
-                  ? "bh-tag bh-tag--must"
-                  : "bh-tag bh-tag--nice"
-              }
-            >
-              {i.severity === "safety_critical" ? "安全红线" : "体验项"}
-            </small>
-            <strong>
-              {systemNames[i.category as keyof typeof systemNames]}
-            </strong>
-            <span>{i.actionZh}</span>
-            <span>通过条件 · {i.passCriteriaZh}</span>
-            <span>异常处理 · {i.failActionZh}</span>
-          </button>
-        </div>
-      ))}
+        </Suspense>
+      ) : (
+        <>
+          <p>{list.scenarioZh}</p>
+          <h3>
+            已通过 {count} / {list.items.length}
+          </h3>
+          <progress max={list.items.length} value={count} />
+          <p className="warning">{list.globalSafetyBannerZh}</p>
+          {count === list.items.length && <p>{list.completionNoteZh}</p>}
+          {list.items.map((i, index) => (
+            <div className="check" key={i.itemId}>
+              <input
+                aria-label={`${list.titleZh} · 通过第 ${index + 1} 项 · ${i.actionZh}`}
+                type="checkbox"
+                checked={!!checked[key(i.itemId)]}
+                onChange={(e) => {
+                  setChecked({ ...checked, [key(i.itemId)]: e.target.checked });
+                  locate(resolved(i.targetPartIds, parts), 0);
+                }}
+              />
+              <button onClick={() => locate(resolved(i.targetPartIds, parts), 0)}>
+                <small
+                  className={
+                    i.severity === "safety_critical"
+                      ? "bh-tag bh-tag--must"
+                      : "bh-tag bh-tag--nice"
+                  }
+                >
+                  {i.severity === "safety_critical" ? "安全红线" : "体验项"}
+                </small>
+                <strong>
+                  {systemNames[i.category as keyof typeof systemNames]}
+                </strong>
+                <span>{i.actionZh}</span>
+                <span>通过条件 · {i.passCriteriaZh}</span>
+                <span>异常处理 · {i.failActionZh}</span>
+              </button>
+            </div>
+          ))}
+        </>
+      )}
     </>
   );
 }
-export function PrinciplePanel({ parts }: { parts: AssemblyPart[] }) {
+export function PrinciplePanel({
+  parts,
+  guides,
+}: {
+  parts: AssemblyPart[];
+  guides: RepairGuideFlow[];
+}) {
   const [active, setActive] = useState(0);
   const selection = useView((s) => s.slotSelection);
   const resolve = (base: MechanicalPrinciple): MechanicalPrinciple => {

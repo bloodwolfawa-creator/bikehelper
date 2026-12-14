@@ -1,0 +1,224 @@
+/* ==========================================================================
+   BikeHelper V3 实用工具面板 —— S3-C 布局层
+   --------------------------------------------------------------------------
+   `.bh-calc*` / `.bh-garage*` / `.bh-maint*` / `.bh-storage-note` 属于
+   IF-V3-05 v1.0 组件类名契约，由 S2-D 的 bh-v3-components.css 提供，
+   本文件一律不重定义；这里只补本面板自己的骨架类，并且 0 处直写色值。
+   ========================================================================== */
+
+.bh-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-4);
+  min-width: 0;
+  padding: var(--bh-space-4);
+  box-sizing: border-box;
+  color: var(--bh-text-1);
+  font-family: var(--bh-font-sans);
+  font-size: var(--bh-fs-base);
+}
+
+.bh-tools__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+
+.bh-tools__heading {
+  margin: 0;
+  font-size: var(--bh-fs-lg);
+  font-weight: var(--bh-fw-semibold);
+  line-height: var(--bh-lh-tight);
+}
+
+/* 全局口径声明：三个计算器与爱车面板共用，必须一眼可见 */
+.bh-tools__disclaimer {
+  margin: 0;
+  padding: var(--bh-space-2) var(--bh-space-3);
+  border: var(--bh-border-w) solid var(--bh-accent-border);
+  border-left-width: 3px;
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-accent-soft);
+  color: var(--bh-text-1);
+  font-size: var(--bh-fs-base);
+  font-weight: var(--bh-fw-medium);
+  line-height: var(--bh-lh-snug);
+}
+
+.bh-tools__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+
+.bh-tools__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-3);
+  min-width: 0;
+}
+
+.bh-tools__title {
+  margin: 0;
+  font-size: var(--bh-fs-md);
+  font-weight: var(--bh-fw-semibold);
+  line-height: var(--bh-lh-tight);
+}
+
+.bh-tools__lead {
+  margin: 0;
+  font-size: var(--bh-fs-sm);
+  color: var(--bh-text-2);
+  line-height: var(--bh-lh-snug);
+}
+
+.bh-tools__label {
+  font-size: var(--bh-fs-xs);
+  letter-spacing: 0.04em;
+  color: var(--bh-text-3);
+}
+
+.bh-tools__hint {
+  margin: 0;
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+  line-height: var(--bh-lh-snug);
+}
+
+/* 只读字段沿用输入框外观，但不接受输入 */
+.bh-tools__readonly {
+  display: flex;
+  align-items: center;
+  color: var(--bh-text-2);
+}
+
+.bh-tools__inline {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.bh-tools__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+
+.bh-tools__note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-2);
+  min-width: 0;
+  padding: var(--bh-space-3);
+  border: var(--bh-border-w) solid var(--bh-alert-note-border);
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-alert-note-bg);
+  color: var(--bh-text-2);
+  font-size: var(--bh-fs-sm);
+  line-height: var(--bh-lh-snug);
+}
+
+.bh-tools__note p {
+  margin: 0;
+}
+
+.bh-tools__note-title {
+  font-size: var(--bh-fs-xs);
+  font-weight: var(--bh-fw-semibold);
+  letter-spacing: 0.06em;
+  color: var(--bh-text-1);
+}
+
+.bh-tools__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  min-width: 0;
+}
+
+.bh-tools__preview {
+  margin: 0;
+  padding: var(--bh-space-3);
+  max-height: 20rem;
+  overflow: auto;
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-surface-solid-1);
+  color: var(--bh-text-2);
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-xs);
+  line-height: var(--bh-lh-snug);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bh-tools__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-2);
+  min-width: 0;
+  padding-top: var(--bh-space-3);
+  border-top: var(--bh-border-w) solid var(--bh-hairline-subtle);
+}
+
+.bh-tools__checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+
+.bh-tools__check {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: var(--bh-space-2) var(--bh-space-3);
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-sm);
+  font-size: var(--bh-fs-xs);
+  line-height: var(--bh-lh-snug);
+}
+
+.bh-tools__check-name {
+  color: var(--bh-text-1);
+}
+
+.bh-tools__check-detail {
+  color: var(--bh-text-3);
+  overflow-wrap: anywhere;
+}
+
+/* 兜底：IF-V3-05 组件 CSS 尚未合入时，本面板内的热区仍不小于 44px */
+.bh-tools .bh-touch {
+  min-height: var(--bh-touch-min);
+}
+
+/* --- 3D 空间标注（由 FittingOverlay 通过 drei <Html> 渲染） --------------- */
+.bh-fit-label {
+  padding: 0.1875rem 0.4375rem;
+  border: var(--bh-border-w) solid var(--bh-accent-border);
+  border-radius: var(--bh-radius-xs);
+  background: var(--bh-surface-solid-1);
+  color: var(--bh-text-1);
+  font-family: var(--bh-font-sans);
+  font-size: var(--bh-fs-xs);
+  line-height: var(--bh-lh-snug);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.bh-fit-label--target {
+  border-color: var(--bh-target-border);
+  color: var(--bh-anodized-300);
+}
+
+.bh-fit-label--muted {
+  border-color: var(--bh-hairline-strong);
+  color: var(--bh-text-3);
+}

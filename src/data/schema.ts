@@ -4,7 +4,12 @@ export type SystemId =
   | "suspension"
   | "braking"
   | "drivetrain"
-  | "wheelset";
+  | "wheelset"
+  | "rider_safety";
+
+export type RiskLevel = "green" | "yellow" | "red";
+export type SafetyDomainType = "medical" | "mechanical" | "environmental";
+export type KnowledgeOrigin = "oem_primary" | "field_practice";
 
 export type Vec3 = [number, number, number];
 
@@ -102,6 +107,7 @@ export interface VerifiedClaim {
 }
 
 export interface PartKnowledgeEntry {
+  knowledgeOrigin?: KnowledgeOrigin;
   partId: string;
   summaryZh: string;
   workingPrincipleZh: string;
@@ -116,11 +122,14 @@ export interface PartKnowledgeEntry {
 }
 
 export interface SymptomMapping {
+  riskLevel?: RiskLevel;
+  actionDomain?: SafetyDomainType;
   symptomId: string;
   titleZh: string;
   category: SystemId;
   possibleCauses: Array<{
     causeZh: string;
+    emergencyStopZh?: string;
     likelihood: "high" | "medium" | "low";
     targetPartIds: string[];
     recommendedGuideId: string;
@@ -138,11 +147,15 @@ export interface RepairStep {
   dimOtherParts?: boolean;
   targetExplodeLevel: number;
   enterL2SubsystemId?: string;
+  l2ParamsPreset?: Record<string, number>;
   cameraPreset?: { position: Vec3; target: Vec3 };
   torqueRefIndices?: number[];
 }
 
 export interface RepairGuideFlow {
+  knowledgeOrigin?: KnowledgeOrigin;
+  riskLevel?: RiskLevel;
+  actionDomain?: SafetyDomainType;
   slotRequirements?: Record<string, string>;
   guideId: string;
   titleZh: string;
@@ -161,6 +174,8 @@ export interface RepairGuideFlow {
  */
 export interface TopicDefinition {
   topicId: string;
+  supportedRiskLevels?: RiskLevel[];
+  markdownChapterId?: string;
   titleZh: string;
   taglineZh: string;
   systemId: SystemId;
@@ -178,6 +193,7 @@ export interface TopicDefinition {
 }
 
 export interface MechanicalPrinciple {
+  knowledgeOrigin?: KnowledgeOrigin;
   principleId: string;
   titleZh: string;
   coreMechanismZh: string;
@@ -194,4 +210,26 @@ export interface MechanicalPrinciple {
     string,
     Partial<Omit<MechanicalPrinciple, "principleId" | "variantOverrides">>
   >;
+}
+
+export interface InspectionChecklistItem {
+  itemId: string;
+  category: SystemId | "weather";
+  severity: "safety_critical" | "ride_experience";
+  targetPartIds: string[];
+  riskLevel?: RiskLevel;
+  actionDomain?: SafetyDomainType;
+  actionZh: string;
+  passCriteriaZh: string;
+  failActionZh: string;
+  recommendedGuideId?: string;
+}
+
+export interface InspectionChecklist {
+  checklistId: string;
+  titleZh: string;
+  scenarioZh: string;
+  globalSafetyBannerZh: string;
+  items: InspectionChecklistItem[];
+  completionNoteZh: string;
 }

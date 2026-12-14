@@ -1,0 +1,251 @@
+import { useState, type CSSProperties } from "react";
+import { useView } from "../../state";
+import { parseNumericInput } from "../../utils/calculators";
+import {
+  addBike,
+  addDistance,
+  clearGarageData,
+  exportCheckCard,
+  loadGarage,
+  maintenance,
+  markChainChecked,
+  markChainCleaned,
+  removeBike,
+  saveGarage,
+  setActiveBike,
+  storageStatus,
+  type BikeProfile,
+  type GarageState,
+  type StorageStatus,
+} from "../../utils/garageStorage";
+
+function download(text: string, filename: string, mime: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: `${mime};charset=utf-8` }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function MaintenanceBar({ bike }: { bike: BikeProfile }) {
+  return (
+    <>
+      {maintenance(bike).map((item) => {
+        const ticks = item.startKm < item.endKm ? [item.startKm / item.endKm, 1] : [1];
+        return (
+          <div className="bh-maint" key={item.key}>
+            <div className="bh-maint__head">
+              <span className="bh-maint__label">{item.labelZh}</span>
+              <span className="bh-maint__readout">距上次 {item.sinceKm.toFixed(1)} km</span>
+            </div>
+            <div className="bh-maint__track">
+              <div
+                className="bh-maint__fill"
+                style={{ "--bh-maint-pct": `${(item.progress * 100).toFixed(1)}%` } as CSSProperties}
+              />
+              {ticks.map((tick) => (
+                <span
+                  key={tick}
+                  className="bh-maint__tick"
+                  style={{ left: `${(tick * 100).toFixed(1)}%` }}
+                />
+              ))}
+            </div>
+            <div className="bh-maint__scale">
+              <span>0</span>
+              <span>{item.endKm} km</span>
+            </div>
+            <span className="bh-maint__due">{item.dueTextZh}</span>
+            <p className="bh-tools__hint">{item.noteZh}</p>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * 「我的爱车」. Everything stays in this browser's localStorage under the
+ * `bikehelper.v3.` prefix; nothing is uploaded. When storage is unavailable the
+ * panel keeps an in-memory copy and says so.
+ */
+export function MyGaragePanel() {
+  const selection = useView((s) => s.slotSelection);
+  const [state, setState] = useState<GarageState>(() => loadGarage());
+  const [status, setStatus] = useState<StorageStatus>(() => storageStatus());
+  const [name, setName] = useState("");
+  const [km, setKm] = useState("");
+  const [preview, setPreview] = useState<{ format: "text" | "markdown"; text: string } | null>(
+    null,
+  );
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const commit = (next: GarageState) => {
+    setState(next);
+    setStatus(saveGarage(next));
+  };
+
+  const exportCard = (format: "text" | "markdown") => {
+    const text = exportCheckCard(state, format);
+    setPreview({ format, text });
+    download(
+      text,
+      format === "markdown" ? "bikehelper-骑行前自查卡.md" : "bikehelper-骑行前自查卡.txt",
+      format === "markdown" ? "text/markdown" : "text/plain",
+    );
+  };
+
+  return (
+    <div className="bh-tools__section">
+      <h3 className="bh-tools__title">我的爱车</h3>
+      {status.available ? null : <p className="bh-storage-note">{status.reasonZh}</p>}
+
+      <div className="bh-garage">
+        <div className="bh-calc__grid">
+          <label className="bh-calc-input">
+            <span className="bh-tools__label">车辆名称</span>
+            <input
+              className="bh-calc-input__field"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="例如：通勤车"
+            />
+          </label>
+          <div className="bh-calc-input">
+            <span className="bh-tools__label">当前装配</span>
+            <button
+              type="button"
+              className="bh-btn bh-btn--primary bh-touch"
+              onClick={() => {
+                commit(addBike(state, name, selection));
+                setName("");
+              }}
+            >
+              保存为新车
+            </button>
+            <span className="bh-tools__hint">连同当前槽位配置一起存入本机</span>
+          </div>
+        </div>
+
+        {state.bikes.length === 0 ? (
+          <p className="bh-tools__lead">还没有保存任何车辆。</p>
+        ) : (
+          state.bikes.map((bike) => (
+            <article className="bh-garage-card" key={bike.id}>
+              <div className="bh-garage-card__head">
+                <span className="bh-garage-card__name">{bike.nameZh}</span>
+                <span className="bh-garage-card__meta">
+                  累计 {bike.odometerKm.toFixed(1)} km
+                  {bike.id === state.activeBikeId ? " · 当前" : ""}
+                </span>
+              </div>
+              <MaintenanceBar bike={bike} />
+              <div className="bh-tools__row">
+                <label className="bh-calc-input bh-tools__inline">
+                  <span className="bh-tools__label">本次骑行（km）</span>
+                  <input
+                    className="bh-calc-input__field"
+                    inputMode="decimal"
+                    value={km}
+                    onChange={(e) => setKm(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="bh-btn bh-touch"
+                  onClick={() => {
+                    const value = parseNumericInput(km);
+                    if (value === null) return;
+                    commit(addDistance(state, bike.id, value));
+                    setKm("");
+                  }}
+                >
+                  累加里程
+                </button>
+                <button
+                  type="button"
+                  className="bh-btn bh-touch"
+                  onClick={() => commit(markChainCleaned(state, bike.id))}
+                >
+                  已清洁上油
+                </button>
+                <button
+                  type="button"
+                  className="bh-btn bh-touch"
+                  onClick={() => commit(markChainChecked(state, bike.id))}
+                >
+                  已量尺查链
+                </button>
+                {bike.id === state.activeBikeId ? null : (
+                  <button
+                    type="button"
+                    className="bh-btn bh-btn--ghost bh-touch"
+                    onClick={() => commit(setActiveBike(state, bike.id))}
+                  >
+                    设为当前
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="bh-btn bh-btn--ghost bh-touch"
+                  onClick={() => commit(removeBike(state, bike.id))}
+                >
+                  删除
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+
+        <div className="bh-tools__row">
+          <button type="button" className="bh-btn bh-touch" onClick={() => exportCard("text")}>
+            导出纯文本自查卡
+          </button>
+          <button type="button" className="bh-btn bh-touch" onClick={() => exportCard("markdown")}>
+            导出 Markdown 自查卡
+          </button>
+          <button
+            type="button"
+            className="bh-btn bh-btn--ghost bh-touch"
+            onClick={() => {
+              if (!confirmClear) {
+                setConfirmClear(true);
+                return;
+              }
+              setConfirmClear(false);
+              setPreview(null);
+              setState(clearGarageData());
+              setStatus(storageStatus());
+            }}
+          >
+            {confirmClear ? "再点一次确认清除全部本地数据" : "一键清除全部本地数据"}
+          </button>
+          {confirmClear ? (
+            <button
+              type="button"
+              className="bh-btn bh-btn--ghost bh-touch"
+              onClick={() => setConfirmClear(false)}
+            >
+              取消
+            </button>
+          ) : null}
+        </div>
+
+        {preview ? (
+          <pre className="bh-tools__preview" data-format={preview.format}>
+            {preview.text}
+          </pre>
+        ) : null}
+
+        <div className="bh-tools__note">
+          <strong className="bh-tools__note-title">隐私边界</strong>
+          <p>
+            车辆、里程与保养记录只写入本机浏览器的 localStorage（键前缀{" "}
+            <code>bikehelper.v3.</code>），没有任何网络上传；「一键清除」只删除该前缀下的键。
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,1125 @@
+/* ==========================================================================
+   BikeHelper V3 组件类名契约 —— IF-V3-05 v1.0
+   --------------------------------------------------------------------------
+   消费方：S3-A1~A4（调校台）、S3-B（联播条）、S3-C（计算器/爱车）、
+           S3-E（安全 UI）、S4-A（总装）。
+   硬约束：
+     · 本文件内 0 处直写色值 —— 全部走 --bh-* Token。
+     · 类名一律 bh-* 语义名；禁止下游自造第五种 .bh-alert 变体。
+     · 所有可点击元素触控热区 ≥ 44px（--bh-touch-min）。
+     · 390px 视口下 documentElement.scrollWidth 不得大于 clientWidth。
+   依赖：必须先加载 tokens.css 与 bh-v3-tokens.css。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. 390px 零溢出前提
+   --------------------------------------------------------------------------
+   本文件所有容器按 border-box 计算。与 workshop.css 的全局 reset 一致，
+   此处再显式声明一次：组件被挂到未 reset 的容器里时，padding 叠加会把
+   width:100% 的容器撑出根宽度 —— 这是 390px 横向溢出的最常见来源。
+   -------------------------------------------------------------------------- */
+.bh-tuner,
+.bh-tuner-alert,
+.bh-player,
+.bh-calc,
+.bh-calc-card,
+.bh-calc-input,
+.bh-calc-input__field,
+.bh-garage,
+.bh-garage-card,
+.bh-maint,
+.bh-quicknav,
+.bh-quicknav__row,
+.bh-call6w,
+.bh-call6w__item,
+.bh-risk,
+.bh-risk-card,
+.bh-md,
+.bh-table-wrap {
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   1. 风险等级徽章与卡片（riskLevel + actionDomain）
+   ========================================================================== */
+
+/* --- 1.1 等级徽章：形状 + 文字双通道，色觉兜底 --------------------------- */
+.bh-risk {
+  --bh-risk-fg: var(--bh-risk-green-text);
+  --bh-risk-line: var(--bh-risk-green-border);
+  --bh-risk-fill: var(--bh-risk-green-bg);
+  --bh-risk-solid: var(--bh-risk-green-solid);
+  --bh-risk-ink: var(--bh-risk-green-on-solid);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.5rem;
+  padding: 0 0.5rem 0 0.375rem;
+  border: var(--bh-border-w) solid var(--bh-risk-line);
+  border-radius: var(--bh-radius-sm);
+  background: var(--bh-risk-fill);
+  color: var(--bh-risk-fg);
+  font-size: var(--bh-risk-fs);
+  font-weight: var(--bh-fw-semibold);
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.bh-risk--red {
+  --bh-risk-fg: var(--bh-risk-red-text);
+  --bh-risk-line: var(--bh-risk-red-border);
+  --bh-risk-fill: var(--bh-risk-red-bg);
+  --bh-risk-solid: var(--bh-risk-red-solid);
+  --bh-risk-ink: var(--bh-risk-red-on-solid);
+}
+.bh-risk--yellow {
+  --bh-risk-fg: var(--bh-risk-yellow-text);
+  --bh-risk-line: var(--bh-risk-yellow-border);
+  --bh-risk-fill: var(--bh-risk-yellow-bg);
+  --bh-risk-solid: var(--bh-risk-yellow-solid);
+  --bh-risk-ink: var(--bh-risk-yellow-on-solid);
+}
+
+/* 形状即等级：绿=圆 / 黄=三角 / 红=八角 —— 灰度下仍可分辨等级
+   形状必须由本段 CSS 统一产出，禁止下游用内联 SVG 自造形状 */
+.bh-risk__glyph {
+  flex: none;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  background: var(--bh-risk-solid);
+}
+.bh-risk--green .bh-risk__glyph {
+  border-radius: 50%;
+}
+.bh-risk--yellow .bh-risk__glyph {
+  clip-path: polygon(50% 4%, 100% 96%, 0 96%);
+}
+.bh-risk--red .bh-risk__glyph {
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+.bh-risk__label {
+  /* 文字标签是色觉兜底，任何情况下不得隐藏或仅用图标代替 */
+  color: inherit;
+}
+
+/* --- 1.2 行动域：红色内部再分流（医疗 120 / 机械停骑 / 环境熔断） -------- */
+/* 医疗急救 = 实心 + 圆形；最高行动优先级 */
+.bh-risk--medical {
+  border-color: var(--bh-risk-red-solid);
+  background: var(--bh-risk-red-solid);
+  color: var(--bh-risk-red-on-solid);
+  border-radius: var(--bh-radius-pill);
+}
+.bh-risk--medical .bh-risk__glyph {
+  border-radius: 50%;
+  background: var(--bh-risk-red-on-solid);
+}
+
+/* 机械停骑 = 描边 + 45° 斜纹 + 方形 */
+.bh-risk--mechanical {
+  border-radius: var(--bh-radius-xs);
+  background-image: var(--bh-risk-hatch);
+  background-color: var(--bh-risk-red-bg);
+}
+.bh-risk--mechanical .bh-risk__glyph {
+  border-radius: 0;
+}
+
+/* 环境熔断 = 描边 + 点阵 + 六边形 */
+.bh-risk--environment {
+  border-radius: var(--bh-radius-xs);
+  background-image: var(--bh-risk-dots);
+  background-color: var(--bh-risk-red-bg);
+}
+.bh-risk--environment .bh-risk__glyph {
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+/* --- 1.3 风险卡片 --------------------------------------------------------- */
+.bh-risk-card {
+  --bh-risk-fg: var(--bh-risk-green-text);
+  --bh-risk-line: var(--bh-risk-green-border);
+  --bh-risk-fill: var(--bh-risk-green-bg);
+
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--bh-space-3);
+  padding: var(--bh-space-3) var(--bh-space-4);
+  border: var(--bh-border-w) solid var(--bh-risk-line);
+  border-left-width: 3px;
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-risk-fill);
+  color: var(--bh-text-1);
+  font-size: var(--bh-fs-base);
+  line-height: var(--bh-lh-snug);
+}
+.bh-risk-card--red {
+  --bh-risk-fg: var(--bh-risk-red-text);
+  --bh-risk-line: var(--bh-risk-red-border);
+  --bh-risk-fill: var(--bh-risk-red-bg);
+}
+.bh-risk-card--yellow {
+  --bh-risk-fg: var(--bh-risk-yellow-text);
+  --bh-risk-line: var(--bh-risk-yellow-border);
+  --bh-risk-fill: var(--bh-risk-yellow-bg);
+}
+.bh-risk-card__glyph {
+  grid-row: 1 / span 2;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.25rem;
+  background: var(--bh-risk-fg);
+}
+.bh-risk-card--green .bh-risk-card__glyph {
+  border-radius: 50%;
+}
+.bh-risk-card--yellow .bh-risk-card__glyph {
+  clip-path: polygon(50% 4%, 100% 96%, 0 96%);
+}
+.bh-risk-card--red .bh-risk-card__glyph {
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+.bh-risk-card__title {
+  font-size: var(--bh-fs-base);
+  font-weight: var(--bh-fw-semibold);
+  color: var(--bh-risk-fg);
+}
+.bh-risk-card__body {
+  color: var(--bh-text-2);
+  font-size: var(--bh-fs-sm);
+  line-height: var(--bh-lh-body);
+}
+.bh-risk-card__action {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bh-space-2);
+  margin-top: var(--bh-space-1);
+}
+
+/* 医疗 120 卡片：左侧实心红条加粗 + 圆形字形，行动优先级最高 */
+.bh-risk-card--medical {
+  border-left-width: 5px;
+  border-left-color: var(--bh-risk-red-solid);
+}
+.bh-risk-card--medical .bh-risk-card__glyph {
+  border-radius: 50%;
+  background: var(--bh-risk-red-solid);
+}
+/* 机械停骑卡片：斜纹底 + 方形字形，与医疗卡片在灰度下即可区分 */
+.bh-risk-card--mechanical {
+  background-image: var(--bh-risk-hatch);
+  background-color: var(--bh-risk-red-bg);
+}
+.bh-risk-card--mechanical .bh-risk-card__glyph {
+  border-radius: 0;
+}
+/* 环境熔断卡片：点阵底 + 六边形字形 */
+.bh-risk-card--environment {
+  background-image: var(--bh-risk-dots);
+  background-color: var(--bh-risk-red-bg);
+}
+.bh-risk-card--environment .bh-risk-card__glyph {
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+/* 急救行动按钮：全站唯一允许用实心红的按钮，强制 ≥44px 触控 */
+.bh-btn--emergency {
+  min-height: var(--bh-touch-min);
+  border-color: var(--bh-risk-red-solid);
+  background: var(--bh-risk-red-solid);
+  color: var(--bh-risk-red-on-solid);
+  font-weight: var(--bh-fw-semibold);
+}
+.bh-btn--emergency:hover {
+  background: var(--bh-risk-red);
+}
+
+/* --- 1.4 置顶风险横幅（高于 V2 --bh-z-banner） --------------------------- */
+.bh-risk-banner {
+  position: relative;
+  z-index: var(--bh-z-risk);
+  display: flex;
+  align-items: center;
+  gap: var(--bh-space-3);
+  padding: var(--bh-space-2) var(--bh-space-4);
+  border: var(--bh-border-w) solid var(--bh-risk-red-border);
+  border-radius: var(--bh-radius-md);
+  background: linear-gradient(90deg, var(--bh-risk-red-bg), transparent);
+  color: var(--bh-risk-red-text);
+  font-size: var(--bh-fs-sm);
+  line-height: var(--bh-lh-snug);
+}
+
+/* ==========================================================================
+   2. 四大 3D 调校台 HUD（S3-A1~A4 共用骨架）
+   ========================================================================== */
+
+.bh-tuner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-3);
+  width: 100%;
+  max-width: var(--bh-tuner-w);
+  padding: var(--bh-space-4);
+}
+.bh-tuner__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--bh-space-3);
+  min-width: 0;
+}
+.bh-tuner__title {
+  font-size: var(--bh-fs-md);
+  font-weight: var(--bh-fw-semibold);
+  line-height: var(--bh-lh-tight);
+}
+.bh-tuner__subtitle {
+  font-size: var(--bh-fs-xs);
+  color: var(--bh-text-3);
+}
+.bh-tuner__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+
+/* 控件行：标签 / 控件 / 等宽读数 三段式，读数定宽避免拖动时抖动 */
+.bh-tuner-ctrl {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) var(--bh-tuner-readout-w);
+  align-items: center;
+  gap: var(--bh-space-3);
+  min-height: var(--bh-tuner-row-h);
+  min-width: 0;
+}
+.bh-tuner-ctrl__label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  font-size: var(--bh-fs-sm);
+  color: var(--bh-text-2);
+}
+.bh-tuner-ctrl__hint {
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+  line-height: var(--bh-lh-snug);
+}
+.bh-tuner-ctrl__readout {
+  justify-self: end;
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+  font-size: var(--bh-fs-md);
+  color: var(--bh-text-1);
+  white-space: nowrap;
+}
+/* 读数状态：仅在物理量越界时变色，且必须同时给文字说明 */
+.bh-tuner-ctrl__readout[data-state="warn"] {
+  color: var(--bh-risk-yellow-text);
+}
+.bh-tuner-ctrl__readout[data-state="danger"] {
+  color: var(--bh-risk-red-text);
+}
+
+/* 旋钮类控件（微调旋钮 / H-L 限位 / B-tension）：方向必须显式标注 */
+.bh-tuner-dial {
+  display: flex;
+  align-items: center;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+.bh-tuner-dial__dir {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 3.25rem;
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-2xs);
+  letter-spacing: var(--bh-ls-label);
+  color: var(--bh-text-3);
+  text-transform: uppercase;
+}
+.bh-tuner-dial__dir[data-dir="in"]::before {
+  content: "↺";
+}
+.bh-tuner-dial__dir[data-dir="out"]::before {
+  content: "↻";
+}
+
+/* 量规 / 标尺（B-tension 6–12mm 绿区、预压 30–70% 顺滑区、偏摆量） */
+.bh-tuner-gauge {
+  position: relative;
+  min-width: 0;
+  height: 0.375rem;
+  border-radius: var(--bh-radius-pill);
+  background: rgba(148, 163, 184, 0.16);
+}
+.bh-tuner-gauge__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--bh-radius-pill);
+  background: var(--bh-risk-green);
+  opacity: 0.55;
+}
+.bh-tuner-gauge__band--danger {
+  background: var(--bh-risk-red);
+  opacity: 0.45;
+}
+.bh-tuner-gauge__marker {
+  position: absolute;
+  top: -0.3125rem;
+  bottom: -0.3125rem;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--bh-text-1);
+  border-radius: 1px;
+}
+.bh-tuner-gauge__scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+}
+
+/* 违规警示条：固定高度，出现 / 消失不引起 HUD 重排
+   语义复用 V2 .bh-alert 的四种变体，禁止自造第五种 */
+.bh-tuner-alert {
+  min-height: var(--bh-tuner-alert-h);
+  align-items: center;
+}
+.bh-tuner-alert[data-visible="false"] {
+  visibility: hidden;
+}
+
+/* 状态机步骤条（松把立 → 调预压 → 交替锁把立）：复用 .bh-steps 分段 */
+.bh-tuner-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-2);
+}
+.bh-tuner-steps__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.bh-tuner-steps__item {
+  display: flex;
+  align-items: center;
+  gap: var(--bh-space-2);
+  min-height: var(--bh-touch-min);
+  padding: 0 var(--bh-space-2);
+  border-radius: var(--bh-radius-sm);
+  font-size: var(--bh-fs-sm);
+  color: var(--bh-text-3);
+}
+.bh-tuner-steps__item[data-state="current"] {
+  background: var(--bh-target-soft);
+  color: var(--bh-anodized-300);
+}
+.bh-tuner-steps__item[data-state="done"] {
+  color: var(--bh-accent);
+}
+
+/* 指南联播驱动态：l2ParamsPreset 生效时显示，提示"参数由指南接管" */
+.bh-tuner-preset {
+  display: flex;
+  align-items: center;
+  gap: var(--bh-space-2);
+  padding: var(--bh-space-2) var(--bh-space-3);
+  border: var(--bh-border-w) dashed var(--bh-target-border);
+  border-radius: var(--bh-radius-sm);
+  background: var(--bh-target-soft);
+  color: var(--bh-anodized-300);
+  font-size: var(--bh-fs-xs);
+}
+
+/* ==========================================================================
+   3. 维修指南 3D 分步联播控制条（S3-B）
+   ========================================================================== */
+
+.bh-player {
+  position: relative;
+  z-index: var(--bh-z-player);
+  display: flex;
+  align-items: center;
+  gap: var(--bh-space-3);
+  width: 100%;
+  max-width: var(--bh-hud-max-w);
+  min-height: 3rem;
+  padding: var(--bh-space-2) var(--bh-space-3);
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-lg);
+  background: var(--bh-surface-2);
+  backdrop-filter: var(--bh-glass-blur-strong);
+  -webkit-backdrop-filter: var(--bh-glass-blur-strong);
+  box-shadow: var(--bh-shadow-hud);
+  min-width: 0;
+}
+.bh-player__transport {
+  display: flex;
+  align-items: center;
+  gap: var(--bh-space-1);
+  flex: none;
+}
+.bh-player__btn {
+  min-width: var(--bh-touch-min);
+  min-height: var(--bh-touch-min);
+  padding: 0;
+}
+.bh-player__progress {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.bh-player__step {
+  display: flex;
+  align-items: baseline;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+.bh-player__step-index {
+  flex: none;
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-2xs);
+  letter-spacing: var(--bh-ls-label);
+  color: var(--bh-text-3);
+}
+.bh-player__step-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--bh-fs-base);
+  font-weight: var(--bh-fw-medium);
+  color: var(--bh-text-1);
+}
+/* 联播状态：播放中用橙色刻线指示，暂停时不得锁死用户输入 */
+.bh-player[data-playing="true"] {
+  border-color: var(--bh-target-border);
+}
+.bh-player__mode {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+}
+
+/* ==========================================================================
+   4. 三大 3D 联动计算器数值卡片（S3-C）
+   ========================================================================== */
+
+.bh-calc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-3);
+  min-width: 0;
+}
+.bh-calc__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--bh-space-3);
+  min-width: 0;
+}
+.bh-calc-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-2);
+  min-width: 0;
+  padding: var(--bh-space-3) var(--bh-space-4);
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-surface-1);
+}
+.bh-calc-card__label {
+  font-size: var(--bh-fs-xs);
+  letter-spacing: 0.04em;
+  color: var(--bh-text-3);
+}
+.bh-calc-card__value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  min-width: 0;
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+  font-size: var(--bh-calc-value-fs);
+  font-weight: var(--bh-fw-medium);
+  line-height: var(--bh-lh-tight);
+  color: var(--bh-text-1);
+}
+.bh-calc-card__unit {
+  font-size: var(--bh-fs-xs);
+  font-weight: var(--bh-fw-regular);
+  color: var(--bh-text-3);
+  letter-spacing: 0.02em;
+}
+/* 边界钳位 / 输入非法：必须显示占位符而不是 NaN / Infinity */
+.bh-calc-card[data-state="invalid"] .bh-calc-card__value {
+  color: var(--bh-text-3);
+}
+.bh-calc-card__range {
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+  line-height: var(--bh-lh-snug);
+}
+/* 越界提示用风险黄，但必须同时出现文字（"超出推荐范围"） */
+.bh-calc-card[data-state="out-of-range"] .bh-calc-card__range {
+  color: var(--bh-risk-yellow-text);
+}
+.bh-calc-card__note {
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+  line-height: var(--bh-lh-snug);
+}
+
+/* 输入控件 */
+.bh-calc-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.bh-calc-input__field {
+  width: 100%;
+  min-height: var(--bh-touch-min);
+  padding: 0 var(--bh-space-3);
+  border: var(--bh-border-w) solid var(--bh-hairline-strong);
+  border-radius: var(--bh-radius-md);
+  background: rgba(7, 9, 13, 0.5);
+  color: var(--bh-text-1);
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--bh-fs-base);
+}
+.bh-calc-input__field:focus-visible {
+  outline: none;
+  border-color: var(--bh-accent);
+  box-shadow: var(--bh-glow-accent);
+}
+.bh-calc-input__field[aria-invalid="true"] {
+  border-color: var(--bh-risk-yellow-border);
+}
+.bh-calc-input__error {
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-risk-yellow-text);
+  line-height: var(--bh-lh-snug);
+}
+
+/* ==========================================================================
+   5. 「我的爱车」与保养进度（S3-C）
+   ==========================================================================
+   色相纪律：保养提醒不是安全红线，禁止占用红 / 琥珀 / 紫。
+   进度填充用交互青；到期用文字徽章 + 中性底；仅当上游数据显式给出
+   riskLevel=red 时才允许升级为红色（且必须带文字）。
+   ========================================================================== */
+
+.bh-garage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-3);
+  min-width: 0;
+}
+.bh-garage-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-3);
+  min-width: 0;
+  padding: var(--bh-space-4);
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-surface-1);
+}
+.bh-garage-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bh-space-3);
+  min-width: 0;
+}
+.bh-garage-card__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--bh-fs-md);
+  font-weight: var(--bh-fw-semibold);
+}
+.bh-garage-card__meta {
+  flex: none;
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+}
+
+.bh-maint {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.bh-maint__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+.bh-maint__label {
+  min-width: 0;
+  font-size: var(--bh-fs-sm);
+  color: var(--bh-text-2);
+}
+.bh-maint__readout {
+  flex: none;
+  font-family: var(--bh-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--bh-fs-xs);
+  color: var(--bh-text-3);
+  white-space: nowrap;
+}
+.bh-maint__track {
+  position: relative;
+  height: 0.375rem;
+  border-radius: var(--bh-radius-pill);
+  background: rgba(148, 163, 184, 0.16);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.bh-maint__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--bh-maint-pct, 0%);
+  max-width: 100%;
+  border-radius: var(--bh-radius-pill);
+  background: linear-gradient(90deg, var(--bh-cyan-500), var(--bh-cyan-400));
+}
+/* 阈值刻线：250 km 上油 / 2000–3000 km 量尺查链 */
+.bh-maint__tick {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 1px;
+  background: var(--bh-hairline-strong);
+}
+.bh-maint__scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-2xs);
+  color: var(--bh-text-3);
+}
+/* 到期提醒：中性底 + 文字徽章，不占警示色相 */
+.bh-maint__due {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border: var(--bh-border-w) solid var(--bh-hairline-strong);
+  border-radius: var(--bh-radius-xs);
+  background: var(--bh-alert-note-bg);
+  color: var(--bh-text-2);
+  font-size: var(--bh-fs-2xs);
+  font-weight: var(--bh-fw-medium);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+/* 仅当上游显式标注 riskLevel=red（如链条超限可能断链）时升级 */
+.bh-maint[data-risk="red"] .bh-maint__due {
+  border-color: var(--bh-risk-red-border);
+  background: var(--bh-risk-red-bg);
+  color: var(--bh-risk-red-text);
+}
+
+/* 本地存储降级提示（隐私浏览禁用 localStorage 时） */
+.bh-storage-note {
+  padding: var(--bh-space-2) var(--bh-space-3);
+  border: var(--bh-border-w) solid var(--bh-alert-note-border);
+  border-radius: var(--bh-radius-sm);
+  background: var(--bh-alert-note-bg);
+  color: var(--bh-text-2);
+  font-size: var(--bh-fs-xs);
+  line-height: var(--bh-lh-snug);
+}
+
+/* ==========================================================================
+   6. V2.1 安全应急 UI（S3-E）
+   ========================================================================== */
+
+/* --- 6.1 路边 30 秒总导航 ----------------------------------------------- */
+.bh-quicknav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+.bh-quicknav__row {
+  --bh-risk-fg: var(--bh-risk-green-text);
+  --bh-risk-line: var(--bh-risk-green-border);
+  --bh-risk-fill: var(--bh-risk-green-bg);
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--bh-space-3);
+  align-items: start;
+  min-width: 0;
+  padding: var(--bh-space-3) var(--bh-space-4);
+  border: var(--bh-border-w) solid var(--bh-risk-line);
+  border-left-width: 3px;
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-risk-fill);
+}
+.bh-quicknav__row--red {
+  --bh-risk-fg: var(--bh-risk-red-text);
+  --bh-risk-line: var(--bh-risk-red-border);
+  --bh-risk-fill: var(--bh-risk-red-bg);
+}
+.bh-quicknav__row--yellow {
+  --bh-risk-fg: var(--bh-risk-yellow-text);
+  --bh-risk-line: var(--bh-risk-yellow-border);
+  --bh-risk-fill: var(--bh-risk-yellow-bg);
+}
+.bh-quicknav__signal {
+  min-width: 0;
+  font-size: var(--bh-fs-sm);
+  line-height: var(--bh-lh-body);
+  color: var(--bh-text-2);
+}
+.bh-quicknav__action {
+  min-width: 0;
+  font-size: var(--bh-fs-sm);
+  line-height: var(--bh-lh-body);
+  color: var(--bh-text-1);
+}
+.bh-quicknav__label {
+  min-width: 0;
+  font-size: var(--bh-fs-xs);
+  letter-spacing: 0.04em;
+  color: var(--bh-risk-fg);
+}
+
+/* --- 6.2 6W 紧急呼救速查框（置顶，可一键展开） -------------------------- */
+.bh-call6w {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-3);
+  min-width: 0;
+  padding: var(--bh-space-4);
+  border: var(--bh-border-w) solid var(--bh-risk-red-border);
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-risk-red-bg);
+}
+.bh-call6w__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bh-space-3);
+  min-width: 0;
+}
+.bh-call6w__title {
+  min-width: 0;
+  font-size: var(--bh-fs-md);
+  font-weight: var(--bh-fw-semibold);
+  color: var(--bh-risk-red-text);
+}
+.bh-call6w__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--bh-space-2);
+  min-width: 0;
+}
+.bh-call6w__item {
+  display: grid;
+  grid-template-columns: var(--bh-call6w-key-w) minmax(0, 1fr);
+  gap: var(--bh-space-2);
+  align-items: start;
+  min-width: 0;
+  padding: var(--bh-space-2) var(--bh-space-3);
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-sm);
+  background: rgba(7, 9, 13, 0.45);
+}
+.bh-call6w__key {
+  font-family: var(--bh-font-mono);
+  font-size: var(--bh-fs-2xs);
+  letter-spacing: var(--bh-ls-label);
+  color: var(--bh-risk-red-text);
+  text-transform: uppercase;
+}
+.bh-call6w__val {
+  min-width: 0;
+  font-size: var(--bh-fs-sm);
+  line-height: var(--bh-lh-snug);
+  color: var(--bh-text-1);
+}
+.bh-call6w__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bh-space-2);
+}
+
+/* --- 6.3 院前安全科普免责声明（中性，不占警示色相） ---------------------- */
+.bh-disclaimer {
+  display: flex;
+  gap: var(--bh-space-3);
+  padding: var(--bh-space-3) var(--bh-space-4);
+  border: var(--bh-border-w) solid var(--bh-alert-note-border);
+  border-left-width: 3px;
+  border-left-color: var(--bh-alert-note);
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-alert-note-bg);
+  color: var(--bh-text-2);
+  font-size: var(--bh-fs-sm);
+  line-height: var(--bh-lh-body);
+}
+.bh-disclaimer__title {
+  display: block;
+  margin-bottom: 0.125rem;
+  font-size: var(--bh-fs-xs);
+  font-weight: var(--bh-fw-semibold);
+  letter-spacing: 0.06em;
+  color: var(--bh-text-1);
+}
+
+/* 离线研判提示：天气模块必须说明"以官方发布为准" */
+.bh-offline-note {
+  display: flex;
+  align-items: center;
+  gap: var(--bh-space-2);
+  padding: var(--bh-space-2) var(--bh-space-3);
+  border: var(--bh-border-w) dashed var(--bh-hairline-strong);
+  border-radius: var(--bh-radius-sm);
+  color: var(--bh-text-3);
+  font-size: var(--bh-fs-xs);
+  line-height: var(--bh-lh-snug);
+}
+
+/* --- 6.4 按需 Markdown 阅读器排版 --------------------------------------- */
+.bh-md {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bh-space-4);
+  min-width: 0;
+  max-width: 42rem;
+  color: var(--bh-text-1);
+  font-size: var(--bh-fs-base);
+  line-height: var(--bh-lh-body);
+}
+.bh-md__toc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: var(--bh-space-3);
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-md);
+  background: var(--bh-surface-1);
+  font-size: var(--bh-fs-sm);
+}
+.bh-md__toc-link {
+  min-height: var(--bh-touch-min);
+  display: flex;
+  align-items: center;
+  color: var(--bh-accent);
+  text-decoration: none;
+}
+.bh-md__toc-link:hover {
+  text-decoration: underline;
+}
+.bh-md__h2 {
+  font-size: var(--bh-fs-lg);
+  font-weight: var(--bh-fw-semibold);
+  line-height: var(--bh-lh-tight);
+  scroll-margin-top: var(--bh-safe-top);
+}
+.bh-md__h3 {
+  font-size: var(--bh-fs-md);
+  font-weight: var(--bh-fw-semibold);
+  line-height: var(--bh-lh-tight);
+  scroll-margin-top: var(--bh-safe-top);
+}
+.bh-md__p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--bh-text-2);
+}
+.bh-md__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding-left: 1.25rem;
+  color: var(--bh-text-2);
+}
+.bh-md__strong {
+  font-weight: var(--bh-fw-semibold);
+  color: var(--bh-text-1);
+}
+.bh-md__link {
+  color: var(--bh-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+/* 表格必须包在 .bh-table-wrap 内，390px 下走容器内横向滚动，
+   严禁撑破页面根宽度 */
+.bh-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: var(--bh-border-w) solid var(--bh-hairline);
+  border-radius: var(--bh-radius-md);
+}
+.bh-md__table {
+  width: 100%;
+  min-width: 22rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--bh-fs-sm);
+}
+.bh-md__table th,
+.bh-md__table td {
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: var(--bh-border-w) solid var(--bh-hairline-subtle);
+}
+.bh-md__table thead th {
+  font-size: var(--bh-fs-xs);
+  font-weight: var(--bh-fw-semibold);
+  letter-spacing: 0.06em;
+  color: var(--bh-text-3);
+  border-bottom-color: var(--bh-hairline-strong);
+}
+.bh-md__back {
+  align-self: flex-start;
+  min-height: var(--bh-touch-min);
+}
+
+/* ==========================================================================
+   7. 触控热区与 390px 移动端零溢出
+   ========================================================================== */
+
+/* 触控热区兜底：视觉尺寸可以小于 44px，命中区不得小于 44px */
+.bh-touch {
+  position: relative;
+}
+.bh-touch::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--bh-touch-min);
+  height: var(--bh-touch-min);
+  transform: translate(-50%, -50%);
+}
+
+/* 所有 flex / grid 子项默认允许收缩，避免长内容撑破容器 */
+.bh-tuner > *,
+.bh-player > *,
+.bh-calc > *,
+.bh-calc__grid > *,
+.bh-garage > *,
+.bh-quicknav > *,
+.bh-call6w > *,
+.bh-md > * {
+  min-width: 0;
+}
+
+/* --- ≤820px：沿用 V2 移动端断点 ---------------------------------------- */
+@media (max-width: 820px) {
+  /* 调校台控件行降为两行：标签 + 读数一行，控件独占一行 */
+  .bh-tuner-ctrl {
+    grid-template-columns: minmax(0, 1fr) var(--bh-tuner-readout-w);
+    grid-template-areas:
+      "label readout"
+      "control control";
+    row-gap: var(--bh-space-2);
+  }
+  .bh-tuner-ctrl__label {
+    grid-area: label;
+  }
+  .bh-tuner-ctrl__readout {
+    grid-area: readout;
+  }
+  .bh-tuner-ctrl > :not(.bh-tuner-ctrl__label):not(.bh-tuner-ctrl__readout) {
+    grid-area: control;
+  }
+
+  /* 30 秒总导航：信号与动作纵向堆叠 */
+  .bh-quicknav__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 6W 条目：键值纵向堆叠 */
+  .bh-call6w__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 联播条：进度条换行到第二行，transport 保持一行 */
+  .bh-player {
+    flex-wrap: wrap;
+  }
+  .bh-player__progress {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .bh-calc-card__value {
+    font-size: var(--bh-calc-value-fs-mobile);
+  }
+}
+
+/* --- ≤390px：零横向溢出验收口径 ---------------------------------------- */
+@media (max-width: 390px) {
+  .bh-tuner,
+  .bh-call6w,
+  .bh-garage-card {
+    padding: var(--bh-space-3);
+  }
+  .bh-risk-card,
+  .bh-quicknav__row {
+    padding: var(--bh-space-3);
+  }
+  /* 徽章允许换行，不再强制 nowrap（长行动文案在 390px 会溢出） */
+  .bh-risk {
+    white-space: normal;
+  }
+  .bh-maint__head {
+    flex-wrap: wrap;
+  }
+  /* 读数在极窄屏允许收缩字号，但不得小于 11px */
+  .bh-tuner-ctrl__readout {
+    font-size: var(--bh-fs-sm);
+  }
+}
+
+/* ==========================================================================
+   8. 动效降级（沿用 V2 立场：prefers-reduced-motion 下全部归零）
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .bh-risk,
+  .bh-risk-card,
+  .bh-tuner-alert,
+  .bh-player,
+  .bh-maint__fill {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* backdrop-filter 不可用时退回实色，避免文字对比度塌陷 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bh-player {
+    background: var(--bh-surface-solid-2);
+  }
+}

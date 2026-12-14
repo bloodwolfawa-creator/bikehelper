@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import ts from "typescript";
 import assert from "node:assert/strict";
 import { Box3, BoxGeometry, Mesh, Vector3 } from "three";
 import { createServer } from "vite";
@@ -55,10 +57,11 @@ assert(
   args.length === 0 ||
     (args.length === 1 &&
       args[0] === "--mode=" + mode &&
-      ["full", "3d", "data"].includes(mode)),
-  "Expected --mode=full|3d|data",
+      ["full", "3d", "data", "safety"].includes(mode)),
+  "Expected --mode=full|3d|data|safety",
 );
 
+const checkGeometry = mode === "full" || mode === "3d";
 const server = await createServer({
   server: { middlewareMode: true, ws: false },
   optimizeDeps: { noDiscovery: true, include: [] },
@@ -83,6 +86,8 @@ try {
   const { ProceduralBikeAdapter, rearDerailleur, shifterCable } =
     await server.ssrLoadModule("/src/engine/bike.ts");
   const { release } = await server.ssrLoadModule("/src/engine/sceneTypes.ts");
+  const v3 = await server.ssrLoadModule("/src/data/v3-ids.ts");
+  const detailIds = { ...subsystemPartIds, ...v3.subsystemPartIds };
   const frozen = getAllExpectedPartIds();
   const active = new Set();
   const adapter = new ProceduralBikeAdapter();
@@ -122,7 +127,7 @@ try {
         new Set(variant.partIds),
       );
       ids.forEach((id) => active.add(id));
-      if (mode !== "data") {
+      if (checkGeometry) {
         const units = await adapter.load(assembly);
         try {
           assert.deepEqual(
@@ -161,7 +166,13 @@ try {
       ),
     ),
   );
-  if (mode !== "data") {
+  if (checkGeometry) {
+    const { FRONT_AXLE, CROWN, FORK_LENGTH, tyreGroundOffset, l2Anchors } =
+      await server.ssrLoadModule("/src/engine/frameDatums.ts");
+    assert.deepEqual(Object.keys(l2Anchors).sort(), Object.keys(subsystemPartIds).sort());
+    const nx = (CROWN[0] - FRONT_AXLE[0]) / FORK_LENGTH;
+    const ny = (CROWN[1] - FRONT_AXLE[1]) / FORK_LENGTH;
+    let minClearance = Infinity, maxGroundError = 0;
     for (const selection of combinations) {
       const label = Object.values(selection).join("+");
       const assembly = AssemblyResolver(selection);
@@ -179,20 +190,51 @@ try {
           units.every((u) => !u.box.isEmpty()),
           "Empty model in " + label,
         );
+        const tyres = units.filter(u => u.id === "tires_tubes" || u.id === "tires_tubeless");
+        assert.equal(tyres.length, 2);
+        const dy = tyreGroundOffset(units);
+        for (const tyre of tyres)
+          maxGroundError = Math.max(maxGroundError, Math.abs(tyre.origin[1] + tyre.box.min.y + dy));
+        const tyre = tyres.find(u => u.origin[0] === FRONT_AXLE[0]);
+        const tread = tyre.mesh.geometry.attributes.position;
+        let radius = 0, halfWidth = 0;
+        for (let i = 0; i < tread.count; i++) {
+          radius = Math.max(radius, Math.hypot(tread.getX(i), tread.getY(i)));
+          halfWidth = Math.max(halfWidth, Math.abs(tread.getZ(i)));
+        }
+        // A triangle touching the tyre's lateral envelope must lie wholly
+        // beyond its swept radius along the axle-to-crown direction.
+        const forkId = assembly.find(p => p.baseId === "suspension_fork").partId;
+        const geometry = units.find(u => u.id === forkId).mesh.geometry;
+        const vertices = geometry.attributes.position, index = geometry.index;
+        let clearance = Infinity;
+        for (let i = 0; i < (index?.count ?? vertices.count); i += 3) {
+          const ids = [0, 1, 2].map(k => index ? index.getX(i + k) : i + k);
+          const zs = ids.map(k => vertices.getZ(k));
+          if (Math.min(...zs) > halfWidth || Math.max(...zs) < -halfWidth) continue;
+          for (const k of ids)
+            clearance = Math.min(clearance, nx * (vertices.getX(k) - FRONT_AXLE[0])
+              + ny * (vertices.getY(k) - FRONT_AXLE[1]) - radius);
+        }
+        assert(Number.isFinite(clearance) && clearance > 0, label + " fork clearance " + clearance);
+        minClearance = Math.min(minClearance, clearance);
       } finally {
         release(units);
       }
     }
+    assert(maxGroundError <= 0.01);
+    assert.equal(combinations.length, 360);
+    console.log({ combinations: combinations.length, minClearance, maxGroundError });
   }
   for (const bench of L2SubsystemRegistry) {
     const ids = bench.parts.map((p) => p.id);
     assert.deepEqual(
       [...ids].sort(),
-      [...subsystemPartIds[bench.id]].sort(),
+      [...detailIds[bench.id]].sort(),
       bench.id,
     );
     ids.forEach((id) => active.add(id));
-    if (mode !== "data") {
+    if (checkGeometry) {
       // Include conditional parts even when they are hidden in the default preset.
       const selections = [
         defaultSelection,
@@ -231,7 +273,7 @@ try {
       }
     }
   }
-  if (mode !== "data") {
+  if (checkGeometry) {
     const parts = subsystemPartIds.drivetrain_shift
       .filter((id) => id.endsWith("_group"))
       .map((id) => ({
@@ -355,32 +397,70 @@ try {
           "topics",
         ].map(data),
       );
-    const expected = mode === "data" ? frozen : active;
+    const expected = mode === "full" ? active : frozen;
     // User-facing copy must never expose internal placeholders or design-doc notes.
     // Schema enum values are metadata the UI translates before rendering, so
     // those keys are skipped; anywhere else a bare enum id is a real leak.
-    const enumMetadataKeys = new Set([
-      "severity",
-      "verificationStatus",
-      "availability",
-    ]);
-    const enumIdentifier =
-      /\b(safety_critical|pending_searcher_check|implemented_v1|implemented_v2|schema_reserved|verified_primary)\b/;
-    const leaks = [];
-    const scan = (node, path, key) => {
-      if (typeof node === "string") {
-        if (enumMetadataKeys.has(key)) return;
-        if (/\[待|核验\]|设计书/.test(node) || enumIdentifier.test(node))
-          leaks.push(path + " :: " + node);
-        return;
-      }
-      if (Array.isArray(node))
-        return node.forEach((v, i) => scan(v, path + "[" + i + "]", key));
-      if (node && typeof node === "object")
-        return Object.entries(node).forEach(([k, v]) =>
-          scan(v, path + "." + k, k),
-        );
+    const source = ts.createSourceFile("schema.ts", readFileSync("src/data/schema.ts", "utf8"), ts.ScriptTarget.Latest);
+    const enumValues = new Set();
+    const collect = node => {
+      if (ts.isLiteralTypeNode(node) && ts.isStringLiteral(node.literal))
+        enumValues.add(node.literal.text);
+      else if (!ts.isTypeReferenceNode(node)) ts.forEachChild(node, collect);
     };
+    collect(source);
+    const enumPatterns = [...enumValues].map(value => [
+      value, new RegExp("(?<![A-Za-z0-9_])" + value.replaceAll(".", "\\.") + "(?![A-Za-z0-9_])"),
+    ]);
+    const admin = /CAPU|(?:28|二十八)\s*楼\s*办公室|考挂|借包.{0,8}(?:财务|缴费)|社团章程|社团行政|社团干部|社费|会费收缴|队内考核|押后考核|社长审批|队委会|队医宝典/i;
+    function copyLeak(value) {
+      // L2 is also the established UI label for the detail bench in V2 prose.
+      const prose = value.replace(/L2 (?=碟片实体)/g, "")
+        .replace(/\bsuspension (fork|frame)\b/g, "$1")
+        .replace(/\bmechanical (disc|single-piston)\b/g, "$1");
+      return /\[待|核验\]|设计书/.test(prose) || admin.test(prose) ||
+        enumPatterns.some(([, pattern]) => pattern.test(prose));
+    }
+    const metadata = new Set(["severity", "verificationStatus", "availability", "category",
+      "likelihood", "difficulty", "status", "riskLevel", "supportedRiskLevels", "actionDomain",
+      "knowledgeOrigin", "defaultAction", "decisionPriority", "license", "level", "mode", "url"]);
+    for (const value of enumValues) assert(copyLeak("状态：" + value), "Missing enum guard: " + value);
+    for (const text of ["由社长审批", "须参加押后考核", "CAPU", "上缴社费", "到28楼办公室", "押后考挂", "借包财务缴费"]) assert(copyLeak(text));
+    assert(!copyLeak("结伴骑行前检查车轮"));
+    const leaks = [];
+    function scan(node, path, key = "") {
+      if (typeof node === "string") {
+        if (admin.test(node) || (!metadata.has(key) && !/(Id|Ids)$/.test(key) && copyLeak(node)))
+          leaks.push(path + " :: " + node);
+      } else if (Array.isArray(node)) node.forEach((v, i) => scan(v, path + "[" + i + "]", key));
+      else if (node && typeof node === "object")
+        Object.entries(node).forEach(([k, v]) => scan(v, path + "." + k, k));
+    }
+    const safetyDir = "src/data/safety";
+    const hasSafety = existsSync(safetyDir + "/safety-topics.json");
+    if (mode === "safety" || (mode === "full" && existsSync(safetyDir))) {
+      assert(hasSafety, "Expected V2.1 safety pack in " + safetyDir);
+    }
+    if (hasSafety && (mode === "full" || mode === "safety")) {
+      const loadSafety = name => JSON.parse(readFileSync(safetyDir + "/" + name + ".json", "utf8"));
+      for (const [suffix, key, ids, target] of [
+        ["topics", "topicId", v3.topicIds, topics], ["guides", "guideId", v3.guideIds, guides],
+        ["symptoms", "symptomId", v3.symptomIds, symptoms], ["checklists", "checklistId", v3.checklistIds, checks],
+      ]) {
+        const records = loadSafety("safety-" + suffix);
+        assert.deepEqual(records.map(r => r[key]).sort(), [...ids].sort(), suffix);
+        target.push(...records);
+      }
+      scan(loadSafety("quick-nav-30s"), "quick-nav-30s");
+      const risks = loadSafety("risk-levels");
+      assert.deepEqual(risks.riskLevels.map(r => r.riskLevel).sort(), ["green", "red", "yellow"]);
+      scan(risks, "risk-levels");
+      for (const file of readdirSync(safetyDir, { recursive: true })) {
+        if (!file.endsWith(".md")) continue;
+        const content = readFileSync(safetyDir + "/" + file, "utf8");
+        assert(!copyLeak(content.replace(/https?:\/\/[^\s)]+/g, "")), "Copy leak in " + file);
+      }
+    }
     for (const [name, set] of Object.entries({
       "parts-knowledge": parts,
       "repair-maintenance-guides": guides,
@@ -402,11 +482,11 @@ try {
       // Stage 3 adds guide references against frozen IDs. Stage 4 replaces
       // the parts pack and must cover the entire frozen inventory in one pass.
       const expanded = [...knowledgeIds].some((id) => !active.has(id));
-      assert.deepEqual(knowledgeIds, expanded ? frozen : active);
+      assert.deepEqual(knowledgeIds, expanded ? expected : active);
     }
     const guideIds = new Set(guides.map((g) => g.guideId));
-    const target = (ids) => {
-      assert(ids.length > 0);
+    const target = (ids, allowEmpty = false) => {
+      assert(Array.isArray(ids) && (allowEmpty || ids.length > 0));
       for (const id of ids) assert(expected.has(id), "Unknown part " + id);
     };
     const link = (id) => assert(guideIds.has(id), "Unknown guide " + id);
@@ -424,19 +504,32 @@ try {
         );
       g.steps.forEach((s, i) => {
         assert.equal(s.stepIndex, i + 1);
-        target(s.highlightPartIds);
+        if (s.l2ParamsPreset) {
+          const keys = v3.simulatorParamKeys[s.enterL2SubsystemId] ?? [];
+          for (const [key, value] of Object.entries(s.l2ParamsPreset))
+            assert(keys.includes(key) && Number.isFinite(value), "Invalid preset " + key);
+        }
+        target(s.highlightPartIds, v3.guideIds.includes(g.guideId));
         if (s.enterL2SubsystemId)
-          assert(Object.hasOwn(subsystemPartIds, s.enterL2SubsystemId));
+          assert(Object.hasOwn(detailIds, s.enterL2SubsystemId));
       });
     }
     for (const s of symptoms)
       for (const c of s.possibleCauses) {
-        target(c.targetPartIds);
+        target(c.targetPartIds, s.category === "rider_safety");
         link(c.recommendedGuideId);
       }
+    function checkTargets(item) {
+      const nonMechanical = ["rider_safety", "weather"].includes(item.category);
+      if (nonMechanical) assert(["red", "yellow", "green"].includes(item.riskLevel), item.itemId);
+      target(item.targetPartIds, nonMechanical);
+    }
+    for (const category of ["rider_safety", "weather"])
+      checkTargets({ category, riskLevel: "yellow", targetPartIds: [] });
+    assert.throws(() => checkTargets({ category: "braking", targetPartIds: [] }));
     for (const list of checks)
       for (const item of list.items) {
-        target(item.targetPartIds);
+        checkTargets(item);
         if (item.recommendedGuideId) link(item.recommendedGuideId);
       }
     for (const p of principles) {
@@ -473,7 +566,12 @@ try {
       checks.flatMap((c) => c.items.map((i) => i.itemId)),
     );
     for (const t of topics) {
-      target(t.focusPartIds);
+      if (v3.topicIds.includes(t.topicId)) {
+        assert.equal(t.systemId, "rider_safety");
+        assert.deepEqual([...t.supportedRiskLevels].sort(), ["green", "red", "yellow"]);
+        assert(t.markdownChapterId?.trim(), t.topicId + " missing chapter");
+      }
+      target(t.focusPartIds, t.systemId === "rider_safety");
       for (const id of t.principleIds)
         assert(principleIds.has(id), "Unknown principle " + id);
       for (const id of t.guideIds) link(id);
@@ -503,7 +601,7 @@ try {
         " primary-source claims verified.",
     );
   }
-  if (mode !== "data") {
+  if (checkGeometry) {
     const { GlbAssetAdapter } = await server.ssrLoadModule(
       "/src/engine/GlbAssetAdapter.ts",
     );

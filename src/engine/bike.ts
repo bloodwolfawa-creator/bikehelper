@@ -1,3 +1,6 @@
+import { FRONT_X as front, REAR_X as rear, AXLE_Y as axle, TIRE as radius,
+  BB as bb, SEAT as seat, HEAD as head, CROWN as crown, forkLeg, FORK_LENGTH,
+  REAR_HALF_WIDTH, rearHalfWidthFor, CHAIN_Z, CHAIN_PITCH, pitchRadius, downTube } from "./frameDatums";
 import { VariantBuilderRegistry } from "./variants";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import * as T from "three";
@@ -20,38 +23,24 @@ import type { AssemblyPart } from "../data/assembly";
 import { localBox, type AssetAdapter, type Unit } from "./sceneTypes";
 
 const { alloy, steel, graphite, rubber, brass, bright } = palette;
-const front = 1.32,
-  rear = -1.35,
-  axle = 0.87,
-  radius = 0.82;
-const bb: Vec3 = [-0.3, 0.71, 0],
-  seat: Vec3 = [-0.62, 1.63, 0],
-  head: Vec3 = [0.78, 1.78, 0],
-  crown: Vec3 = [0.9, 1.55, 0];
 
-/* --- Drivetrain -----------------------------------------------------------
-   One chain pitch drives every sprocket radius, so the chain, the 11–51T
-   cassette, the 32T ring and the two 11T pulleys all mesh at the same scale. */
-const CHAIN_PITCH = 0.0266;
-const pitchRadius = (teeth: number) =>
-  CHAIN_PITCH / (2 * Math.sin(Math.PI / teeth));
 const COGS = [51, 45, 38, 32, 28, 24, 21, 18, 15, 13, 11];
 const RING_TEETH = 32,
   PULLEY_TEETH = 11;
 /** The chain runs on the 51T cog, so that plane is the chain line. */
-const CHAIN_Z = 0.086;
+
 const cogZ = (i: number) => CHAIN_Z - 0.003 + i * 0.0085;
 const R_COG = pitchRadius(COGS[0]),
   R_RING = pitchRadius(RING_TEETH),
   R_PULLEY = pitchRadius(PULLEY_TEETH);
 
 /** Guide pulley sits clear below the largest cog's outer edge. */
-const GUIDE: [number, number] = [
+export const GUIDE: [number, number] = [
   rear + Math.cos(-1.815) * (R_COG * 1.05 + 0.012 + R_PULLEY),
   axle + Math.sin(-1.815) * (R_COG * 1.05 + 0.012 + R_PULLEY),
 ];
 /** Long-cage (SGS) pulley spacing, angled down and forward. */
-const TENSION: [number, number] = [
+export const TENSION: [number, number] = [
   GUIDE[0] + 0.19 * Math.cos(-0.9076),
   GUIDE[1] + 0.19 * Math.sin(-0.9076),
 ];
@@ -64,8 +53,9 @@ const CHAIN_LOOP: Sprocket[] = [
 ];
 type Recipe = (f: Fabricator) => void;
 function wheel(f: Fabricator, x: number) {
+  const halfWidth = x === rear ? REAR_HALF_WIDTH : 0.14;
   f.ring([x, axle, 0], radius - 0.062, 0.034, graphite);
-  f.rod([x, axle, -0.095], [x, axle, 0.095], 0.038, steel);
+  f.rod([x, axle, -halfWidth], [x, axle, halfWidth], 0.038, steel);
   for (const side of [-1, 1]) {
     f.rod([x, axle, side * 0.07], [x, axle, side * 0.08], 0.075, graphite);
     for (let i = 0; i < 16; i++) {
@@ -110,7 +100,7 @@ function caliper(f: Fabricator, x: number, isCable: boolean) {
     for (const side of [-1, 1])
       f.oval([p[0], p[1], p[2] + side * 0.032], [0.045, 0.046, 0.019], alloy);
 }
-function recipes(isCable: boolean): Record<string, Recipe> {
+function recipes(isCable: boolean, rearHalfWidth: number): Record<string, Recipe> {
   return {
     frame_main(f) {
       f.rod(bb, head, 0.088, alloy, 0.065);
@@ -118,7 +108,7 @@ function recipes(isCable: boolean): Record<string, Recipe> {
       f.rod(bb, seat, 0.06, alloy);
       f.rod(crown, head, 0.079, graphite, 0.074);
       for (const s of [-1, 1]) {
-        const dropout: Vec3 = [rear, axle, s * 0.11];
+        const dropout: Vec3 = [rear, axle, s * (rearHalfWidth + 0.021)];
         f.rod(bb, dropout, 0.041, alloy, 0.025);
         f.rod(seat, dropout, 0.033, alloy, 0.021);
       }
@@ -126,28 +116,27 @@ function recipes(isCable: boolean): Record<string, Recipe> {
     },
     headset_assembly(f) {
       for (const [x, y] of [
-        [0.77, 1.8],
-        [0.9, 1.55],
+        head, crown,
       ])
         f.rod([x, y, 0], [x - 0.014, y + 0.035, 0], 0.079, steel);
     },
     stem(f) {
-      f.rod([0.76, 1.8, 0], [0.72, 1.92, 0], 0.048, graphite);
-      f.rod([0.72, 1.92, 0], [0.89, 1.97, 0], 0.044, graphite);
+      f.rod([0.76, head[1] + 0.02, 0], [0.72, head[1] + 0.14, 0], 0.048, graphite);
+      f.rod([0.72, head[1] + 0.14, 0], [0.89, head[1] + 0.19, 0], 0.044, graphite);
     },
     handlebar_grips(f) {
       for (const s of [-1, 1]) {
         f.cable(
           [
-            [0.89, 1.97, 0],
-            [0.9, 1.975, s * 0.18],
-            [0.85, 2.015, s * 0.44],
-            [0.79, 2.02, s * 0.6],
+            [0.89, head[1] + 0.19, 0],
+            [0.9, head[1] + 0.195, s * 0.18],
+            [0.85, head[1] + 0.235, s * 0.44],
+            [0.79, head[1] + 0.24, s * 0.6],
           ],
           0.024,
           steel,
         );
-        f.rod([0.84, 2.018, s * 0.45], [0.78, 2.02, s * 0.64], 0.037, rubber);
+        f.rod([0.84, head[1] + 0.238, s * 0.45], [0.78, head[1] + 0.24, s * 0.64], 0.037, rubber);
       }
     },
     saddle(f) {
@@ -169,50 +158,36 @@ function recipes(isCable: boolean): Record<string, Recipe> {
       f.rod(seat, [-0.633, 1.668, 0], 0.061, brass);
     },
     suspension_fork(f) {
-      f.rod([0.89, 1.56, -0.11], [0.89, 1.56, 0.11], 0.06, graphite);
+      f.rod(forkLeg(-1, 0), forkLeg(1, 0), 0.06, graphite);
       for (const s of [-1, 1]) {
-        f.rod([0.89, 1.56, s * 0.11], [1.035, 1.31, s * 0.12], 0.035, steel);
-        f.rod(
-          [1.032, 1.32, s * 0.12],
-          [front, axle, s * 0.12],
-          0.054,
-          graphite,
-          0.043,
-        );
-        f.rod([1.028, 1.33, s * 0.12], [1.04, 1.305, s * 0.12], 0.056, rubber);
+        f.rod(forkLeg(s, 0), forkLeg(s, 0.29), 0.035, steel);
+        f.rod(forkLeg(s, 0.28), forkLeg(s, FORK_LENGTH), 0.054, graphite, 0.043);
+        f.rod(forkLeg(s, 0.276), forkLeg(s, 0.3), 0.056, rubber);
       }
-      f.cable(
-        [
-          [1.05, 1.27, -0.12],
-          [1.005, 1.41, -0.09],
-          [0.99, 1.44, 0],
-          [1.005, 1.41, 0.09],
-          [1.05, 1.27, 0.12],
-        ],
-        0.033,
-        graphite,
-      );
+      const [x, y] = forkLeg(1, 0.33);
+      f.cable([forkLeg(-1, 0.33), [x, y + 0.09, -0.09], [x, y + 0.12, 0],
+        [x, y + 0.09, 0.09], forkLeg(1, 0.33)], 0.033, graphite);
     },
     brake_levers_hoses(f) {
       for (const s of [-1, 1]) {
-        const p: Vec3 = [0.84, 2.016, s * 0.425];
+        const p: Vec3 = [0.84, head[1] + 0.236, s * 0.425];
         f.box(p, [0.077, 0.054, 0.074], graphite);
-        f.rod(p, [0.92, 1.986, s * 0.56], 0.015, steel);
+        f.rod(p, [0.92, head[1] + 0.206, s * 0.56], 0.015, steel);
         if (isCable) {
           for (let i = 0; i < 3; i++)
             f.rod(
-              [0.86 + i * 0.018, 2.01, s * 0.4],
-              [0.87 + i * 0.018, 2.01, s * 0.4],
+              [0.86 + i * 0.018, head[1] + 0.23, s * 0.4],
+              [0.87 + i * 0.018, head[1] + 0.23, s * 0.4],
               0.017,
               brass,
             );
-        } else f.box([0.87, 2.046, s * 0.42], [0.075, 0.023, 0.059], steel);
+        } else f.box([0.87, head[1] + 0.266, s * 0.42], [0.075, 0.023, 0.059], steel);
         const end = s === 1 ? front : rear;
         f.cable(
           [
             p,
-            [1.06, 1.9, s * 0.3],
-            [1.1, 1.62, s * 0.17],
+            [1.06, head[1] + 0.12, s * 0.3],
+            [1.1, head[1] - 0.16, s * 0.17],
             [end === rear ? -0.53 : 1.04, end === rear ? 1.45 : 1.37, -0.1],
             [end - 0.11, axle + 0.14, -0.13],
           ],
@@ -284,7 +259,7 @@ function recipes(isCable: boolean): Record<string, Recipe> {
    future L2 explode bench only has to move the Groups — the recipes stay put.
    Every Group carries `userData.subPartId` and its own local pivot. */
 
-type Assembly = (id: string, major: Vec3, minor: Vec3) => Unit[];
+type Assembly = (id: string, major: Vec3, minor: Vec3, rearHalfWidth: number) => Unit[];
 
 function subAssembly(
   id: string,
@@ -331,35 +306,68 @@ const LINK_OFF = 0.026; // half the spacing between the two parallelogram links
 const LINK_HALF = 0.0145; // link half-width, and the radius of its pivot lobes
 const LINK_DEPTH = 0.044; // link thickness along the pivot pins
 
-/** The B axle, and the housing stop the shift cable's barrel adjuster screws into. */
-const RD_B: Vec3 = [rear - 0.024, 0.798, 0.215];
-const RD_STOP = v(RD_B).add(new T.Vector3(0.049, -0.016, -0.043));
-const RD_STOP_DIR = new T.Vector3(0.816, 0.574, -0.065).normalize();
+/* Rear-derailleur geometry. The tuning benches read their read-outs from these
+   same numbers, so a solved pose can never drift away from the mesh. */
 
-export function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
+/** The B axle: the hanger bolt the whole derailleur body turns about. It sits
+ *  well behind the dropout, off the axle→guide-pulley line, so turning about it
+ *  carries the guide pulley in and out of the cassette instead of along the
+ *  tangent of the largest cog. */
+export const RD_B: Vec3 = [rear - 0.1, 0.798, 0.215];
+/** The P pivot the cage hangs from, just above the guide pulley. */
+export const RD_P: Vec3 = [GUIDE[0] + 0.016, GUIDE[1] + 0.05, 0.126];
+const RD_SPAN = Math.hypot(RD_P[0] - RD_B[0], RD_P[1] - RD_B[1]),
+  RD_AX = (RD_P[0] - RD_B[0]) / RD_SPAN,
+  RD_AY = (RD_P[1] - RD_B[1]) / RD_SPAN;
+/** Across the links, in the plane the links swing in. */
+export const RD_ACROSS = new T.Vector3(-RD_AY, RD_AX, 0);
+export const rdArmZ = (t: number) =>
+  RD_B[2] - 0.004 + t * (RD_P[2] + 0.006 - (RD_B[2] - 0.004));
+/** A point on the linkage: `t` along the links from the B axle, `s` across them. */
+export const rdAlong = (t: number, s: number, z = rdArmZ(t)): Vec3 => [
+  RD_B[0] + RD_AX * RD_SPAN * t + s * LINK_OFF * RD_ACROSS.x,
+  RD_B[1] + RD_AY * RD_SPAN * t + s * LINK_OFF * RD_ACROSS.y,
+  z,
+];
+const RD_LINK = v(rdAlong(1, 0)).sub(v(rdAlong(0, 0)));
+export const RD_LINK_LEN = RD_LINK.length();
+export const RD_LINK_UP = RD_LINK.clone().normalize();
+/** The four pivot pins are parallel; this is their outboard direction. */
+export const RD_PIN_AXIS = new T.Vector3().crossVectors(RD_LINK_UP, RD_ACROSS).normalize();
+/**
+ * The axis a B-tension adjustment turns the body about, pointing inboard: a
+ * right-handed turn by a positive angle is the way the B screw drives it,
+ * swinging the cage back and opening the guide-pulley gap.
+ */
+export const RD_B_AXIS: Vec3 = [-RD_PIN_AXIS.x, -RD_PIN_AXIS.y, -RD_PIN_AXIS.z];
+/** The B-tension screw's seat on the knuckle, and the way it points. */
+export const RD_BT_DIR = new T.Vector3(-0.94, 0.34, 0).normalize();
+export const RD_B_SCREW = v(RD_B)
+  .addScaledVector(RD_PIN_AXIS, -0.008)
+  .addScaledVector(RD_BT_DIR, 0.028);
+/** The housing stop the shift cable's barrel adjuster screws into. */
+export const RD_STOP = v(RD_B).add(new T.Vector3(0.049, -0.016, -0.043));
+export const RD_STOP_DIR = new T.Vector3(0.816, 0.574, -0.065).normalize();
+/** The chain plane of the largest cog, where both pulleys ride. */
+export const RD_CHAIN_PLANE_Z = cogZ(0);
+/** Tooth-tip radii the guide-pulley gap is measured between. */
+export const RD_COG_TIP = R_COG * 1.05,
+  RD_PULLEY_TIP = R_PULLEY * 1.06;
+export const rdLift = (p: Vec3 | T.Vector3, d: number) =>
+  v(p as Vec3).addScaledVector(RD_PIN_AXIS, d);
+
+export function rearDerailleur(id: string, major: Vec3, minor: Vec3, rearHalfWidth = REAR_HALF_WIDTH): Unit[] {
   const [gx, gy] = GUIDE,
     [tx, ty] = TENSION;
   const B = RD_B,
-    P: Vec3 = [gx + 0.016, gy + 0.05, 0.126];
-  const span = Math.hypot(P[0] - B[0], P[1] - B[1]),
-    ax = (P[0] - B[0]) / span,
-    ay = (P[1] - B[1]) / span;
-  /** Across the links, in the plane the links swing in. */
-  const across = new T.Vector3(-ay, ax, 0);
-  const armZ = (t: number) =>
-    B[2] - 0.004 + t * (P[2] + 0.006 - (B[2] - 0.004));
-  const along = (t: number, s: number, z = armZ(t)): Vec3 => [
-    B[0] + ax * span * t + s * LINK_OFF * across.x,
-    B[1] + ay * span * t + s * LINK_OFF * across.y,
-    z,
-  ];
-  const linkVec = v(along(1, 0)).sub(v(along(0, 0))),
-    linkLen = linkVec.length(),
-    linkUp = linkVec.clone().normalize();
-  /** The four pivot pins are parallel; this is their outboard direction. */
-  const pinAxis = new T.Vector3().crossVectors(linkUp, across).normalize();
-  const lift = (p: Vec3 | T.Vector3, d: number) =>
-    v(p as Vec3).addScaledVector(pinAxis, d);
+    P = RD_P;
+  const across = RD_ACROSS,
+    pinAxis = RD_PIN_AXIS;
+  const armZ = rdArmZ,
+    along = rdAlong,
+    lift = rdLift;
+  const linkLen = RD_LINK_LEN,
+    linkUp = RD_LINK_UP;
   const point = (p: T.Vector3): Vec3 => [p.x, p.y, p.z];
 
   const body = partMaterial("derailleurBody");
@@ -372,7 +380,7 @@ export function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
   root.userData.subPartId = id;
 
   /* 1 — hanger_group: the frame dropout hook the derailleur threads into. */
-  const hA: Vec3 = [rear, axle, 0.114],
+  const hA: Vec3 = [rear, axle, rearHalfWidth + 0.015],
     hB: Vec3 = [B[0], B[1], 0.198];
   const hDelta = v(hB).sub(v(hA)),
     hLen = hDelta.length(),
@@ -381,8 +389,8 @@ export function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
     hSide = new T.Vector3().crossVectors(hUp, hAxis).normalize(),
     hMid = v(hA).lerp(v(hB), 0.5);
   /** The B-tension screw pushes against this tab on the hanger. */
-  const btDir = new T.Vector3(-0.94, 0.34, 0).normalize(),
-    btBase = lift(B, -0.008).addScaledVector(btDir, 0.028),
+  const btDir = RD_BT_DIR,
+    btBase = RD_B_SCREW.clone(),
     btTip = btBase.clone().addScaledVector(btDir, 0.038),
     tabPos = btTip.clone().addScaledVector(btDir, 0.007);
   root.add(
@@ -413,9 +421,9 @@ export function rearDerailleur(id: string, major: Vec3, minor: Vec3): Unit[] {
       // B-axle boss the derailleur threads into.
       f.rod([B[0], B[1], 0.186], [B[0], B[1], 0.206], 0.019, steel, 0.019, 18);
       // Hanger fixing screw at the dropout.
-      const s: Vec3 = [rear - 0.006, axle - 0.012, 0.108];
-      f.rod(s, [s[0], s[1], 0.124], 0.0125, steel, 0.0125, 16);
-      f.rod([s[0], s[1], 0.122], [s[0], s[1], 0.129], 0.0082, bright, 0.0082, 6);
+      const s: Vec3 = [rear - 0.006, axle - 0.012, rearHalfWidth + 0.009];
+      f.rod(s, [s[0], s[1], s[2] + 0.016], 0.0125, steel, 0.0125, 16);
+      f.rod([s[0], s[1], s[2] + 0.014], [s[0], s[1], s[2] + 0.021], 0.0082, bright, 0.0082, 6);
     }),
   );
 
@@ -739,7 +747,7 @@ export function shifterCable(id: string, major: Vec3, minor: Vec3): Unit[] {
   /** The handlebar centre-line between the stem and the grip. */
   const bar = (t: number): Vec3 => [
     0.9 - 0.05 * t,
-    1.975 + 0.04 * t,
+    head[1] + 0.195 + 0.04 * t,
     0.18 + 0.26 * t,
   ];
   const barDir = v(bar(1)).sub(v(bar(0))).normalize();
@@ -958,12 +966,9 @@ export function shifterCable(id: string, major: Vec3, minor: Vec3): Unit[] {
         f.cable(
           [
             point(barrelB),
-            [1.02, 1.83, 0.15],
-            [0.9, 1.74, 0.09],
-            [0.564, 1.566, 0.08],
-            [0.24, 1.245, 0.086],
-            [-0.084, 0.924, 0.093],
-            [-0.25, 0.775, 0.098],
+            [1.02, head[1] + 0.05, 0.15],
+            [0.9, head[1] - 0.04, 0.09],
+            downTube(0.8, 0.08), downTube(0.5, 0.086), downTube(0.2, 0.093), downTube(0.05, 0.098),
             [-0.825, 0.825, 0.096],
             [-1.2, 0.868, 0.15],
             point(housingEnd),
@@ -1094,8 +1099,10 @@ const travel: Record<string, [Vec3, Vec3]> = {
 };
 export class ProceduralBikeAdapter implements AssetAdapter {
   async load(parts: AssemblyPart[]): Promise<Unit[]> {
+    const rearHalfWidth = rearHalfWidthFor(parts[0]?.geometryHints);
     const build = recipes(
       parts.some((p) => p.partId === "brake_levers_mechanical"),
+      rearHalfWidth,
     );
     const units: Unit[] = [];
     for (const p of parts) {
@@ -1143,7 +1150,7 @@ export class ProceduralBikeAdapter implements AssetAdapter {
       const assembly = assemblies[p.baseId];
       if (assembly) {
         units.push(
-          ...assembly(p.partId, travel[p.baseId][0], travel[p.baseId][1]).map(batchAssembly),
+          ...assembly(p.partId, travel[p.baseId][0], travel[p.baseId][1], rearHalfWidth).map(batchAssembly),
         );
         continue;
       }

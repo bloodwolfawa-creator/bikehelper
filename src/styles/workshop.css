@@ -1,4 +1,6 @@
 @import "./tokens.css";
+@import "./v3-tokens.css";
+@import "./v3-components.css";
 @tailwind utilities;
 * {
   box-sizing: border-box;
@@ -49,7 +51,8 @@ svg {
   height: 17px;
   flex-shrink: 0;
 }
-header {
+/* Scoped to the app shell: V3 panels ship their own <header>/<nav>. */
+.app-header {
   height: 64px;
   display: flex;
   align-items: center;
@@ -58,7 +61,7 @@ header {
   gap: 16px;
   background: var(--bh-surface-solid-1);
 }
-header nav,
+.app-header nav,
 .row,
 .brand,
 .filters,
@@ -81,12 +84,12 @@ header nav,
   width: 30px;
   height: 30px;
 }
-nav button {
+.app-header nav button {
   border-color: transparent;
   background: transparent;
   color: var(--bh-text-2);
 }
-nav button[aria-current="page"] {
+.app-header nav button[aria-current="page"] {
   background: var(--bh-surface-solid-3);
   color: var(--bh-accent);
 }
@@ -369,7 +372,7 @@ a {
   color: var(--bh-accent);
 }
 @media (max-width: 780px) {
-  header {
+  .app-header {
     height: auto;
     display: grid;
     grid-template-columns: 1fr auto;
@@ -383,15 +386,15 @@ a {
     grid-column: 2;
     grid-row: 1;
   }
-  nav {
+  .app-header nav {
     grid-column: 1/-1;
     justify-content: space-between;
   }
-  nav button {
+  .app-header nav button {
     padding: 7px 4px;
     font-size: 12px;
   }
-  header nav {
+  .app-header nav {
     gap: 1px;
   }
   .safety {
@@ -403,8 +406,10 @@ a {
     min-height: 0;
   }
   .studio {
-    height: 64dvh;
-    min-height: 420px;
+    /* 调校台 HUD 的内容远高于视口：让 studio 随内容增长，画布拿到确定高度，
+       HUD 交给页面滚动，避免 flex 把画布压回 min-height。 */
+    height: auto;
+    min-height: 0;
   }
   .studio-head {
     padding: 13px 16px 0;
@@ -441,7 +446,9 @@ a {
     padding: 18px;
   }
   .canvas-wrap {
-    min-height: 100px;
+    flex: none;
+    height: 42dvh;
+    min-height: 300px;
   }
   .row button {
     font-size: 12px;
@@ -761,5 +768,48 @@ button.target:focus-visible {
   }
   .slot-summary__row {
     grid-template-columns: 4.5em minmax(0, 1fr) auto;
+  }
+}
+
+/* --- 调校台 HUD -------------------------------------------------------- */
+/* A tuner HUD is far taller than the V2 sliders, so the panel scrolls inside
+   its own box instead of pushing the canvas out of the studio. */
+.hud {
+  max-height: min(62dvh, 560px);
+  overflow-y: auto;
+  scrollbar-color: var(--bh-hairline-strong) transparent;
+}
+/* The truing HUD ships its own .hud wrapper; inside the shell it must not
+   draw a second card. */
+.hud .hud {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  overflow: visible;
+}
+
+/* 手机端：studio 改为随内容增长后，HUD 不再需要内部滚动条，整段交给页面滚动，
+   否则画布会被 flex 压回 min-height。放在上面 .hud 规则之后以覆盖 max-height。 */
+@media (max-width: 780px) {
+  .hud {
+    max-height: none;
+  }
+  /* 触控基线：返回整车 / 复位视角 / 工作台切换 / 拆解滑块 */
+  .hud .row button,
+  .camera-tools button,
+  .hud-slot {
+    min-height: var(--bh-touch-min);
+  }
+  .camera-tools button {
+    min-width: var(--bh-touch-min);
+  }
+  .slider input[type="range"] {
+    min-height: var(--bh-touch-min);
   }
 }
