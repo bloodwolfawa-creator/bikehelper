@@ -1,0 +1,458 @@
+{
+  "schemaVersion": "k0.r4-rear-six-presentation/v1",
+  "version": "k0.1.2-r4",
+  "baseDeltaVersion": "k0.1.1-r4",
+  "guideId": "repair.rear_derailleur_indexing",
+  "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+  "applicability": {
+    "match": "exact",
+    "requiredSlots": {
+      "slot.rear_frame": "hardtail_alloy_29",
+      "slot.fork": "air_suspension_120mm_boost",
+      "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+      "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+      "slot.brakes": "hydraulic_disc_2piston_pm",
+      "slot.wheelset": "wheelset_29_boost_ta_tube",
+      "slot.seatpost": "rigid_seatpost_alloy"
+    },
+    "basis": "后拨调校台 默认 11 速配置；不把试点外推到其它配置。"
+  },
+  "separation": "visible contains user-facing natural Chinese only; IDs, anchors, status and references stay outside visible.",
+  "entries": [
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#1",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "partId": "chain_1x",
+      "anchorId": "chain_1x",
+      "selectablePartId": "chain_1x",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "链条",
+        "sourceStepZh": "清洁并检查链条与后拨路线",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“清洁并检查链条与后拨路线”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/0/targets/0",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/0/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#1",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "partId": "rear_derailleur",
+      "anchorId": "rear_derailleur",
+      "selectablePartId": "rear_derailleur",
+      "subPartIds": [
+        "parallelogram_group",
+        "cage_and_pulleys_group"
+      ],
+      "visible": {
+        "shortNameZh": "后拨与导链架",
+        "sourceStepZh": "清洁并检查链条与后拨路线",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“清洁并检查链条与后拨路线”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/0/targets/1",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/0/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#1",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "partId": "cassette",
+      "anchorId": "cassette",
+      "selectablePartId": "cassette",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "飞轮",
+        "sourceStepZh": "清洁并检查链条与后拨路线",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“清洁并检查链条与后拨路线”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/0/targets/2",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/0/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#1",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "partId": "crankset_1x",
+      "anchorId": "crankset_1x",
+      "selectablePartId": "crankset_1x",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "牙盘与曲柄",
+        "sourceStepZh": "清洁并检查链条与后拨路线",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“清洁并检查链条与后拨路线”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/0/targets/3",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/0/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#2",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 2,
+      "partId": "shifter_cable",
+      "anchorId": "shifter_cable",
+      "selectablePartId": "shifter_cable",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "变速线管与内线",
+        "sourceStepZh": "检查线管、内线与尾勾",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“检查线管、内线与尾勾”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/1/targets/0",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/1/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#2",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 2,
+      "partId": "rear_derailleur",
+      "anchorId": "rear_derailleur",
+      "selectablePartId": "rear_derailleur",
+      "subPartIds": [
+        "drive.stop",
+        "drive.adjuster",
+        "hanger_group"
+      ],
+      "visible": {
+        "shortNameZh": "后拨连接与尾勾",
+        "sourceStepZh": "检查线管、内线与尾勾",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“检查线管、内线与尾勾”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/1/targets/1",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/1/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#2",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 2,
+      "partId": "frame_main",
+      "anchorId": "frame_main",
+      "selectablePartId": "frame_main",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "车架与尾勾连接处",
+        "sourceStepZh": "检查线管、内线与尾勾",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“检查线管、内线与尾勾”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/1/targets/2",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/1/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#3",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 3,
+      "partId": "rear_derailleur",
+      "anchorId": "rear_derailleur",
+      "selectablePartId": "rear_derailleur",
+      "subPartIds": [
+        "parallelogram_group"
+      ],
+      "visible": {
+        "shortNameZh": "后拨连杆组",
+        "sourceStepZh": "在最小与最大飞轮检查限位",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“在最小与最大飞轮检查限位”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/2/targets/0",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/2/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#3",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 3,
+      "partId": "cassette",
+      "anchorId": "cassette",
+      "selectablePartId": "cassette",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "飞轮",
+        "sourceStepZh": "在最小与最大飞轮检查限位",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“在最小与最大飞轮检查限位”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/2/targets/1",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/2/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#3",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 3,
+      "partId": "chain_1x",
+      "anchorId": "chain_1x",
+      "selectablePartId": "chain_1x",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "链条",
+        "sourceStepZh": "在最小与最大飞轮检查限位",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“在最小与最大飞轮检查限位”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/2/targets/2",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/2/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#4",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 4,
+      "partId": "shifter_cable",
+      "anchorId": "shifter_cable",
+      "selectablePartId": "shifter_cable",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "后变速线管",
+        "sourceStepZh": "用微调修正中间档位",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“用微调修正中间档位”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/3/targets/0",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/3/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#4",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 4,
+      "partId": "rear_derailleur",
+      "anchorId": "rear_derailleur",
+      "selectablePartId": "rear_derailleur",
+      "subPartIds": [
+        "drive.adjuster"
+      ],
+      "visible": {
+        "shortNameZh": "后拨微调",
+        "sourceStepZh": "用微调修正中间档位",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“用微调修正中间档位”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/3/targets/1",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/3/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#4",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 4,
+      "partId": "cassette",
+      "anchorId": "cassette",
+      "selectablePartId": "cassette",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "飞轮",
+        "sourceStepZh": "用微调修正中间档位",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“用微调修正中间档位”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/3/targets/2",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/3/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#5",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 5,
+      "partId": "rear_derailleur",
+      "anchorId": "rear_derailleur",
+      "selectablePartId": "rear_derailleur",
+      "subPartIds": [
+        "drive.b-tension",
+        "b_knuckle_group",
+        "guide_pulley_group",
+        "cage_and_pulleys_group"
+      ],
+      "visible": {
+        "shortNameZh": "后拨与导轮组",
+        "sourceStepZh": "检查 B 张力与全档位表现",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“检查 B 张力与全档位表现”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/4/targets/0",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/4/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#5",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 5,
+      "partId": "cassette",
+      "anchorId": "cassette",
+      "selectablePartId": "cassette",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "飞轮",
+        "sourceStepZh": "检查 B 张力与全档位表现",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“检查 B 张力与全档位表现”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/4/targets/1",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/4/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#5",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 5,
+      "partId": "chain_1x",
+      "anchorId": "chain_1x",
+      "selectablePartId": "chain_1x",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "链条",
+        "sourceStepZh": "检查 B 张力与全档位表现",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“检查 B 张力与全档位表现”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/4/targets/2",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/4/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#6",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 6,
+      "partId": "rear_derailleur",
+      "anchorId": "rear_derailleur",
+      "selectablePartId": "rear_derailleur",
+      "subPartIds": [
+        "parallelogram_group",
+        "cage_and_pulleys_group"
+      ],
+      "visible": {
+        "shortNameZh": "后拨与导链架",
+        "sourceStepZh": "路试并回查异常",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“路试并回查异常”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/5/targets/0",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/5/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#6",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 6,
+      "partId": "cassette",
+      "anchorId": "cassette",
+      "selectablePartId": "cassette",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "飞轮",
+        "sourceStepZh": "路试并回查异常",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“路试并回查异常”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/5/targets/1",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/5/returnContext"
+      }
+    },
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#6",
+      "guideId": "repair.rear_derailleur_indexing",
+      "step": 6,
+      "partId": "chain_1x",
+      "anchorId": "chain_1x",
+      "selectablePartId": "chain_1x",
+      "subPartIds": [],
+      "visible": {
+        "shortNameZh": "链条",
+        "sourceStepZh": "路试并回查异常",
+        "returnActionZh": "返回本步骤",
+        "returnHintZh": "回到“路试并回查异常”，保留当前配置、调校结果、限制原因和告警。"
+      },
+      "internal": {
+        "baseTargetRef": "k0-r4/data/rear-six-r4-map.json#/steps/5/targets/2",
+        "dynamicReturnContextRef": "k0-r4/data/rear-six-r4-map.json#/steps/5/returnContext"
+      }
+    }
+  ],
+  "stepNotices": [
+    {
+      "runtimeStepKey": "repair.rear_derailleur_indexing#3",
+      "visible": {
+        "focusLimitZh": "后拨与连杆组可以定位；高、低限位螺钉随连杆组显示，不能单独点选。"
+      }
+    }
+  ],
+  "returnMessages": {
+    "withoutOriginatingStep": {
+      "actionZh": "查看后拨指南",
+      "userMessageZh": "打开后变速指南概览，不自动进入任何步骤。",
+      "destination": "guide_overview",
+      "step": null
+    },
+    "fallbacks": [
+      {
+        "when": "slot.drivetrain_rear=single_speed_kit",
+        "actionZh": "返回指南目录",
+        "userMessageZh": "单速配置没有后拨调校流程，已返回原指南目录。",
+        "status": "blocked",
+        "destination": "original_guide_catalog"
+      },
+      {
+        "when": "配置不是试点默认配置且不是单速",
+        "actionZh": "返回指南目录",
+        "userMessageZh": "当前配置尚未核验此联动，已返回原指南目录。",
+        "status": "unknown",
+        "destination": "original_guide_catalog"
+      },
+      {
+        "when": "真实 partId、内容 ID、步骤或锚点缺失",
+        "actionZh": "返回指南目录",
+        "userMessageZh": "对应内容尚未接入三维视图，已返回原指南目录。",
+        "status": "unknown",
+        "destination": "original_guide_catalog"
+      },
+      {
+        "when": "返回上下文不完整或已失效",
+        "actionZh": "返回指南目录",
+        "userMessageZh": "原操作现场已失效，已安全返回原指南目录。",
+        "status": "unknown",
+        "destination": "original_guide_catalog"
+      }
+    ]
+  },
+  "stateDisplay": {
+    "targetSelectedActual": "分别保留目标档、选中档和实落档，不用目标值覆盖实落值。",
+    "manualLimits": "手动限位后的 H/L、实落档、限制原因和告警按当前状态原样保留。",
+    "solverAuthority": "IF04 读数以当前求解结果为准，映射数据不生成或修正读数。",
+    "defaultPresetOnReturn": false,
+    "limitsAndWarnings": "当前求解结果中的 limits 与 warnings 原样传给既有显示区；短名称和返回文字不替代、不删改这些限制与告警。",
+    "noTutorialAdded": true
+  },
+  "integrationStatus": "not_run"
+}

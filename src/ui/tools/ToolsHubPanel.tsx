@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { runBoundaryChecks } from "./boundaryChecks";
 import { BikeFittingRuler } from "./BikeFittingRuler";
 import { GearRatioCalculator } from "./GearRatioCalculator";
-import { MyGaragePanel } from "./MyGaragePanel";
+import { MyGaragePanel, type GarageActions } from "./MyGaragePanel";
 import { TireSagCalculator } from "./TireSagCalculator";
 import "../../styles/tools.css";
 
@@ -16,7 +16,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 /** The three linked calculators plus 「我的爱车」, mounted by the app shell. */
-export function ToolsHubPanel() {
+export function ToolsHubPanel({onActivate}: GarageActions) {
   const [tab, setTab] = useState<TabId>("tyre");
   const [showChecks, setShowChecks] = useState(false);
   const checks = useMemo(() => (showChecks ? runBoundaryChecks() : []), [showChecks]);
@@ -46,7 +46,7 @@ export function ToolsHubPanel() {
       {tab === "tyre" ? <TireSagCalculator /> : null}
       {tab === "gear" ? <GearRatioCalculator /> : null}
       {tab === "fitting" ? <BikeFittingRuler /> : null}
-      {tab === "garage" ? <MyGaragePanel /> : null}
+      {tab === "garage" ? <MyGaragePanel onActivate={onActivate} /> : null}
 
       <footer className="bh-tools__foot">
         <button

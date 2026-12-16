@@ -1,0 +1,943 @@
+{
+  "schemaVersion": "k0.r4-if05-links/v1",
+  "version": "k0.1.1-r4",
+  "guideId": "repair.rear_derailleur_indexing",
+  "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+  "returnSemantics": "returnTo is the static originating-step locator; restore the dynamic workbench and scene context from rear-six-r4-map.json and return-policy.json.",
+  "integration": {
+    "status": "not_run"
+  },
+  "links": [
+    {
+      "partId": "chain_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "anchorId": "chain_1x",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "chain_1x",
+        "camera": "guide",
+        "progress": 0.35
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "anchorId": "rear_derailleur",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "chain_1x",
+        "camera": "guide",
+        "progress": 0.35
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "anchorId": "cassette",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "chain_1x",
+        "camera": "guide",
+        "progress": 0.35
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "crankset_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "anchorId": "crankset_1x",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "chain_1x",
+        "camera": "guide",
+        "progress": 0.35
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "shifter_cable",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 2,
+      "anchorId": "shifter_cable",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "shifter_cable",
+        "camera": "guide",
+        "progress": 0.5
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 2,
+      "anchorId": "rear_derailleur",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "shifter_cable",
+        "camera": "guide",
+        "progress": 0.5
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "frame_main",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 2,
+      "anchorId": "frame_main",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "shifter_cable",
+        "camera": "guide",
+        "progress": 0.5
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 3,
+      "anchorId": "rear_derailleur",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.65
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 3,
+      "anchorId": "cassette",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.65
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "chain_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 3,
+      "anchorId": "chain_1x",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.65
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "shifter_cable",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 4,
+      "anchorId": "shifter_cable",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "shifter_cable",
+        "camera": "guide",
+        "progress": 0.45
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 4,
+      "anchorId": "rear_derailleur",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "shifter_cable",
+        "camera": "guide",
+        "progress": 0.45
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 4,
+      "anchorId": "cassette",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "shifter_cable",
+        "camera": "guide",
+        "progress": 0.45
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 5,
+      "anchorId": "rear_derailleur",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.55
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 5,
+      "anchorId": "cassette",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.55
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "chain_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 5,
+      "anchorId": "chain_1x",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.55
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 6,
+      "anchorId": "rear_derailleur",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.1
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 6,
+      "anchorId": "cassette",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.1
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    },
+    {
+      "partId": "chain_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 6,
+      "anchorId": "chain_1x",
+      "variants": {
+        "slot.rear_frame": [
+          "hardtail_alloy_29"
+        ],
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ],
+        "slot.drivetrain_front": [
+          "crankset_1x_32t_narrow_wide"
+        ],
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ],
+        "slot.brakes": [
+          "hydraulic_disc_2piston_pm"
+        ],
+        "slot.wheelset": [
+          "wheelset_29_boost_ta_tube"
+        ],
+        "slot.seatpost": [
+          "rigid_seatpost_alloy"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.1
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "Exact D-01 default 11-speed configuration; r4 default_11s_1x IF01 part and focus anchor checked. Dynamic return context is defined in rear-six-r4-map.json."
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper rear guide mapping",
+          "src/assets/systems/drive/rest.json#default_11s_1x",
+          "K0 k0.1.0",
+          "后拨调校台"
+        ]
+      }
+    }
+  ]
+}

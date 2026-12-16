@@ -25,7 +25,7 @@ export function OfflineStatusBadge() {
   if (!status.online) {
     return (
       <span className="bh-chip" role="status" aria-live="polite">
-        离线模式 · 急救速查可用
+        {status.offlineReady ? "离线模式 · 急救速查可用" : "离线模式 · 离线资源尚未确认"}
       </span>
     );
   }

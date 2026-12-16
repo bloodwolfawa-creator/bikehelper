@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "k0.r4-return-policy/v1",
+  "version": "k0.1.1-r4",
+  "guideId": "repair.rear_derailleur_indexing",
+  "pilotConfiguration": {
+    "status": "allowed",
+    "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+    "requiredSlots": {
+      "slot.rear_frame": "hardtail_alloy_29",
+      "slot.fork": "air_suspension_120mm_boost",
+      "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+      "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+      "slot.brakes": "hydraulic_disc_2piston_pm",
+      "slot.wheelset": "wheelset_29_boost_ta_tube",
+      "slot.seatpost": "rigid_seatpost_alloy"
+    },
+    "basis": "后拨调校台 默认 11 速配置；不把试点外推到其它配置。"
+  },
+  "entryConditions": [
+    "指南 ID 与六步步骤键必须存在。",
+    "当前配置必须精确匹配试点配置。",
+    "目标真实 partId 必须存在于当前 r4 注册树，且对应锚点已核实。",
+    "进入画面前保存原页面、配置、步骤、当前调校状态及三维返回上下文。"
+  ],
+  "statePolicy": {
+    "targetSelectedActual": "分别保留目标档、选中档和实落档，不用目标值覆盖实落值。",
+    "manualLimits": "手动限位后的 H/L、实落档、限制原因和告警按当前状态原样保留。",
+    "defaultPresetOnReturn": false,
+    "solverAuthority": "IF04 读数以当前求解结果为准，映射数据不生成或修正读数。",
+    "sceneContext": [
+      "route",
+      "selectedId",
+      "level",
+      "progress",
+      "cameraOwner",
+      "resumeCamera",
+      "cameraPose"
+    ],
+    "workbenchContext": [
+      "route",
+      "configId",
+      "guideId",
+      "step",
+      "tuningState",
+      "warnings"
+    ],
+    "history": "同一试点连续进退更新现有上下文，不重复压入历史栈或创建第二个三维实例。"
+  },
+  "partSelection": {
+    "withOriginatingStep": "返回原指南 ID 与原步骤。",
+    "withoutOriginatingStep": "打开后拨指南概览，step=null；不猜测当前步骤。",
+    "unknownPart": "不跳转其它零件，返回原指南目录。"
+  },
+  "invalidFallbacks": [
+    {
+      "when": "slot.drivetrain_rear=single_speed_kit",
+      "status": "blocked",
+      "destination": "original_guide_catalog",
+      "focusPartId": null,
+      "userMessageZh": "单速配置没有后拨调校流程，已返回原指南目录。"
+    },
+    {
+      "when": "配置不是试点默认配置且不是单速",
+      "status": "unknown",
+      "destination": "original_guide_catalog",
+      "focusPartId": null,
+      "userMessageZh": "当前配置尚未核验此联动，已返回原指南目录。"
+    },
+    {
+      "when": "真实 partId、内容 ID、步骤或锚点缺失",
+      "status": "unknown",
+      "destination": "original_guide_catalog",
+      "focusPartId": null,
+      "userMessageZh": "对应内容尚未接入三维视图，已返回原指南目录。"
+    },
+    {
+      "when": "返回上下文不完整或已失效",
+      "status": "unknown",
+      "destination": "original_guide_catalog",
+      "focusPartId": null,
+      "userMessageZh": "原操作现场已失效，已安全返回原指南目录。"
+    }
+  ],
+  "metadata": {
+    "integrationStatus": "not_run",
+    "internalStatusVisibility": "状态码和 partId 只供接入层使用，前台仅显示 userMessageZh。",
+    "sources": [
+      "整车与指南往返",
+      "后拨定位与返回",
+      "后拨调校台"
+    ]
+  }
+}

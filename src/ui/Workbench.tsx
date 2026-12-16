@@ -1,3 +1,5 @@
+import {readings,guideId} from "../features/link";
+import {displayState} from "../v4/integration/presentation";
 import { Suspense, lazy, useMemo } from "react";
 import { ArrowLeft, Focus, Layers, RotateCw, ScanLine } from "lucide-react";
 import { selectedVariants, type AssemblyPart } from "../data/assembly";
@@ -78,6 +80,9 @@ export function L2WorkbenchShell({
     () => d.evaluateState?.(s.l2Params) ?? IDLE_STATE,
     [d, s.l2Params],
   );
+  const position=d.id==="drivetrain_shift"
+    ? readings(s.slotSelection,s.l2Params,s.guide===guideId?s.guideStep:null,s.l2ParamsPreset?"step":"adjust")
+    : undefined;
   const onChange = (key: string, value: number) =>
     patch({
       l2Params: { ...useView.getState().l2Params, [key]: value },
@@ -143,7 +148,7 @@ export function L2WorkbenchShell({
           <TunerHuds.drivetrain_shift
             params={s.l2Params}
             onChange={onChange}
-            state={state}
+            state={position?displayState(state,position):state}
           />
         </Suspense>
       )}

@@ -1,0 +1,70 @@
+/* The bike and panel occupy distinct tracks. Header and aid never live inside a scroller. */
+.u3 .u3-top{background:#10161e;gap:8px}
+.u3 .u3-top .u2-brand{margin-right:auto}
+.u3 .u3-top button{padding:9px 16px;min-width:48px}
+.u3 .u3-top button.u2-aid{margin-left:12px}
+.u3 .u2-space[data-panel=true]{grid-template-columns:minmax(0,1fr) clamp(340px,29vw,420px)}
+.u3 .u2-sheet{scrollbar-gutter:stable;scroll-padding-top:68px;overflow-x:hidden}
+.u3 .u2-sheet>.u3-heading{z-index:4;min-height:60px;border-bottom:1px solid #344150;margin-bottom:10px}
+.u3 .u2-sheet>.u3-heading .u3-close{min-width:44px;width:auto;color:#e2eaf4}
+.u3 .u3-link{display:flex;text-align:left;gap:14px;width:100%;padding:13px 9px;background:transparent;border-color:transparent;border-bottom-color:#354150}
+.u3 .u3-link>svg:first-child{color:#7dd3fc;width:21px;height:21px}
+.u3 .u3-link>span{flex:1}
+.u3 .u3-link small{display:block;margin-top:5px;color:#b6c1cf;line-height:1.55;font-size:13px;font-weight:400}
+.u3 .u3-link:hover{background:#203047}
+.u3 .u2-notice{max-width:60%}
+.u3 .entry-reading{font-variant-numeric:tabular-nums}
+.u3 .u2-controls .u2-track input:focus-visible{outline-offset:-2px}
+.u3 .u2-sheet .i-front input[type=range]{min-height:44px}
+.u3 .u2-sheet .i-row,.u3 .u2-sheet .row{flex-wrap:wrap}
+.u3 .u2-sheet :is(input,select,button){max-width:100%}
+.u3 .u2-sheet select{min-width:0}
+.u3[data-full=true]{grid-template-rows:auto minmax(0,1fr)}
+.u3[data-full=true] :is(.u2-stage,.u2-meta,.u2-dock){display:none}
+.u3[data-full=true] .u2-space{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.u3[data-full=true] .u2-sheet{padding:0 max(16px,calc((100% - 940px)/2)) 42px;background:#121a25;border:none}
+.u3[data-full=true] .u2-sheet>.u3-heading{background:#121a25;position:sticky;top:0}
+.u3 .u3-guide .u2-inner{padding:12px 0 72px;max-width:760px}
+.u3 .u3-guide .u2-inner h1{font-size:clamp(21px,3vw,28px)}
+.u3 .u3-guide input[type=range]{min-height:44px}
+.u3 .u3-guide .bh-dt-gears button{min-width:0}
+.u3 .u2-sheet .u2-inner details :is(button,input,summary){scroll-margin-top:0}
+.u3 .u2-sheet .u2-inner summary{min-height:44px}
+.u3[data-full=true] .u2-sheet .u2-steps{align-items:stretch}
+@media(max-width:760px){
+ .u3 .u3-top{display:grid;grid-template-columns:1.25fr repeat(4,1fr);gap:3px;padding:5px 7px}
+ .u3 .u3-top button{flex-direction:column;min-height:50px;gap:3px;padding:4px 0;font-size:13px}
+ .u3 .u3-top button.u2-aid{margin-left:0}
+ .u3 .u2-notice{max-width:none}
+ .u3:not([data-full=true]) .u2-space[data-panel=true]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,1fr) clamp(230px,40dvh,375px)}
+ .u3:not([data-full=true]):has(.u2-sheet){grid-template-rows:auto auto minmax(calc(200px + clamp(230px,40dvh,375px)),1fr)}
+ .u3:has(.u2-sheet) .u2-dock{display:none}
+ .u3 .u2-sheet{scrollbar-gutter:auto;padding-inline:12px}
+ .u3 .u2-sheet>.u3-heading{min-height:52px;padding-block:4px}
+ .u3 .u3-link{padding:9px 6px}
+ .u3 .u3-guide .u2-copy{font-size:15px}
+ .u3 .u3-guide .u2-steps{justify-content:space-between}
+ .u3 .u3-guide .u2-steps button{flex:1 0 auto;margin:0}
+}
+@media(max-height:620px){
+ .u3:has(.u2-sheet) .u2-dock{display:none}
+ .u3 .u3-top{position:sticky;top:0;z-index:5}
+}
+.u3 .u3-slots{display:grid;gap:12px}
+.u3 .u3-slots label{display:grid;gap:6px}
+.u3 .u3-slots label select{width:100%;max-width:100%}
+.u3 .u3-slots label,.u3 .u3-slots{min-width:0}
+.u3 .u3-service .hud{position:static;max-height:none;width:auto}
+.u3 .u2-sheet .bh-tools__tabs{flex-wrap:wrap}
+.u3 .u2-sheet .bh-tools{max-width:100%;min-width:0}
+.u3[data-full=true]:has(.u2-sheet){grid-template-rows:auto minmax(0,1fr)}
+
+.u3[data-active="aid"] .u3-top .u2-aid{background:#532531;color:#ffdae0;border-color:#d27681}
+.u3 .u3-service,.u3 .u2-sheet .bh-tools{overflow-wrap:anywhere}
+.u3[data-active="utilities"] .bh-tools__heading{display:none}
+@media(max-width:760px){
+ .u3[data-active="more"] .u3-link{min-height:46px;padding-block:5px}
+ .u3[data-active="more"] .u3-link:not([data-to="utilities"]) small{display:none}
+ .u3[data-active="more"] .u3-link small{margin-top:1px}
+ .u3[data-active="more"] .u3-heading{margin-bottom:3px}
+}

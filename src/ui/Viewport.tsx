@@ -28,6 +28,8 @@ const shadowCasters = new Set([
   "saddle",
 ]);
 const defaultAdapter = new ProceduralBikeAdapter();
+import {createFrameGate} from "../engine/assets/frameGate";
+import {createOverviewCache} from "../engine/assets/overview";
 interface Props {
   parts: AssemblyPart[];
   bench?: L2SubsystemDefinition;
@@ -41,9 +43,10 @@ function Model({
   adapter = defaultAdapter,
   applySag,
   fittingOverlay,
+  overview,
   onHover,
   onError,
-}: { onHover: (s: string) => void; onError: (s: string) => void } & Props) {
+}: { overview:ReturnType<typeof createOverviewCache>; onHover: (s: string) => void; onError: (s: string) => void } & Props) {
   const [units, setUnits] = useState<Unit[]>([]);
   const refs = useRef<Orbit>(null);
   const showFitting = useView(s => s.fittingOverlay);
@@ -54,7 +57,10 @@ function Model({
     following: false,
   });
   const hovered = useRef("");
-  const { size, gl } = useThree();
+  const {size,gl}=useThree();
+  const gate=useMemo(()=>(!bench && adapter===defaultAdapter)||bench?.id==="drivetrain_shift"
+    ?createFrameGate(gl.getContext() as WebGL2RenderingContext):undefined,[bench,gl,adapter]);
+  useEffect(()=>()=>gate?.clear(),[gate]);
   const vectors = useMemo(
     () => ({
       target: new T.Vector3(),
@@ -77,14 +83,18 @@ function Model({
     setUnits([]);
     onHover("");
     onError("");
+    const reuse=!bench && adapter===defaultAdapter;
+    const relinquish=reuse?overview.park:release;
     const load = async () => {
+      const start=performance.now();
       const result = bench
         ? buildBench(bench, useView.getState().slotSelection)
-        : await adapter.load(parts);
+        : reuse?await overview.take(parts,adapter):await adapter.load(parts);
       if (cancelled) {
-        release(result);
+        relinquish(result);
         return;
       }
+      if(reuse && applySag)for(const unit of result)applySag(unit,0);
       const casters = new Set(
         parts.filter((p) => shadowCasters.has(p.baseId)).map((p) => p.partId),
       );
@@ -93,6 +103,8 @@ function Model({
           if (object instanceof T.Mesh)
             object.castShadow = !!bench || casters.has(unit.id);
         });
+      gl.domElement.dataset.source=bench?"bench":reuse?"overview":"custom";
+      gl.domElement.dataset.modelMs=String(Math.round(performance.now()-start));
       owned = result;
       groundY.current = result.length
         ? Math.min(...result.map((u) => u.box.min.y + u.origin[1])) + (bench ? 0 : tyreGroundOffset(result))
@@ -105,9 +117,9 @@ function Model({
     });
     return () => {
       cancelled = true;
-      release(owned);
+      relinquish(owned);
     };
-  }, [parts, bench, adapter, onHover, onError]);
+  }, [parts, bench, adapter, onHover, onError, overview, applySag, gl]);
   useEffect(() => {
     patch({ focus: useView.getState().focus + 1 });
   }, [size.width, size.height]);
@@ -198,8 +210,10 @@ function Model({
     }
   });
   useFrame(({ scene, camera }) => {
+    if(gate && !gate.ready())return;
     gl.info.reset();
     gl.render(scene, camera);
+    gate?.submitted();
     if (!units.length) return;
     gl.domElement.dataset.frame = String(
       Number(gl.domElement.dataset.frame ?? 0) + 1,
@@ -207,6 +221,7 @@ function Model({
     gl.domElement.dataset.calls = String(gl.info.render.calls);
     gl.domElement.dataset.geometries = String(gl.info.memory.geometries);
     if (!bench) gl.domElement.dataset.groundY = groundY.current.toFixed(4);
+    else delete gl.domElement.dataset.groundY;
   }, 1);
   return (
     <>
@@ -271,6 +286,8 @@ function Model({
   );
 }
 export function Viewport(props: Props) {
+  const overview=useMemo(createOverviewCache,[]);
+  useEffect(()=>()=>overview.clear(),[overview]);
   const [hover, setHover] = useState(""),
     [error, setError] = useState("");
   // drei re-bakes the environment cube map whenever the children array changes
@@ -313,6 +330,7 @@ export function Viewport(props: Props) {
         <Model
           key={props.bench?.id ?? props.parts.map((p) => p.partId).join("/")}
           {...props}
+          overview={overview}
           onHover={setHover}
           onError={setError}
         />

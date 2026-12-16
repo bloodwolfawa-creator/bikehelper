@@ -1,0 +1,78 @@
+.entry-tools,.studio-head:has(.entry-tools){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.entry-tools{margin-left:auto}
+.entry-tools button,.entry-tools summary,.config-strip summary,#i1 .i-panel summary{font-size:14px;cursor:pointer;padding:10px;min-height:44px}
+.entry-tools summary,.config-strip summary,#i1 .i-panel summary{color:var(--bh-accent);line-height:24px}
+.entry-tools .entry-go{background:var(--bh-accent);color:#081624;font-weight:700}
+.entry-tools details[open]{width:100%}
+.entry-msg,.entry-reading{font-size:14px;color:var(--bh-text-1);line-height:1.5}
+.entry-reading strong{display:block;color:#ffbc78}
+.studio-head details.config-strip{display:block}
+.studio-head .config-strip p{display:flex;gap:4px;flex-wrap:wrap}
+.studio-head .config-strip summary{padding:4px 0;min-height:32px}
+@media(max-width:780px){
+  .app-header nav{display:grid;grid-template-columns:repeat(3,1fr)}
+  .app-header nav button{min-height:44px;white-space:nowrap}
+  .entry-tools{margin-left:0;gap:5px}
+  .entry-tools button,.entry-tools summary{font-size:13px;padding:8px}
+  .studio-head:has(.entry-tools){gap:4px}
+  #i1 .i-notice button{min-height:44px;padding:5px 9px}
+  .entry-reading{font-size:12px}
+}
+.entry-next{display:inline-block;padding:6px 0 8px;font-size:14px;color:var(--bh-accent);text-underline-offset:4px}
+#i1 .i-notice button:not(.i-whole){font-size:14px;color:var(--bh-text-1)}
+#i1 .i-notice{padding-block:4px;gap:4px 8px}
+#i1 .i-notice span{font-size:12px}
+#i1 .u1-notice:has(.entry-reading){height:auto}
+#i1 .u1-find__results>button small{font-size:12px}
+@media(max-width:780px){
+  .studio-head:has(.entry-next) h1{font-size:22px}
+  #i1 .i-notice .entry-reading{width:100%;order:2}
+  #i1 .i-notice button:not(.i-whole){font-size:13px;padding-inline:7px}
+}
+@media(max-width:780px){
+  #root .app-header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:2px;overflow:visible}
+  #root .app-header nav button{display:flex;justify-content:center;font-size:13px;min-height:44px;padding:4px 1px;gap:4px}
+  #root .app-header nav svg{flex-shrink:0;width:15px}
+  #root .app-header nav button:nth-child(5){color:#ffbdbd}
+  #root .app-header{height:auto}
+}
+.i-route :is(button,input,select,summary){scroll-margin-block:64px 16px}
+.i-route .i-slots {display:block;height:auto;max-width:920px;margin:auto}
+.i-route .i-slots aside{height:auto;overflow:visible}
+.i-route .i-topics>summary{display:list-item;color:var(--bh-accent);font-weight:600;padding:10px 0;min-height:44px;cursor:pointer}
+.i-route .i-business{height:calc(100dvh - 220px);grid-template-columns:minmax(0,1fr) minmax(300px,39%)}
+.i-route .studio-head{padding:14px}
+.i-route .studio-head h1{font-size:22px}
+.i-route .i-benches[open]{max-height:28dvh;overflow:auto}
+.i-route .i-benches button{margin:2px}
+#i1 .i-route .studio .canvas-wrap canvas{cursor:grab}
+#i1 .u3 .u2-notice button{min-height:44px;padding:4px 10px;margin-left:6px}
+#i1 .i-route select{width:100%}
+.i-route .i-business aside,.i-route .studio,.i-route .hud{min-width:0}
+.i-route .i-business aside{padding:16px}
+.i-route .i-business .hud{overflow:auto}
+.i-route .i-business button{overflow-wrap:anywhere;white-space:normal}
+.i-route .i-slots .slot-summary__row{flex-wrap:wrap}
+.i-route .i-slots aside{padding:12px}
+@media(max-width:780px){
+ .i-route .i-business{display:flex;flex-direction:column;height:auto}
+ .i-route .i-business .studio{flex-shrink:0;height:auto;min-height:400px}
+ .i-route .i-business .canvas-wrap{height:34dvh;min-height:220px;flex:0 0 auto}
+ .i-route .i-business aside{height:auto;overflow:visible;padding:10px}
+ .i-route .i-business[data-bench=false] aside{order:-1;overflow-y:auto;max-height:52dvh;scroll-padding-block:10px;border-bottom:1px solid var(--bh-hairline-strong)}
+ .i-route .i-business[data-bench=false] aside :is(input,button,summary,select){scroll-margin-block:8px}
+ .i-route .i-business[data-bench=false] .studio-head{order:-1}
+ .i-route .i-business .i-benches[open]{max-height:none}
+ .i-route .i-business .i-benches button{min-height:44px}
+ .i-route .safety{font-size:12px;line-height:1.5}
+ .i-route .i-business .studio-head:has(.i-benches[open]){max-height:46dvh;overflow:auto}
+ .i-route .i-business .studio-head{gap:4px;padding:8px 12px}
+ .i-route .i-business .studio-head h1{font-size:18px}
+ .i-route .i-business .hud{max-height:46dvh;overflow:auto;overscroll-behavior:contain}
+}
+
+.i-recovery{max-width:940px;height:100dvh;margin:auto;overflow:auto;padding:16px;display:block;line-height:1.6}
+.i-recovery nav{display:flex;gap:10px;align-items:center}
+.i-recovery strong{margin-right:auto}
+.i-recovery button{padding:10px 16px;min-height:44px}
+.i-recovery nav button:first-of-type{color:#ffbc78}

@@ -69,8 +69,18 @@ async function putInCache(cacheName, request, response) {
 }
 
 async function cacheFirst(request) {
-  const cached = await caches.match(request);
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request);
   if (cached) return cached;
+  // Module requests may add Origin while the same-origin install fetch omitted it.
+  // Only use the install key for this manifest, exact URL and a single Origin variance.
+  const url = new URL(request.url);
+  const origin = request.headers.get("Origin");
+  if (!url.search && (!origin || origin === self.location.origin)) {
+    const installed = await cache.match(request.url);
+    if (isCacheableResponse(installed) &&
+        installed.headers.get("Vary")?.trim().toLowerCase() === "origin") return installed;
+  }
   const fresh = await fetch(request);
   if (isCacheableResponse(fresh)) await putInCache(CACHE_NAME, request, fresh);
   return fresh;
@@ -92,19 +102,35 @@ async function networkFirst(request, cacheName, fallbacks) {
   }
 }
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      await Promise.all(
-        PRECACHE_URLS.map((path) =>
-          cache
-            .add(new Request(scopeUrl(path), { cache: "reload" }))
-            .catch(() => undefined),
-        ),
-      );
-    })(),
-  );
+// A registered worker can outlive Cache Storage. Refill only this build's
+// declared static files, and only report ready once the manifest is complete.
+let checking;
+function checkPrecache(repair) {
+  if (checking) return checking;
+  checking = (async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const saved = new Set((await cache.keys()).map(key => key.url));
+    const missing = PRECACHE_URLS.map(scopeUrl).filter(url => !saved.has(url));
+    if (!repair) return missing.length === 0;
+    const ok = await Promise.all(missing.map(async url => {
+      const u = new URL(url);
+      if (u.origin !== self.location.origin || NEVER_CACHE_PATH.test(u.pathname) ||
+          !hasCacheableExtension(u.pathname)) return false;
+      try {
+        const request = new Request(url, {cache:"reload", mode:"same-origin", redirect:"error"});
+        const response = await fetch(request);
+        if (!isCacheableResponse(response)) return false;
+        await cache.put(request, response);
+        return true;
+      } catch { return false; }
+    }));
+    return ok.every(Boolean);
+  })().finally(() => { checking = undefined; });
+  return checking;
+}
+
+self.addEventListener("install", event => {
+  event.waitUntil(checkPrecache(true));
 });
 
 self.addEventListener("activate", (event) => {
@@ -128,6 +154,10 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (event.data?.type === "VERIFY_STATIC" && event.source) {
+    const report = ready => event.source.postMessage({type:"STATIC_STATUS", ready});
+    event.waitUntil(checkPrecache(event.data.online === true).then(report, () => report(false)));
+  }
 });
 
 self.addEventListener("fetch", (event) => {

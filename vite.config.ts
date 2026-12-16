@@ -1,9 +1,11 @@
+import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   // Dual hosting: "/" for the root deployment, "/bikehelper/" for a
   // sub-directory one. The SW manifest script re-derives the same prefix.
   base: process.env.VITE_BASE_PATH || "/",
+  resolve: { alias: { "virtual:h1-assets": resolve("src/v4/integration/assets.json") } },
   build: {
     rollupOptions: {
       output: {

@@ -95,7 +95,8 @@ const replacements = [
   ],
 ];
 
-let patched = swSource;
+// Vite copies public/sw.js verbatim. Keep checkout line endings out of the site artifact.
+let patched = swSource.replace(/\r\n/g, "\n");
 for (const [pattern, value] of replacements) {
   if (!pattern.test(patched)) {
     console.error("dist/sw.js 缺少常量 " + pattern + "，请同步 public/sw.js。");

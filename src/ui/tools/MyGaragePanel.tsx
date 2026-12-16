@@ -70,7 +70,10 @@ function MaintenanceBar({ bike }: { bike: BikeProfile }) {
  * `bikehelper.v3.` prefix; nothing is uploaded. When storage is unavailable the
  * panel keeps an in-memory copy and says so.
  */
-export function MyGaragePanel() {
+export interface GarageActions {
+  onActivate?: (slots: BikeProfile["slotSelection"]) => boolean;
+}
+export function MyGaragePanel({onActivate}: GarageActions) {
   const selection = useView((s) => s.slotSelection);
   const [state, setState] = useState<GarageState>(() => loadGarage());
   const [status, setStatus] = useState<StorageStatus>(() => storageStatus());
@@ -80,8 +83,15 @@ export function MyGaragePanel() {
     null,
   );
   const [confirmClear, setConfirmClear] = useState(false);
+  const [invalid, setInvalid] = useState(false);
 
   const commit = (next: GarageState) => {
+    const active = next.bikes.find(b => b.id === next.activeBikeId);
+    if (active && next.activeBikeId !== state.activeBikeId && onActivate) {
+      const ok = onActivate(active.slotSelection);
+      setInvalid(!ok);
+      if (!ok && next.bikes.length === state.bikes.length) return;
+    }
     setState(next);
     setStatus(saveGarage(next));
   };
@@ -100,6 +110,7 @@ export function MyGaragePanel() {
     <div className="bh-tools__section">
       <h3 className="bh-tools__title">我的爱车</h3>
       {status.available ? null : <p className="bh-storage-note">{status.reasonZh}</p>}
+      {invalid && <p role="status" className="bh-storage-note">存档中的配件不兼容，保留原装配。</p>}
 
       <div className="bh-garage">
         <div className="bh-calc__grid">

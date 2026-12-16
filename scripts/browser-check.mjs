@@ -885,7 +885,7 @@ try {
   await noOverflow("mobile tuner bench");
   await shot("09-mobile-l2");
 
-  // --- 后拨变速调校台窄屏回归（NERE-61）：控件必须互不遮挡且命中自身，滑块必须
+  // --- 后拨变速调校台窄屏回归：控件必须互不遮挡且命中自身，滑块必须
   // 能被真实触摸拖动，L1 → L2 必须回到工作台顶部，画布必须保住高度底线。
   const base = "http://127.0.0.1:" + server.httpServer.address().port;
   const DT_CONTROLS =

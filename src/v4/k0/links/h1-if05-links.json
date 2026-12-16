@@ -1,0 +1,3847 @@
+{
+  "schemaKind": "k0-independent-data-slice",
+  "version": "k0.1.0",
+  "sources": {
+    "b0": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc",
+    "h1": "src/assets/head/geometry",
+    "h1ArtifactPrefix": "",
+    "d01": "src/engine/simulators/drivetrainTuner.ts",
+    "inventory": "src/data/v3-ids.ts"
+  },
+  "integration": {
+    "status": "not_run",
+    "runtimeCodeModified": false
+  },
+  "schemaVersion": "k0.if05-links/v1",
+  "routeSemantics": "h1.head is a logical route key for I to bind; it is not a claimed deployed URL",
+  "links": [
+    {
+      "partId": "brake_levers_hoses",
+      "step": null,
+      "anchorId": "h1.head.brake_levers_hoses",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "brake_levers_hoses",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.disc_brake_rub"
+    },
+    {
+      "partId": "brake_levers_hoses",
+      "step": null,
+      "anchorId": "h1.head.brake_levers_hoses",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "brake_levers_hoses",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.disc_pad_inspect_replace"
+    },
+    {
+      "partId": "brake_levers_hoses",
+      "step": null,
+      "anchorId": "h1.head.brake_levers_hoses",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "brake_levers_hoses",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.brake_weak"
+    },
+    {
+      "partId": "brake_levers_hoses",
+      "step": null,
+      "anchorId": "h1.head.brake_levers_hoses",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "brake_levers_hoses",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.hydraulic_lever_soft"
+    },
+    {
+      "partId": "brake_levers_hoses",
+      "step": null,
+      "anchorId": "h1.head.brake_levers_hoses",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "brake_levers_hoses",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.hydraulic_disc_pascal_seal"
+    },
+    {
+      "partId": "fork_coil",
+      "step": null,
+      "anchorId": "h1.head.fork_coil",
+      "variants": {
+        "slot.fork": [
+          "coil_fork_100mm"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "fork_coil",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "fork_coil",
+      "step": null,
+      "anchorId": "h1.head.fork_coil",
+      "variants": {
+        "slot.fork": [
+          "coil_fork_100mm"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "fork_coil",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.wheel_axle_qr_thru"
+    },
+    {
+      "partId": "fork_rigid_carbon",
+      "step": null,
+      "anchorId": "h1.head.fork_rigid_carbon",
+      "variants": {
+        "slot.fork": [
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "fork_rigid_carbon",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "fork_rigid_carbon",
+      "step": null,
+      "anchorId": "h1.head.fork_rigid_carbon",
+      "variants": {
+        "slot.fork": [
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "fork_rigid_carbon",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.routine_post_rain_maintenance"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.chain_drop"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.dropper_slip_under_load"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.dropper_slow_return"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.front_shift_jammed"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.seatpost_slip"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.shift_to_large_slow"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.shift_to_small_slow"
+    },
+    {
+      "partId": "frame_main",
+      "step": null,
+      "anchorId": "h1.head.frame_main",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "frame_main",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.frame_triangle_rotor_load"
+    },
+    {
+      "partId": "g1.airL",
+      "step": null,
+      "anchorId": "h1.head.g1.airL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.airL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "g1.arch",
+      "step": null,
+      "anchorId": "h1.head.g1.arch",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.arch",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "g1.arch",
+      "step": null,
+      "anchorId": "h1.head.g1.arch",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.arch",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.wheel_axle_qr_thru"
+    },
+    {
+      "partId": "g1.back",
+      "step": null,
+      "anchorId": "h1.head.g1.back",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.back",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.bottom",
+      "step": null,
+      "anchorId": "h1.head.g1.bottom",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.bottom",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.geometry_bikefitting_basics"
+    },
+    {
+      "partId": "g1.bottom",
+      "step": null,
+      "anchorId": "h1.head.g1.bottom",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.bottom",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.cap",
+      "step": null,
+      "anchorId": "h1.head.g1.cap",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.cap",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.dialR",
+      "step": null,
+      "anchorId": "h1.head.g1.dialR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.dialR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.routine_post_rain_maintenance"
+    },
+    {
+      "partId": "g1.dialR",
+      "step": null,
+      "anchorId": "h1.head.g1.dialR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.dialR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_abnormal"
+    },
+    {
+      "partId": "g1.dialR",
+      "step": null,
+      "anchorId": "h1.head.g1.dialR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.dialR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_lockout_failure"
+    },
+    {
+      "partId": "g1.dialR",
+      "step": null,
+      "anchorId": "h1.head.g1.dialR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.dialR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "g1.dialR",
+      "step": null,
+      "anchorId": "h1.head.g1.dialR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.dialR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "g1.dialR",
+      "step": null,
+      "anchorId": "h1.head.g1.dialR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.dialR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_bottom_out"
+    },
+    {
+      "partId": "g1.dialR",
+      "step": null,
+      "anchorId": "h1.head.g1.dialR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.dialR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_oil_leak"
+    },
+    {
+      "partId": "g1.dialR",
+      "step": null,
+      "anchorId": "h1.head.g1.dialR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.dialR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.air_spring_hydraulic_damping"
+    },
+    {
+      "partId": "g1.dialR",
+      "step": null,
+      "anchorId": "h1.head.g1.dialR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.dialR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "g1.face",
+      "step": null,
+      "anchorId": "h1.head.g1.face",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.face",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.face",
+      "step": null,
+      "anchorId": "h1.head.g1.face",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.face",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "g1.face",
+      "step": null,
+      "anchorId": "h1.head.g1.face",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.face",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "g1.face",
+      "step": null,
+      "anchorId": "h1.head.g1.face",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.face",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "g1.faceBolt0L",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt0L",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt0L",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.faceBolt0L",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt0L",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt0L",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "g1.faceBolt0L",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt0L",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt0L",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "g1.faceBolt0L",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt0L",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt0L",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "g1.faceBolt0R",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt0R",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt0R",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.faceBolt0R",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt0R",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt0R",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "g1.faceBolt0R",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt0R",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt0R",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "g1.faceBolt0R",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt0R",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt0R",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "g1.faceBolt2L",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt2L",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt2L",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.faceBolt2L",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt2L",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt2L",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "g1.faceBolt2L",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt2L",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt2L",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "g1.faceBolt2L",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt2L",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt2L",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "g1.faceBolt2R",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt2R",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt2R",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.faceBolt2R",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt2R",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt2R",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "g1.faceBolt2R",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt2R",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt2R",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "g1.faceBolt2R",
+      "step": null,
+      "anchorId": "h1.head.g1.faceBolt2R",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.faceBolt2R",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "g1.legL",
+      "step": null,
+      "anchorId": "h1.head.g1.legL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.legL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "g1.legL",
+      "step": null,
+      "anchorId": "h1.head.g1.legL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.legL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.wheel_axle_qr_thru"
+    },
+    {
+      "partId": "g1.legR",
+      "step": null,
+      "anchorId": "h1.head.g1.legR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.legR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "g1.legR",
+      "step": null,
+      "anchorId": "h1.head.g1.legR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.legR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.wheel_axle_qr_thru"
+    },
+    {
+      "partId": "g1.lower",
+      "step": null,
+      "anchorId": "h1.head.g1.lower",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.lower",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.middle",
+      "step": null,
+      "anchorId": "h1.head.g1.middle",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.middle",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.geometry_bikefitting_basics"
+    },
+    {
+      "partId": "g1.middle",
+      "step": null,
+      "anchorId": "h1.head.g1.middle",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.middle",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.preload",
+      "step": null,
+      "anchorId": "h1.head.g1.preload",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.preload",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.race",
+      "step": null,
+      "anchorId": "h1.head.g1.race",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.race",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.rearBolt1",
+      "step": null,
+      "anchorId": "h1.head.g1.rearBolt1",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.rearBolt1",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.rearBolt2",
+      "step": null,
+      "anchorId": "h1.head.g1.rearBolt2",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.rearBolt2",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.retainerR",
+      "step": null,
+      "anchorId": "h1.head.g1.retainerR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.retainerR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.routine_post_rain_maintenance"
+    },
+    {
+      "partId": "g1.retainerR",
+      "step": null,
+      "anchorId": "h1.head.g1.retainerR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.retainerR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_abnormal"
+    },
+    {
+      "partId": "g1.retainerR",
+      "step": null,
+      "anchorId": "h1.head.g1.retainerR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.retainerR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_lockout_failure"
+    },
+    {
+      "partId": "g1.retainerR",
+      "step": null,
+      "anchorId": "h1.head.g1.retainerR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.retainerR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "g1.retainerR",
+      "step": null,
+      "anchorId": "h1.head.g1.retainerR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.retainerR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "g1.retainerR",
+      "step": null,
+      "anchorId": "h1.head.g1.retainerR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.retainerR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_bottom_out"
+    },
+    {
+      "partId": "g1.retainerR",
+      "step": null,
+      "anchorId": "h1.head.g1.retainerR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.retainerR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_oil_leak"
+    },
+    {
+      "partId": "g1.retainerR",
+      "step": null,
+      "anchorId": "h1.head.g1.retainerR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.retainerR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.air_spring_hydraulic_damping"
+    },
+    {
+      "partId": "g1.retainerR",
+      "step": null,
+      "anchorId": "h1.head.g1.retainerR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.retainerR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "g1.seatL",
+      "step": null,
+      "anchorId": "h1.head.g1.seatL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.routine_post_rain_maintenance"
+    },
+    {
+      "partId": "g1.seatL",
+      "step": null,
+      "anchorId": "h1.head.g1.seatL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_abnormal"
+    },
+    {
+      "partId": "g1.seatL",
+      "step": null,
+      "anchorId": "h1.head.g1.seatL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_lockout_failure"
+    },
+    {
+      "partId": "g1.seatL",
+      "step": null,
+      "anchorId": "h1.head.g1.seatL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "g1.seatL",
+      "step": null,
+      "anchorId": "h1.head.g1.seatL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "g1.seatL",
+      "step": null,
+      "anchorId": "h1.head.g1.seatL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_bottom_out"
+    },
+    {
+      "partId": "g1.seatL",
+      "step": null,
+      "anchorId": "h1.head.g1.seatL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_oil_leak"
+    },
+    {
+      "partId": "g1.seatL",
+      "step": null,
+      "anchorId": "h1.head.g1.seatL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.air_spring_hydraulic_damping"
+    },
+    {
+      "partId": "g1.seatL",
+      "step": null,
+      "anchorId": "h1.head.g1.seatL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "g1.seatR",
+      "step": null,
+      "anchorId": "h1.head.g1.seatR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.routine_post_rain_maintenance"
+    },
+    {
+      "partId": "g1.seatR",
+      "step": null,
+      "anchorId": "h1.head.g1.seatR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_abnormal"
+    },
+    {
+      "partId": "g1.seatR",
+      "step": null,
+      "anchorId": "h1.head.g1.seatR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_lockout_failure"
+    },
+    {
+      "partId": "g1.seatR",
+      "step": null,
+      "anchorId": "h1.head.g1.seatR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "g1.seatR",
+      "step": null,
+      "anchorId": "h1.head.g1.seatR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "g1.seatR",
+      "step": null,
+      "anchorId": "h1.head.g1.seatR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_bottom_out"
+    },
+    {
+      "partId": "g1.seatR",
+      "step": null,
+      "anchorId": "h1.head.g1.seatR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_oil_leak"
+    },
+    {
+      "partId": "g1.seatR",
+      "step": null,
+      "anchorId": "h1.head.g1.seatR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.air_spring_hydraulic_damping"
+    },
+    {
+      "partId": "g1.seatR",
+      "step": null,
+      "anchorId": "h1.head.g1.seatR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.seatR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "g1.steerer",
+      "step": null,
+      "anchorId": "h1.head.g1.steerer",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.steerer",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.top",
+      "step": null,
+      "anchorId": "h1.head.g1.top",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.top",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.geometry_bikefitting_basics"
+    },
+    {
+      "partId": "g1.top",
+      "step": null,
+      "anchorId": "h1.head.g1.top",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.top",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "unknown"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.upperTubeL",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.upperTubeL",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "g1.upperTubeL",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_abnormal"
+    },
+    {
+      "partId": "g1.upperTubeL",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_lockout_failure"
+    },
+    {
+      "partId": "g1.upperTubeL",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_oil_leak"
+    },
+    {
+      "partId": "g1.upperTubeR",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "g1.upperTubeR",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "g1.upperTubeR",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_abnormal"
+    },
+    {
+      "partId": "g1.upperTubeR",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_lockout_failure"
+    },
+    {
+      "partId": "g1.upperTubeR",
+      "step": null,
+      "anchorId": "h1.head.g1.upperTubeR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.upperTubeR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_oil_leak"
+    },
+    {
+      "partId": "g1.wiperL",
+      "step": null,
+      "anchorId": "h1.head.g1.wiperL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.wiperL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "g1.wiperL",
+      "step": null,
+      "anchorId": "h1.head.g1.wiperL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.wiperL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_abnormal"
+    },
+    {
+      "partId": "g1.wiperL",
+      "step": null,
+      "anchorId": "h1.head.g1.wiperL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.wiperL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_lockout_failure"
+    },
+    {
+      "partId": "g1.wiperL",
+      "step": null,
+      "anchorId": "h1.head.g1.wiperL",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.wiperL",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_oil_leak"
+    },
+    {
+      "partId": "g1.wiperR",
+      "step": null,
+      "anchorId": "h1.head.g1.wiperR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.wiperR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "g1.wiperR",
+      "step": null,
+      "anchorId": "h1.head.g1.wiperR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.wiperR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_abnormal"
+    },
+    {
+      "partId": "g1.wiperR",
+      "step": null,
+      "anchorId": "h1.head.g1.wiperR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.wiperR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_lockout_failure"
+    },
+    {
+      "partId": "g1.wiperR",
+      "step": null,
+      "anchorId": "h1.head.g1.wiperR",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "g1.wiperR",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_oil_leak"
+    },
+    {
+      "partId": "handlebar_grips",
+      "step": null,
+      "anchorId": "h1.head.handlebar_grips",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "handlebar_grips",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.mechanical_disc_cable_centering"
+    },
+    {
+      "partId": "handlebar_grips",
+      "step": null,
+      "anchorId": "h1.head.handlebar_grips",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "handlebar_grips",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "handlebar_grips",
+      "step": null,
+      "anchorId": "h1.head.handlebar_grips",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "handlebar_grips",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "headset_assembly",
+      "step": null,
+      "anchorId": "h1.head.headset_assembly",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "headset_assembly",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "headset_assembly",
+      "step": null,
+      "anchorId": "h1.head.headset_assembly",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "headset_assembly",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "headset_assembly",
+      "step": null,
+      "anchorId": "h1.head.headset_assembly",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "headset_assembly",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "headset_assembly",
+      "step": null,
+      "anchorId": "h1.head.headset_assembly",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "headset_assembly",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "stem",
+      "step": null,
+      "anchorId": "h1.head.stem",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "stem",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "stem",
+      "step": null,
+      "anchorId": "h1.head.stem",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "stem",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.handlebar_misaligned"
+    },
+    {
+      "partId": "stem",
+      "step": null,
+      "anchorId": "h1.head.stem",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "stem",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.headset_knock"
+    },
+    {
+      "partId": "stem",
+      "step": null,
+      "anchorId": "h1.head.stem",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost",
+          "coil_fork_100mm",
+          "rigid_carbon_fork"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "stem",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "principle",
+      "contentId": "principle.headset_preload_clamp"
+    },
+    {
+      "partId": "suspension_fork",
+      "step": null,
+      "anchorId": "h1.head.suspension_fork",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "suspension_fork",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.headset_preload_align"
+    },
+    {
+      "partId": "suspension_fork",
+      "step": null,
+      "anchorId": "h1.head.suspension_fork",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "suspension_fork",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "guide",
+      "contentId": "repair.suspension_sag_care"
+    },
+    {
+      "partId": "suspension_fork",
+      "step": null,
+      "anchorId": "h1.head.suspension_fork",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "suspension_fork",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_abnormal"
+    },
+    {
+      "partId": "suspension_fork",
+      "step": null,
+      "anchorId": "h1.head.suspension_fork",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "suspension_fork",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.fork_lockout_failure"
+    },
+    {
+      "partId": "suspension_fork",
+      "step": null,
+      "anchorId": "h1.head.suspension_fork",
+      "variants": {
+        "slot.fork": [
+          "air_suspension_120mm_boost"
+        ]
+      },
+      "returnTo": {
+        "route": "h1.head",
+        "selectedId": "suspension_fork",
+        "camera": "auto",
+        "progress": 0
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "H1 labels and assembly relations are covered by the linked V3 knowledge scope"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "BikeHelper head",
+          "B0 22ad1e3f"
+        ]
+      },
+      "kind": "symptom",
+      "contentId": "symptom.suspension_oil_leak"
+    }
+  ]
+}

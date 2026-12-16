@@ -1,0 +1,60 @@
+/* Scope the standalone sample to the supplied head modules. */
+#h1 main{display:block;height:auto;min-height:0}
+#h1 .h-config select{width:auto;margin:0}
+#h1 .h-config{white-space:nowrap}
+#h1 .u1-slider span{font-size:0}
+#h1 .u1-slider span::after{content:"车头展开";font-size:12px}
+#h1 .u1-dock__bar>span{font-size:0}
+#h1 .u1-dock__bar>span::after{content:"观察装配关系";font-size:12px}
+#h1 .u1-dock__bar{min-height:26px}
+#h1 .u1-find__search input{color:var(--bh-text-1)}
+#h1 .h-wide{flex:none}
+#h1 .u1-head{min-height:82px}
+#h1 .u1-modes,#h1 .u1-tabbar,#h1 .u1-slots,.h-mobile{display:none}
+#h1 .u1-top .brand{margin-right:auto}
+.h-config,.h-controls,.h-notice{display:flex;align-items:center;gap:8px}
+.h-config{order:-1;color:var(--bh-text-2);font-size:13px}
+#h1 .brand{order:-2}
+.h-config select,.h-controls button,.h-close{font-size:13px;white-space:nowrap}
+.h-notice{width:100%;flex-wrap:wrap}
+.h-notice b{color:var(--bh-text-1)}
+.h-notice small{font-size:12px;margin-left:auto}
+#h1 .u1-slider input{min-width:0}
+#h1 .u1-canvas{background:radial-gradient(ellipse at 49% 45%,#374455,#1b2532 51%,#0d131d 94%)}
+#h1 canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#h1 canvas:active{cursor:grabbing}
+.h-controls{gap:5px;flex-wrap:wrap}
+.h-controls button{padding:7px 10px}
+.h-play{border-color:var(--bh-accent);color:var(--bh-accent)}
+.h-title{min-width:0;text-shadow:0 1px 5px #000}
+.h-title small{font-size:11px;letter-spacing:0;margin-left:10px;font-weight:400;color:#bad0df}
+#h1 .u1-head p{margin-top:5px;font-size:13px;color:#e0ebf2}
+#h1 .u1-head{background:linear-gradient(180deg,#121b26e8,#121b2699);padding:12px;border-radius:10px}
+#h1 .u1-rail .u1-find__results{max-height:39dvh;overflow:auto;scrollbar-color:#3d4859 transparent}
+#h1 .u1-find__results>button[aria-pressed=true]{color:var(--bh-accent);background:#172f41}
+#h1 .u1-find__results>button small,.h-guide{color:var(--bh-text-2);font-size:13px}
+.h-quick{padding:12px 0;border-block:1px solid var(--bh-hairline-strong);margin-top:12px}
+.h-guide h3{color:var(--bh-text-1);font-size:14px;margin:14px 0 7px}
+.h-start{position:absolute;top:42%;width:100%;text-align:center}
+#h1 dialog{background:var(--bh-surface-solid-1);color:inherit;width:min(660px,94vw);max-height:88dvh;border:1px solid var(--bh-hairline-strong);border-radius:12px}
+#h1 dialog::backdrop{background:#04070cc9}
+.h-close{position:sticky;top:0;z-index:2;min-height:44px}
+@media(max-width:1199px){
+  #h1 .u1{height:calc(100dvh - 52px)}
+  .h-wide{display:none}
+  .h-mobile{display:flex;align-items:center;justify-content:center;height:52px}
+  .h-notice{gap:2px 8px;font-size:12px}
+  .h-notice span{order:1}
+  .h-config{gap:6px;font-size:12px}
+  .h-config select,.h-controls button{min-height:44px;padding:4px 8px;font-size:12px}
+  #h1 .u1-head{padding:8px;min-height:76px}
+  #h1 .u1-head h1{font-size:16px;line-height:20px}
+  #h1 .u1-head p{font-size:12px;line-height:17px;margin-top:3px}
+  #h1 .u1-dock{padding:6px 8px}
+  #h1 .u1-dock__compact,#h1 .u1-slider{gap:4px}
+  #h1 .u1-dock__compact button{padding:4px 6px}
+  #h1 .u1-dock__full .h-quick{margin-top:0}
+  .h-bar{flex-wrap:nowrap;gap:4px}
+}
+@media(max-width:374px){.h-bar button{padding-inline:6px}.h-config span{font-size:11px}}
+@media(max-height:560px){#h1 .u1{height:540px}#h1 .h-mobile{position:sticky;bottom:0;background:var(--bh-surface-solid-1)}}

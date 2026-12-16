@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,13 +10,14 @@ import {
   Wrench,
 } from "lucide-react";
 import type { RepairGuideFlow } from "../../data/schema";
-import { openBench, useView } from "../../state";
+import { openBench, patch, useView } from "../../state";
 import {
   applyStep,
   availableBench,
   cancelReplay,
   replayStep,
   stepDwellMs,
+  stepNotice,
 } from "./guideStepEngine";
 import "../../styles/guide-player.css";
 
@@ -28,18 +29,33 @@ import "../../styles/guide-player.css";
 export function GuidePlayerBar({ guide }: { guide: RepairGuideFlow }) {
   const steps = guide.steps;
   const benchId = useView((s) => s.bench);
-  const [index, setIndex] = useState(0);
+  const index = useView(s => Math.max(0,s.guideStep - 1));
+  const setIndex = (i:number) => patch({guideStep:i+1});
   const [playing, setPlaying] = useState(false);
+  const overview=useView(s=>s.resumeGuide && s.guide===guide.guideId && s.guideStep===0);
   const current = Math.min(index, steps.length - 1);
   const step = steps[current];
+  const selection = useView(s => s.slotSelection);
+  const reason = stepNotice(guide, step, selection);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (reason && !overview) heading.current?.scrollIntoView({block:"center"});
+  }, [current, reason, overview]);
   const last = current === steps.length - 1;
   const bench = availableBench(step.enterL2SubsystemId);
 
-  // Opening a guide always starts at its first step.
+  // A returning inspection already carries the original, possibly
+  // hand-edited bench. Reapplying the authored preset would erase it.
   useEffect(() => {
-    setIndex(0);
+    const state=useView.getState();
     setPlaying(false);
-    applyStep(guide, steps[0]);
+    if(overview)return cancelReplay;
+    if(state.resumeGuide && state.guide===guide.guideId && state.guideStep===step.stepIndex){
+      patch({resumeGuide:false});
+    }else{
+      setIndex(0);
+      applyStep(guide, steps[0]);
+    }
     return cancelReplay;
   }, [guide.guideId]);
 
@@ -61,6 +77,10 @@ export function GuidePlayerBar({ guide }: { guide: RepairGuideFlow }) {
   /** Any manual move stops autoplay so the player never fights the user. */
   function go(next: number) {
     setPlaying(false);
+    // Re-selecting the current step from the list does not change the
+    // effect dependencies. Bring its configuration notice back into view.
+    if (next === current && reason) heading.current?.scrollIntoView({block:"center"});
+    patch({resumeGuide:false});
     setIndex(next);
     applyStep(guide, steps[next]);
   }
@@ -86,6 +106,7 @@ export function GuidePlayerBar({ guide }: { guide: RepairGuideFlow }) {
         {guide.toolsRequired.join(" · ")}
       </div>
 
+      {overview?<button className="primary" onClick={()=>go(0)}>开始第 1 步</button>:<>
       <div className="gp-head">
         <div className="gp-head__meta">
           步骤 <b>{current + 1}</b> / {steps.length}
@@ -94,7 +115,8 @@ export function GuidePlayerBar({ guide }: { guide: RepairGuideFlow }) {
       </div>
 
       <div className="gp-step">
-        <h3>{step.titleZh}</h3>
+        <h3 ref={heading}>{step.titleZh}</h3>
+        {reason && <p className="note gp-unavailable" role="status">{reason}</p>}
         <p>{step.actionZh}</p>
         {(step.requiredTools?.length ?? 0) > 0 && (
           <p className="gp-tools">本步工具 · {step.requiredTools?.join(" · ")}</p>
@@ -117,15 +139,16 @@ export function GuidePlayerBar({ guide }: { guide: RepairGuideFlow }) {
       {bench && benchId === bench.id && (
         <p className="gp-live">
           <ScanLine />
-          已联播切入「{bench.title}」L2 调校台，参数按本步预设
+          已打开「{bench.title}」调校台，当前读数以模拟结果为准
         </p>
       )}
 
+      </>}
       <ol className="gp-steps">
         {steps.map((s, i) => (
           <li key={s.stepIndex}>
             <button
-              aria-current={i === current ? "step" : undefined}
+              aria-current={!overview && i === current ? "step" : undefined}
               onClick={() => go(i)}
             >
               <span className="gp-steps__index">{s.stepIndex}</span>
@@ -136,6 +159,7 @@ export function GuidePlayerBar({ guide }: { guide: RepairGuideFlow }) {
         ))}
       </ol>
 
+      {!overview && <>
       {last && (
         <p className="note">修后复检 · {guide.postRepairCheckZh.join(" ")}</p>
       )}
@@ -162,6 +186,7 @@ export function GuidePlayerBar({ guide }: { guide: RepairGuideFlow }) {
           重播本步 3D 动作
         </button>
       </div>
+      </>}
     </div>
   );
 }

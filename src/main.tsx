@@ -1,4 +1,6 @@
 import {
+  Component,
+  type ReactNode,
   Suspense,
   lazy,
   useEffect,
@@ -7,18 +9,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import {
-  Bike,
-  Box,
-  BookOpen,
-  Calculator,
-  ClipboardCheck,
-  HeartPulse,
-  SlidersHorizontal,
-  Wrench,
   Move3d,
-  X,
   Info,
   RotateCcw,
 } from "lucide-react";
@@ -53,10 +47,18 @@ import {
 import { TopicEntryCard, TopicPanel } from "./ui/Topics";
 import { loadSafetyData } from "./ui/safety/dataBridge";
 import type { SafetyData } from "./ui/safety/types";
-import { OfflineStatusBadge, registerSw } from "./pwa";
-import { changeSlot, navigate, useView } from "./state";
-import "./styles/workshop.css";
+import { registerSw } from "./pwa";
+import {guide as rearGuide,inspect,resolveRear,type Visit} from "./v4/integration/pilot";
 
+import {modes as panelMode,type View,type Panel} from "./ui/shell/u3";
+import {MainLink,type Scene} from "./features/link/main";
+import {PilotGuide,startStep} from "./v4/integration/PilotGuide";
+import type {Bike as SceneBike} from "./v4/integration/Bike";
+import "./v4/integration/entry.css";
+import { changeSlot, openBench, useView } from "./state";
+import { activateGarageBike, restoreGarageBike } from "./v4/integration/garage";
+import { discardReplaced, type Returns } from "./v4/integration/brakeReturn";
+import "./styles/workshop.css";
 const SafetyHubPanel = lazy(() =>
   import("./ui/safety").then((m) => ({ default: m.SafetyHubPanel })),
 );
@@ -66,15 +68,7 @@ const ToolsHubPanel = lazy(() =>
 const FittingOverlay = lazy(() =>
   import("./ui/tools").then((m) => ({ default: m.FittingOverlay })),
 );
-
-const modes = [
-  { label: "结构探索", icon: Box },
-  { label: "修车与保养", icon: Wrench },
-  { label: "安全检车", icon: ClipboardCheck },
-  { label: "机械原理", icon: BookOpen },
-  { label: "安全急救", icon: HeartPulse },
-  { label: "实用工具", icon: Calculator },
-];
+const modes = ["部件百科","修车与保养","安全检车","机械原理","安全急救","实用工具"];
 const variantOf = (slot: SwappableSlotDefinition, variantId: string) =>
   slot.variants.find((v) => v.variantId === variantId) ?? slot.variants[0];
 /** Everything a variant changes, derived from the registry so new variants need no UI code. */
@@ -106,9 +100,16 @@ function variantHints(v: SlotVariantSpec) {
   }
   return hints;
 }
-function App() {
-  const [slots, setSlots] = useState(false),
-    [terms, setTerms] = useState(true),
+interface DeskActions {
+  onActivate: typeof activateGarageBike;
+  explore: (visit?:Visit)=>void;
+  slotsOpen:boolean;
+
+  noticeText?:string;
+}
+function ToolContent({explore,slotsOpen:slots,noticeText,onActivate}:DeskActions) {
+  const step=useView(s=>s.guideStep);
+  const [terms, setTerms] = useState(false),
     [notice, setNotice] = useState<{ slotId?: string; text: string } | null>(
       null,
     ),
@@ -119,6 +120,8 @@ function App() {
     selection = useView((s) => s.slotSelection),
     benchId = useView((s) => s.bench),
     parts = useMemo(() => AssemblyResolver(selection), [selection]);
+  const rearContext=guide===rearGuide.guideId || (!guide && benchId==="drivetrain_shift");
+  const reason=resolveRear(selection,rearContext && step?step:1).reason;
   const bench = useMemo(() => {
     const def = L2SubsystemRegistry.find(
       (b) => b.id === benchId && b.availableWhen(selection),
@@ -138,6 +141,7 @@ function App() {
   const wasInL2 = useRef(inL2);
   useLayoutEffect(() => {
     if (wasInL2.current === inL2) return;
+    document.querySelector(".u3 .u2-sheet")?.scrollTo(0,0);
     wasInL2.current = inL2;
     window.scrollTo(0, 0);
   }, [inL2]);
@@ -148,7 +152,7 @@ function App() {
     loadSafetyData()
       .then((data) => alive && setSafety(data))
       .catch(() => alive && setSafety(null));
-    void registerSw();
+
     return () => {
       alive = false;
     };
@@ -199,55 +203,24 @@ function App() {
   }
   return (
     <>
-      <header className="app-header">
-        <div className="brand">
-          <Bike />
-          <b>BikeHelper</b>
-        </div>
-        <nav>
-          {modes.map(({ label, icon: Icon }, i) => (
-            <button
-              key={label}
-              aria-current={mode === i ? "page" : undefined}
-              onClick={() => {
-                navigate(i);
-                setSlots(false);
-              }}
-            >
-              <Icon />
-              {label}
-            </button>
-          ))}
-        </nav>
-        <OfflineStatusBadge />
-        <button
-          className="slot-button"
-          aria-expanded={slots}
-          onClick={() => setSlots(!slots)}
-        >
-          <SlidersHorizontal />
-          槽位配置
-          <span className="slot-count mono" aria-hidden="true">
-            {changed.length}/{SwappableSlotRegistry.length}
-          </span>
-        </button>
-      </header>
+
       <div className="safety">
         <Info />
         规格与扭矩以零件本体刻字或原厂手册为准；碳纤维部件严禁套用铝合金扭矩。
         本站内容为科普与检修参考，不替代执业医疗诊断：出现危及生命或难以判断的急症，立即停骑并拨打
         120。
       </div>
-      <main>
-        <section className="studio">
+      {noticeText&&<p role="status" className="entry-msg">{noticeText}</p>}
+      <main data-bench={!!bench} className={slots?"i-slots":"i-business"}>
+        {!slots && <section className="studio">
           <div className="studio-head">
             <div>
-              <small>{bench ? "SUBSYSTEM / L2" : "ASSEMBLY / L1"}</small>
-              <h1>{bench ? bench.title + "工作台" : "山地车"}</h1>
+              {(bench||step>0&&rearContext) && <small>{rearContext && step ? "后拨指南 · 第 "+step+" / 6 步" : modes[mode]}</small>}
+              <h1>{rearContext && step ? rearGuide.steps[step-1]?.titleZh : bench ? bench.title : modes[mode]}</h1>
               {bench ? (
-                <p>{bench.subtitle}</p>
+                rearContext && step ? <a className="entry-next" href="#guide-steps" onClick={e=>{e.preventDefault();document.getElementById("guide-steps")?.scrollIntoView({block:"start"})}}>查看本步说明与安全提示 ↓</a> : <p>{bench.subtitle}</p>
               ) : (
-                <p className="config-strip">
+                <details className="config-strip"><summary>查看整车配置</summary><p>
                   {SwappableSlotRegistry.map((slot) => (
                     <span
                       key={slot.slotId}
@@ -270,10 +243,19 @@ function App() {
                         : SwappableSlotRegistry.length + " 槽位默认预设"}
                     </span>
                   )}
-                </p>
+                </p></details>
               )}
             </div>
-            <CameraTools bench={!!bench} />
+            <div className="entry-tools">
+              {rearContext && bench && <button className="entry-go" disabled={!!reason||(!step && !!guide)}
+                onClick={()=>{const visit=inspect(useView.getState());if(visit)explore(visit)}}>在整车上看后拨</button>}
+
+              {!bench && mode===0 && <details className="i-benches"><summary>零件调校</summary>
+                {L2SubsystemRegistry.map(b=><button key={b.id} disabled={!b.availableWhen(selection)} onClick={()=>openBench(b.id)}>{b.title}</button>)}
+              </details>}
+              <details><summary>视角工具</summary><CameraTools bench={!!bench} /></details>
+            </div>
+            {reason && (rearContext || mode===0) && <p role="status">{reason}</p>}
           </div>
           <Viewport
             parts={parts}
@@ -294,26 +276,13 @@ function App() {
           ) : (
             <Workbench parts={parts} />
           )}
-        </section>
+        </section>}
         <aside>
           {slots && (
             <>
-              <div className="row">
-                <div className="eyeline">
-                  装配注册表 · {SwappableSlotRegistry.length} 槽位
-                </div>
-                <button
-                  className="ml-auto"
-                  aria-label="关闭槽位配置"
-                  onClick={() => setSlots(false)}
-                >
-                  <X />
-                </button>
-              </div>
-              <h2>槽位配置</h2>
+              <h2>整车配置</h2>
               <p className="slot-intro">
-                仅山地车车架几何被锁死，其余 {SwappableSlotRegistry.length}{" "}
-                个槽位均可实时替换，3D 实体与知识内容同步切换。
+                选择配件即更新配置。回到整车可查看换件结果。部分组件沿用示意模型。
               </p>
               <div className="slot-summary">
                 {SwappableSlotRegistry.map((slot) => (
@@ -381,7 +350,7 @@ function App() {
               ))}
             </>
           )}
-          <div hidden={slots}>
+          {!slots && <div>
             {/* A guide step can drive an L2 bench, so the player has to stay readable while one is open. */}
             <div hidden={!!bench && !(mode === 1 && guide)}>
               {topic ? (
@@ -395,7 +364,9 @@ function App() {
                 />
               ) : mode === 0 ? (
                 <>
-                  <TopicEntryCard parts={parts} topics={topics} />
+                  {!guide&&<details className="i-topics"><summary>知识专题</summary>
+                    <TopicEntryCard parts={parts} topics={topics} />
+                  </details>}
                   <Explorer parts={parts} terms={terms} />
                   <label className="terms">
                     <input
@@ -408,8 +379,10 @@ function App() {
                 </>
               ) : mode === 1 ? (
                 <>
-                  <TopicEntryCard parts={parts} topics={topics} />
-                  <RepairPanel guides={guides} symptoms={symptoms} />
+                  {!guide&&<details className="i-topics"><summary>知识专题</summary>
+                    <TopicEntryCard parts={parts} topics={topics} />
+                  </details>}
+                  <div id="guide-steps"><RepairPanel guides={guides} symptoms={symptoms} /></div>
                 </>
               ) : mode === 2 ? (
                 <InspectionPanel
@@ -425,15 +398,169 @@ function App() {
                 </Suspense>
               ) : (
                 <Suspense fallback={<p className="note">正在加载实用工具…</p>}>
-                  <ToolsHubPanel />
+                  <ToolsHubPanel onActivate={onActivate} />
                 </Suspense>
               )}
             </div>
             {bench && <DetailPanel bench={bench} />}
-          </div>
+          </div>}
         </aside>
       </main>
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const Explore=lazy(()=>import("./v4/integration/Explore"));
+const small=["find","guide","tools","more"] as const;
+type Sheet=typeof small[number];
+const business:Record<number,Panel>={0:"explore",1:"repair",2:"inspect",3:"principle",5:"utilities"};
+function Entry(){
+  const [value,receive]=useState<Scene>();
+  const [link]=useState(()=>new MainLink(receive));
+  const scene=value??link.current;
+  const {surface,aid}=scene;
+  const [focusSheet,showFocusSheet]=useState<"find"|"tools"|null>(null);
+  useEffect(()=>{if(surface!=="focus")showFocusSheet(null)},[surface]);
+  const [sheet,setSheet]=useState<Sheet>("find");
+  const [pilot,asPilot]=useState(false);
+  const [problem,notify]=useState(restored?"":"存档中的配件不兼容，已使用默认装配。");
+  // Two profiles can have identical slots. A vehicle switch must also
+  // discard the previous vehicle's return pose and held brake inputs.
+  const changedBike=useRef(false);
+  const releases=useRef<Returns>({});
+  useEffect(()=>useView.subscribe((s,old)=>{
+    if(s.slotSelection!==old.slotSelection)discardReplaced(releases.current,s.slotSelection);
+  }),[]);
+  function activate(slots:Record<string,string>){
+    if(!activateGarageBike(slots))return false;
+    releases.current={};
+    changedBike.current=true;
+    return true;
+  }
+  const [body]=useState(()=>document.createElement("div"));
+  const bike=useRef<SceneBike|undefined>(undefined);
+  const selection=useView(s=>s.slotSelection);
+  const live=surface==="bike"||surface==="overview"||surface==="find"||surface==="focus";
+  const guide=surface==="pilot" || (surface===1&&pilot&&!scene.message);
+  const panel:View=aid?"aid":surface==="find"?sheet:surface==="focus"?focusSheet:live?null:guide?"rear":surface==="slots"?"slots":business[Number(surface)];
+  const reason=resolveRear(selection).reason;
+  useEffect(()=>{
+    if(location.protocol!=="file:")void registerSw();
+    if(new URLSearchParams(location.search).has("test"))Object.assign(window,{state:useView});
+    return link.bind(window);
+  },[link]);
+  function close(){
+    notify("");
+    if(!aid&&surface==="focus"&&focusSheet){showFocusSheet(null);return}
+    link.close();
+  }
+  function open(to:Panel){
+    const b=bike.current;
+    notify("");
+    if(aid)return close();
+    if(to==="aid"){
+      if(b?.frame)b.snapshot();
+      link.open(4,b);
+      return;
+    }
+    if(surface==="focus"){
+      if(to==="find"||to==="tools"){showFocusSheet(to);return}
+      if(to==="guide"){showFocusSheet(null);link.back();return}
+      notify("请先返回原步骤或调校台。");
+      return;
+    }
+    if((small as readonly string[]).includes(to)){
+      // U3 has four lightweight sheets over one live scene. J owns a single
+      // transient history entry for all of them, including browser Back.
+      if(!live){
+        link.close();
+        nextSheet.current=to as Sheet;
+        return;
+      }
+      setSheet(to as Sheet);
+      const bad=link.open("find",b);
+      if(bad)notify(bad.message);
+      return;
+    }
+    if(to==="rear" && !panel && b?.selected==="rear_derailleur"){
+      const bad=link.open("overview",b);
+      if(bad)notify(bad.message);
+      return;
+    }
+    const id=b?.selected, host=id&&(b?.body?.knowledge.get(id)??id);
+    const part=host&&AssemblyResolver(selection).find(p=>p.partId===host||p.partId===b?.parts.find(item=>item.partId===host)?.baseId);
+    const mode=to==="slots"?"slots":to==="rear"?1:panelMode[to as keyof typeof panelMode];
+    const enter=()=>{
+      const bad=link.open(mode,b);
+      if(bad){notify(bad.message);return}
+      asPilot(to==="rear"&&!reason);
+      if(mode===0&&part)useView.setState({selected:part.partId,highlight:[part.partId]});
+      if(to==="rear"&&!reason)startStep(1);
+    };
+    if(b && (mode===0 || mode==="slots"))b.openPanel(enter);
+    else enter();
+  }
+  const nextSheet=useRef<Sheet|undefined>(undefined);
+  function ready(mount:Scene,b:SceneBike){
+    if(mount.aid)return;
+    link.ready(mount,b);
+    if(changedBike.current && mount.surface==="bike" && b.frame){
+      b.backwards=false;
+      b.frame.resumeCamera=undefined;
+      changedBike.current=false;
+    }
+    if(nextSheet.current&&mount.surface==="bike"&&b.frame){
+      const to=nextSheet.current;
+      nextSheet.current=undefined;
+      setSheet(to);
+      link.open("find",b);
+    }
+  }
+  function locate(){
+    const state=useView.getState();
+    const bad=state.guide?link.locate("guide",state.guideStep):link.locate("tuning",null);
+    if(bad)notify(bad.message);
+  }
+  const message=problem||scene.message||"";
+  const active=live;
+  // Keep local form fields and the live guide step mounted when emergency help interrupts a tool.
+  const content=aid?<Suspense fallback={<p>正在加载安全急救…</p>}><SafetyHubPanel/></Suspense>:
+    <div ref={node=>{if(node&&body.parentElement!==node)node.appendChild(body)}}/>;
+  return <>
+    {!live&&createPortal(guide?
+      <PilotGuide reverse={false} message={message} open={action=>{
+        if(action==="aid")open("aid");
+        else if(action==="model")locate();
+        else close();
+      }}/>:
+      <div className="i-route"><ToolContent key={surface===5?"utilities":String(surface)+(scene.message??"")} onActivate={activate} explore={locate} slotsOpen={surface==="slots"} noticeText={message}/></div>,body)}
+    <Suspense fallback={<p role="status">正在装入整车…</p>}>
+      <Explore releases={releases} initial={changedBike.current?undefined:scene.initial} scene={scene} ready={ready} event={scene.event}
+        message={message} active={active} attach={b=>{bike.current=b}}
+        guide={b=>{const bad=link.start(b,1);if(bad)notify(bad.message)}}
+        nav={{panel,open,close,content,reason}}/>
+    </Suspense>
+  </>;
+}
+// A missing model chunk must not take down the independently cached emergency reader.
+// A fresh document retries the module graph even when the browser remembers an import failure.
+class LoadBoundary extends Component<{children:ReactNode; fallback:ReactNode}> {
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true}}
+  render(){return this.state.failed?this.props.fallback:this.props.children}
+}
+function Recovery(){
+  const [aid,showAid]=useState(false);
+  return <main className="i-recovery">
+    <nav aria-label="整车功能">
+      <strong>BikeHelper</strong>
+      <button onClick={()=>showAid(!aid)}>{aid?"关闭面板":"急救"}</button>
+      <button onClick={()=>location.reload()}>重试</button>
+    </nav>
+    <p role="alert">页面未能完整加载。请检查网络连接后重试。</p>
+    {aid && <LoadBoundary fallback={<p role="alert">急救资料未能加载。请联网后重试。</p>}>
+      <Suspense fallback={<p role="status">正在加载安全急救…</p>}><SafetyHubPanel/></Suspense>
+    </LoadBoundary>}
+  </main>;
+}
+const restored=restoreGarageBike();
+createRoot(document.getElementById("root")!).render(<LoadBoundary fallback={<Recovery/>}><Entry /></LoadBoundary>);

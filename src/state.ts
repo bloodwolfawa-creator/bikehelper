@@ -10,6 +10,8 @@ import type { RepairStep, SystemId, TopicDefinition } from "./data/schema";
 interface ViewState {
   mode: number;
   guide: string;
+  guideStep: number;
+  resumeGuide: boolean;
   topic: string;
   checklist: string;
   slotSelection: Record<string, string>;
@@ -34,6 +36,8 @@ interface ViewState {
 const initial: ViewState = {
   mode: 0,
   guide: "",
+  guideStep: 0,
+  resumeGuide: false,
   topic: "",
   checklist: "",
   slotSelection: defaultSelection,
@@ -56,6 +60,7 @@ const initial: ViewState = {
 export const useView = create<ViewState>(() => initial);
 export const patch = (v: Partial<ViewState>) => useView.setState(s => ({
   ...v,
+  ...(v.guide!==undefined && v.guide!==s.guide && {guideStep:0,resumeGuide:false}),
   ...(v.l2ParamsPreset && { l2Params: { ...(v.l2Params ?? s.l2Params), ...v.l2ParamsPreset } }),
   ...(v.cameraPreset && { focus: s.focus + 1 }),
 }));
@@ -99,6 +104,7 @@ export function changeSlot(slotId: string, variantId: string) {
   };
   patch({
     slotSelection: selection,
+    resumeGuide: false,
     l2ParamsPreset: undefined,
     cameraPreset: undefined,
     bench: "",

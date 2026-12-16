@@ -1,0 +1,1070 @@
+{
+  "schemaKind": "k0-independent-data-slice",
+  "version": "k0.1.0",
+  "sources": {
+    "b0": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc",
+    "h1": "src/assets/head/geometry",
+    "h1ArtifactPrefix": "",
+    "d01": "src/engine/simulators/drivetrainTuner.ts",
+    "inventory": "src/data/v3-ids.ts"
+  },
+  "integration": {
+    "status": "not_run",
+    "runtimeCodeModified": false
+  },
+  "schemaVersion": "k0.rear-derailleur-if04/v1",
+  "guideId": "repair.rear_derailleur_indexing",
+  "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+  "applicability": {
+    "match": "Only the six original preset objects of repair.rear_derailleur_indexing",
+    "originalHighLimit": 0.5,
+    "originalLowLimit": 0.5,
+    "scope": "Do not rewrite other guides, cloned inputs, free operation, or solver defaults"
+  },
+  "simulationSemantics": {
+    "gearNumbering": "one-based",
+    "targetSelectedActual": "kept as separate fields",
+    "defaultGapInputMm": 9,
+    "simulationBandMm": [
+      6,
+      12
+    ],
+    "modelReference": null,
+    "note": "6–12 mm 是模拟区间，不是 RD-M5100 的车型标准。"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "stepKey": "repair.rear_derailleur_indexing#1",
+      "titleZh": "清洁并检查链条与后拨路线",
+      "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.1",
+      "sourcePreset": {
+        "highLimit": 0.5,
+        "lowLimit": 0.5,
+        "barrelTurns": 0,
+        "gearIndex": 5,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "effectivePreset": {
+        "highLimit": 0,
+        "lowLimit": 10,
+        "barrelTurns": 0,
+        "gearIndex": 5,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "override": {
+        "keys": [
+          "highLimit",
+          "lowLimit"
+        ],
+        "values": {
+          "highLimit": 0,
+          "lowLimit": 10
+        }
+      },
+      "targetGear": 6,
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 1,
+        "event": "step"
+      },
+      "hudTextZh": "第 6 档 · 24T",
+      "before": {
+        "caseId": "step-1",
+        "event": "step",
+        "step": 1,
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 2,
+        "teeth": 13,
+        "hudTextZh": "第 2 档 · 13T",
+        "actualH": 0.5,
+        "actualL": 0.5,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [
+          "l_limit_tight"
+        ],
+        "warnings": [
+          "l_limit_tight"
+        ],
+        "primaryWarningZh": "L 限位过紧：导轮到不了第 2 档（最大飞轮侧）。把 L 螺钉旋出（↻ 逆时针）放松。",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "after": {
+        "caseId": "step-1",
+        "event": "step",
+        "step": 1,
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "hudTextZh": "第 6 档 · 24T",
+        "actualH": 0,
+        "actualL": 10,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [],
+        "warnings": [],
+        "primaryWarningZh": null,
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "interactionMode": "simulated_structure_demonstration",
+      "sourceProcedureKind": "hands_on_repair",
+      "integration": {
+        "status": "not_run",
+        "trueModelAvailable": false
+      }
+    },
+    {
+      "step": 2,
+      "stepKey": "repair.rear_derailleur_indexing#2",
+      "titleZh": "检查线管、内线与尾勾",
+      "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.2",
+      "sourcePreset": {
+        "highLimit": 0.5,
+        "lowLimit": 0.5,
+        "barrelTurns": 0,
+        "gearIndex": 5,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "effectivePreset": {
+        "highLimit": 0,
+        "lowLimit": 10,
+        "barrelTurns": 0,
+        "gearIndex": 5,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "override": {
+        "keys": [
+          "highLimit",
+          "lowLimit"
+        ],
+        "values": {
+          "highLimit": 0,
+          "lowLimit": 10
+        }
+      },
+      "targetGear": 6,
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 2,
+        "event": "step"
+      },
+      "hudTextZh": "第 6 档 · 24T",
+      "before": {
+        "caseId": "step-2",
+        "event": "step",
+        "step": 2,
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 2,
+        "teeth": 13,
+        "hudTextZh": "第 2 档 · 13T",
+        "actualH": 0.5,
+        "actualL": 0.5,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [
+          "l_limit_tight"
+        ],
+        "warnings": [
+          "l_limit_tight"
+        ],
+        "primaryWarningZh": "L 限位过紧：导轮到不了第 2 档（最大飞轮侧）。把 L 螺钉旋出（↻ 逆时针）放松。",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "after": {
+        "caseId": "step-2",
+        "event": "step",
+        "step": 2,
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "hudTextZh": "第 6 档 · 24T",
+        "actualH": 0,
+        "actualL": 10,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [],
+        "warnings": [],
+        "primaryWarningZh": null,
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "interactionMode": "simulated_structure_demonstration",
+      "sourceProcedureKind": "hands_on_repair",
+      "integration": {
+        "status": "not_run",
+        "trueModelAvailable": false
+      }
+    },
+    {
+      "step": 3,
+      "stepKey": "repair.rear_derailleur_indexing#3",
+      "titleZh": "在最小与最大飞轮检查限位",
+      "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.3",
+      "sourcePreset": {
+        "highLimit": 0.5,
+        "lowLimit": 0.5,
+        "barrelTurns": 0,
+        "gearIndex": 0,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "effectivePreset": {
+        "highLimit": 0,
+        "lowLimit": 10,
+        "barrelTurns": 0,
+        "gearIndex": 0,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "override": {
+        "keys": [
+          "highLimit",
+          "lowLimit"
+        ],
+        "values": {
+          "highLimit": 0,
+          "lowLimit": 10
+        }
+      },
+      "targetGear": 1,
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 1,
+        "selectedGear": 1,
+        "actualGear": 1,
+        "teeth": 11,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 3,
+        "event": "step"
+      },
+      "hudTextZh": "第 1 档 · 11T",
+      "before": {
+        "caseId": "step-3",
+        "event": "step",
+        "step": 3,
+        "targetGear": 1,
+        "selectedGear": 1,
+        "actualGear": 2,
+        "teeth": 13,
+        "hudTextZh": "第 2 档 · 13T",
+        "actualH": 0.5,
+        "actualL": 0.5,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [
+          "h_limit_tight"
+        ],
+        "warnings": [
+          "h_limit_tight"
+        ],
+        "primaryWarningZh": "H 限位过紧：导轮到不了第 2 档（最小飞轮侧）。把 H 螺钉旋出（↻ 逆时针）放松。",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "after": {
+        "caseId": "step-3",
+        "event": "step",
+        "step": 3,
+        "targetGear": 1,
+        "selectedGear": 1,
+        "actualGear": 1,
+        "teeth": 11,
+        "hudTextZh": "第 1 档 · 11T",
+        "actualH": 0,
+        "actualL": 10,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [],
+        "warnings": [],
+        "primaryWarningZh": null,
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "interactionMode": "simulated_structure_demonstration",
+      "sourceProcedureKind": "hands_on_repair",
+      "integration": {
+        "status": "not_run",
+        "trueModelAvailable": false
+      }
+    },
+    {
+      "step": 4,
+      "stepKey": "repair.rear_derailleur_indexing#4",
+      "titleZh": "用微调修正中间档位",
+      "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.4",
+      "sourcePreset": {
+        "highLimit": 0.5,
+        "lowLimit": 0.5,
+        "barrelTurns": 0.25,
+        "gearIndex": 5,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "effectivePreset": {
+        "highLimit": 0,
+        "lowLimit": 10,
+        "barrelTurns": 0.25,
+        "gearIndex": 5,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "override": {
+        "keys": [
+          "highLimit",
+          "lowLimit"
+        ],
+        "values": {
+          "highLimit": 0,
+          "lowLimit": 10
+        }
+      },
+      "targetGear": 6,
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 4,
+        "event": "step"
+      },
+      "hudTextZh": "第 6 档 · 24T",
+      "before": {
+        "caseId": "step-4",
+        "event": "step",
+        "step": 4,
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 2,
+        "teeth": 13,
+        "hudTextZh": "第 2 档 · 13T",
+        "actualH": 0.5,
+        "actualL": 0.5,
+        "barrelTurns": 0.25,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [
+          "l_limit_tight"
+        ],
+        "warnings": [
+          "l_limit_tight"
+        ],
+        "primaryWarningZh": "L 限位过紧：导轮到不了第 2 档（最大飞轮侧）。把 L 螺钉旋出（↻ 逆时针）放松。",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "after": {
+        "caseId": "step-4",
+        "event": "step",
+        "step": 4,
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "hudTextZh": "第 6 档 · 24T",
+        "actualH": 0,
+        "actualL": 10,
+        "barrelTurns": 0.25,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [],
+        "warnings": [],
+        "primaryWarningZh": null,
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "interactionMode": "simulated_structure_demonstration",
+      "sourceProcedureKind": "hands_on_repair",
+      "integration": {
+        "status": "not_run",
+        "trueModelAvailable": false
+      }
+    },
+    {
+      "step": 5,
+      "stepKey": "repair.rear_derailleur_indexing#5",
+      "titleZh": "检查 B 张力与全档位表现",
+      "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.5",
+      "sourcePreset": {
+        "highLimit": 0.5,
+        "lowLimit": 0.5,
+        "barrelTurns": 0,
+        "gearIndex": 10,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "effectivePreset": {
+        "highLimit": 0,
+        "lowLimit": 10,
+        "barrelTurns": 0,
+        "gearIndex": 10,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "override": {
+        "keys": [
+          "highLimit",
+          "lowLimit"
+        ],
+        "values": {
+          "highLimit": 0,
+          "lowLimit": 10
+        }
+      },
+      "targetGear": 11,
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 11,
+        "selectedGear": 11,
+        "actualGear": 11,
+        "teeth": 51,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 5,
+        "event": "step"
+      },
+      "hudTextZh": "第 11 档 · 51T",
+      "before": {
+        "caseId": "step-5",
+        "event": "step",
+        "step": 5,
+        "targetGear": 11,
+        "selectedGear": 11,
+        "actualGear": 2,
+        "teeth": 13,
+        "hudTextZh": "第 2 档 · 13T",
+        "actualH": 0.5,
+        "actualL": 0.5,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [
+          "l_limit_tight"
+        ],
+        "warnings": [
+          "l_limit_tight"
+        ],
+        "primaryWarningZh": "L 限位过紧：导轮到不了第 2 档（最大飞轮侧）。把 L 螺钉旋出（↻ 逆时针）放松。",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "after": {
+        "caseId": "step-5",
+        "event": "step",
+        "step": 5,
+        "targetGear": 11,
+        "selectedGear": 11,
+        "actualGear": 11,
+        "teeth": 51,
+        "hudTextZh": "第 11 档 · 51T",
+        "actualH": 0,
+        "actualL": 10,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [],
+        "warnings": [],
+        "primaryWarningZh": null,
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "interactionMode": "simulated_structure_demonstration",
+      "sourceProcedureKind": "hands_on_repair",
+      "integration": {
+        "status": "not_run",
+        "trueModelAvailable": false
+      }
+    },
+    {
+      "step": 6,
+      "stepKey": "repair.rear_derailleur_indexing#6",
+      "titleZh": "路试并回查异常",
+      "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.6",
+      "sourcePreset": {
+        "highLimit": 0.5,
+        "lowLimit": 0.5,
+        "barrelTurns": 0,
+        "gearIndex": 5,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "effectivePreset": {
+        "highLimit": 0,
+        "lowLimit": 10,
+        "barrelTurns": 0,
+        "gearIndex": 5,
+        "cableClamped": 1,
+        "shiftInput": 0
+      },
+      "override": {
+        "keys": [
+          "highLimit",
+          "lowLimit"
+        ],
+        "values": {
+          "highLimit": 0,
+          "lowLimit": 10
+        }
+      },
+      "targetGear": 6,
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 6,
+        "event": "step"
+      },
+      "hudTextZh": "第 6 档 · 24T",
+      "before": {
+        "caseId": "step-6",
+        "event": "step",
+        "step": 6,
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 2,
+        "teeth": 13,
+        "hudTextZh": "第 2 档 · 13T",
+        "actualH": 0.5,
+        "actualL": 0.5,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [
+          "l_limit_tight"
+        ],
+        "warnings": [
+          "l_limit_tight"
+        ],
+        "primaryWarningZh": "L 限位过紧：导轮到不了第 2 档（最大飞轮侧）。把 L 螺钉旋出（↻ 逆时针）放松。",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "after": {
+        "caseId": "step-6",
+        "event": "step",
+        "step": 6,
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "hudTextZh": "第 6 档 · 24T",
+        "actualH": 0,
+        "actualL": 10,
+        "barrelTurns": 0,
+        "gapInputMm": 9,
+        "gapSolvedMm": 8.999999999991761,
+        "gapReadoutZh": "B 间距 9.0 mm",
+        "limits": [],
+        "warnings": [],
+        "primaryWarningZh": null,
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+      },
+      "interactionMode": "simulated_structure_demonstration",
+      "sourceProcedureKind": "hands_on_repair",
+      "integration": {
+        "status": "not_run",
+        "trueModelAvailable": false
+      }
+    }
+  ],
+  "directJump": {
+    "caseId": "jump-5",
+    "event": "step",
+    "step": 5,
+    "targetGear": 11,
+    "selectedGear": 11,
+    "actualGear": 11,
+    "teeth": 51,
+    "hudTextZh": "第 11 档 · 51T",
+    "actualH": 0,
+    "actualL": 10,
+    "barrelTurns": 0,
+    "gapInputMm": 9,
+    "gapSolvedMm": 8.999999999991761,
+    "gapReadoutZh": "B 间距 9.0 mm",
+    "limits": [],
+    "warnings": [],
+    "primaryWarningZh": null,
+    "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+  },
+  "gapCases": [
+    {
+      "caseId": "gap-0",
+      "event": "adjust",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 0,
+      "gapSolvedMm": 4.546595802865292e-12,
+      "gapReadoutZh": "B 间距 0.0 mm",
+      "limits": [],
+      "warnings": [
+        "b_gap_tight"
+      ],
+      "primaryWarningZh": "B 间距 0.0 mm 过近：导轮会打齿。把 B 螺钉锁入（↺ 顺时针）把间隙撑开。",
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "gap-6",
+      "event": "adjust",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 6,
+      "gapSolvedMm": 6.000000000007122,
+      "gapReadoutZh": "B 间距 6.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "gap-12",
+      "event": "adjust",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 12,
+      "gapSolvedMm": 12.000000000003503,
+      "gapReadoutZh": "B 间距 12.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "gap-16",
+      "event": "adjust",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 16,
+      "gapSolvedMm": 15.999999999991715,
+      "gapReadoutZh": "B 间距 16.0 mm",
+      "limits": [],
+      "warnings": [
+        "b_gap_loose"
+      ],
+      "primaryWarningZh": "B 间距 16.0 mm 过远：变速迟钝、容易跳挡。把 B 螺钉旋出（↻ 逆时针）把间隙收小。",
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    }
+  ],
+  "replayCases": [
+    {
+      "caseId": "replay-0",
+      "event": "replay",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "replay-6",
+      "event": "replay",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "replay-12",
+      "event": "replay",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "replay-16",
+      "event": "replay",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "replay-limits",
+      "event": "replay",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "replay-overtravel",
+      "event": "replay",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "replay-cable",
+      "event": "replay",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "replay-H",
+      "event": "replay",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "replay-trim",
+      "event": "replay",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [],
+      "primaryWarningZh": null,
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    }
+  ],
+  "manualCases": [
+    {
+      "caseId": "manual-same-pair",
+      "event": "adjust",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 2,
+      "teeth": 13,
+      "hudTextZh": "第 2 档 · 13T",
+      "actualH": 0.5,
+      "actualL": 0.5,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [
+        "l_limit_tight"
+      ],
+      "warnings": [
+        "l_limit_tight"
+      ],
+      "primaryWarningZh": "L 限位过紧：导轮到不了第 2 档（最大飞轮侧）。把 L 螺钉旋出（↻ 逆时针）放松。",
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "crossed",
+      "event": "adjust",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 2,
+      "teeth": 13,
+      "hudTextZh": "第 2 档 · 13T",
+      "actualH": 1,
+      "actualL": 0.5,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [
+        "limits_crossed",
+        "l_limit_tight"
+      ],
+      "warnings": [
+        "limits_crossed",
+        "l_limit_tight"
+      ],
+      "primaryWarningZh": "H 限位（1.00）已经越到 L 限位（0.50）内侧：两个限位互相顶死，导轮行程被清空。把 H 旋出（↻）或把 L 旋出（↻）分开。",
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "overtravel",
+      "event": "adjust",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 11,
+      "teeth": 51,
+      "hudTextZh": "第 11 档 · 51T",
+      "actualH": 0,
+      "actualL": 11,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [],
+      "warnings": [
+        "spoke_strike (stop)"
+      ],
+      "primaryWarningZh": "L 限位过松：导轮越过最大飞轮，链条向内打辐条。把 L 螺钉旋入（↺ 顺时针）收紧。",
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "unclamped",
+      "event": "adjust",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 11,
+      "actualGear": 1,
+      "teeth": 11,
+      "hudTextZh": "第 1 档 · 11T",
+      "actualH": 0,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [
+        "cable_unclamped"
+      ],
+      "warnings": [
+        "cable_unclamped"
+      ],
+      "primaryWarningZh": "线头尚未在后拨夹线座锁紧：此时按指拨，拉线只会打滑，导轮不动。",
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    },
+    {
+      "caseId": "manual-H",
+      "event": "adjust",
+      "step": 5,
+      "targetGear": 11,
+      "selectedGear": 1,
+      "actualGear": 2,
+      "teeth": 13,
+      "hudTextZh": "第 2 档 · 13T",
+      "actualH": 1,
+      "actualL": 10,
+      "barrelTurns": 0,
+      "gapInputMm": 9,
+      "gapSolvedMm": 8.999999999991761,
+      "gapReadoutZh": "B 间距 9.0 mm",
+      "limits": [
+        "h_limit_tight"
+      ],
+      "warnings": [
+        "h_limit_tight"
+      ],
+      "primaryWarningZh": "H 限位过紧：导轮到不了第 2 档（最小飞轮侧）。把 H 螺钉旋出（↻ 逆时针）放松。",
+      "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy"
+    }
+  ],
+  "procedureEvidence": {
+    "step": 5,
+    "applicableModel": "Shimano RD-M5100-SGS (11–51T)",
+    "verifiedRefs": [
+      {
+        "claimZh": "后拨 B 间隙：链条挂 51T，转动 B 螺钉使后拨外导板内侧刻线与 51T 最高齿齿尖对齐。",
+        "sourceDocRef": {
+          "publisher": "Shimano",
+          "docCodeOrTitle": "DM-MARD001-06 p.21–22",
+          "url": "https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=21",
+          "verificationStatus": "verified_primary"
+        }
+      }
+    ],
+    "separation": "车型刻线对齐口径属于指南工序；模拟器 B 间距读数不属于该车型实测标准。"
+  },
+  "sourceEvidence": "后拨调校台 IF04.csv after rows and K.md"
+}

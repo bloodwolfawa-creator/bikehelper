@@ -1,0 +1,868 @@
+{
+  "schemaVersion": "k0.r4-rear-six-map/v1",
+  "version": "k0.1.1-r4",
+  "guideId": "repair.rear_derailleur_indexing",
+  "contentId": "repair.rear_derailleur_indexing",
+  "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+  "applicability": {
+    "match": "exact",
+    "requiredSlots": {
+      "slot.rear_frame": "hardtail_alloy_29",
+      "slot.fork": "air_suspension_120mm_boost",
+      "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+      "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+      "slot.brakes": "hydraulic_disc_2piston_pm",
+      "slot.wheelset": "wheelset_29_boost_ta_tube",
+      "slot.seatpost": "rigid_seatpost_alloy"
+    },
+    "basis": "后拨调校台 默认 11 速配置；不把试点外推到其它配置。"
+  },
+  "registry": {
+    "config": "default_11s_1x",
+    "source": "sources/r4/source/src/assets/systems/drive/rest.json",
+    "anchorIdRule": "anchorId equals the registered r4 IF01 partId; no V3 camera preset is used as an r4 focus anchor.",
+    "selectablePartIds": [
+      "chain_1x",
+      "rear_derailleur",
+      "cassette",
+      "crankset_1x",
+      "shifter_cable",
+      "frame_main"
+    ],
+    "subPartRule": "subPartIds are real geometry/joint nodes for focus only; r4 picking returns the owning selectablePartId.",
+    "hLScrews": "Geometry is inside parallelogram_group; no independent H/L subPartId is claimed."
+  },
+  "steps": [
+    {
+      "step": 1,
+      "stepKey": "mechanical:repair.rear_derailleur_indexing#1",
+      "runtimeStepKey": "repair.rear_derailleur_indexing#1",
+      "guideId": "repair.rear_derailleur_indexing",
+      "contentId": "repair.rear_derailleur_indexing",
+      "titleZh": "清洁并检查链条与后拨路线",
+      "applicableConfiguration": {
+        "match": "exact",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "requiredSlots": {
+          "slot.rear_frame": "hardtail_alloy_29",
+          "slot.fork": "air_suspension_120mm_boost",
+          "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+          "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+          "slot.brakes": "hydraulic_disc_2piston_pm",
+          "slot.wheelset": "wheelset_29_boost_ta_tube",
+          "slot.seatpost": "rigid_seatpost_alloy"
+        }
+      },
+      "source": {
+        "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.1",
+        "cameraStatus": "source_preset_retained_not_r4_calibrated",
+        "targetExplodeLevel": 0.35,
+        "originalTargetPartIds": [
+          "chain_1x",
+          "rear_derailleur",
+          "cassette",
+          "crankset_1x"
+        ]
+      },
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 1,
+        "event": "step"
+      },
+      "readoutPolicy": "default_step_values_only_runtime_solver_is_authoritative",
+      "targets": [
+        {
+          "sourcePartId": "chain_1x",
+          "partId": "chain_1x",
+          "anchorId": "chain_1x",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "chain_1x",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦链条真实注册件，配合原步骤检查链条与后拨路线。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "rear_derailleur",
+          "partId": "rear_derailleur",
+          "anchorId": "rear_derailleur",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "rear_derailleur",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [
+            "parallelogram_group",
+            "cage_and_pulleys_group"
+          ],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦后拨连杆与导链架；点选仍返回后拨主零件。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "cassette",
+          "partId": "cassette",
+          "anchorId": "cassette",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "cassette",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦飞轮真实注册件，观察链条与飞轮的相对位置。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "crankset_1x",
+          "partId": "crankset_1x",
+          "anchorId": "crankset_1x",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "crankset_1x",
+          "parentId": "bottom_bracket",
+          "variantId": "crankset_1x_32t_narrow_wide",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦单盘曲柄真实注册件，补全链条前段路线。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        }
+      ],
+      "returnContext": {
+        "status": "originating_guide_step",
+        "route": "guide/repair.rear_derailleur_indexing",
+        "guideId": "repair.rear_derailleur_indexing",
+        "step": 1,
+        "primarySelectedId": "chain_1x",
+        "workbench": {
+          "route": "guide/repair.rear_derailleur_indexing",
+          "configId": "restore_current",
+          "guideId": "repair.rear_derailleur_indexing",
+          "step": 1,
+          "tuningState": "restore_current",
+          "warnings": "restore_current"
+        },
+        "scene": {
+          "selectedId": "restore_current",
+          "level": "restore_current",
+          "progress": "restore_current",
+          "cameraOwner": "restore_current",
+          "resumeCamera": "restore_current",
+          "cameraPose": "restore_current"
+        },
+        "defaultPresetOnReturn": false,
+        "invalidDestination": "original_guide_catalog"
+      }
+    },
+    {
+      "step": 2,
+      "stepKey": "mechanical:repair.rear_derailleur_indexing#2",
+      "runtimeStepKey": "repair.rear_derailleur_indexing#2",
+      "guideId": "repair.rear_derailleur_indexing",
+      "contentId": "repair.rear_derailleur_indexing",
+      "titleZh": "检查线管、内线与尾勾",
+      "applicableConfiguration": {
+        "match": "exact",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "requiredSlots": {
+          "slot.rear_frame": "hardtail_alloy_29",
+          "slot.fork": "air_suspension_120mm_boost",
+          "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+          "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+          "slot.brakes": "hydraulic_disc_2piston_pm",
+          "slot.wheelset": "wheelset_29_boost_ta_tube",
+          "slot.seatpost": "rigid_seatpost_alloy"
+        }
+      },
+      "source": {
+        "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.2",
+        "cameraStatus": "source_preset_retained_not_r4_calibrated",
+        "targetExplodeLevel": 0.5,
+        "originalTargetPartIds": [
+          "shifter_cable",
+          "rear_derailleur",
+          "frame_main"
+        ]
+      },
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 2,
+        "event": "step"
+      },
+      "readoutPolicy": "default_step_values_only_runtime_solver_is_authoritative",
+      "targets": [
+        {
+          "sourcePartId": "shifter_cable",
+          "partId": "shifter_cable",
+          "anchorId": "shifter_cable",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "shifter_cable",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦后变速线管真实注册件，对应原步骤的线管与内线检查。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "rear_derailleur",
+          "partId": "rear_derailleur",
+          "anchorId": "rear_derailleur",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "rear_derailleur",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [
+            "drive.stop",
+            "drive.adjuster",
+            "hanger_group"
+          ],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦线管止座、微调与尾勾所在真实子节点；这些子节点不是独立点选零件。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "frame_main",
+          "partId": "frame_main",
+          "anchorId": "frame_main",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "frame_main",
+          "parentId": null,
+          "variantId": null,
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦车架宿主锚点，仅用于说明尾勾与车架的装配关系。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        }
+      ],
+      "returnContext": {
+        "status": "originating_guide_step",
+        "route": "guide/repair.rear_derailleur_indexing",
+        "guideId": "repair.rear_derailleur_indexing",
+        "step": 2,
+        "primarySelectedId": "shifter_cable",
+        "workbench": {
+          "route": "guide/repair.rear_derailleur_indexing",
+          "configId": "restore_current",
+          "guideId": "repair.rear_derailleur_indexing",
+          "step": 2,
+          "tuningState": "restore_current",
+          "warnings": "restore_current"
+        },
+        "scene": {
+          "selectedId": "restore_current",
+          "level": "restore_current",
+          "progress": "restore_current",
+          "cameraOwner": "restore_current",
+          "resumeCamera": "restore_current",
+          "cameraPose": "restore_current"
+        },
+        "defaultPresetOnReturn": false,
+        "invalidDestination": "original_guide_catalog"
+      }
+    },
+    {
+      "step": 3,
+      "stepKey": "mechanical:repair.rear_derailleur_indexing#3",
+      "runtimeStepKey": "repair.rear_derailleur_indexing#3",
+      "guideId": "repair.rear_derailleur_indexing",
+      "contentId": "repair.rear_derailleur_indexing",
+      "titleZh": "在最小与最大飞轮检查限位",
+      "applicableConfiguration": {
+        "match": "exact",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "requiredSlots": {
+          "slot.rear_frame": "hardtail_alloy_29",
+          "slot.fork": "air_suspension_120mm_boost",
+          "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+          "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+          "slot.brakes": "hydraulic_disc_2piston_pm",
+          "slot.wheelset": "wheelset_29_boost_ta_tube",
+          "slot.seatpost": "rigid_seatpost_alloy"
+        }
+      },
+      "source": {
+        "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.3",
+        "cameraStatus": "source_preset_retained_not_r4_calibrated",
+        "targetExplodeLevel": 0.65,
+        "originalTargetPartIds": [
+          "rear_derailleur",
+          "cassette",
+          "chain_1x"
+        ]
+      },
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 1,
+        "selectedGear": 1,
+        "actualGear": 1,
+        "teeth": 11,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 3,
+        "event": "step"
+      },
+      "readoutPolicy": "default_step_values_only_runtime_solver_is_authoritative",
+      "targets": [
+        {
+          "sourcePartId": "rear_derailleur",
+          "partId": "rear_derailleur",
+          "anchorId": "rear_derailleur",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "rear_derailleur",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [
+            "parallelogram_group"
+          ],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦包含 H/L 限位螺钉几何的连杆组；H/L 没有独立 subPartId。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "cassette",
+          "partId": "cassette",
+          "anchorId": "cassette",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "cassette",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦飞轮整体，对应最小与最大飞轮两侧的限位检查。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "chain_1x",
+          "partId": "chain_1x",
+          "anchorId": "chain_1x",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "chain_1x",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦链条真实注册件，观察限位状态下的链条位置。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        }
+      ],
+      "returnContext": {
+        "status": "originating_guide_step",
+        "route": "guide/repair.rear_derailleur_indexing",
+        "guideId": "repair.rear_derailleur_indexing",
+        "step": 3,
+        "primarySelectedId": "rear_derailleur",
+        "workbench": {
+          "route": "guide/repair.rear_derailleur_indexing",
+          "configId": "restore_current",
+          "guideId": "repair.rear_derailleur_indexing",
+          "step": 3,
+          "tuningState": "restore_current",
+          "warnings": "restore_current"
+        },
+        "scene": {
+          "selectedId": "restore_current",
+          "level": "restore_current",
+          "progress": "restore_current",
+          "cameraOwner": "restore_current",
+          "resumeCamera": "restore_current",
+          "cameraPose": "restore_current"
+        },
+        "defaultPresetOnReturn": false,
+        "invalidDestination": "original_guide_catalog"
+      }
+    },
+    {
+      "step": 4,
+      "stepKey": "mechanical:repair.rear_derailleur_indexing#4",
+      "runtimeStepKey": "repair.rear_derailleur_indexing#4",
+      "guideId": "repair.rear_derailleur_indexing",
+      "contentId": "repair.rear_derailleur_indexing",
+      "titleZh": "用微调修正中间档位",
+      "applicableConfiguration": {
+        "match": "exact",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "requiredSlots": {
+          "slot.rear_frame": "hardtail_alloy_29",
+          "slot.fork": "air_suspension_120mm_boost",
+          "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+          "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+          "slot.brakes": "hydraulic_disc_2piston_pm",
+          "slot.wheelset": "wheelset_29_boost_ta_tube",
+          "slot.seatpost": "rigid_seatpost_alloy"
+        }
+      },
+      "source": {
+        "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.4",
+        "cameraStatus": "source_preset_retained_not_r4_calibrated",
+        "targetExplodeLevel": 0.45,
+        "originalTargetPartIds": [
+          "shifter_cable",
+          "rear_derailleur",
+          "cassette"
+        ]
+      },
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 4,
+        "event": "step"
+      },
+      "readoutPolicy": "default_step_values_only_runtime_solver_is_authoritative",
+      "targets": [
+        {
+          "sourcePartId": "shifter_cable",
+          "partId": "shifter_cable",
+          "anchorId": "shifter_cable",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "shifter_cable",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦后变速线管，对应原步骤的微调操作对象。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "rear_derailleur",
+          "partId": "rear_derailleur",
+          "anchorId": "rear_derailleur",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "rear_derailleur",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [
+            "drive.adjuster"
+          ],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦真实微调子节点；点选仍归并到后拨主零件。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "cassette",
+          "partId": "cassette",
+          "anchorId": "cassette",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "cassette",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦飞轮整体，配合原步骤观察中间档位。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        }
+      ],
+      "returnContext": {
+        "status": "originating_guide_step",
+        "route": "guide/repair.rear_derailleur_indexing",
+        "guideId": "repair.rear_derailleur_indexing",
+        "step": 4,
+        "primarySelectedId": "shifter_cable",
+        "workbench": {
+          "route": "guide/repair.rear_derailleur_indexing",
+          "configId": "restore_current",
+          "guideId": "repair.rear_derailleur_indexing",
+          "step": 4,
+          "tuningState": "restore_current",
+          "warnings": "restore_current"
+        },
+        "scene": {
+          "selectedId": "restore_current",
+          "level": "restore_current",
+          "progress": "restore_current",
+          "cameraOwner": "restore_current",
+          "resumeCamera": "restore_current",
+          "cameraPose": "restore_current"
+        },
+        "defaultPresetOnReturn": false,
+        "invalidDestination": "original_guide_catalog"
+      }
+    },
+    {
+      "step": 5,
+      "stepKey": "mechanical:repair.rear_derailleur_indexing#5",
+      "runtimeStepKey": "repair.rear_derailleur_indexing#5",
+      "guideId": "repair.rear_derailleur_indexing",
+      "contentId": "repair.rear_derailleur_indexing",
+      "titleZh": "检查 B 张力与全档位表现",
+      "applicableConfiguration": {
+        "match": "exact",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "requiredSlots": {
+          "slot.rear_frame": "hardtail_alloy_29",
+          "slot.fork": "air_suspension_120mm_boost",
+          "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+          "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+          "slot.brakes": "hydraulic_disc_2piston_pm",
+          "slot.wheelset": "wheelset_29_boost_ta_tube",
+          "slot.seatpost": "rigid_seatpost_alloy"
+        }
+      },
+      "source": {
+        "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.5",
+        "cameraStatus": "source_preset_retained_not_r4_calibrated",
+        "targetExplodeLevel": 0.55,
+        "originalTargetPartIds": [
+          "rear_derailleur",
+          "cassette",
+          "chain_1x"
+        ]
+      },
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 11,
+        "selectedGear": 11,
+        "actualGear": 11,
+        "teeth": 51,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 5,
+        "event": "step"
+      },
+      "readoutPolicy": "default_step_values_only_runtime_solver_is_authoritative",
+      "targets": [
+        {
+          "sourcePartId": "rear_derailleur",
+          "partId": "rear_derailleur",
+          "anchorId": "rear_derailleur",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "rear_derailleur",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [
+            "drive.b-tension",
+            "b_knuckle_group",
+            "guide_pulley_group",
+            "cage_and_pulleys_group"
+          ],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦 B 张力螺钉、B 关节与导轮组，说明导轮和 51T 飞轮的相对位置。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "cassette",
+          "partId": "cassette",
+          "anchorId": "cassette",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "cassette",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦飞轮整体；默认步骤读数为第 11 档 51T，手动操作后以当前求解结果为准。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "chain_1x",
+          "partId": "chain_1x",
+          "anchorId": "chain_1x",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "chain_1x",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦链条真实注册件，配合原步骤检查全档位路线。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        }
+      ],
+      "returnContext": {
+        "status": "originating_guide_step",
+        "route": "guide/repair.rear_derailleur_indexing",
+        "guideId": "repair.rear_derailleur_indexing",
+        "step": 5,
+        "primarySelectedId": "rear_derailleur",
+        "workbench": {
+          "route": "guide/repair.rear_derailleur_indexing",
+          "configId": "restore_current",
+          "guideId": "repair.rear_derailleur_indexing",
+          "step": 5,
+          "tuningState": "restore_current",
+          "warnings": "restore_current"
+        },
+        "scene": {
+          "selectedId": "restore_current",
+          "level": "restore_current",
+          "progress": "restore_current",
+          "cameraOwner": "restore_current",
+          "resumeCamera": "restore_current",
+          "cameraPose": "restore_current"
+        },
+        "defaultPresetOnReturn": false,
+        "invalidDestination": "original_guide_catalog"
+      }
+    },
+    {
+      "step": 6,
+      "stepKey": "mechanical:repair.rear_derailleur_indexing#6",
+      "runtimeStepKey": "repair.rear_derailleur_indexing#6",
+      "guideId": "repair.rear_derailleur_indexing",
+      "contentId": "repair.rear_derailleur_indexing",
+      "titleZh": "路试并回查异常",
+      "applicableConfiguration": {
+        "match": "exact",
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "requiredSlots": {
+          "slot.rear_frame": "hardtail_alloy_29",
+          "slot.fork": "air_suspension_120mm_boost",
+          "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+          "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+          "slot.brakes": "hydraulic_disc_2piston_pm",
+          "slot.wheelset": "wheelset_29_boost_ta_tube",
+          "slot.seatpost": "rigid_seatpost_alloy"
+        }
+      },
+      "source": {
+        "cameraAnchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.6",
+        "cameraStatus": "source_preset_retained_not_r4_calibrated",
+        "targetExplodeLevel": 0.1,
+        "originalTargetPartIds": [
+          "rear_derailleur",
+          "cassette",
+          "chain_1x"
+        ]
+      },
+      "if04": {
+        "configId": "hardtail_alloy_29/air_suspension_120mm_boost/crankset_1x_32t_narrow_wide/cassette_11s_11_51t_rd/hydraulic_disc_2piston_pm/wheelset_29_boost_ta_tube/rigid_seatpost_alloy",
+        "targetGear": 6,
+        "selectedGear": 6,
+        "actualGear": 6,
+        "teeth": 24,
+        "gapMm": 9,
+        "simulationBandMm": [
+          6,
+          12
+        ],
+        "modelReference": null,
+        "limits": [],
+        "warnings": [],
+        "step": 6,
+        "event": "step"
+      },
+      "readoutPolicy": "default_step_values_only_runtime_solver_is_authoritative",
+      "targets": [
+        {
+          "sourcePartId": "rear_derailleur",
+          "partId": "rear_derailleur",
+          "anchorId": "rear_derailleur",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "rear_derailleur",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [
+            "parallelogram_group",
+            "cage_and_pulleys_group"
+          ],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦后拨及导链架，回原步骤复查异常；不把三维演示当道路测试。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "cassette",
+          "partId": "cassette",
+          "anchorId": "cassette",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "cassette",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦飞轮真实注册件，配合原步骤回查跳齿与异响。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        },
+        {
+          "sourcePartId": "chain_1x",
+          "partId": "chain_1x",
+          "anchorId": "chain_1x",
+          "anchorKind": "r4_if01_part",
+          "focusStatus": "checked",
+          "selectablePartId": "chain_1x",
+          "parentId": "frame_main",
+          "variantId": "cassette_11s_11_51t_rd",
+          "subPartIds": [],
+          "subPartSelection": "focus_only_click_returns_selectablePartId",
+          "focusDescriptionZh": "聚焦链条真实注册件，配合原步骤回查链条路线。",
+          "fallback": null,
+          "evidence": [
+            "sources/r4/source/src/assets/systems/drive/rest.json#default_11s_1x",
+            "sources/r4/source/src/v4/integration/drive.ts#registerDrive"
+          ]
+        }
+      ],
+      "returnContext": {
+        "status": "originating_guide_step",
+        "route": "guide/repair.rear_derailleur_indexing",
+        "guideId": "repair.rear_derailleur_indexing",
+        "step": 6,
+        "primarySelectedId": "rear_derailleur",
+        "workbench": {
+          "route": "guide/repair.rear_derailleur_indexing",
+          "configId": "restore_current",
+          "guideId": "repair.rear_derailleur_indexing",
+          "step": 6,
+          "tuningState": "restore_current",
+          "warnings": "restore_current"
+        },
+        "scene": {
+          "selectedId": "restore_current",
+          "level": "restore_current",
+          "progress": "restore_current",
+          "cameraOwner": "restore_current",
+          "resumeCamera": "restore_current",
+          "cameraPose": "restore_current"
+        },
+        "defaultPresetOnReturn": false,
+        "invalidDestination": "original_guide_catalog"
+      }
+    }
+  ],
+  "integration": {
+    "status": "not_run",
+    "sourceAnchorClosure": "checked",
+    "browserFixture": "not_run",
+    "wholeBikeIntegration": "not_run"
+  },
+  "metadata": {
+    "sources": [
+      "BikeHelper rear guide mapping",
+      "K0 k0.1.0",
+      "后拨调校台"
+    ]
+  }
+}
