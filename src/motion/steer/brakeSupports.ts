@@ -2,6 +2,7 @@ import { Matrix4, Vector3 } from "three";
 import { AXLE_Y, FRONT_X, HEAD, REAR_X } from "../../engine/frameDatums";
 import type { Part } from "../../v4/foundation/contracts";
 import { tolerance } from "../../v4/foundation/head";
+import { rearSupport } from "../brake/bind";
 
 type Anchor = Part & { role?: string; existingPartId?: string; side?: string; wheel?: string };
 type Parts = ReadonlyMap<string, Anchor>;
@@ -63,7 +64,9 @@ export function brakeSupports(parts: Parts, fork: Part, mount: Part | null) {
     const x = front ? FRONT_X : REAR_X;
     const hub = "wheel_" + side + (qr ? "_275_qr" : "_rim_hub");
     const body = wheel + "/" + hub + "/" + side;
-    const host = front ? fork.partId : "frame_main";
+    // A Horst bike retains frame_main as a head datum only.
+    const host = front ? fork.partId : rearSupport(parts,wheel);
+    if (!host) return null;
     const pivot = parts.get(body + "/mount"), rim = parts.get(body);
     if (!pivot || !rim || !parts.has(host) || !attached(pivot, parts.get(host)!) || !attached(rim, pivot, false)) return null;
     for (const p of [pivot, rim]) {

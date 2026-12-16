@@ -224,9 +224,10 @@ export class Fabricator {
     depth = 0.009,
     bore = 0.62,
     spoke = 0.074,
+    outline?: T.Shape,
   ) {
-    const shape = new T.Shape();
-    for (let i = 0; i < teeth * 4; i++) {
+    const shape = outline ?? new T.Shape();
+    if (!outline) for (let i = 0; i < teeth * 4; i++) {
       const angle = (i * tau) / (teeth * 4),
         radius = i % 4 === 1 || i % 4 === 2 ? r : r * 0.92;
       const x = radius * Math.cos(angle),

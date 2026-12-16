@@ -126,6 +126,11 @@ export async function loadBody(selection:Record<string,string>,signal:AbortSigna
     for(const {unit,anchor} of add.items)unit.mesh.traverse(o=>owners.set(o,anchor.partId));
     const binding=add.bind(old,drivetrain?.frame.anchors);
     const drive=driveFor(selection,old,drivetrain,{...model.frame,anchors:binding.anchors,order:binding.order});
+    const host=binding.anchors.find(a=>a.partId===binding.rearHost);
+    if(horst?.mesh.userData.axleSeat===selection["slot.wheelset"] && host?.hostId==="frame_full_sus" &&
+       drive.supported && drivetrain && drivetrain.quick===(selection["slot.wheelset"]==="wheelset_275_qr_tube")){
+      Object.assign(host,{rearFit:selection["slot.wheelset"]});
+    }
     return {...add,...binding,drivetrain,drive,items,parts:[...parts,...add.parts],frameId,rigidSeatRelief,close,stats:lease.stats,
       pick:(o:Object3D)=>add.a?.pick(o)??owners.get(o),
       display(world:Map<string,Matrix4>,visible:Set<string>,id:string){

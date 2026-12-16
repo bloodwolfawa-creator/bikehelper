@@ -17,6 +17,7 @@ export interface Joint {
 /** Structural subset of the drive module’s buildDrive(). Never retain or edit its meshes. */
 export interface DriveGeometry {
   config: string;
+  quick?: boolean;
   frame: Interaction;
   joints: readonly Joint[];
   mounts: Readonly<Record<string, XYZ>>;
@@ -138,9 +139,10 @@ export function inspect(g: DriveGeometry) {
   const cogs = g.joints.filter(j => j.partId === cog && j.id.startsWith("drive.cog."))
     .map(j => ({ teeth: Number(j.id.slice(10)), centre: j.pivot, id: j.id }))
     .sort((a, b) => a.centre[2] - b.centre[2]);
+  const station = (i:number) => !g.quick && speeds===11 && ring===32 && i===1 ? .011 : i * (g.quick ? .007 : .0085);
   if (cogs.length !== speeds || cogs[0].teeth !== (single ? 18 : 51) ||
     cogs.some(({ id, centre, teeth }, i) => !Number.isInteger(teeth) || teeth <= 0
-      || !match(id, cog, cog, [REAR_X, AXLE_Y, plane + i * .0085])
+      || !match(id, cog, cog, [REAR_X, AXLE_Y, plane + station(i)])
       || !eq(joints.get(id)!.origin, centre))) return fail("cog-centres");
   const xy = (id: string) => joints.get(id)!.pivot.slice(0, 2) as XY;
   const path = circles(ring, cogs[0].teeth, xy(cogs[0].id),

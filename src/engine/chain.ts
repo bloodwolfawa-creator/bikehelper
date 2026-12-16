@@ -93,6 +93,10 @@ function solveLoop(circles: Sprocket[], pitch: number) {
   return { pieces, links };
 }
 
+export function nominalLinks(circles: Sprocket[], pitch: number) {
+  return solveLoop(circles, pitch).links;
+}
+
 /** Pin centres for one full loop, rescaled so the chain closes on an even link count. */
 export function pinPositions(
   circles: Sprocket[],
@@ -168,9 +172,25 @@ export function stadiumShape(
 
 const PLATE_T = 0.075; // plate thickness, in pitches
 const ROLLER_W = 0.172; // inner width between the inner plates, in pitches
-const Z_INNER = ROLLER_W / 2 + PLATE_T / 2;
-const Z_OUTER = ROLLER_W / 2 + PLATE_T * 1.5;
-const PIN_LEN = ROLLER_W + PLATE_T * 2 + 0.04;
+// The pin passes through the two inner and two outer plates. All dimensions
+// are fractions of the pitch, including the axial running clearance.
+const PLAY = 0.005;
+const Z_INNER = ROLLER_W / 2 + PLAY + PLATE_T / 2;
+const Z_OUTER = Z_INNER + PLATE_T + PLAY;
+const PIN_LEN = 2 * (Z_OUTER + PLATE_T / 2 + 0.02);
+
+function bore(shape: T.Shape, radius: number, x = 0) {
+  const hole = new T.Path();
+  hole.absarc(x, 0, radius, 0, TAU, true);
+  shape.holes.push(hole);
+}
+
+function plateShape(p: number, end: number, waist: number) {
+  const plate = boneShape(p, end * p, waist * p);
+  // Accommodate the slight chord error from closing to an even pin count.
+  for (const side of [-1, 1]) bore(plate, 0.17 * p, side * p / 2);
+  return plate;
+}
 
 function extruded(shape: T.Shape, depth: number) {
   const geo = new T.ExtrudeGeometry(shape, {
@@ -229,16 +249,19 @@ export function buildChain(
   // Each plate mesh takes one link in two, two plates per link, so n is exactly
   // the instance count each of them needs.
   const outer = make(
-    extruded(boneShape(p, 0.335 * p, 0.228 * p), PLATE_T * p),
+    extruded(plateShape(p, 0.335, 0.228), PLATE_T * p),
     "chainPlateBright",
     n,
   );
   const inner = make(
-    extruded(boneShape(p, 0.315 * p, 0.205 * p), PLATE_T * p),
+    extruded(plateShape(p, 0.315, 0.205), PLATE_T * p),
     "chainPlateDark",
     n,
   );
-  const rollers = make(cylZ(0.3 * p, ROLLER_W * p, 12), "chainRoller", n);
+  const roller = new T.Shape();
+  roller.absarc(0, 0, 0.3 * p, 0, TAU, false);
+  bore(roller, 0.154 * p);
+  const rollers = make(extruded(roller, ROLLER_W * p), "chainRoller", n);
   const pinMesh = make(cylZ(0.145 * p, PIN_LEN * p, 10), "chainPin", n);
 
   let o = 0,
@@ -257,10 +280,11 @@ export function buildChain(
     if (i % 2) o += 2;
     else k += 2;
     q.setFromAxisAngle(zAxis, angle);
-    pos.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z + Z_OUTER * p);
+    const offset = (i % 2 ? Z_OUTER : Z_INNER) * p;
+    pos.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z + offset);
     m.compose(pos, q, one);
     target.setMatrixAt(slot, m);
-    pos.z = z - Z_OUTER * p;
+    pos.z = z - offset;
     m.compose(pos, q, one);
     target.setMatrixAt(slot + 1, m);
     pos.set(A[0], A[1], z);

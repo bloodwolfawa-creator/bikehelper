@@ -17,7 +17,8 @@ import {
   v,
 } from "./geometry";
 import { boneShape, buildChain, slotPath, stadiumShape } from "./chain";
-import type { Sprocket } from "./chain";
+import { GUIDE, TENSION, mountedLoop, seatedShape, toothSeats, toothWidth } from "./sprockets";
+export { GUIDE, TENSION };
 import type { Vec3 } from "../data/schema";
 import type { AssemblyPart } from "../data/assembly";
 import { localBox, type AssetAdapter, type Unit } from "./sceneTypes";
@@ -34,23 +35,6 @@ const R_COG = pitchRadius(COGS[0]),
   R_RING = pitchRadius(RING_TEETH),
   R_PULLEY = pitchRadius(PULLEY_TEETH);
 
-/** Guide pulley sits clear below the largest cog's outer edge. */
-export const GUIDE: [number, number] = [
-  rear + Math.cos(-1.815) * (R_COG * 1.05 + 0.012 + R_PULLEY),
-  axle + Math.sin(-1.815) * (R_COG * 1.05 + 0.012 + R_PULLEY),
-];
-/** Long-cage (SGS) pulley spacing, angled down and forward. */
-export const TENSION: [number, number] = [
-  GUIDE[0] + 0.19 * Math.cos(-0.9076),
-  GUIDE[1] + 0.19 * Math.sin(-0.9076),
-];
-/** Chain travel order: cassette → chainring → tension pulley → guide pulley. */
-const CHAIN_LOOP: Sprocket[] = [
-  { c: [rear, axle], r: R_COG, dir: -1 },
-  { c: [bb[0], bb[1]], r: R_RING, dir: -1 },
-  { c: TENSION, r: R_PULLEY, dir: -1 },
-  { c: GUIDE, r: R_PULLEY, dir: 1 },
-];
 type Recipe = (f: Fabricator) => void;
 function wheel(f: Fabricator, x: number) {
   const halfWidth = x === rear ? REAR_HALF_WIDTH : 0.14;
@@ -100,7 +84,8 @@ function caliper(f: Fabricator, x: number, isCable: boolean) {
     for (const side of [-1, 1])
       f.oval([p[0], p[1], p[2] + side * 0.032], [0.045, 0.046, 0.019], alloy);
 }
-function recipes(isCable: boolean, rearHalfWidth: number): Record<string, Recipe> {
+function recipes(isCable: boolean, rearHalfWidth: number, ring: number, single: boolean): Record<string, Recipe> {
+  const seats = toothSeats(ring, single);
   return {
     frame_main(f) {
       f.rod(bb, head, 0.088, alloy, 0.065);
@@ -202,13 +187,14 @@ function recipes(isCable: boolean, rearHalfWidth: number): Record<string, Recipe
     brake_rotor_rear: (f) => f.rotor([rear, axle, -0.09], 0.188),
     crankset_1x(f) {
       f.gear(
-        [bb[0], bb[1], CHAIN_Z - 0.004],
+        [bb[0], bb[1], CHAIN_Z - toothWidth / 2],
         R_RING * 1.05,
         RING_TEETH,
         steel,
-        0.008,
+        toothWidth,
         0.62,
         0.03,
+        seatedShape(RING_TEETH, R_RING * 1.05, seats[1]),
       );
       for (const s of [-1, 1])
         f.rod(
@@ -235,12 +221,14 @@ function recipes(isCable: boolean, rearHalfWidth: number): Record<string, Recipe
     cassette(f) {
       for (let i = 0; i < COGS.length; i++)
         f.gear(
-          [rear, axle, cogZ(i)],
+          [rear, axle, i ? cogZ(i) : CHAIN_Z - toothWidth / 2],
           pitchRadius(COGS[i]) * 1.05,
           COGS[i],
           i % 2 ? alloy : steel,
-          0.006,
+          i ? 0.006 : toothWidth,
           0.45,
+          0.074,
+          i ? undefined : seatedShape(COGS[0], R_COG * 1.05, seats[0]),
         );
       f.rod(
         [rear, axle, cogZ(COGS.length - 1) + 0.006],
@@ -1100,9 +1088,11 @@ const travel: Record<string, [Vec3, Vec3]> = {
 export class ProceduralBikeAdapter implements AssetAdapter {
   async load(parts: AssemblyPart[]): Promise<Unit[]> {
     const rearHalfWidth = rearHalfWidthFor(parts[0]?.geometryHints);
+    const ring = parts.some(p => p.partId === "crankset_2x") ? 36 : RING_TEETH;
+    const single = parts.some(p => p.partId === "single_speed_cog");
     const build = recipes(
       parts.some((p) => p.partId === "brake_levers_mechanical"),
-      rearHalfWidth,
+      rearHalfWidth, ring, single,
     );
     const units: Unit[] = [];
     for (const p of parts) {
@@ -1162,7 +1152,7 @@ export class ProceduralBikeAdapter implements AssetAdapter {
           id: p.partId,
           z: CHAIN_Z,
           pitch: CHAIN_PITCH,
-          circles: CHAIN_LOOP,
+          circles: mountedLoop(ring, single),
         }))
           units.push({
             mesh,

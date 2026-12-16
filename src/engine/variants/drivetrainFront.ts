@@ -11,6 +11,7 @@ import {
   v,
 } from "../geometry";
 import { slotPath, stadiumShape } from "../chain";
+import { seatedShape, toothSeats, toothWidth } from "../sprockets";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
 import type { Unit } from "../sceneTypes";
@@ -70,13 +71,14 @@ function crankset2x(id: string): Unit {
     smallZ = ringZ - 0.018,
     boltR = 0.107;
   f.gear(
-    [BB[0], BB[1], ringZ],
+    [BB[0], BB[1], CHAIN_Z - toothWidth / 2],
     pitchRadius(BIG_RING) * 1.05,
     BIG_RING,
     steel,
-    0.008,
+    toothWidth,
     0.62,
     0.03,
+    seatedShape(BIG_RING, pitchRadius(BIG_RING)*1.05, toothSeats(BIG_RING)[1]),
   );
   // The small ring clears the bottom-bracket shell, so its bore is wider.
   f.gear(

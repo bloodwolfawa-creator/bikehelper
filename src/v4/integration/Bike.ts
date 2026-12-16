@@ -1,5 +1,5 @@
 import type { FrontPose } from "../../motion/steer";
-import { Matrix4, Raycaster, Vector2 } from "three";
+import { Box3, InstancedMesh, Matrix4, Raycaster, Vector2, Vector3 } from "three";
 import { advance } from "../../engine/explode/whole";
 import { createRideFit, intersectRide, ScopeFlight } from "../../camera/fit/whole";
 import { Motion } from "./motion";
@@ -15,6 +15,11 @@ import { Stage, gestures, views } from "../head/view";
 import { loadBody, type Body } from "./body";
 import { planBike, bolts } from "./plan";
 
+import { BikeFinish } from "./finish";
+import { Hoses } from "./hoses";
+import { Inspection, type InspectSnapshot } from "./inspection";
+import { garageSelection } from "./garage";
+
 export interface BikeView {
   selected:string;
   level:Interaction["level"];
@@ -25,9 +30,64 @@ export interface BikeView {
   target?:number[];
   front?:FrontPose;
   pressure?:{front:number;rear:number};
+  inspection?:InspectSnapshot;
+  cadence?:number;
+  teeth?:number;
+  showHoses?:boolean;
 }
 export class Bike extends Stage {
   body?:Body;
+  readonly paint=new BikeFinish();
+  readonly inspect=new Inspection();
+  readonly hoses=new Hoses();
+  private preview?:Record<string,string>;
+  private original?:BikeView;
+  private undoSlots?:Record<string,string>;
+  get comparing(){return !!this.preview}
+  get canUndoSwap(){return !!this.undoSlots && !this.preview}
+  get openChain(){return !!this.body?.drive.canFeed && !this.motion?.trial && !this.motion?.probe && !this.motion?.hold}
+  // The live chain can travel outside its original closed-loop bounds.
+  // Include the centres of every plate, pin and roller without transforming
+  // the chain-wide picking box a second time for each individual link.
+  private chainBounds(world:ReadonlyMap<string,Matrix4>){
+    if(!this.openChain || this.frame.level!=="assembly" || !this.frame.progress)return;
+    const box=new Box3(),p=new Vector3(),m=new Matrix4();
+    for(const {anchor,unit} of this.body!.items){
+      if(!(unit.mesh instanceof InstancedMesh) || !unit.id.startsWith("chain_"))continue;
+      const transform=world.get(anchor.partId)!;
+      for(let i=0;i<unit.mesh.count;i++){
+        unit.mesh.getMatrixAt(i,m);
+        box.expandByPoint(p.setFromMatrixPosition(m).applyMatrix4(transform));
+      }
+    }
+    return box.isEmpty()?undefined:box.expandByScalar(.035);
+  }
+  get busy(){return !!this.pending||this.mounting}
+  async compare(slots?:Record<string,string>){
+    const next=garageSelection(slots??useView.getState().slotSelection);
+    if(!next || this.disposed)return;
+    if(!this.original)this.original=this.snapshot();
+    this.preview=slots?next:undefined;
+    const saved=this.original;
+    this.initial=slots?{...saved,pressure:undefined,inspection:undefined}:saved;
+    if(!slots)this.original=undefined;
+    await this.load(next["slot.fork"],next["slot.wheelset"]);
+  }
+  applySwap(){
+    if(this.busy||!this.preview||this.error||!this.body)return;
+    this.undoSlots=useView.getState().slotSelection;
+    this.preview=undefined;this.original=undefined;
+    patch({slotSelection:this.body.selection,guide:"",l2Params:{},l2ParamsPreset:undefined});
+    this.change();
+  }
+  async undoSwap(){
+    if(!this.undoSlots||this.busy)return;
+    const before=this.undoSlots;
+    await this.compare(before);
+    if(this.preview&&this.body&&!this.error){
+      this.applySwap();this.undoSlots=undefined;this.change();
+    }
+  }
   slot?:Slot;
   parts:AssemblyPart[]=[];
   selected="";
@@ -151,7 +211,7 @@ export class Bike extends Stage {
       const level=this.frame?.level??this.initial?.level??"assembly";
       const choice=await slot.select(level==="assembly"?"low":"high");
       if(this.disposed || swap!==this.swapping || this.pending!==slot)return;
-      const selection={...useView.getState().slotSelection,"slot.fork":fork,"slot.wheelset":wheelset};
+      const selection:Record<string,string>={...(this.preview??useView.getState().slotSelection),"slot.fork":fork,"slot.wheelset":wheelset};
       const body=await loadBody(selection,this.life.signal,choice.model,choice.detail==="high"?"high":"low");
       if(this.disposed || swap!==this.swapping || this.pending!==slot){body.close();return}
       const next=this.frame?replaceHead(this.frame,choice.model.frame.anchors):{accepted:true,frame:choice.model.frame};
@@ -160,6 +220,11 @@ export class Bike extends Stage {
       const previous=this.body?.findWheel(this.selected);
       const releases=this.motion?.returns(performance.now())??this.returns;
       this.returns={};
+      const was=this.body?.selection;
+      const same=was&&Object.keys(was).every(k=>was[k]===selection[k]);
+      const retained=this.initial??(same?{inspection:this.inspect.snapshot(),
+        cadence:this.body?.drive.cadenceRpm,teeth:this.body?.drive.gearing?.teeth}:undefined);
+      if(was && !this.initial && !this.preview && Object.keys(was).some(k=>was[k]!==selection[k]))this.undoSlots=undefined;
       this.detach();
       this.motion?.trial?.reset();
       this.body?.close();
@@ -178,9 +243,15 @@ export class Bike extends Stage {
       this.failures=choice.failures;
       this.parts=[...parts.filter(p=>p.partId!=="frame_main" && !p.partId.startsWith("brake_levers")),...this.body.parts];
       this.attach(choice.model,next.frame);
+      this.paint.mount(this.scene,this.body,this.model);
+      this.inspect.mount(this,this.body);
+      if(retained?.inspection)this.inspect.restore(retained.inspection);
+      if(retained?.cadence)body.drive.setCadence(retained.cadence);
+      if(retained?.teeth)body.drive.setTeeth(retained.teeth);
       const initial=this.initial;
       this.initial=undefined;
       if(initial){
+        this.hoses.shown=initial.showHoses??true;
         this.facing=initial.facing;
         this.selected=initial.selected;
         this.frame.level=initial.level;
@@ -196,11 +267,14 @@ export class Bike extends Stage {
       this.motion.resume(releases,performance.now());
       const replacement=previous && body.wheels.anchors.find(a=>a.wheel===previous.wheel && a.role===previous.role);
       const id=(initial && this.parts.some(p=>p.partId===initial.selected)?initial.selected:"") || next.frame.selectedId || replacement?.partId || (body.parts.some(p=>p.partId===this.selected)?this.selected:"");
+      if(!id && this.frame.level!=="assembly"){
+        this.frame.level="assembly";this.facing="auto";this.frame.camera="auto";
+      }
       // Prepare transforms now. Explore commits the canvas after the new dock
       // and the optional rear material are installed in the same layout pass.
       this.mounting=true;
       patch({selected:id,highlight:id?[id]:[],cameraId:id,
-        ...(initial && {explosion:initial.progress}),slotSelection:selection});
+        ...(initial && {explosion:initial.progress}),...(!this.preview&&{slotSelection:selection})});
     }catch(e){
       if(swap!==this.swapping || this.pending!==slot)return;
       this.pending=undefined;
@@ -215,8 +289,15 @@ export class Bike extends Stage {
     this.mounting=false;
     this.render();
   }
+  override detach(){
+    this.inspect.dispose();
+    this.paint.release();
+    this.hoses.release();
+    super.detach();
+  }
   override render(){
-    if(!this.disposed && !this.mounting)super.render();
+    if(!this.disposed && !this.mounting)
+      this.inspect.draw(this,()=>this.paint.draw(this.frame?.progress??0,()=>super.render(!!this.playing||this.riding||this.coasting||this.parking||!!this.returning||!!this.motion?.easing)));
   }
   // Both views use mode 0. Ignore the destination's synchronous store writes
   // while it snapshots this view and configures its own viewport.
@@ -235,10 +316,14 @@ export class Bike extends Stage {
     this.focus=focus;
     const {fov,near,far}=this.camera;
     const direction=this.facing==="auto"?undefined:views[this.facing];
-    const fit=createRideFit({...canvas,fov,near,far,direction,margin:14},plan,this.selected);
     const sample=this.motion.sample(frame,offsets,this.elapsed,this.riding,this.front,this.parking || !!this.pending,this.parking || this.returning ? .25 : 1,this.coasting);
     this.elapsed=0;
-    const {world,camera,paused}=compose(sample.presented,{explode:()=>sample.explode,fit,motion:sample.motion});
+    const {world,paused}=compose(sample.presented,{explode:()=>sample.explode,motion:sample.motion});
+    if(!f.progress)this.inspect.shift(world);
+    const camera=sample.presented.camera==="auto" ?
+      createRideFit({...canvas,fov,near,far,direction,margin:14},plan,this.selected,this.chainBounds(world))(sample.presented,world) : undefined;
+    this.hoses.update(this.scene,this.body,world,!f.progress && f.level==="assembly" &&
+      !this.inspect.detached && !this.inspect.ids.some(key=>this.inspect.get(key).hidden));
     this.paused=paused;
     this.body.display(world,visible,this.selected);
     sample.displayChain();
@@ -261,7 +346,6 @@ export class Bike extends Stage {
       this.target.fromArray(pose.target);
       this.camera.lookAt(this.target);
     }
-    this.studio.update(f.progress);
     this.render();
     const notice=this.motion.rearNotice;
     sample.commit();
@@ -281,7 +365,7 @@ export class Bike extends Stage {
     for(const {object} of intersectRide(ray,units.map(u=>u.mesh))){
       if(!object.visible)continue;
       const id=this.body.pick(object) || this.model.pick(object);
-      if(id)return id==="frame_main"?this.body.frameId:id;
+      if(id && !this.inspect.get(this.inspect.of(id)).hidden)return id==="frame_main"?this.body.frameId:id;
     }
   }
   select(id?:string){
@@ -303,7 +387,7 @@ export class Bike extends Stage {
     if(this.frame.camera==="auto")this.facing="auto";
     this.draw();
     this.change();
-    if(level!=="assembly" && this.detail==="low" && !this.failures.length && !this.pending)
+    if(!this.preview && level!=="assembly" && this.detail==="low" && !this.failures.length && !this.pending)
       void this.load(useView.getState().slotSelection["slot.fork"]);
   }
   stop(){
@@ -332,6 +416,8 @@ export class Bike extends Stage {
     this.flight.cancel();
     return {selected:this.selected,level:this.frame.level,progress:this.frame.progress,
       facing:this.facing,camera:this.frame.camera,eye:this.camera.position.toArray(),
+      inspection:this.inspect.snapshot(),showHoses:this.hoses.shown,
+      cadence:this.body?.drive.cadenceRpm,teeth:this.body?.drive.gearing?.teeth,
       target:this.target.toArray(),front:{...this.front},pressure:this.motion && {...this.motion.pressure}};
   }
   setFront(input:Partial<FrontPose>){
@@ -341,6 +427,7 @@ export class Bike extends Stage {
     this.returning=0;
     const from=this.actual.angleDeg;
     Object.assign(this.front,input);
+    this.moving();
     this.draw();
     // A direct jump between the two extremes exceeds E98's one-frame span.
     if(Math.abs(this.front.angleDeg-from)>45)this.draw();
@@ -381,7 +468,7 @@ export class Bike extends Stage {
     });
   }
   toggleDrive(){
-    if(this.disposed || this.pending || this.parking || !this.body?.drive.supported || this.frame.progress>0 && !this.riding)return;
+    if(this.disposed || this.pending || this.parking || this.inspect.detached || !this.body?.drive.supported || this.frame.progress>0 && !this.riding)return;
     this.stop();
     this.coasting=false;
     this.riding=!this.riding;

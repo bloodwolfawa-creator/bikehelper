@@ -31,8 +31,21 @@ export interface Chain {
   outerGap: number;
 }
 
-type Anchor = Part & { role?: string; existingPartId?: string; wheel?: string; side?: string };
+type Anchor = Part & { rearFit?: string; role?: string; existingPartId?: string; wheel?: string; side?: string };
 type Parts = ReadonlyMap<string, Anchor>;
+
+/** The cockpit datum remains present on the Horst bike. Only the installed
+ * rear casting can support its wheel and its caliper. Never silently fall
+ * back to the datum when a casting is stale or duplicated. */
+export function rearSupport(parts:Parts, wheel:string) {
+  const frames = Array.from(parts.values()).filter(p => p.hostId === "frame_full_sus");
+  if (!frames.length) return "frame_main";
+  const frame = frames[0];
+  if (frames.length !== 1 || frame.rearFit !== wheel || frame.parentId !== null ||
+      frame.slotId !== "slot.rear_frame" || frame.variantId !== "full_sus_horst_29" ||
+      frame.space !== "bike") return;
+  return frame.partId;
+}
 
 /** Verify the active instance and relative rest frames, including the direction
  * of +Z. A business id alone is ambiguous for shared tyres and multi-unit arms. */
@@ -43,7 +56,12 @@ export function bindSide(parts: Parts, selection: Readonly<Record<string, string
   if (!wheels.has(w)) return { gap: "slot.wheelset" };
   if (!mechanical && b !== "hydraulic_disc_2piston_pm") return { gap: "slot.brakes" };
   const front = side === "front", x = front ? FRONT_X : REAR_X;
-  const host = front ? forks.get(selection["slot.fork"]) : "frame_main";
+  // The headset datum frame_main never supports the Horst swingarm.
+  // Require one actual installation, both mounting links and the V4
+  // relief geometry. Legacy / unknown combinations remain stationary.
+  const host = front ? forks.get(selection["slot.fork"]) : rearSupport(parts,w);
+  if(!front && selection["slot.rear_frame"] === "full_sus_horst_29" && host==="frame_main")
+    return {gap:"slot.rear_frame"};
   const slot = front ? "slot.fork" : "slot.rear_frame";
   const support = host && parts.get(host);
   if (!host || !support || support.space !== "bike" || support.slotId !== slot ||

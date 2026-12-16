@@ -40,6 +40,7 @@ function baseline(renderer:T.WebGLRenderer, scene:T.Scene) {
 }
 
 export const views:Record<string,Vec3>={front:[.72,.29,1],side:[0,0,1],rear:[-.57,.36,1],joint:[-.23,-.06,1]};
+type MotionLink={mesh:T.InstancedMesh; original:T.ExtrudeGeometry; preview:T.ExtrudeGeometry};
 export class Stage {
   scene=new T.Scene();
   camera=new T.PerspectiveCamera(25,1,.012,50);
@@ -54,9 +55,26 @@ export class Stage {
   focus=new Set<string>();
   lastPose?:{position:Vec3;target:Vec3};
   private shadowAt=-1;
+  private readonly stillRatio: number;
+  private readonly software: boolean;
+  private previewRatio=1;
+  private restingFrame=0;
+  private lastProgress=0;
+  private lastMotion=0;
+  private motionHint=false;
+  private links?:MotionLink[];
+  private overBudget=0;
   constructor(public canvas:HTMLCanvasElement,private plate:string) {
     this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    this.stillRatio=Math.min(devicePixelRatio,2);
+    this.renderer.setPixelRatio(this.stillRatio);
+    // Probe only this renderer. A browser that withholds GPU details still
+    // benefits from the timing fallback. Do not collect or persist the string.
+    const gl=this.renderer.getContext();
+    const ext=gl.getExtension("WEBGL_debug_renderer_info");
+    this.software=!plate && !!ext && /swiftshader|llvmpipe|software rasterizer|basic render driver/i.test(
+      gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+    this.previewRatio=this.software ? Math.min(.65,this.stillRatio) : this.stillRatio;
   }
   attach(model:Model,frame:Interaction) {
     this.model=model;
@@ -69,10 +87,17 @@ export class Stage {
       this.scene.add(u.mesh);
     }
     this.studio=["A","B"].includes(this.plate)?baseline(this.renderer,this.scene):
-      mountStudio(this.renderer,this.scene,roots,new T.Vector3(...CROWN),"full",1.38);
+      mountStudio(this.renderer,this.scene,roots,new T.Vector3(...CROWN),this.software?"light":"full",1.38);
     this.shadowAt=-1;
+    this.lastProgress=frame.progress;
   }
   detach() {
+    cancelAnimationFrame(this.restingFrame);
+    for(const link of this.links??[])link.preview.dispose();
+    this.links=undefined;
+    this.restingFrame=this.lastMotion=this.overBudget=0;
+    this.motionHint=false;
+    if(this.renderer.getPixelRatio()!==this.stillRatio)this.renderer.setPixelRatio(this.stillRatio);
     this.finish?.restore();
     this.studio?.release();
     this.studio=undefined;
@@ -125,7 +150,72 @@ export class Stage {
     }
     this.render();
   }
-  render() {this.renderer.render(this.scene,this.camera)}
+  moving() { this.motionHint=true; }
+
+  // Only resize the drawing buffer. Logical pixels, picking, camera fit and
+  // pointer coordinates stay unchanged. On a slow renderer wait for *quiet
+  // frames* as well as elapsed time so a long draw cannot trigger a resize loop.
+  private settle() {
+    cancelAnimationFrame(this.restingFrame);
+    let quiet=0;
+    const tick=()=>{
+      if(++quiet<3 || performance.now()-this.lastMotion<150) {
+        this.restingFrame=requestAnimationFrame(tick);
+        return;
+      }
+      this.restingFrame=this.lastMotion=this.overBudget=0;
+      if(this.studio)this.render();
+    };
+    this.restingFrame=requestAnimationFrame(tick);
+  }
+  // Chain profiles account for many repeated triangles. At whole-bike scale
+  // each link spans only a few pixels. Re-tessellate those same curves and
+  // bores once for motion; never change the pins, matrices or picking meshes.
+  private motionLinks(){
+    if(this.links)return this.links;
+    const links:MotionLink[]=[];
+    for(const mesh of this.scene.children) {
+      if(!(mesh instanceof T.InstancedMesh) || !/^chain_(1x|12s)$/.test(mesh.name))continue;
+      const original=mesh.geometry;
+      if(!(original instanceof T.ExtrudeGeometry))continue;
+      const {shapes,options}=original.parameters;
+      if(!options.depth || options.bevelEnabled!==false || (options.curveSegments??0)<=4)continue;
+      const preview=new T.ExtrudeGeometry(shapes,{...options,curveSegments:4});
+      preview.translate(0,0,-options.depth/2);
+      links.push({mesh,original,preview});
+    }
+    return this.links=links;
+  }
+  render(animating=false) {
+    const now=performance.now();
+    const progress=this.frame?.progress??0;
+    const moving=!this.plate && (animating || this.motionHint || progress!==this.lastProgress);
+    this.motionHint=false;
+    this.lastProgress=progress;
+    if(moving){
+      const elapsed=now-this.lastMotion;
+      // Ignore sub-frame duplicate renders and gaps between separate gestures.
+      if(!this.software && this.lastMotion && elapsed>5 && elapsed<500) {
+        this.overBudget=elapsed>32 ? this.overBudget+1 : Math.max(0,this.overBudget-1);
+        if(this.overBudget>=3) {
+          this.previewRatio=Math.max(Math.min(.68,this.stillRatio),this.previewRatio*.72);
+          this.overBudget=0;
+        }
+      }
+      this.lastMotion=now;
+      this.settle();
+    }
+    const active=!!this.restingFrame;
+    const ratio=active?this.previewRatio:this.stillRatio;
+    if(this.renderer.getPixelRatio()!==ratio)this.renderer.setPixelRatio(ratio);
+    if(!this.plate && this.studio)this.studio.update(progress,active);
+    if(active && ratio < this.stillRatio && this.frame?.camera==="auto" && this.frame.level==="assembly") {
+      const links=this.motionLinks();
+      for(const link of links)link.mesh.geometry=link.preview;
+      try { this.renderer.render(this.scene,this.camera); }
+      finally { for(const link of links)link.mesh.geometry=link.original; }
+    } else this.renderer.render(this.scene,this.camera);
+  }
   setView(action:"manual"|"assembly"|"view") {
     this.frame=changeView(this.frame,action);
     if(action!=="manual") this.facing=this.frame.level==="assembly"?"front":"joint";
@@ -162,6 +252,7 @@ export function gestures(stage:Stage,select:(id?:string)=>void,manual:()=>void) 
     spherical.radius=T.MathUtils.clamp(spherical.radius*ratio,.19,18);
     camera.position.copy(target).add(offset.setFromSpherical(spherical));
     camera.lookAt(target);
+    stage.moving();
     stage.render();
   }
   const point=(e:PointerEvent)=>new T.Vector2(e.clientX,e.clientY);

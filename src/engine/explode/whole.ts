@@ -27,9 +27,9 @@ export interface RideBody {
     tracks?: readonly { id: string; level: string; distance: number }[];
   };
 }
-export const playbackMs = { assembly: 1350, local: 1250, part: 1650 };
+export const playbackMs = { assembly: 14000, local: 3500, part: 2800 };
 export function advance(progress: number, elapsed: number, backwards: boolean, level: Stage) {
-  const dt = Math.max(0, Math.min(80, elapsed)) / playbackMs[level];
+  const dt = Math.max(0, Math.min(level==="assembly"?240:100, elapsed)) / playbackMs[level];
   return Math.max(0, Math.min(1, progress + (backwards ? -dt : dt)));
 }
 

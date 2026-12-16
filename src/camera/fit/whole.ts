@@ -1,4 +1,4 @@
-import { InstancedMesh, Vector3, type Matrix4, type Object3D, type Raycaster } from "three";
+import { type Box3, InstancedMesh, Vector3, type Matrix4, type Object3D, type Raycaster } from "three";
 import type { Vec3 } from "../../data/schema";
 import type { Adapters, Interaction } from "../../v4/foundation/contracts";
 import { phase, type planRide } from "../../engine/explode/whole";
@@ -46,9 +46,9 @@ export function rideDirection(f: Interaction, plan: Plan, selected: string): Vec
 
 type RidePose = Pose & {viewport?:string; hold?:boolean};
 
-export function createRideFit(lens: Lens, plan: Plan, selected = "") {
+export function createRideFit(lens: Lens, plan: Plan, selected = "", chain?:Box3) {
   const input={...lens, direction:lens.direction ?? rideDirection(plan.frame,plan,selected)};
-  const options={focus:plan.focus, fixedDirection:true};
+  const options={focus:plan.focus, fixedDirection:true,context:chain?[chain]:undefined};
   const fit=createFit(input,options);
   return (frame:Interaction, world:ReadonlyMap<string,Matrix4>):RidePose=>{
     const viewport=JSON.stringify([lens.width,lens.height,frame.safeArea,frame.occlusions]);

@@ -1,11 +1,11 @@
 // Local relief of existing schematic meshes. All lengths in bike units.
-import { Color, BufferAttribute, BufferGeometry, CylinderGeometry, Matrix4, Mesh, Quaternion, Vector3 } from "three";
+import { Color, Path, Shape, ExtrudeGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Mesh, Quaternion, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BB, SEAT, HEAD, CHAIN_Z, CHAIN_PITCH, AXLE_Y, REAR_X, TIRE, rearHalfWidthFor } from "../../../engine/frameDatums";
 import { palette, v } from "../../../engine/geometry";
 import type { Unit } from "../../../engine/sceneTypes";
 import type { Vec3 } from "../../../data/schema";
-import { seatAxis } from "./shapes";
+import { pressDownTube, seatAxis } from "./shapes";
 
 const axle = new Vector3(REAR_X,AXLE_Y,0);
 const normal = new Vector3(seatAxis.y,-seatAxis.x,0);
@@ -30,8 +30,8 @@ function rod(a:Vector3,b:Vector3,r:number,r2:number,n:number,rows=1) {
     .translate(...a.clone().lerp(b,.5).toArray());
 }
 
-// Only displace the middle rings. Keep both end circles and the original
-// dropout track. Use the existing side of the stay, never mirror the drive.
+// Keep the original axle datum. The hardtail stays end on a separate bored
+// web instead of terminating both solid tubes on the skewer axis.
 export function relieved(id:string,wheel:string,drop:Vec3,n:number) {
   const {radius,half}=envelope(wheel);
   const seat=id==="frame.seat_tube",upper=id.startsWith("frame.seatstay_");
@@ -39,6 +39,14 @@ export function relieved(id:string,wheel:string,drop:Vec3,n:number) {
   const r=seat?tubeR:upper ? .033:.041;
   const start=upper?v(SEAT).addScaledVector(seatAxis,-r):v(BB);
   const end=seat?v(SEAT):v(drop);
+  const socket=!seat && (wheel===qr || wheel===sealed || wheel==="wheelset_29_boost_ta_tube");
+  const H=Math.abs(end.z)-.021;
+  const sign=Math.sign(end.z);
+  if(socket){
+    end.x+=upper?.031:.044;
+    end.y+=upper?.031:-.006;
+    end.z=sign*(H+.009);
+  }
   const shoulder=wheel===sealed && !upper && !seat;
   const rows=shoulder ? 80 : n>=32 ? 48 : 32;
   const g=rod(start,end,r,seat?r:upper ? .021:.025,n,rows);
@@ -76,12 +84,23 @@ export function relieved(id:string,wheel:string,drop:Vec3,n:number) {
       p.setXYZ(i,...q.toArray());
     }
   }
+  if(socket){
+    // A flattened end lands in the web, with space for the cam and
+    // the 12s stack over the first .12 of the stay. Include both caps.
+    for(let i=0;i<p.count;i++) {
+      const d=Math.hypot(p.getX(i)-REAR_X,p.getY(i)-AXLE_Y);
+      if(d>.26)continue;
+      const t=Math.max(0,(d-.12)/.14);
+      const u=H+.009+(sign*p.getZ(i)-H-.009)*.083;
+      p.setZ(i,sign*(u+(sign*p.getZ(i)-u)*t*t*(3-2*t)));
+    }
+  }
   if(seat){
     // BH-P0-04. Only press the drive wall. The double's spindle
     // starts .006 inside the 26T face. Keep the BB centre and the
     // entire tyre-facing contour, including the sealed tyre relief.
     const spindle=CHAIN_Z-.004-.018-.006;
-    const plate=CHAIN_Z-CHAIN_PITCH*(.172/2+2*.075);
+    const plate=CHAIN_Z-CHAIN_PITCH*(.172/2+2*.075+2*.005+.02)-.001;
     const smooth=(t:number)=>{const u=Math.min(1,Math.max(0,t));return u*u*(3-2*u)};
     for(let i=0;i<p.count;i++){
       const d=new Vector3().fromBufferAttribute(p,i).sub(start).dot(seatAxis);
@@ -99,6 +118,14 @@ export function relieved(id:string,wheel:string,drop:Vec3,n:number) {
       .add(new Vector3().fromBufferAttribute(ns,i+n)).normalize();
     ns.setXYZ(i,...avg.toArray()); ns.setXYZ(i+n,...avg.toArray());
   }
+  if(socket && !upper){
+    const web=dropout(sign,H,wheel===qr,true);
+    web.deleteAttribute("color");
+    const tube=g.toNonIndexed();
+    const joined=mergeGeometries([tube,web]);
+    tube.dispose();web.dispose();g.dispose();
+    return joined;
+  }
   return g;
 }
 
@@ -110,8 +137,9 @@ function region(g:BufferGeometry,start:number,end:number) {
   }
   return part;
 }
-function painted(g:CylinderGeometry){
-  const out=g.toNonIndexed();g.dispose();
+function painted(g:BufferGeometry){
+  const out=g.index?g.toNonIndexed():g;
+  if(out!==g)g.dispose();
   const c=new Float32Array(out.attributes.position.count*3);
   const rgb=new Color(palette.alloy);
   for(let i=0;i<c.length;i+=3)rgb.toArray(c,i);
@@ -127,43 +155,44 @@ function replace(u:Unit,g:BufferGeometry) {
 }
 const ROD=14*12; // B0 unindexed capped rod, 14 sectors, four triangles per sector
 const tag="frame.dropperPort";
-// Local pressed flat on the drive side of the Horst down tube. Preserve
-// both closed ends, BB/HEAD, the opposite wall and the original 14 facets.
-// Distances along BB -> HEAD bracket the 2x12 release sweep, in bike units.
-function horstDownTube() {
-  const lengths=[0,.024,.048,.072,.096,.36,.39,.42,.45,.48];
-  const a=v(BB), b=v(HEAD), span=a.distanceTo(b);
-  lengths.push(span);
-  const rows=lengths.length-1;
-  // Match Fabricator.add's single transform, including end-cap rounding.
-  const orient=new Quaternion().setFromUnitVectors(y,b.clone().sub(a).normalize());
-  const g=new CylinderGeometry(.065,.088,span,14,rows).applyMatrix4(
-    new Matrix4().compose(a.clone().lerp(b,.5),orient,new Vector3(1,1,1)));
-  const p=g.attributes.position;
-  // engine/chain.ts: half roller width plus two plates, plus a .002
-  // modelling allowance. Not a measured production clearance.
-  const limit=CHAIN_Z-CHAIN_PITCH*(.172/2+2*.075)-.002;
-  const ease=(u:number)=>u*u*(3-2*u);
-  for(let j=1;j<rows;j++) {
-    const d=lengths[rows-j], t=d/span;
-    const mix=ease(Math.min(1,d/.096,(.48-d)/.12));
-    for(let k=0;k<=14;k++){
-      const q=new Vector3().fromBufferAttribute(p,rows*15+k)
-        .lerp(new Vector3().fromBufferAttribute(p,k),t);
-      q.z-=Math.max(0,q.z-limit)*mix;
-      p.setXYZ(j*15+k,q.x,q.y,q.z);
-      g.attributes.uv.setY(j*15+k,t);
-    }
+// Match the original closed B0 ends. A1 has its own open G1 head rim.
+function legacyDownTube() {
+  const a=v(BB),b=v(HEAD);
+  return pressDownTube(rod(a,b,.088,.065,14,10));
+}
+
+// A solid plate and a cosmetic bolt at the axle station
+// obstruct the withdrawing axle. Replace the overlapping legacy stadiums
+// with a single web joining both pivots around a real opening. Distances
+// are diagram units. Keep the original pin axes and hub end faces.
+function dropout(side:number, H:number, quick:boolean, hard=false) {
+  const web=new Shape();
+  // Convex hull of the axle boss and two pivot lands, in local XY.
+  const centres=hard ? [[.044,-.006,.018],[.031,.031,.016],[0,0,.026]]
+    : [[.03,-.03,.018],[.015,.03,.016],[0,0,.026]];
+  const normal=centres.map(([x,y,r],i)=>{
+    const [u,v,s]=centres[(i+1)%centres.length];
+    return Math.atan2(v-y,u-x)-Math.acos((r-s)/Math.hypot(u-x,v-y));
+  });
+  for(const [i,[x,y,r]] of centres.entries()){
+    web.absarc(x,y,r,normal[(i+2)%3],normal[i],false);
   }
-  g.computeVertexNormals();
-  const n=g.attributes.normal;
-  for(let j=0;j<=rows;j++){
-    const i=j*15;
-    const avg=new Vector3().fromBufferAttribute(n,i)
-      .add(new Vector3().fromBufferAttribute(n,i+14)).normalize();
-    n.setXYZ(i,...avg.toArray()); n.setXYZ(i+14,...avg.toArray());
-  }
-  return g;
+  web.closePath();
+  const bore=new Path();
+  // Allow for the polygon chord, a small bevel and, on QR, its cone springs.
+  bore.absarc(0,0,quick?.022:.021,0,Math.PI*2,true);
+  web.holes.push(bore);
+  // The 12s legacy lockring reaches H+.00499 on the 135 rear end.
+  // Keep the QR plate in its remaining axial window ahead of the cam.
+  const outer=quick?.012:.018, inner=quick?.0058:0;
+  const bevel=.00045;
+  const depth=outer-inner-2*bevel;
+  const g=new ExtrudeGeometry(web,{depth,curveSegments:24,
+    bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2});
+  g.translate(REAR_X,AXLE_Y,side*(H+(outer+inner)/2)-depth/2);
+  const color=new Color(palette.alloy), values=new Float32Array(g.attributes.position.count*3);
+  for(let i=0;i<values.length;i+=3)color.toArray(values,i);
+  return g.setAttribute("color",new BufferAttribute(values,3));
 }
 
 // BH-P0-01 d11. u = side*z. Fit each stay end inside the existing
@@ -217,7 +246,7 @@ function appendPivots(parts:BufferGeometry[],source:BufferGeometry,start:number,
     parts.push(region(source,cursor,stay),
       fitStay(region(source,stay,stay+ROD),side,H,true,false,double),
       fitStay(region(source,stay+ROD,stay+2*ROD),side,H,false,side>0 && twelve && !quick,double),
-      region(source,stay+2*ROD,first));
+      dropout(side,H,quick));
     // rearFrame.ts, two six-sector capped rods in the B0 triangle soup.
     // Fail on layout drift before replacing any source geometry.
     const pos=source.attributes.position;
@@ -290,10 +319,9 @@ export function prepareLegacyFrame(raw:Unit[],wheel:string,halfWidth=rearHalfWid
   const pieces:BufferGeometry[]=[];
   const end=post && hard ? 8 : 3;
   for(let i=0;i<end;i++){
-    let g:CylinderGeometry|undefined;
-    if(i===0 && post && !hard && wheel===sealed &&
-      selection?.["slot.drivetrain_front"]==="crankset_2x_36_26t" &&
-      selection["slot.drivetrain_rear"]==="cassette_12s_10_51t_rd")g=horstDownTube();
+    let g:BufferGeometry|undefined;
+    // The chain plane is common to both seatposts and all wheelsets.
+    if(i===0)g=legacyDownTube();
     // The rising top tube needs its radius plus clearance for the
     // slope over the collar footprint. plane.mjs clips every triangle.
     if(i===1 && post)g=rod(v(SEAT).addScaledVector(seatAxis,-.062),v(HEAD),.053,.068,14);
@@ -329,5 +357,6 @@ export function prepareLegacyFrame(raw:Unit[],wheel:string,halfWidth=rearHalfWid
     replace(post,aligned);replace(saddle,shell);
   }
   replace(frame,combined);
+  if(pivots)frame.mesh.userData.axleSeat=wheel;
   frame.mesh.userData.fit93=true;
 }

@@ -1,3 +1,6 @@
+import { releaseEnd } from "../../motion/drive/feed";
+import { previewMm } from "../../motion/fork";
+import { Studio,Quick,type Destination,type Tool } from "./Studio";
 import {positionText,warningText} from "./presentation";
 import "../../styles/workshop.css";
 import {useLayoutEffect, useReducer, useRef, useState} from "react";
@@ -22,6 +25,7 @@ import "./explore.css";
 const views=[["side","正侧"],["front","斜前"],["rear","侧后"],["joint","接合处"]];
 const empty:never[]=[];
 interface Props{
+  openDesk:(to:Destination)=>void;
   releases:{current:Returns};
   initial?:BikeView;
   scene:Scene;
@@ -33,7 +37,10 @@ interface Props{
   guide:(bike:Bike)=>void;
   message:string;
 }
-export default function Explore({nav,active,attach,initial,event,scene,ready,guide,message,releases}:Props){
+export default function Explore({openDesk,nav,active,attach,initial,event,scene,ready,guide,message,releases}:Props){
+  const [tab,choose]=useState<Tool>("action");
+  const isVisit=scene.surface==="focus";
+  useLayoutEffect(()=>{if(nav.panel!=="tools")choose("action")},[nav.panel]);
   const canvas=useRef<HTMLCanvasElement>(null);
   const [bike,setBike]=useState<Bike>();
   const [error,setError]=useState("");
@@ -74,7 +81,7 @@ export default function Explore({nav,active,attach,initial,event,scene,ready,gui
   const summary=knowledge.find(k=>k.partId===(target?.knowledge.primaryContentId??(host||id)))?.summaryZh;
   const bolt=id && /faceBolt|rearBolt|preload/.test(id);
   const gears=body?.systemId==="drivetrain" && !!group?.drivetrain;
-  const brake=id && group?.brake.byId(id);
+  const brake=id ? group?.brake.byId(id) : undefined;
   const r=visit?.tuning;
   const stale=visit && config(selection)!==visit.configId;
   const missing=group && !(group.anchors.some(a=>a.partId===rear) &&
@@ -89,18 +96,30 @@ export default function Explore({nav,active,attach,initial,event,scene,ready,gui
     const stage=canvas.current?.parentElement;
     if(active && bike && group && stage)bike.finishMount(group,measureU3(stage));
   },[active,bike,group]);
-  const line=id===rear?"高亮为后拨。三维只展示结构，落档以调校台模拟结果为准。":brake?"局部看内外来令片，单件看首颗盘钉轴向退出。端头保留，中段隐藏。":gears?"齿形和螺纹为示意。切到单件近看，拖动旋转。":wheel?(f?.level==="part"?(wheelset===wheelsets[2]?"气嘴帽沿轴拔出，合拢时直线压回。":wheelset===wheelsets[1]?"观察快拆杆、弹簧和调节螺母。螺纹为示意。":"沿轴观察杆件。端头和螺纹缺少依据。"):"切到局部看轮胎，单件看轮轴或气嘴帽。"):
+  const p=f?.progress??0;
+  const stage=bike?.openChain?(p-releaseEnd)/(1-releaseEnd):p;
+  const assembly=stage<0 ? (p<.018?"链销穿过内外链板，把相邻的链节连起来。":"链条绕过牙盘和飞轮，把脚踏的转动传到后轮。观察打开的链条从齿间退出。"):
+    stage<.18?"碟片固定在轮毂上，卡钳连接前叉或后车架。留意它们如何分开。":
+    stage<.47?"沿轮轴看向轮毂。轮轴把轮组定位在前叉和后叉的安装点之间。":
+    stage<.86?"转向部件沿舵管分离。把立把车把的转动传给前叉，碗组承托舵管。":
+    "车架是安装基准。点选总成进入局部，再选「近看单件」查看配合处。";
+  const brakeRole=brake?.role;
+  const brakeTip=brakeRole==="bolt"?"盘钉穿过碟片，固定到花鼓。切到单件看孔轴。":
+    brakeRole==="rotor"?"碟片随车轮转动，在卡钳两块来令片之间通过。":
+    brakeRole==="caliper"||brakeRole==="inner"||brakeRole==="outer"?"卡钳里的来令片从碟片两侧夹紧，摩擦让车轮减速。":
+    "刹把通过管线控制卡钳。回到合拢的整车，在「联动」中拖动刹车。";
+  const line=id===rear?"后拨位于飞轮下方，导轮引导链条换挡，张力轮收紧链条。":brake?brakeTip:gears?summary??"看曲柄、链条和飞轮如何传递动力。":wheel?(f?.level==="part"?(wheelset===wheelsets[2]?"气嘴帽沿轴拔出，合拢时直线压回。":wheelset===wheelsets[1]?"观察快拆杆、弹簧和调节螺母。螺纹为示意。":"沿轴观察杆件。端头和螺纹缺少依据。"):wheel.role==="tyre"?"轮胎包住轮圈外缘。展开局部，观察胎唇与轮圈的配合。":"辐条把轮圈和花鼓连在一起。切到单件看轮轴或气嘴帽。"):
     frame?(seat(body)?(id?.includes(".rail_")?"座弓固定在坐垫下方。拖动观察座杆与座夹。":"切到局部看坐垫分离，单件看座杆先退出、座夹再移开。"):"车架保持固定。头管与车头共用，焊缝、孔位与内部结构为示意。"):
-    bolt?(f?.level==="part"?"拖动滑杆，观察杆身与螺纹沿孔轴退出和回装。":"切到单件，沿孔轴观察螺栓和配合孔。"):body?
-    (seat(body)?"座管与坐垫随总成移出，切到局部观察两者的间距。":"此处沿用旧件。可从部件百科查看拆解和调校。"):
-    f?.level==="assembly"&&!id?"点分解整车，拖进度条停看。点零件进入局部。":f?.level==="part"&&!id?"七颗螺栓沿孔轴移出。点选一颗近看杆身与螺纹。":f&&note(f);
+    bolt?(f?.level==="part"?"拖动滑杆，看螺栓如何沿孔轴退出和回装。":f&&note(f)):body?
+    (seat(body)?"座管与坐垫随总成移出，切到局部观察两者的间距。":summary??"打开零件知识，查看所属总成和调校台。"):
+    f?.level==="assembly"&&!id?assembly:f?.level==="part"&&!id?"七颗螺栓沿孔轴移出。点选一颗近看杆身与螺纹。":f&&note(f);
   const frontIssue=bike?.detail==="builtin"
     ? fork===forks[0].variantId?"简化车头缺少独立支点，转向和气叉压缩已停用。":"简化车头缺少独立支点，转向已停用。"
     : bike?.motion?.brake?.status.front.gap?"前刹缺少支点，转向和前刹已停用。":"";
   const tools=<div className="i-panel">
-    <h3>换件与取景</h3>
+    <details><summary>快速换件与定位</summary>
     <div className="i-row"><select aria-label="前叉" value={fork} onChange={e=>void bike?.load(e.target.value)}>
-      {forks.map((v,i)=><option key={v.variantId} value={v.variantId}>{["气压叉","弹簧叉 · 旧","硬叉 · 旧"][i]}</option>)}
+      {forks.map((v,i)=><option key={v.variantId} value={v.variantId}>{["气压叉","弹簧叉","硬叉"][i]}</option>)}
     </select>
     </div>
     {group&&<><div className="i-row">
@@ -123,25 +142,27 @@ export default function Explore({nav,active,attach,initial,event,scene,ready,gui
       const p=bike?.parts.find(a=>a.partId===k);
       return p&&<button data-u2-pick="" key={k} aria-pressed={k===id} onClick={()=>bike?.select(k)}>{p.nameZh}</button>;
     })}</div>
+    </details>
     {bike && f && <div className="i-front">
       {frontIssue && <p className="i-unbound" role="status">{frontIssue}</p>}
       <label>转向 {bike.actual.angleDeg}°
         <input type="range" aria-label="转向角度" disabled={!!f.progress || !bike.steeringAvailable} min={-45} max={45} value={bike.actual.angleDeg}
           onChange={e=>bike.setFront({angleDeg:Number(e.target.value)})}/></label>
-      {fork===forks[0].variantId && <label>气叉微行程 {bike.actual.compressionMm} mm
-        <input type="range" aria-label="气叉微行程" disabled={!!f.progress || !bike.steeringAvailable} min={0} max={3} step={.5} value={bike.actual.compressionMm}
+      {fork===forks[0].variantId && <label>气叉压缩示意 {bike.actual.compressionMm} mm
+        <input type="range" aria-label="气叉压缩" disabled={!!f.progress || !bike.steeringAvailable} min={0} max={previewMm} step={.5} value={bike.actual.compressionMm}
           onChange={e=>bike.setFront({compressionMm:Number(e.target.value)})}/></label>}
       <div className="i-row"><button disabled={!!f.progress || !bike.steeringAvailable} onClick={()=>bike.setFront({angleDeg:0,compressionMm:0})}>回正</button>
-        {!frontIssue && <span>仅供示意 · 拆解时回正，合拢后恢复</span>}</div>
+        {!frontIssue && <span>拆解时回正，合拢后恢复。行程仅为示意。</span>}</div>
     </div>}
+    {bike?.inspect.detached&&<p role="status">有选件已移出。请在「观察」中回装或重置后再演示踩踏。</p>}
     {group?.drive.supported && <><div className="i-row">
-      <button onClick={()=>bike!.toggleDrive()} disabled={!bike?.riding&&!!f?.progress} aria-pressed={bike?.riding}>
+      <button onClick={()=>bike!.toggleDrive()} disabled={!bike?.riding&&(!!f?.progress||!!bike?.inspect.detached)} aria-pressed={bike?.riding}>
         {bike?.riding?"停止踩踏":"演示踩踏"}</button>
       {bike?.motion?.brake?.rear.chain && (bike.riding || bike.coasting) &&
         <button disabled={!!f?.progress} onClick={()=>bike.toggleCoast()} aria-pressed={bike.coasting}>
           {bike.coasting?"停止滑行":"停止踩踏并滑行"}</button>}
-      <span>{group.drive.label} · {bike?.coasting?"后轮滑行":"标称 60 rpm"} {f?.progress?"· 拆解暂停":""}</span>
-    </div><p>{bike?.motion?.brake?.rear.chain?"合拢后可看曲柄、飞轮与后轮联动。":"合拢后可看曲柄与飞轮联动。"}{group.drive.legacyChain?"旧链条随动，后拨静止。":"链条与导轮按固定齿位示意，不跟随调校实落档。"}</p></>}
+      <span>{group.drive.gearing?group.drive.gearing.ring+"T / "+group.drive.gearing.teeth+"T":group.drive.label} · {bike?.coasting?"后轮滑行":group.drive.cadenceRpm+" rpm"} {f?.progress?"· 拆解暂停":""}</span>
+    </div><p>{bike?.motion?.brake?.rear.chain?"合拢后可看曲柄、飞轮与后轮联动。":"合拢后可看曲柄与飞轮联动。"}{group.drive.legacyChain?"简化链条联动，后拨静止。":"整车齿位与调校台的模拟落档分别演示。"}</p></>}
     {group?.drivetrain && !group.drive.supported && <p>此配置未通过固定齿位闭合检查，传动保持静止。</p>}
     {bike?.motion && <div className="i-front">
       {bike.motion.rearNotice && <p role="status" className="i-unbound" id="rear-notice">{bike.motion.rearNotice}</p>}
@@ -155,7 +176,7 @@ export default function Explore({nav,active,attach,initial,event,scene,ready,gui
             onChange={e=>bike.setPressure(side,Number(e.target.value))}/>
         </label>
       })}
-      <p>刹把和来令片行程示意。前轮无转速输入。拆解时暂停。</p>
+      <p>管线连接刹把与卡钳，沿示意路径随转向变化。局部查看或分解时收起。前轮无转速输入。</p>
     </div>}
     {bike&&<div className="i-row">{["前","后"].map((side,i)=>{
       const k="brake_rotor_"+(i?"rear":"front")+"/bolt-0";
@@ -168,11 +189,11 @@ export default function Explore({nav,active,attach,initial,event,scene,ready,gui
       {limit.tyreAtRest && "固定座杆配真空胎时，后胎在原位与座管相交。"}
       {limit.double12 && (limit.hold
         ? "停踏试验中，起步穿过右后上叉的链销、滚子和链板随停踏位置变化。"
-        : "停踏后开始分解时，链条可能跳位并与后叉穿插。")}
+        : bike?.openChain?"链条先打开，再逐节退出。合拢时回到停踏位置。":"分解保留停踏相位。闭合链环的示意路径可能穿过后叉。")}
       动画仅用于辨认零件，不能作为实车拆卸路线。没有提示的区段也未验证连续间隙。
     </p>}
     <p>拖动旋转，滚轮或双指缩放。复位视角保留进度，合拢回到整车。</p>
-    <p>气叉为同族示意，另两叉与车把、把立沿用旧造型。碗组非比例，间隙和材质未标定。杆长、牙距及孔径为结构示意，不展示内部锚固。静态走线隐藏。硬尾、软尾与座组均为结构示意。轮胎、花鼓和辐条为示意。{gears||group?.drivetrain?"后拨与飞轮为分件示意。":"本配置传动沿用旧件。"}拆解时传动分层，碟片随轮，卡钳先移开。</p></details>
+    <p>气叉为同族示意，另两叉与车把、把立沿用旧造型。碗组非比例，间隙和材质未标定。杆长、牙距及孔径为结构示意，不展示内部锚固。制动管线仅说明连接关系。硬尾、软尾与座组均为结构示意。轮胎、花鼓和辐条为示意。{gears||group?.drivetrain?"后拨与飞轮为分件示意。":"本配置传动沿用旧件。"}拆解时传动分层，碟片随轮，卡钳先移开。</p></details>
   </div>;
   function send(action:Command){
     if(action.type==="guide" && bike)return guide(bike);
@@ -183,9 +204,9 @@ export default function Explore({nav,active,attach,initial,event,scene,ready,gui
     if(!bike || !bike.frame)return;
     switch(action.type){
       case "pause":return bike.stop();
-      case "play":bike.stop();return bike.play(false,action.backwards);
+      case "play":if(bike.inspect.detached)bike.inspect.reset();bike.stop();return bike.play(false,action.backwards);
       case "view":return bike.view();
-      case "seek":bike.stop();patch({explosion:action.progress});break;
+      case "seek":if(bike.inspect.detached)bike.inspect.reset();bike.stop();patch({explosion:action.progress});break;
       case "level":bike.level(action.level);bike.view();break;
       case "pick":
         if(bike.parts.some(p=>p.partId===action.id)){
@@ -194,12 +215,20 @@ export default function Explore({nav,active,attach,initial,event,scene,ready,gui
         break;
       case "reset":
       case "whole":
+        bike.inspect.reset();
         bike.stop();
         patch({explosion:action.type==="reset"?0:bike.frame.progress,highlight:[],cameraId:""});
         home();
         break;
     }
   }
+  const configuration=group?.selection;
+  const profile=configuration&&[
+    configuration["slot.rear_frame"]==="full_sus_horst_29"?"软尾":"硬尾",
+    configuration["slot.drivetrain_rear"]==="single_speed_kit"?"单速":
+      (configuration["slot.drivetrain_front"].includes("2x")?"2×":"1×")+(configuration["slot.drivetrain_rear"].includes("12s")?"12":"11"),
+    configuration["slot.wheelset"].includes("275")?"27.5″":"29″"
+  ].join(" · ");
   const context=visit?.context;
   const free=context && context.step===null;
   return <div id="i1">
@@ -209,20 +238,23 @@ export default function Explore({nav,active,attach,initial,event,scene,ready,gui
       send={send} explanation={line}
       guideAvailable={!visit && id===rear && !missing && !reason}
       context={context?.step?{name:"后拨指南",step:context.step,total:context.total}:undefined}
-      unavailable={message || (stale?"配置已变化，旧参数已失效。":reason || (missing?"当前整车没有可用的后拨锚点。":""))}
-      tools={tools} canvas={active?<canvas ref={canvas} aria-label="整车拆看"/>:null}
+      unavailable={message || (stale?"配置已变化，旧参数已失效。":(visit||id===rear)?reason || (missing?"当前整车没有可用的后拨锚点。":""):"")}
+      profile={profile} returnLabel={scene.returnLabel}
+      quick={bike&&f&&<Quick bike={bike} locked={isVisit} go={t=>{choose(t);bike.stop();nav.open("tools")}}/>}
+      tools={bike&&f&&group?<Studio bike={bike} tab={tab} choose={choose} open={openDesk} close={nav.close} locked={isVisit}>{tools}</Studio>:tools} canvas={active?<canvas ref={canvas} aria-label="整车拆看"/>:null}
       notice={<>
         {location.protocol!=="file:" && <OfflineStatusBadge/>}
         <span className={limit?.whole?"i-fit-status":undefined}>
           {limit?.message ? <strong className="i-fit-note">仅示意 · {limit.message}，勿照此拆卸</strong> : "结构示意"}
-          {" · 走线隐藏"}{frontIssue?" · 转向已停用":bike?.failures.length?" · 已降级":""}
+          {bike?.comparing?" · 配置 B 预览":""}
+          {!!f?.progress&&f.level==="assembly"&&<span>{bike?.openChain?" · 开链示意，非拆卸工序":" · 闭链可能穿过后叉，非拆卸工序"}</span>}{frontIssue?" · 转向已停用":bike?.failures.length?" · 已降级":""}
         </span>
         {scene.overview && bike && <div className="i-row">
           <span>{scene.overview.userMessageZh}</span>
           <button onClick={()=>guide(bike)}>开始第 1 步</button>
           <button onClick={nav.close}>关闭概览</button>
         </div>}
-        {id && !visit && !scene.overview && <button onClick={()=>nav.open("explore")}>部件百科</button>}
+        {id && !isVisit && !scene.overview && !nav.panel && <button onClick={()=>{choose("learn");nav.open("tools")}}>部件百科</button>}
         {free && <button onClick={nav.close}>返回调校台</button>}
         {r && !missing && !stale && <div className="entry-reading">
           调校模拟 · {positionText(r)}

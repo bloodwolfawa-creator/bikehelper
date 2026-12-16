@@ -18,14 +18,15 @@ export function measuredHorst(body: Body) {
     body.wheels.anchors.some(a => a.wheel === "rear" && a.role === "body" && a.variantId === s["slot.wheelset"]);
 }
 
-// Only identify a pair for which the installed geometry has a witness.
+// Retain handoff warnings as history. Discrete regression samples do
+// not establish continuous clearance.
 // The support is the actual rear frame, not the cockpit's frame_main.
 export function rearRisk(body: Body) {
   if(!measuredHorst(body))return "";
   switch(body.selection["slot.wheelset"]){
-    case "wheelset_275_qr_tube":return "快拆飞轮与右侧叉端板有交叉";
-    case "wheelset_29_boost_ta_tubeless":return "真空后胎与链条有交叉";
-    default:return "后轮轴抽出时与左侧叉端板有交叉";
+    case "wheelset_275_qr_tube":return "快拆飞轮与右侧叉端板曾穿插，连续扫转仍待确认";
+    case "wheelset_29_boost_ta_tubeless":return "真空后胎与链条曾穿插，连续转动净空仍待确认";
+    default:return "抽轴时曾与左叉端板穿插，连续抽出净空仍待确认";
   }
 }
 

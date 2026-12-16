@@ -15,6 +15,7 @@ const overview = labels.returnMessages.withoutOriginatingStep;
 const [single, other, missing, expired] = labels.returnMessages.fallbacks;
 export interface Scene {
   surface: Surface;
+  returnLabel?:string;
   aid: boolean;
   initial?: BikeView;
   event?: RearEvent;
@@ -35,6 +36,7 @@ export class MainLink {
   private place?: Place;
   private origin?: Panel;
   private changed = false;
+  private desk?:{scene:Scene;state:ReturnType<typeof useView.getState>};
   private restore?: Place;
   private sync?: () => void;
   private scene: Scene = { surface: "bike", aid: false };
@@ -104,6 +106,17 @@ export class MainLink {
     this.show({ surface:"pilot", aid:false, event:result.event });
   }
 
+  focusPart(id:string,label:string){
+    const {surface,aid}=this.scene;
+    if(aid||typeof surface!=="number"||!id)return;
+    cancelReplay();
+    this.desk={scene:this.scene,state:useView.getState()};
+    navigate(0);
+    useView.setState({selected:id,highlight:[id],cameraId:id,spin:false});
+    this.show({surface:"focus",aid:false,returnLabel:label,
+      initial:{selected:id,progress:0,level:"local",camera:"auto",facing:"auto"}});
+  }
+
   locate(source: "guide" | "tuning", step: number | null) {
     const {surface,aid} = this.scene;
     if (aid || surface === "bike" || surface === "overview" || surface === "find" || surface === "focus") return;
@@ -141,6 +154,13 @@ export class MainLink {
     if (!this.active) return;
     const {surface,aid} = this.scene;
     if (aid) return this.show({ ...this.scene, aid:false });
+    if(surface==="focus"&&this.desk){
+      const {scene,state}=this.desk;
+      this.desk=undefined;
+      useView.setState({...state,resumeGuide:!!state.guide,spin:false});
+      this.show(scene);
+      return;
+    }
     if (surface === "focus") {
       const from = this.origin;
       this.origin = undefined;
@@ -173,7 +193,7 @@ export class MainLink {
       const {surface,aid} = this.scene;
       const stale = surface === "focus" || surface === "overview" || surface === "pilot";
       if (!stale && !this.place && !this.restore) return;
-      this.place = this.restore = undefined;
+      this.place = this.restore = undefined;this.desk=undefined;
       this.changed = surface !== "bike";
       if (stale) {
         this.catalog(mismatch() ?? expired);

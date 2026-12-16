@@ -88,7 +88,7 @@ export class Solids {
     ridge.userData.turns = turns;
   }
   screw(parent: T.Object3D, name: string, seat: T.Vector3, length: number,
-        axis = zAxis, radius = .0052) {
+        axis = zAxis, radius = .0052, headHeight = radius * 1.42) {
     const group = joint(parent,name,seat,axis);
     group.quaternion.setFromUnitVectors(zAxis,axis);
     const head = discShape(radius*1.92);
@@ -99,7 +99,7 @@ export class Solids {
       else socket.lineTo(r*Math.cos(a),r*Math.sin(a));
     }
     head.holes.push(socket);
-    const h = radius*1.42;
+    const h = headHeight;
     this.ring(group,"head-base",radius*1.92,0,0,h*.45,"satin");
     this.plate(group,"socket",head,h*.55,"steel",v(0,0,h*.725),.00026);
     this.ring(group,"recess",radius,0,h*.45,h*.46,"seal",0);

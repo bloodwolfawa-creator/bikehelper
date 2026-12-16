@@ -24,4 +24,4 @@ export interface Navigation {
  resume?:string;
  reason?:string;
 }
-export interface U3Props extends Omit<ShellProps,"initialSheet"> {nav:Navigation}
+export interface U3Props extends Omit<ShellProps,"initialSheet"> {nav:Navigation;quick?:ReactNode;profile?:string;returnLabel?:string}

@@ -116,7 +116,7 @@ function spokes(r:number,qr:boolean,high:boolean,emit:Emit,drive:boolean) {
 }
 
 // Preserve the legacy casing and knob layout. No inferred carcass or tread compound.
-function tyre(qr:boolean,tubeless:boolean,high:boolean,emit:Emit){
+function tyre(qr:boolean,tubeless:boolean,high:boolean,emit:Emit,rear:boolean){
   const major=qr?(TIRE+.058)*27.5/29-.058:TIRE
   emit('tyre','casing','rubber',new T.TorusGeometry(major,.058,high?24:8,high?192:96))
   const knobs:Geo[]=[]
@@ -129,7 +129,10 @@ function tyre(qr:boolean,tubeless:boolean,high:boolean,emit:Emit){
     if(tubeless) lug(a,0,.058,.024,.04,.03)
     for(const s of [-1,1]){
       lug(a+s*.012,s*.033,tubeless? .046:.044,.027,.038,.035)
-      if(tubeless) lug(a+s*.03,s*.052,.036,.022,.042,.026)
+      // Preserve the crown height and knob count. On the rear wheel,
+      // stop the shoulders at the casing edge (.058), short of the
+      // pin envelope CHAIN_Z - .266 * CHAIN_PITCH.
+      if(tubeless) lug(a+s*.03,s*(rear?.045:.052),.036,.022,.042,.026)
     }
   }
   emit('tyre','tread','knob',batch(knobs))
@@ -217,7 +220,7 @@ export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,
   const r=RIM*(qr?584/622:1)
   const half=qr?(front? .163:QR_REAR_HALF_WIDTH+.012):(front? .14:REAR_HALF_WIDTH)
   const shaft=qr? .011:front?mm(15/2):.038/2
-  const drive=!front && !qr
+  const drive=!front
   const z=(g:Geo)=>g.rotateX(Math.PI/2)
   emit('body','rim','dark',band(r,.011,high?192:96))
   for(const side of [-1,1]){
@@ -228,10 +231,18 @@ export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,
       z(sleeve(face-.01,face,.075,.038,n)).rotateY(side<0?Math.PI:0))
   }
   spokes(r,qr,high,emit,drive)
-  tyre(qr,tubeless,high,emit)
+  tyre(qr,tubeless,high,emit,drive)
   valve(r,tubeless,n,emit)
   const bore=shaft+.0015
-  if(drive)rearHub(half,bore,high,emit)
+  if(drive && qr){
+    // QR cone springs and the fixed sleeve retain their axial stations.
+    // The splined seat is schematic. Keep a continuous radial channel
+    // between the moving hub (.0155..0185) and the static sleeve (.0145).
+    const shell=lathe([[.0155,-half+.02],[.036,-half+.02],[.038,-half+.022],
+      [.038,seatStart-.002],[.036,seatStart],[.0185,seatStart],
+      [.0185,half-.02],[.0155,half-.02]],n)
+    emit('body','shell','alloy',z(shell))
+  }else if(drive)rearHub(half,bore,high,emit)
   else emit('body','shell','alloy',z(sleeve(qr?-half+.02:-half,qr?half-.02:half,.038,qr? .020:bore,n)))
   // WH-01/03/04 are principle-only. Preserve B0 end stations and lever vectors.
   // Rear through pin is a section marker derived from the shell, not an axle standard.
@@ -243,7 +254,7 @@ export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,
       })
       return new T.TubeGeometry(new T.CatmullRomCurve3(pts),high?72:36,.0016,high?6:4,false)
     }
-    emit('mount','fixed-sleeve','oxide',z(sleeve(-half+.02,half-.02,.019,bore,n)))
+    emit('mount','fixed-sleeve','oxide',z(sleeve(-half+.02,half-.02,drive?.0145:.019,bore,n)))
     emit('axle','lever-cam','dark',z(sleeve(-half-.045,-half-.001,.03,.011,n)))
     const lever=front?new V(-.125,-.035,0):new V(.097,.101,0)
     const handle=new T.BoxGeometry(lever.length(),.026,.012)
@@ -256,9 +267,18 @@ export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,
     emit('axle','thread-symbol','wire',new T.TubeGeometry(new T.CatmullRomCurve3(thread),high?192:96,.0011,high?6:4,false))
     emit('springL','spring-L','wire',coil(-1))
     emit('springR','spring-R','wire',coil(1))
-    emit('nut','adjuster','oxide',z(sleeve(half+.004,half+.03,.028,.012,12)))
+    // The narrower support enters the hanger eye. The knurled head
+    // stays outboard of the hanger over the whole extraction stroke.
+    if(drive){
+      emit('nut','adjuster','oxide',z(lathe([[.012,half+.004],[.014,half+.004],
+        [.014,half+.024],[.028,half+.024],[.028,half+.03],[.012,half+.03]],n)))
+    }else emit('nut','adjuster','oxide',z(sleeve(half+.004,half+.03,.028,.012,12)))
   }else{
-    emit('axle','axis-pin','wire',z(sleeve(-half,half,shaft,.0001,n)))
+    // Both 29" builds must extract the shaft before the wheel drops.
+    // The left pull head follows the pin, never the stationary dropout.
+    const span=drive?half+.018:half
+    emit('axle','axis-pin','wire',z(sleeve(-span,span,shaft,.0001,n)))
+    if(drive) emit('axle','pull-head','alloy',z(sleeve(-span-.008,-span,.024,.009,n)))
   }
   return {half,shaft,bore,r}
 }

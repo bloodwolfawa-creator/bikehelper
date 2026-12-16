@@ -1,6 +1,7 @@
 import { lever } from "./brakes";
 import travel from "./travel.json";
 import { Matrix4, Vector3 } from "three";
+import { releaseEnd } from "../../motion/drive/feed";
 import { planHead } from "../../engine/explode";
 import type { Interaction } from "../foundation/contracts";
 import { phase, planRide } from "../../engine/explode/whole";
@@ -28,6 +29,14 @@ function slide(v:Vector3){
 }
 
 export function planBike(head:Interaction,body:Body,selected:string){
+  if (head.level!=="assembly" || !body.drive.canFeed) return planAt(head,body,selected);
+  const progress=Math.max(0,(head.progress-releaseEnd)/(1-releaseEnd));
+  const plan=planAt({...head,progress},body,selected);
+  plan.frame.progress=head.progress;
+  return plan;
+}
+
+function planAt(head:Interaction,body:Body,selected:string){
   const {progress:p,level}=head;
   const whole=level==="assembly";
   const items=body.items.map(i=>{

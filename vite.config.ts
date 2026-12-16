@@ -10,6 +10,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Scope model code to the on-demand 3D entry. Keep the aid reader independent.
+          if (id.endsWith("/src/v4/integration/assets.json") || id.endsWith("/src/assets/systems/drive/rest.json")) return "bike-parts";
           if (id.endsWith("/three.core.js")) return "three-core";
           if (id.endsWith("/three.module.js")) return "three-renderer";
           if (id.includes("/three-stdlib/")) return "three-addons";

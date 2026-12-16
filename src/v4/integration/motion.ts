@@ -33,6 +33,7 @@ export class Motion {
         this.probe=releaseProbe(body,trialDetail);
       else this.trial=chainTrial(body,trialDetail);
     }
+    if(this.hold || this.probe || this.trial)body.drive.canFeed=false;
     this.revision=String(Number(previous?.revision??0)+1);
     if(previous)previous.generation++; // retire any uncommitted preview of the old body
     if(previous && previous.body.selection["slot.wheelset"]===body.selection["slot.wheelset"] &&
@@ -88,22 +89,20 @@ export class Motion {
     const {drive,selection}=this.body;
     const blocked=new Set(x.keys());
     const paused=frame.progress>0 || parking;
-    // X normally translates the parked chain. The opt-in comparison
-    // retains the four stopped tables under exactly the same roots.
+    // Preview the unthreading on a private clock. No pedal advance survives
+    // a rewind or change of scope. Keep the older instrumented trials isolated.
+    if (paused && drive.reseat)
+      this.driven=drive.motion({...frame,progress:0,level:"assembly",selectedId:null},new Set(),0,false);
+    const preview=drive.release(!this.trial && !this.probe && !this.hold &&
+      frame.level==="assembly" ? frame.progress : 0);
     const trial=this.trial;
     if(frame.progress>0)this.probe?.beforePark(frame,running,parking);
     const keep=this.hold?.retain(frame.progress);
     const split=trial && frame.level==="assembly" && frame.progress>0 && !parking && trial.capture();
     const resume=!!trial?.active && !paused && !!drive.sample;
-    if(!split){
-      // An active drive owns the zero frame at its held phase. Static
-      // chains instead restore their captured tables on the same frame.
-      // Changing level while a moving chain is held makes parkChain the
-      // writer instead. Static QR chains have no drive table to park.
-      const parkDriven=frame.progress>0 && !!drive.sample?.chain;
-      if(trial && (trial.active || frame.progress===0))trial.reset(!resume && !parkDriven);
-      if(frame.progress>0 && !keep)drive.parkChain();
-    }
+    // A trial may have written a split loop. Restore its own captured
+    // tables before a scope change, or let the drive publish at zero.
+    if(!split && trial && (trial.active || frame.progress===0))trial.reset(!resume);
     // Engaged freehub: slow the drive clock itself, so a locked rear
     // wheel also stops the cog, crank and link tables. Brake return
     // always uses the real display dt. A guarded side never drives a hub.
@@ -111,7 +110,7 @@ export class Motion {
     const free=linked && coasting && !running;
     const coupled=linked && running && !paused && this.pressure.rear>0 && this.pressure.rear<=1;
     const elapsed=coupled?dt*(1-this.pressure.rear):dt;
-    if(!paused && (running || drive.sample) && !this.hold?.lost)
+    if(!paused && (running || drive.sample || drive.reseat) && !this.hold?.lost)
       this.driven=drive.motion(frame,blocked,resume || keep?0:elapsed,running);
     const brake=sampleBrake(this.previous,frame,blocked,{
       selection,pressure:this.pressure,paused,dt,revision:{front:this.revision,rear:this.revision},
@@ -148,7 +147,12 @@ export class Motion {
       return offsets;
     };
     const explode=new Map(x);
-    for(const [id,m] of this.driven){
+    if(preview && brake.rear.chain){
+      const id=brake.rear.chain.body;
+      offsets.delete(id);
+      held.set(id,new Matrix4().makeRotationZ(brake.state.rear.axis.angle+preview.angle));
+    }
+    for(const [id,m] of preview?.offsets ?? this.driven){
       if(!paused){offsets.set(id,m);continue}
       held.set(id,m);
       // The X2 translation was measured before crank rotation. Change

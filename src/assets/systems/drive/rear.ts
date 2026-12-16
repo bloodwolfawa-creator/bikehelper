@@ -1,9 +1,10 @@
 import * as T from "three";
 import { GUIDE, TENSION, RD_B, RD_P, RD_B_SCREW, RD_BT_DIR, RD_PIN_AXIS,
   RD_STOP, RD_STOP_DIR, RD_B_AXIS, RD_PULLEY_TIP, rearDerailleur } from "../../../engine/bike";
-import { AXLE_Y, CHAIN_Z as Z, REAR_X, pitchRadius } from "../../../engine/frameDatums";
+import { AXLE_Y, CHAIN_Z as Z, REAR_X, pitchRadius, QR_REAR_HALF_WIDTH } from "../../../engine/frameDatums";
 import { boneShape, slotPath, stadiumShape } from "../../../engine/chain";
-import { discShape, toothedShape } from "../../../engine/geometry";
+import { discShape } from "../../../engine/geometry";
+import { seatedShape, toothSeats, toothWidth } from "../../../engine/sprockets";
 import type { Unit } from "../../../engine/sceneTypes";
 import { Solids, joint, hole, tau, v, zAxis } from "./solids";
 
@@ -16,16 +17,26 @@ const outlines = {
   single_speed_cog: [18],
 };
 
-// DR-06: repair the B0 envelope only. Preserve all four tooth samples, the
-// five webs and the face datums. No mating spline or wheel-owned drum.
-export function stack(s: Solids, id: keyof typeof outlines) {
+// The mounted sprocket is clocked to the installed ring and roller route.
+export function stack(s: Solids, id: keyof typeof outlines, ring = 32, quick = false) {
   const root = new T.Group(), teeth = outlines[id];
-  const single = teeth.length === 1, depth = single ? .007 : .006;
+  const single = teeth.length === 1, depth = single ? toothWidth : .006;
   const seat = .0195;
-  const last = (teeth.length-1)*.0085;
+  // The Horst QR seat ends at H-.008. The last of twelve sprockets
+  // plus its lock ring occupy Z + 11*.007 + .003 + .010 = .156,
+  // leaving .00051 before the sleeve ends. Keep the mounted 51T plane.
+  const pitch = quick ? .007 : .0085;
+  // Fit the second gear between its neighbours. Keep the hub, the end
+  // of the stack and the contact planes of the other ten cogs unchanged.
+  const pair = !quick && id==="cassette" && ring===32;
+  const station = (i:number) => pair && i===1 ? .011 : i*pitch;
+  const thickness = (i:number) => i===0 || (pair && i===1) ? toothWidth : depth;
+  const last = station(teeth.length-1);
   teeth.forEach((n,i) => {
-    const r = pitchRadius(n)*1.05, shape = new T.Shape();
-    for(let j=0;j<n*4;j++) {
+    const r = pitchRadius(n)*1.05;
+    const active = i===0 || (pair && i===1);
+    const shape = active ? seatedShape(n,r,i ? 0 : toothSeats(ring,single)[0]) : new T.Shape();
+    if(!active) for(let j=0;j<n*4;j++) {
       const a = tau*j/(4*n), d = j%4===1 || j%4===2 ? r : r*.92;
       if (!j) shape.moveTo(d,0);
       else shape.lineTo(d*Math.cos(a),d*Math.sin(a));
@@ -42,25 +53,26 @@ export function stack(s: Solids, id: keyof typeof outlines) {
       window.closePath();
       shape.holes.push(window);
     }
-    const g = joint(root,"drive.cog."+n,plus(axle,zAxis,i*.0085));
+    const g = joint(root,"drive.cog."+n,plus(axle,zAxis,station(i)));
     g.userData.teeth = n;
-    s.plate(g,"cog",shape,depth,i%2?"satin":"nickel",v(),0);
-    if(i) s.ring(g,"spacer",.024,seat,-.0085+depth/2,-depth/2,"oxide",.0001);
+    s.plate(g,"cog",shape,thickness(i),i%2?"satin":"nickel",v(),0);
+    if(i) s.ring(g,"spacer",.024,seat,station(i-1)-station(i)+thickness(i-1)/2,-thickness(i)/2,"oxide",.0001);
   });
   const cap = joint(root,"drive.lockring",plus(axle,zAxis,last+depth/2));
   if(single) {
     s.ring(cap,"outboard",.03,seat,0,.0105,"oxide");
     s.ring(cap,"lock",.027,seat,.0105,.0185,"satin");
-    s.ring(root,"inboard",.03,seat,Z-.008,Z-.0035,"oxide").position.setX(REAR_X).setY(AXLE_Y);
+    s.ring(root,"inboard",.03,seat,Z-.008,Z-toothWidth/2,"oxide").position.setX(REAR_X).setY(AXLE_Y);
   } else {
     s.ring(cap,"lock",teeth.length===12?.03:.026,seat,0,.01,"body");
   }
   return root;
 }
 
-function wheel(s: Solids, parent: T.Group, name: string, p: T.Vector3, single=false) {
+function wheel(s: Solids, parent: T.Group, name: string, p: T.Vector3, phase:number, single=false) {
   const rotor = joint(parent,name,p);
-  const shape = toothedShape(RD_PULLEY_TIP,11,.30);
+  const shape = seatedShape(11,RD_PULLEY_TIP,phase);
+  hole(shape,.014);
   for(let i=0;i<5;i++) hole(shape,.0065,.028*Math.cos(i*tau/5),.028*Math.sin(i*tau/5));
   // Keep the teeth inside the B0 roller lane. The raised cheeks surround
   // the hub only. Both guide centers now use the center of the first plate.
@@ -78,10 +90,14 @@ function wheel(s: Solids, parent: T.Group, name: string, p: T.Vector3, single=fa
   }
   // The screws remain with the plate, never with the spinning wheel.
   const sign = single ? -1 : 1;
-  s.screw(parent,name+".bolt",plus(p,zAxis,sign*.0175),single?.059:.035,v(0,0,sign));
+  // The single-speed bolt faces the spokes. Use a low-profile socket
+  // while preserving its seat, shank, thread and pulley centre.
+  s.screw(parent,name+".bolt",plus(p,zAxis,sign*.0175),single?.059:.035,
+    v(0,0,sign),.0052,single?.0034:undefined);
 }
 
-function cage(s: Solids, root:T.Object3D) {
+function cage(s: Solids, root:T.Object3D, ring: number) {
+  const seats = toothSeats(ring);
   const a=v(...GUIDE,Z), b=v(...TENSION,Z), mid=a.clone().lerp(b,.5);
   const g=joint(root,"cage_and_pulleys_group",mid);
   const span=a.distanceTo(b), theta=Math.atan2(b.y-a.y,b.x-a.x);
@@ -98,8 +114,8 @@ function cage(s: Solids, root:T.Object3D) {
   hole(arm,.015,guide.x,guide.y);
   s.plate(g,"bridge",arm,.007,"body",v(0,0,.018),.00055);
   s.ring(g,"pivot",.0115,0,.0215,.035,"satin").position.setX(p.x).setY(p.y);
-  wheel(s,g,"guide_pulley_group",guide);
-  wheel(s,g,"tension_pulley_group",local(b,mid));
+  wheel(s,g,"guide_pulley_group",guide,seats[3]);
+  wheel(s,g,"tension_pulley_group",local(b,mid),seats[2]);
 }
 
 // DR-01/02. Keep the B0 four-bar, P cover and pivots. Separate the exposed
@@ -110,9 +126,22 @@ function knuckle(s:Solids,root:T.Object3D,width:number) {
   const end=local(B,mounting);
   const center=plus(end,RD_PIN_AXIS,-.026/RD_PIN_AXIS.z);
   const hook=stadiumShape([0,0],.026,[center.x,center.y],.023);
-  hole(hook,.012);
+  // The rear axle (or the releasing QR cone spring) passes through
+  // this eye, keeping the four-bar pivot and axis unchanged.
+  hole(hook,width===QR_REAR_HALF_WIDTH?.0225:.021);
   hole(hook,.0126,center.x,center.y);
-  s.plate(hanger,"dropout",hook,.013,"oxide",v(0,0,end.z-.026),.001);
+  const eye=s.plate(hanger,"dropout",hook,.013,"oxide",v(0,0,end.z-.026),.001);
+  // Offset the axle land over the 148 dropout without moving the
+  // B-knuckle datum. The 135 land already sits outside its thinner web.
+  if (width!==QR_REAR_HALF_WIDTH) {
+    const pos=eye.geometry.attributes.position;
+    const shift=width+.024+.0065-(RD_B[2]-.026);
+    for(let i=0;i<pos.count;i++) {
+      const r=Math.hypot(pos.getX(i),pos.getY(i));
+      pos.setZ(i,pos.getZ(i)+shift*(1-T.MathUtils.smoothstep(r,.03,center.length()-.024)));
+    }
+    eye.geometry.computeVertexNormals();
+  }
   const body=joint(root,"b_knuckle_group",B,v(...RD_B_AXIS));
   const boss=joint(body,"drive.mount",v(),RD_PIN_AXIS);
   boss.quaternion.setFromUnitVectors(zAxis,RD_PIN_AXIS);
@@ -156,7 +185,7 @@ function knuckle(s:Solids,root:T.Object3D,width:number) {
   }
 }
 
-export function derailleur(s:Solids,u:Unit,width:number) {
+export function derailleur(s:Solids,u:Unit,width:number,ring=32) {
   const old=rearDerailleur(u.id,u.major,u.minor,width)[0];
   const root=old.mesh;
   for(const obj of [...root.children]) {
@@ -178,7 +207,7 @@ export function derailleur(s:Solids,u:Unit,width:number) {
     m.name="drive.linkage";
   }
   knuckle(s,root,width);
-  cage(s,root);
+  cage(s,root,ring);
   return root;
 }
 
@@ -186,14 +215,19 @@ export function tensioner(s:Solids,width:number) {
   const root=new T.Group(), p=v(-1.33,.8,.139), t=v(-1.22,.64,Z);
   const fixed=joint(root,"drive.single.fixed",p);
   const a=joint(root,"drive.single.arm",p), d=local(t,p);
-  const mounting=stadiumShape([REAR_X-p.x,AXLE_Y-p.y],.017,[0,0],.021);
+  // Locate the hanger on the outboard dropout face. Keep the pulley
+  // datum and bridge the resulting offset at the tensioner pivot.
+  const cx=REAR_X-p.x, cy=AXLE_Y-p.y;
+  const mounting=stadiumShape([cx,cy],.026,[0,0],.018);
+  const seat=width+.024;
+  hole(mounting,.0225,cx,cy);
   hole(mounting,.008);
-  s.plate(fixed,"hanger",mounting,.01,"oxide",v(0,0,-.006));
+  s.plate(fixed,"hanger",mounting,.01,"oxide",v(0,0,seat+.005-p.z));
   s.ring(fixed,"bushing",.0115,.008,-.046,-.011,"satin");
   s.ring(fixed,"flange",.016,.008,-.049,-.046,"satin");
   s.ring(fixed,"seat",.014,.008,-.001,.002,"steel");
   s.screw(fixed,"drive.single.pivot",v(0,0,.002),.048,zAxis,.006);
-  const arm=stadiumShape([0,0],.026,[d.x,d.y],.018);
+  const arm=stadiumShape([0,0],.020,[d.x,d.y],.018);
   hole(arm,.013);
   hole(arm,.007,d.x,d.y);
   s.plate(a,"swing",arm,.014,"body",v(0,0,-.038),.001);
@@ -221,8 +255,7 @@ export function tensioner(s:Solids,width:number) {
     }
     s.plate(carry,"guard"+side,disc,.005,"body",v(0,0,side*.012));
   }
-  wheel(s,a,"drive.single.pulley",d,true);
-  // Connect the frozen rear hub datum to this fixture without changing wheel geometry.
-  s.ring(root,"hanger-stub",.012,.007,.138,width,"satin").position.setX(REAR_X).setY(AXLE_Y);
+  wheel(s,a,"drive.single.pulley",d,toothSeats(32,true)[2],true);
+  s.ring(fixed,"hanger-stub",.012,.007,.002,seat-p.z,"satin");
   return root;
 }

@@ -59,7 +59,12 @@ function EmergencyTriage({ symptom }: { symptom: SymptomMapping }) {
   );
 }
 
-export function SymptomCauseList({ symptom }: { symptom: SymptomMapping }) {
+export function SymptomCauseList({ symptom, onLocate=locate, onGuide=openGuide, canOpen }: {
+  symptom: SymptomMapping;
+  onLocate?: (ids: string[]) => void;
+  onGuide?: (id: string) => void;
+  canOpen?: (id: string) => boolean;
+}) {
   const selection = useView((s) => s.slotSelection);
   const parts = useMemo(() => AssemblyResolver(selection), [selection]);
   return (
@@ -83,14 +88,14 @@ export function SymptomCauseList({ symptom }: { symptom: SymptomMapping }) {
             )}
             <div className="row gp-cause__actions">
               {ids.length > 0 && (
-                <button onClick={() => locate(ids)}>
+                <button onClick={() => onLocate(ids)}>
                   <LocateFixed />
                   定位部件
                 </button>
               )}
-              <button onClick={() => openGuide(cause.recommendedGuideId)}>
+              <button disabled={canOpen && !canOpen(cause.recommendedGuideId)} onClick={() => onGuide(cause.recommendedGuideId)}>
                 <Wrench />
-                打开指南
+                {canOpen && !canOpen(cause.recommendedGuideId)?"需核对配置":"打开指南"}
               </button>
             </div>
           </div>

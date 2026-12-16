@@ -53,6 +53,7 @@ import {guide as rearGuide,inspect,resolveRear,type Visit} from "./v4/integratio
 import {modes as panelMode,type View,type Panel} from "./ui/shell/u3";
 import {MainLink,type Scene} from "./features/link/main";
 import {PilotGuide,startStep} from "./v4/integration/PilotGuide";
+import type { Destination } from "./v4/integration/Studio";
 import type {Bike as SceneBike} from "./v4/integration/Bike";
 import "./v4/integration/entry.css";
 import { changeSlot, openBench, useView } from "./state";
@@ -100,14 +101,16 @@ function variantHints(v: SlotVariantSpec) {
   }
   return hints;
 }
+
 interface DeskActions {
+  focusPart:(id:string,label:string)=>void;
   onActivate: typeof activateGarageBike;
   explore: (visit?:Visit)=>void;
   slotsOpen:boolean;
 
   noticeText?:string;
 }
-function ToolContent({explore,slotsOpen:slots,noticeText,onActivate}:DeskActions) {
+function ToolContent({focusPart,explore,slotsOpen:slots,noticeText,onActivate}:DeskActions) {
   const step=useView(s=>s.guideStep);
   const [terms, setTerms] = useState(false),
     [notice, setNotice] = useState<{ slotId?: string; text: string } | null>(
@@ -120,6 +123,8 @@ function ToolContent({explore,slotsOpen:slots,noticeText,onActivate}:DeskActions
     selection = useView((s) => s.slotSelection),
     benchId = useView((s) => s.bench),
     parts = useMemo(() => AssemblyResolver(selection), [selection]);
+  const chosen=useView(s=>s.selected);
+  const highlighted=useView(s=>s.highlight);
   const rearContext=guide===rearGuide.guideId || (!guide && benchId==="drivetrain_shift");
   const reason=resolveRear(selection,rearContext && step?step:1).reason;
   const bench = useMemo(() => {
@@ -135,6 +140,9 @@ function ToolContent({explore,slotsOpen:slots,noticeText,onActivate}:DeskActions
       }
     );
   }, [benchId, selection]);
+  const targetIds=bench?[...bench.parents,...highlighted]:[...highlighted,chosen];
+  const localTarget=targetIds.map(k=>parts.find(p=>p.partId===k||p.baseId===k)).find(p=>p &&
+    !["shifter_cable","shifter_left_cable","dropper_remote"].includes(p.partId));
   // L1 ↔ L2 切换会改变文档高度，浏览器把 scrollY 钳到新的最大值，用户会落在
   // 页面底部而不是工作台。提交后立刻回顶，画布与返回入口立即可见。
   const inL2 = !!benchId;
@@ -247,6 +255,9 @@ function ToolContent({explore,slotsOpen:slots,noticeText,onActivate}:DeskActions
               )}
             </div>
             <div className="entry-tools">
+              {localTarget && !(rearContext&&bench) && (mode===0||!!step||!!highlighted.length||!!bench)&&
+                <button className="entry-go" onClick={()=>focusPart(localTarget.partId,step?"返回第 "+step+" 步":bench?"返回调校台":"返回"+modes[mode])}>
+                  在整车定位 · {localTarget.nameZh}</button>}
               {rearContext && bench && <button className="entry-go" disabled={!!reason||(!step && !!guide)}
                 onClick={()=>{const visit=inspect(useView.getState());if(visit)explore(visit)}}>在整车上看后拨</button>}
 
@@ -515,6 +526,19 @@ function Entry(){
       link.open("find",b);
     }
   }
+  function openDesk(to:Destination){
+    const b=bike.current;
+    if(!b || surface==="focus")return;
+    if(to.guide===rearGuide.guideId && !reason){open("rear");return}
+    b.openPanel(()=>{
+      const bad=link.open(to.guide?1:0,b);
+      if(bad){notify(bad.message);return}
+      asPilot(false);
+      if(to.part)useView.setState({selected:to.part,highlight:[to.part]});
+      if(to.bench)openBench(to.bench);
+      if(to.guide)useView.setState({guide:to.guide});
+    });
+  }
   function locate(){
     const state=useView.getState();
     const bad=state.guide?link.locate("guide",state.guideStep):link.locate("tuning",null);
@@ -532,9 +556,9 @@ function Entry(){
         else if(action==="model")locate();
         else close();
       }}/>:
-      <div className="i-route"><ToolContent key={surface===5?"utilities":String(surface)+(scene.message??"")} onActivate={activate} explore={locate} slotsOpen={surface==="slots"} noticeText={message}/></div>,body)}
+      <div className="i-route"><ToolContent focusPart={(id,label)=>link.focusPart(id,label)} key={surface===5?"utilities":String(surface)+(scene.message??"")} onActivate={activate} explore={locate} slotsOpen={surface==="slots"} noticeText={message}/></div>,body)}
     <Suspense fallback={<p role="status">正在装入整车…</p>}>
-      <Explore releases={releases} initial={changedBike.current?undefined:scene.initial} scene={scene} ready={ready} event={scene.event}
+      <Explore openDesk={openDesk} releases={releases} initial={changedBike.current?undefined:scene.initial} scene={scene} ready={ready} event={scene.event}
         message={message} active={active} attach={b=>{bike.current=b}}
         guide={b=>{const bad=link.start(b,1);if(bad)notify(bad.message)}}
         nav={{panel,open,close,content,reason}}/>

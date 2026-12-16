@@ -2,7 +2,7 @@
 import { CatmullRomCurve3, CylinderGeometry, LatheGeometry, Quaternion, SphereGeometry,
   TubeGeometry, Vector2, Vector3, type BufferGeometry } from "three";
 import type { Vec3 } from "../../../data/schema";
-import { BB, CROWN, HEAD, SEAT, REAR_X, AXLE_Y } from "../../../engine/frameDatums";
+import { BB, CROWN, HEAD, SEAT, REAR_X, AXLE_Y, CHAIN_Z } from "../../../engine/frameDatums";
 import { palette, v } from "../../../engine/geometry";
 
 
@@ -70,6 +70,37 @@ function fitRim(g:CylinderGeometry, seat:number, top:boolean) {
   }
 }
 
+// Press just the drive face of the lower down tube. The 26T face
+// starts at CHAIN_Z-.022-.004; keep a further .002 diagram clearance.
+// Preserve both original ends, including the G1 cut at the head.
+export function pressDownTube(g:CylinderGeometry) {
+  const {height,radialSegments:n,heightSegments:rows}=g.parameters;
+  const stride=n+1, p=g.attributes.position;
+  const stations=[0,.02,.04,.06,.08,.24,.30,.36,.42,.48,height];
+  if(rows!==stations.length-1)throw Error("Unexpected down tube profile");
+  const limit=CHAIN_Z-.022-.004-.002;
+  for(let j=1;j<rows;j++){
+    const d=stations[rows-j], t=d/height;
+    const k=Math.min(1,d/.08,(.48-d)/.24);
+    for(let i=0;i<=n;i++){
+      const point=new Vector3().fromBufferAttribute(p,rows*stride+i)
+        .lerp(new Vector3().fromBufferAttribute(p,i),t);
+      point.z-=Math.max(0,point.z-limit)*k*k*(3-2*k);
+      p.setXYZ(j*stride+i,...point.toArray());
+      g.attributes.uv.setY(j*stride+i,t);
+    }
+  }
+  g.computeVertexNormals();
+  const normal=g.attributes.normal;
+  for(let j=0;j<=rows;j++){
+    const i=j*stride;
+    const avg=new Vector3().fromBufferAttribute(normal,i)
+      .add(new Vector3().fromBufferAttribute(normal,i+n)).normalize();
+    normal.setXYZ(i,...avg.toArray());normal.setXYZ(i+n,...avg.toArray());
+  }
+  return g;
+}
+
 export function shapes(low:boolean, d:ReturnType<typeof landmarks>, headSeat?:number) {
   const n=low?16:64, parts:Shape[]=[];
   function rod(id:string,label:string,a:Vec3,b:Vec3,r:number,r2=r,
@@ -78,10 +109,11 @@ export function shapes(low:boolean, d:ReturnType<typeof landmarks>, headSeat?:nu
     const start=id.startsWith("frame.seatstay_")?v(a).addScaledVector(seatAxis,-r):v(a);
     const delta=v(b).sub(start), axis=delta.clone().normalize();
     const join=headSeat!==undefined && (id==="frame.top_tube"||id==="frame.down_tube");
-    const g=new CylinderGeometry(r2,r,delta.length(),n,1,join);
+    const g=new CylinderGeometry(r2,r,delta.length(),n,id==="frame.down_tube"?10:1,join);
     g.applyQuaternion(new Quaternion().setFromUnitVectors(up,axis));
     g.translate(...start.lerp(v(b),.5).toArray());
     if(join) fitRim(g,headSeat,id==="frame.top_tube");
+    if(id==="frame.down_tube")pressDownTube(g);
     parts.push({id,label,pivot,axis:axis.toArray(),geometry:g,finish,color});
   }
   rod("frame.down_tube","下管",BB,HEAD,.088,.065);

@@ -1,8 +1,8 @@
-// BH-P0-01.3: the measured Horst assemblies only.
-// The X2 release clock, axial tracks and end pose remain authoritative.
+// QR hardware follows the extracted carrier. The Horst-specific
+// barrel relief below still applies only to the measured assemblies.
 import {Matrix3,Matrix4,Vector3} from "three";
 import {AXLE_Y,REAR_X} from "../../../engine/frameDatums";
-import type {planRide} from "../../../engine/explode/whole";
+import {phase, type planRide} from "../../../engine/explode/whole";
 import type {Body} from "../body";
 import {measuredHorst} from "../rearNotice";
 
@@ -24,6 +24,31 @@ function departureX(rearward:number,descent:number){
 }
 
 export function applyDeparture(plan:ReturnType<typeof planRide>,body:Body){
+  if(body.drivetrain?.quick){
+    // Keep the released spring and nut outside the travelling hanger
+    // eye. Their original cone/skewer travel is relative to this face.
+    const {frame,offsets}=plan, p=frame.progress;
+    const single=body.drivetrain.config==="single_speed";
+    const id=single?"chain_tensioner":"rear_derailleur";
+    const arm=offsets.get(id);
+    if(arm){
+      const a=frame.anchors.find(k=>k.partId===id)!;
+      const basis=new Matrix3().setFromMatrix4(new Matrix4().fromArray(a.world));
+      const v=new Vector3().setFromMatrixPosition(arm).applyMatrix3(basis);
+      if(single && p>.32){
+        // Give the tensioner axial lead before the hub descends.
+        v.z+=.13*phase(p,.32,.37)*(1-phase(p,.32,.76));
+        offsets.set(id,new Matrix4().makeTranslation(v.clone().applyMatrix3(basis.invert())));
+      }
+      // Clear the outboard B-knuckle before the hub starts to drop.
+      // The single-speed carrier has no protruding four-bar.
+      const out=v.z+(single?0:.13*phase(p,.24,.32));
+      for(const w of body.wheels.anchors)if(w.wheel==="rear" && (w.role==="nut" || w.role==="springR")){
+        const offset=offsets.get(w.partId);
+        if(offset)offsets.set(w.partId,offset.clone().multiply(new Matrix4().makeTranslation(0,0,out)));
+      }
+    }
+  }
   if(!measuredHorst(body))return;
   const mount=body.wheels.anchors.find(w=>w.wheel==="rear"&&w.role==="mount");
   const draw=body.items.find(i=>i.unit.id==="cassette_12s");

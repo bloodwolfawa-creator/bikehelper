@@ -99,7 +99,7 @@ export function U3Shell(p:U3Props){
     nav.open(next);
   }
   function back(){
-    if(context)send({type:"resume"});
+    if(context||p.returnLabel)send({type:"resume"});
     else {send({type:"whole"});primary.current?.focus()}
   }
   // A click on a canvas can leave focus on body. Handle Escape in that case too.
@@ -114,7 +114,7 @@ export function U3Shell(p:U3Props){
   });
   return <div className="u2 u2-bike u3" data-full={full} data-active={sheet||"bike"}>
     <nav aria-label="整车功能" className="u2-nav u3-top" ref={triggers}>
-      <div className="u2-brand"><Bike aria-hidden/>BikeHelper</div>
+      <div className="u2-brand"><Bike aria-hidden/>BikeHelper <small className="iv-version">V4</small></div>
       {main.map(([key,label,Icon])=><button key={key} data-sheet={key} className={key==="aid"?"u2-aid":undefined}
         aria-expanded={!!sheet&&owner(sheet)===key} disabled={!!waiting&&(key==="tools"||key==="find")}
         onClick={()=>open(key)}><Icon aria-hidden/>{label}</button>)}
@@ -122,12 +122,12 @@ export function U3Shell(p:U3Props){
     <div className="u2-meta">
       <div><div className="u2-path">{context?context.name+" · 第 "+context.step+" / "+context.total+" 步":"三维整车"}
         {local&&"  /  "+(level==="part"?"单件":"局部")}</div>
-        <h1 aria-live="polite">{part?.nameZh||(p.selected?"零件已不可用":local?"局部结构":"山地车")}</h1>
+        <h1 aria-live="polite">{part?.nameZh||(p.selected?"零件已不可用":local?"局部结构":"山地车")}</h1>{!local&&p.profile&&<span className="iv-model">{p.profile}</span>}
       </div>
       <div className="u2-notice" role="status">{p.notice}</div>
     </div>
     <div className="u2-space" data-panel={!!sheet}>
-      <div className="u2-stage" ref={stage} data-u2-stage>{p.canvas}</div>
+      <div className="u2-stage" ref={stage} data-u2-stage>{p.canvas}{!sheet&&!waiting&&p.quick}</div>
       {sheet&&<div ref={panel} role="region" aria-label={destinations[sheet]} className="u2-sheet" key={sheet}>
         <div className="u2-line u3-heading"><strong>{destinations[sheet]}</strong>
           <button className="u3-close" aria-label="关闭面板" onClick={nav.close}><X/>{full&&"关闭"}</button></div>
@@ -141,16 +141,16 @@ export function U3Shell(p:U3Props){
     <div className="u2-dock">
       {waiting?<div className="u2-line"><span role={p.error?"alert":"status"}>{p.error||"正在装入整车…"}</span>
         {p.error&&<button onClick={()=>send({type:"retry"})}>重试</button>}
-        {context&&<button onClick={back}>返回第 {context.step} 步</button>}</div>:<>
-        {(local||context)&&<div className="u2-detail">
-          <button className="u2-return" onClick={back}><ArrowLeft/>{context?"返回第 "+context.step+" 步":"返回整车"}</button>
+        {p.returnLabel?<button onClick={back}>{p.returnLabel}</button>:context&&<button onClick={back}>返回第 {context.step} 步</button>}</div>:<>
+        {(local||context||p.returnLabel)&&<div className="u2-detail">
+          <button className="u2-return" onClick={back}><ArrowLeft/>{p.returnLabel??(context?"返回第 "+context.step+" 步":"返回整车")}</button>
           {part&&<button aria-pressed={level==="part"} onClick={()=>send({type:"level",level:level==="part"?"local":"part"})}>
             {level==="part"?"查看局部":"近看单件"}</button>}
-          {!context&&p.guideAvailable&&<button onClick={()=>open("rear")}>后拨指南</button>}
+          {!context&&!p.returnLabel&&p.guideAvailable&&<button onClick={()=>open("rear")}>后拨指南</button>}
           {context&&local&&<button onClick={()=>send({type:"whole"})}>返回整车</button>}
         </div>}
         <div className="u2-tip">{p.unavailable?<span role="alert">{p.unavailable}</span>:local?p.explanation:
-          playing?"随时暂停，或拖动进度条停看。":"点零件看局部，拖动画面旋转，滚轮或双指缩放。"}</div>
+          (playing||progress>0)?p.explanation:"点零件看局部，拖动旋转。打开「工具」可踩踏、配色和换件。"}</div>
         <div className="u2-controls">
           <button className="u2-primary" ref={primary} onClick={()=>send(playing?{type:"pause"}:{type:"play",backwards:reverse})}>
             {playing?<Pause/>:reverse?<RotateCcw/>:progress?<Play/>:<Layers/>}{label}</button>

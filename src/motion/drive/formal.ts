@@ -4,6 +4,7 @@ import { driveMember } from "./anchors";
 import { align, jointDeltas } from "./alignment";
 import { inspect, type DriveGeometry, type Profile } from "./geometry";
 import { linkage } from "./linkage";
+import { secondPosition } from "./mounted";
 import { route, travel } from "./route";
 import { driveRates, solveDrive, TAU, type DriveInput } from "./solve";
 
@@ -41,8 +42,9 @@ function fixedRequest(p: Profile, input: DriveInput) {
 /** A1.1 supplies whole-part anchors and a separate hierarchy of joints.
  * Only whole-part offsets belong in IF03; the two submesh tables in sample
  * are absolute deltas from rest, applied once by the sole compositor. */
-export function createA11Drive(geometry: DriveGeometry) {
+export function createA11Drive(geometry: DriveGeometry, { mounted = false } = {}) {
   let binding = inspect(geometry);
+  let second = mounted && binding.ok ? secondPosition(binding) : undefined;
   let input: FormalInput | undefined;
   let sample: FormalSample | undefined;
   let phase = rest();
@@ -53,6 +55,7 @@ export function createA11Drive(geometry: DriveGeometry) {
 
   function replace(next: DriveGeometry) {
     binding = inspect(next);
+    second = mounted && binding.ok ? secondPosition(binding) : undefined;
     cached = undefined;
     input = sample = undefined;
     restart = true;
@@ -95,8 +98,11 @@ export function createA11Drive(geometry: DriveGeometry) {
       if (!cached || cached.index !== index || cached.gap !== state.tuning.gapMm) {
         cached = { index, gap: state.tuning.gapMm, alignment: align(p, state.pose, state.tuning.gapMm) };
       }
-      alignment = cached.alignment;
-      if (!alignment) return stop("outside-stack");
+      if (!cached.alignment) return stop("outside-stack");
+      // The whole-bike demo uses the actual mounted pulley axes. Starting
+      // it must not apply a fresh B-gap adjustment on the first pedal tick.
+      // The tuning bench continues to solve the moving linkage separately.
+      if (!mounted || index !== p.speeds - 1) alignment = cached.alignment;
     } else if (!fixedRequest(p, input)) return stop("unsupported-shift");
     if (conflict || (frame.level === "part" && frame.progress > 0 &&
       frame.selectedId !== null && driveMember(frame, p.ids, frame.selectedId))) return stop("exploded");
@@ -129,21 +135,27 @@ export function createA11Drive(geometry: DriveGeometry) {
     const skipped = phase.crankRad !== linkedAt;
     phase = next;
     const blend = recovery * recovery * (3 - 2 * recovery);
-    const joint = alignment && linkage({ bAngle: alignment.bAngle * blend,
-      swing: alignment.swing * blend }, p.plane);
-    const joints = jointDeltas(p, joint, phase.crankRad);
+    const engaged = index===9 && teeth===45 ? second : undefined;
+    const joint = engaged?.joint ?? (alignment && linkage({ bAngle: alignment.bAngle * blend,
+      swing: alignment.swing * blend }, p.plane));
+    const joints = jointDeltas(p, joint, phase.crankRad, engaged);
     const seated = Number.isInteger(index) && (recovery === 1 || index === p.speeds - 1);
-    const candidate = seated ? route(p, joint, index) : null;
-    // A1.1: the inboard outer plates on a closed 45T loop intersect
-    // the 51T neighbour. Keep the measured guide and ratio, but never
-    // animate through that cog. Requalify with the next chain/stack.
-    const interference = !!candidate && teeth === 45 && p.cogs[0].teeth === 51;
+    const candidate = seated ? engaged?.path ?? route(p, joint, index) : null;
+    // Only the revised two-position assembly has clearance and a solved
+    // cage angle on 45T. The independent tuner retains its old guard.
+    const interference = !engaged && !!candidate && teeth === 45 && p.cogs[0].teeth === 51;
     const path = interference ? null : candidate;
     if (path) {
       if (skipped) origin = phase.crankRad;
       linkedAt = phase.crankRad;
     }
-    const chain = path ? travel(p, path, skipped ? 0 : links) : null;
+    const chain = path ? travel(p, path, (skipped ? 0 : links) + (engaged?.shift ?? 0)) : null;
+    if (chain && second && sample?.teeth !== teeth) {
+      // Re-seat to the nearest valley without advancing the wheel or pedals.
+      const period=TAU/teeth;
+      const target=phase.crankRad*p.ring/teeth + (engaged?.cogAngle ?? 0);
+      phase.cassetteRad=target+Math.round((phase.cassetteRad-target)/period)*period;
+    }
     out.set(p.crank, new Matrix4().makeRotationZ(phase.crankRad));
     out.set(p.cog, new Matrix4().makeRotationZ(phase.cassetteRad));
     sample = { status: recovery < 1 ? "recovering" : "ok", phase, tuning, teeth, rates, joints,
@@ -151,5 +163,22 @@ export function createA11Drive(geometry: DriveGeometry) {
       chainStatus: !seated ? "not-seated" : interference ? "interference" : chain ? "active" : "not-closed" };
     return out;
   };
-  return { replace, update, motion, get sample() { return sample; } };
+  // Exploded-view preview. Read the installed route and the last committed
+  // riding phase without writing to the simulation clock, tuner or brakes.
+  function feed(advance: number) {
+    const p = binding;
+    if (!mounted || !p.ok || sample?.chainStatus!=="active" || !sample.chain || !sample.teeth) return;
+    const engaged = sample.teeth===45 ? second : undefined;
+    const path = engaged?.path ?? route(p,null,p.speeds-1);
+    if (!path) return;
+    const crank = phase.crankRad-advance*TAU/p.ring;
+    const angle = -advance*TAU/sample.teeth;
+    const offsets = new Map([
+      [p.crank,new Matrix4().makeRotationZ(crank)],
+      [p.cog,new Matrix4().makeRotationZ(phase.cassetteRad+angle)]
+    ]);
+    return { offsets, angle, joints: jointDeltas(p,engaged?.joint ?? null,crank,engaged),
+      track: travel(p,path,sample.chain.phase+advance) };
+  }
+  return { replace, update, motion, feed, get secondReady(){ return !!second; }, get sample() { return sample; } };
 }

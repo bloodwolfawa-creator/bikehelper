@@ -109,7 +109,9 @@ export function createWheels(variantId:Variant, quality:'low'|'high'='high'){
     path('mount','assembly',front?[.65,-.32,0]:[-.64,-.3,0],'pair')
     path('tyre','local',[0,0,.76],'pair')
     if(sealed)path('cap','part',[0,-.042,0],'valve')
-    else {
+    // The cap view still isolates the valve. In the whole-bike path a
+    // sealed rear wheel also needs the through-axle extraction track.
+    if(!sealed || !front){
       if(qr){
         path('nut','part',[0,0,.125],'hub',0,.35)
         path('springR','part',[0,0,.06],'hub',.23,.52)

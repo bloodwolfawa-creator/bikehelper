@@ -51,7 +51,7 @@ export function align(p: Profile, pose: ShiftPose, gapMm: number) {
  * The cage's origin and swing pivot are distinct. Rigid translation of
  * the P joint carries both; no unsupported spring deflection is inferred. */
 export function jointDeltas(p: Profile, carrier: ReturnType<typeof linkage> | null,
-  crankRad: number) {
+  crankRad: number, second?: {angle:number; pulleyPhase: ReadonlyMap<string,number>}) {
   const deltas = new Map<string, Matrix4>();
   if (carrier) {
     const put = (id: string, movement: Matrix4) => {
@@ -65,12 +65,16 @@ export function jointDeltas(p: Profile, carrier: ReturnType<typeof linkage> | nu
     deltas.set("drive.mount.bolt", new Matrix4().makeRotationZ(carrier.bAngle));
     put("parallelogram_group", carrier.links);
     put("p_knuckle_clutch_group", carrier.lower);
-    put(cage, carrier.lower);
+    const pivot = new Vector3().fromArray(p.joints.get(cage)!.pivot);
+    const turn = second && new Matrix4().makeTranslation(pivot)
+      .multiply(new Matrix4().makeRotationZ(second.angle))
+      .multiply(new Matrix4().makeTranslation(pivot.negate()));
+    put(cage, turn ? carrier.lower.clone().multiply(turn) : carrier.lower);
   }
   const radians = crankRad * p.ring / PULLEY;
   for (const id of p.single ? [singleWheel] : [upper, lower]) {
     const axis = new Vector3().fromArray(p.joints.get(id)!.axis);
-    deltas.set(id, new Matrix4().makeRotationAxis(axis, id === upper ? -radians : radians));
+    deltas.set(id, new Matrix4().makeRotationAxis(axis, (id === upper ? -radians : radians) + (second?.pulleyPhase.get(id) ?? 0)));
   }
   return deltas;
 }

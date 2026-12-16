@@ -27,7 +27,9 @@ function crown(x,y,z){
 function bridge(x,y,z){
   z=abs(z)
   const t=min(1,max(0,(40-y)/80))
-  const center=71-53*t*t*t
+  // A continuous shoulder joins each lower on the front of the leg.
+  // Leave the stanchion bore clear even at the bottom of the arch.
+  const center=71-14*t*t*t
   const d=radius(z*.755,max(0,y+41))-103
   return rounded(abs(x-center)-18,abs(d)-15,10)+max(0,-y-38)*1.7
 }
@@ -87,7 +89,8 @@ export function makeFork(low=false){
     const leg=new T.Group();leg.position.z=sign*140;root.add(leg)
     const profile=[[0,-296],[35,-296],[35,-275],[35,-271],[35,-268],[35,-265],[35,-259],[35,-247],[35,-218],[35,-130],[35,-103],[35,-90],[35,-82],[35,-77],[35,-72],[0,-72]]
     lathe('stanchion',leg,tube,profile,(x,y)=>max(.12,1-.86*exp(-abs(y+72)/11)-.87*exp(-abs(y+269)/7)))
-    lathe('lower',leg,enamel,[[0,-FORK_LENGTH*1000],[41,-FORK_LENGTH*1000],[43,-1240],[45,-400],[45,-365],[45.5,-354],[47,-347],[51,-340],[54,-333],[55,-326],[55,-288],[54.8,-285],[54,-283.5],[52,-283],[48,-283],[45,-283],[45,-290],[35,-290],[35,-296],[0,-296]],(x,y,z)=>1-.65*exp(-abs(hypot(x,z)-44)/3-abs(y+283)/5))
+    // Keep a recessed bore behind the seal for the moving stanchion.
+    lathe('lower',leg,enamel,[[0,-FORK_LENGTH*1000],[41,-FORK_LENGTH*1000],[43,-1240],[45,-400],[45,-365],[45.5,-354],[47,-347],[51,-340],[54,-333],[55,-326],[55,-288],[54.8,-285],[54,-283.5],[52,-283],[48,-283],[45,-283],[45,-290],[36,-290],[36,-525],[0,-525]],(x,y,z)=>1-.65*exp(-abs(hypot(x,z)-44)/3-abs(y+283)/5))
     lathe('wiper',leg,seal,[[35,-289],[44,-289],[44.8,-284],[44.8,-282],[43,-281],[41,-280],[40.2,-278.5],[39.8,-277],[39.7,-275.5],[40.3,-274.5],[41,-274],[41,-272],[40.4,-271],[36,-269],[35,-269.4],[35,-270],[35,-289]])
     // Wiper garter spring, external only (Pack 3 p30).
     class Coil extends T.Curve{
