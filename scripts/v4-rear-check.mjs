@@ -163,7 +163,7 @@ async function sample(selection, detail) {
       ? {...p,parentId:hard?"suspension_fork":"frame_main"}:p)};
     assert.ok("gap" in bindSide(new Map(damaged.anchors.map(p=>[p.partId,p])),selection,"rear"));
     assert.ok(solveFront(damaged,new Set(),request).limits.includes("brake-anchors"));
-    const pieces = b.a ? b.items.filter(i=>i.unit.id.startsWith("frame.")).map(i=>i.unit.mesh) :
+    const pieces = b.a ? b.items.filter(i=>i.unit.id.startsWith("frame.") || i.unit.id===b.frameId || i.unit.id==="rear_shock").map(i=>i.unit.mesh) :
       [b.items.find(i=>i.unit.id===b.frameId).unit.mesh];
     const frame = pieces.map(surface), tyre = surface(role("tyre")), axle = surface(role("axle"));
     const body = surface(role("body"));
@@ -196,6 +196,28 @@ async function sample(selection, detail) {
         hits[label].count++;
         hits[label].last=n;
       }
+    }
+    if(process.argv.includes("--barrel")){
+      const element=name=>surface(rear.root.getObjectByName(name));
+      const pieces=["drive.stop","cable-arm"].map(element);
+      const near=["hanger_group","parallelogram_group","p_knuckle_clutch_group","cage_and_pulleys_group"].map(element);
+      let count=0;
+      for (const teeth of b.drive.gearing.options) {
+        assert.ok(b.drive.setTeeth(teeth));
+        show();
+        count++;
+        for(const piece of pieces) {
+          for(const obj of near)check("barrel/"+piece.root.name+"/"+obj.root.name,piece,obj,teeth);
+          for(const c of chains){c.update();check("barrel/chain",c,piece,teeth)}
+          check("barrel/frame",frame,piece,teeth);
+          check("barrel/wheel",body,piece,teeth);
+          check("barrel/cassette",cassette,piece,teeth);
+        }
+      }
+      console.log(selection["slot.wheelset"],detail,b.drivetrain.config,JSON.stringify({count,hits}));
+      assert.deepEqual(hits,{});
+      totals.cases++;
+      return;
     }
     const spin = role("body").matrixWorld.clone();
     const angles = sweep ? 12 : 6;
@@ -285,7 +307,10 @@ async function sample(selection, detail) {
   } finally { b.close(); h.release(); }
 }
 try {
-  if(process.argv.includes("--qr")){
+  if(process.argv.includes("--barrel")){
+    for(const s of [model,defaultSelection]) for(const wheel of variants)
+      await sample({...s,"slot.wheelset":wheel},"low");
+  } else if(process.argv.includes("--qr")){
     for(const s of [model,defaultSelection,{...defaultSelection,"slot.drivetrain_rear":"single_speed_kit"}])
       await sample({...s,"slot.wheelset":variants[1],"slot.rear_frame":model["slot.rear_frame"]},"low");
   } else if(single){

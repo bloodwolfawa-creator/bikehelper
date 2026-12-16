@@ -86,7 +86,7 @@ export function brakeSupports(parts: Parts, fork: Part, mount: Part | null) {
     const handle = front ? right : base;
     const caliper = "brake_caliper_" + (cable ? "mechanical_" : "") + side;
     const rotor = "brake_rotor_" + side;
-    const lower = front && host === "suspension_fork" ? "g1.legL" : host;
+    const lower = front && (host === "suspension_fork" || (host === "fork_coil" && parts.has("g1.legL"))) ? "g1.legL" : host;
     const support = front && parts.get(caliper)?.parentId === pivot.partId ? pivot.partId : lower;
     if (support === "g1.legL" && parts.get(support)?.parentId !== host) return null;
 

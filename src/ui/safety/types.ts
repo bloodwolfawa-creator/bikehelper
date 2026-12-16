@@ -6,7 +6,7 @@ import type {
   SymptomMapping,
   TopicDefinition,
 } from "../../data/schema";
-import type { SafetyDataModule } from "../v3Slots";
+import type { SafetyDataModule } from "../contracts";
 
 export type { RiskLevel, SafetyDomainType };
 

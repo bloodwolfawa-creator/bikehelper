@@ -22,6 +22,7 @@ const { alloy, steel, graphite, rubber, brass, bright } = palette;
 
 const BIG_RING = 36;
 const SMALL_RING = 26;
+export const RING_SPACING = .008;
 const BASE_RING = 32;
 
 /** Teeth of the chainring the chain actually runs on for this assembly. */
@@ -66,10 +67,7 @@ function bake(
 /* --- 36/26T double crankset ------------------------------------------------- */
 function crankset2x(id: string): Unit {
   const f = new Fabricator();
-  const ringZ = CHAIN_Z - 0.004,
-    // Shimano's 2x ring spacing is about 7 mm, a little under two chain pitches.
-    smallZ = ringZ - 0.018,
-    boltR = 0.107;
+  const ringZ = CHAIN_Z, smallZ = ringZ - RING_SPACING, boltR = .079;
   f.gear(
     [BB[0], BB[1], CHAIN_Z - toothWidth / 2],
     pitchRadius(BIG_RING) * 1.05,
@@ -77,18 +75,19 @@ function crankset2x(id: string): Unit {
     steel,
     toothWidth,
     0.62,
-    0.03,
+    0.0115, // keep the spider clear of the inner ring's chain
     seatedShape(BIG_RING, pitchRadius(BIG_RING)*1.05, toothSeats(BIG_RING)[1]),
   );
   // The small ring clears the bottom-bracket shell, so its bore is wider.
   f.gear(
-    [BB[0], BB[1], smallZ],
+    [BB[0], BB[1], smallZ - toothWidth/2],
     pitchRadius(SMALL_RING) * 1.05,
     SMALL_RING,
     alloy,
-    0.008,
-    0.78,
+    toothWidth,
+    0.70,
     0.03,
+    seatedShape(SMALL_RING,pitchRadius(SMALL_RING)*1.05,0),
   );
   for (let i = 0; i < 5; i++) {
     const a = (i * tau) / 5;
@@ -137,11 +136,11 @@ const FD_CAGE_V = new T.Vector3(
   Math.sin(FD_CAGE_ANGLE),
   0,
 );
-/** The cage straddles both rings, so it is as wide as the ring spacing. */
-const FD_Z_IN = CHAIN_Z - 0.034;
+// Parallel plates follow the active chainline. The band stays on the seat tube.
+const FD_Z_IN = CHAIN_Z - 0.011;
 const FD_Z_OUT = CHAIN_Z + 0.011;
 const FD_Z_MID = (FD_Z_IN + FD_Z_OUT) / 2;
-const FD_TAIL = FD_CAGE.clone().addScaledVector(FD_CAGE_U, -0.05);
+const FD_TAIL = FD_CAGE.clone().addScaledVector(FD_CAGE_U, -0.05).addScaledVector(FD_CAGE_V,.035);
 const FD_BODY_A = FD_CLAMP.clone().addScaledVector(seatFwd, 0.055).setZ(0.072);
 const FD_BODY_DIR = new T.Vector3(
   FD_TAIL.x - FD_BODY_A.x,
@@ -154,6 +153,24 @@ const FD_STOP = FD_BODY_B.clone().addScaledVector(seatFwd, 0.03);
 export const FD_CABLE_END = FD_STOP.clone()
   .addScaledVector(seatFwd, 0.042)
   .setZ(0.072);
+
+const midPlane=CHAIN_Z - RING_SPACING/2;
+const linkXY=FD_TAIL.clone().setZ(0).sub(FD_BODY_B.clone().setZ(0));
+const hingeAxis=new T.Vector3(linkXY.y,-linkXY.x,0).normalize();
+const linkLength=Math.hypot(linkXY.length(),RING_SPACING/2);
+const atOuter=Math.asin(RING_SPACING/(2*linkLength));
+
+/** A four-bar, evaluated absolutely so reversing the animation cannot drift. */
+export function poseFrontDerailleur(root:T.Object3D, travel:number){
+  const cage=root.getObjectByName("drive.front.cage");
+  if(!cage)return;
+  const z=RING_SPACING*(.5-Math.max(0,Math.min(1,travel)));
+  const angle=Math.asin(z/linkLength);
+  cage.position.copy(linkXY).multiplyScalar(Math.cos(angle)/Math.cos(atOuter)-1);
+  cage.position.z=z-RING_SPACING/2;
+  for(const link of root.children)if(link.name.startsWith("drive.front.link"))
+    link.quaternion.setFromAxisAngle(hingeAxis,angle-atOuter);
+}
 
 function frontDerailleur(id: string): Unit {
   const f = new Fabricator();
@@ -192,43 +209,36 @@ function frontDerailleur(id: string): Unit {
 
   // Mount body and the two parallelogram links down to the cage tail.
   f.beam(point(FD_BODY_A), point(FD_BODY_B), 0.036, 0.022, alloy, 0.004);
+  const moving:T.Mesh[]=[];
+  const jaw=new Fabricator();
   const across = new T.Vector3(-FD_BODY_DIR.y, FD_BODY_DIR.x, 0);
-  for (const s of [-1, 1]) {
-    const a = FD_BODY_B.clone().addScaledVector(across, s * 0.012).setZ(0.072),
-      b = FD_TAIL.clone().addScaledVector(across, s * 0.012).setZ(FD_Z_MID);
-    f.bar(point(a), point(b), 0.012, 0.008, steel);
-    f.rod(
-      point(a.clone().setZ(0.066)),
-      point(a.clone().setZ(0.079)),
-      0.0055,
-      bright,
-      0.0055,
-      12,
-    );
-    f.rod(
-      point(b.clone().setZ(FD_Z_MID - 0.012)),
-      point(b.clone().setZ(FD_Z_MID + 0.012)),
-      0.0055,
-      bright,
-      0.0055,
-      12,
-    );
+  for(const s of [-1,1]){
+    const a=FD_BODY_B.clone().addScaledVector(across,s*.012).setZ(midPlane);
+    const b=FD_TAIL.clone().addScaledVector(across,s*.012).setZ(FD_Z_MID);
+    const link=new Fabricator();
+    link.bar([0,0,0],point(b.clone().sub(a)),.010,.007,steel);
+    const mesh=link.finish("drive.front.link"+s,partMaterial("derailleurBody"));
+    mesh.position.copy(a);
+    moving.push(mesh);
+    for(const [unit,pivot] of [[f,a],[jaw,b]] as const)
+      unit.rod(point(pivot.clone().addScaledVector(hingeAxis,-.007)),
+        point(pivot.clone().addScaledVector(hingeAxis,.007)),.0045,bright,.0045,12);
   }
 
   // Cage: a skeletonised outer plate, a plain inner plate and the tail bridge.
   const cageAngle = FD_CAGE_ANGLE - Math.PI / 2,
-    outer = roundedRect(0.1, 0.056, 0.014);
+    outer = roundedRect(0.1, 0.074, 0.014);
   outer.holes.push(slotPath(0.052, 0.009));
-  f.plate(outer, 0.003, [FD_CAGE.x, FD_CAGE.y, FD_Z_OUT], bright, cageAngle, 0.001);
-  f.plate(
-    roundedRect(0.1, 0.056, 0.014),
+  jaw.plate(outer, 0.003, [FD_CAGE.x, FD_CAGE.y, FD_Z_OUT], bright, cageAngle, 0.001);
+  jaw.plate(
+    roundedRect(0.1, 0.074, 0.014),
     0.003,
     [FD_CAGE.x, FD_CAGE.y, FD_Z_IN],
     alloy,
     cageAngle,
     0.001,
   );
-  f.bar(
+  jaw.bar(
     [FD_TAIL.x, FD_TAIL.y, FD_Z_IN],
     [FD_TAIL.x, FD_TAIL.y, FD_Z_OUT],
     0.026,
@@ -236,8 +246,8 @@ function frontDerailleur(id: string): Unit {
     alloy,
   );
   // Chain guide tab on the cage's leading edge.
-  const tab = FD_CAGE.clone().addScaledVector(FD_CAGE_U, 0.05);
-  f.bar(
+  const tab = FD_CAGE.clone().addScaledVector(FD_CAGE_U, 0.05).addScaledVector(FD_CAGE_V,.022);
+  jaw.bar(
     [tab.x, tab.y, FD_Z_IN],
     [tab.x, tab.y, FD_Z_OUT],
     0.016,
@@ -283,7 +293,14 @@ function frontDerailleur(id: string): Unit {
     0.006,
     6,
   );
-  return bake(id, f, partMaterial("derailleurBody"));
+  const fixed=bake(id,f,partMaterial("derailleurBody"));
+  moving.push(jaw.finish("drive.front.cage",partMaterial("derailleurBody")));
+  for(const piece of moving){
+    fixed.mesh.add(piece);
+    fixed.materials.push(piece.material as T.MeshStandardMaterial);
+  }
+  fixed.box=new T.Box3().setFromObject(fixed.mesh);
+  return fixed;
 }
 
 /* --- Left MONO shifter and its cable ---------------------------------------- */

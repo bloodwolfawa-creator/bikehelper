@@ -13,7 +13,7 @@ import {
 } from "../../engine/simulators/discBrakeTuner";
 import type { L2Params, SimulationState } from "../../engine/subsystems/types";
 import { patch, useView } from "../../state";
-import type { SimulatorModule } from "../v3Slots";
+import type { SimulatorModule } from "../contracts";
 import "../../styles/sim-discbrake.css";
 
 export interface DiscBrakeTunerHudProps {

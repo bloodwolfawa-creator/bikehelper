@@ -51,13 +51,43 @@ function surface(field,n,rx,ry,rz){
 function finish(color,metalness,roughness,clearcoat=0){
   return new T.MeshPhysicalMaterial({color,metalness,roughness,clearcoat,clearcoatRoughness:.21})
 }
-export function makeFork(low=false){
+// A continuous oval blade for the rigid fork. Its centreline has a
+// forward sweep near the crown and meets the common axle datum exactly.
+function rigidBlade(low,sign) {
+  const L=FORK_LENGTH*1000, n=low?20:48;
+  const sections=[[0,49,41,0],[.065,47,40,17],[.23,42,33,40],
+    [.51,32,23,41],[.78,27,19,24],[.92,23,15,7],[1,21,12,0]];
+  const g=new T.CylinderGeometry(1,1,1,n,sections.length-1);
+  const pos=g.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const k=Math.round((.5-pos.getY(i))*(sections.length-1));
+    const [t,rx,rz,curve]=sections[k];
+    pos.setXYZ(i,rx*pos.getX(i)+curve,-41-(L-101)*t,rz*pos.getZ(i)+sign*11*t*t);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// One real through-bore at each tip, shared by both fork types. The
+// carrier occupies the space between the hub and QR cone/skewer head.
+function axleEnd(low) {
+  const outline=new T.Shape();
+  outline.absarc(0,0,32,Math.PI,2*Math.PI,false);
+  outline.lineTo(21,69);outline.lineTo(-21,69);outline.closePath();
+  const eye=new T.Path();
+  eye.absarc(0,0,22,0,2*Math.PI,true);outline.holes.push(eye);
+  return new T.ExtrudeGeometry(outline,{depth:14,bevelEnabled:true,bevelSize:1,
+    bevelThickness:1,bevelSegments:2,curveSegments:low?12:28}).translate(0,0,-7);
+}
+export function makeFork(low=false,variant='air_suspension_120mm_boost'){
+  const rigid=variant==='rigid_carbon_fork', coil=variant==='coil_fork_100mm'
+  if(!rigid && !coil && variant!=='air_suspension_120mm_boost')throw Error('Unknown fork')
   const root=new T.Group()
   root.position.set(...CROWN)
   root.rotation.z=Math.asin(.43/FORK_LENGTH)
   root.scale.setScalar(.001)
   const paint=finish(0x252c34,.44,.344,.24),enamel=finish(0x171e26,.36,.273,.36)
-  const tube=finish(0x939ca5,.94,.175),seal=finish(0x15191d,.02,.60)
+  const tube=finish(coil?0xa7b4c0:0x939ca5,.94,coil?.28:.175),seal=finish(0x15191d,.02,.60)
   const satin=finish(0x383e43,.77,.28),dial=finish(0x13181e,.31,.205,.43)
   const blue=finish(0x1757b6,.55,.23,.22),bright=finish(0xced1d2,.92,.24)
   function put(name,parent,g,m,x=0,y=0,z=0,shade){
@@ -78,7 +108,7 @@ export function makeFork(low=false){
     const edge=hypot(x,abs(z)-140)
     return 1-.66*exp(-abs(edge-39)/4-abs(y-20)/6)-.60*exp(-abs(y-53)/7-abs(hypot(x,z)-68)/12)
   })
-  put('arch',root,surface(bridge,low?52:124,112,98,194),enamel,0,-292)
+  if(!rigid)put('arch',root,surface(bridge,low?52:124,112,98,194),enamel,0,-292)
   // Start at the central seating plane. Keep L1 upper datum.
   const length=v(HEAD).distanceTo(v(CROWN))+.186-.0546
   const localU=U.clone().applyQuaternion(root.quaternion.clone().invert())
@@ -87,10 +117,16 @@ export function makeFork(low=false){
   steerer.position.copy(localU).multiplyScalar(54.6+length*500)
   for(const sign of [-1,1]){
     const leg=new T.Group();leg.position.z=sign*140;root.add(leg)
+    put('axle end',leg,axleEnd(low),satin,0,-FORK_LENGTH*1000,sign*11)
+    if(rigid){
+      put('blade',leg,rigidBlade(low,sign),enamel)
+      continue
+    }
     const profile=[[0,-296],[35,-296],[35,-275],[35,-271],[35,-268],[35,-265],[35,-259],[35,-247],[35,-218],[35,-130],[35,-103],[35,-90],[35,-82],[35,-77],[35,-72],[0,-72]]
     lathe('stanchion',leg,tube,profile,(x,y)=>max(.12,1-.86*exp(-abs(y+72)/11)-.87*exp(-abs(y+269)/7)))
     // Keep a recessed bore behind the seal for the moving stanchion.
-    lathe('lower',leg,enamel,[[0,-FORK_LENGTH*1000],[41,-FORK_LENGTH*1000],[43,-1240],[45,-400],[45,-365],[45.5,-354],[47,-347],[51,-340],[54,-333],[55,-326],[55,-288],[54.8,-285],[54,-283.5],[52,-283],[48,-283],[45,-283],[45,-290],[36,-290],[36,-525],[0,-525]],(x,y,z)=>1-.65*exp(-abs(hypot(x,z)-44)/3-abs(y+283)/5))
+    lathe('lower',leg,enamel,[[0,65-FORK_LENGTH*1000],[27,65-FORK_LENGTH*1000],
+      [31,76-FORK_LENGTH*1000],[34,82-FORK_LENGTH*1000],[coil?37:42,-850],[45,-400],[45,-365],[45.5,-354],[47,-347],[51,-340],[54,-333],[55,-326],[55,-288],[54.8,-285],[54,-283.5],[52,-283],[48,-283],[45,-283],[45,-290],[36,-290],[36,-525],[0,-525]],(x,y,z)=>1-.65*exp(-abs(hypot(x,z)-44)/3-abs(y+283)/5))
     lathe('wiper',leg,seal,[[35,-289],[44,-289],[44.8,-284],[44.8,-282],[43,-281],[41,-280],[40.2,-278.5],[39.8,-277],[39.7,-275.5],[40.3,-274.5],[41,-274],[41,-272],[40.4,-271],[36,-269],[35,-269.4],[35,-270],[35,-289]])
     // Wiper garter spring, external only (Pack 3 p30).
     class Coil extends T.Curve{
@@ -101,7 +137,23 @@ export function makeFork(low=false){
     }
     put('garter',leg,low?new T.TorusGeometry(41.9,1.61,8,56).rotateX(Math.PI/2).translate(0,-276.6,0):new T.TubeGeometry(new Coil(),2424,.56,6,true),bright)
     lathe('seat',leg,satin,[[0,20],[38,20],[39,20.3],[39,22],[38.7,23],[36,23.4],[36,24.8],[35,25],[0,25]])
-    if(sign>0){
+    if(coil){
+      // On the left the lobed preload dial replaces the air valve.
+      // A flush service cap differentiates the non-adjustable shoulder.
+      if(sign<0){
+        lathe('preload dial',leg,dial,[[0,25],[32,25],[34,27],[34,41],[31,44],[0,44]])
+        for(let i=0;i<12;i++){
+          const a=PI*i/6
+          put('dial lobe',leg,new T.CylinderGeometry(3,4,12,low?6:10),
+            satin,33*cos(a),34,33*sin(a))
+        }
+        lathe('dial register',leg,bright,[[14,44],[26,44],[26,45],[14,45],[14,44]])
+        put('dial pointer',leg,new T.BoxGeometry(17,2,4),blue,15,46)
+      }else{
+        lathe('cap plug',leg,satin,[[0,25],[34,25],[36,28],[34,33],[28,35],[0,35]])
+        put('cap hex',leg,new T.CylinderGeometry(16,16,6,6),bright,0,38)
+      }
+    }else if(sign>0){
       // Manual crown adjust only, no cable stop or remote spool.
       const lever=new T.LatheGeometry([[0,25],[34,25],[36,26],[36.7,27],[36.7,33],[36.1,34.8],[34,36],[30,36.6],[26,37],[22,37],[16,37],[0,37]].map(p=>new T.Vector2(...p)),low?60:180)
       const p=lever.attributes.position

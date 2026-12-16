@@ -110,15 +110,13 @@ export function createWheels(variantId:Variant, quality:'low'|'high'='high'){
     path('tyre','local',[0,0,.76],'pair')
     if(sealed)path('cap','part',[0,-.042,0],'valve')
     // The cap view still isolates the valve. In the whole-bike path a
-    // sealed rear wheel also needs the through-axle extraction track.
-    if(!sealed || !front){
-      if(qr){
-        path('nut','part',[0,0,.125],'hub',0,.35)
-        path('springR','part',[0,0,.06],'hub',.23,.52)
-        path('springL','part',[0,0,-.06],'hub',.68,1)
-      }
-      path('axle','part',[0,0,-(2*dims.half+.13)],'hub',qr? .35:0,1)
+    // sealed wheel also needs a through-axle extraction track.
+    if(qr){
+      path('nut','part',[0,0,.125],'hub',0,.35)
+      path('springR','part',[0,0,.06],'hub',.23,.52)
+      path('springL','part',[0,0,-.06],'hub',.68,1)
     }
+    path('axle','part',[0,0,-(2*dims.half+.13)],'hub',qr? .35:0,1)
   }
   const asset:Asset={assetId,lod:'builtin',payload:null,nodes,source,
     surfaces:Object.entries(slots).map(([slot,m])=>({slot,colorLinear:m.color.toArray() as Vec,metalness:m.metalness,roughness:m.roughness,maps:[]})),

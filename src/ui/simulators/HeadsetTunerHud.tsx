@@ -17,7 +17,7 @@ import type {
   L2Params,
   SimulationState,
 } from "../../engine/subsystems/types";
-import type { SimulatorModule, SimulatorParam } from "../v3Slots";
+import type { SimulatorModule, SimulatorParam } from "../contracts";
 import "../../styles/sim-headset.css";
 
 type ParamKey = SimulatorParam<"headset_threadless">;

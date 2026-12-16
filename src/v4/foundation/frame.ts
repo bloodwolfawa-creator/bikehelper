@@ -2,20 +2,30 @@ import { Matrix4 } from "three";
 import type { Adapters, CameraOwner, Interaction, Part, ResetScope } from "./contracts";
 import { tolerance } from "./head";
 
-export function orderParts(parts: readonly Part[]) {
-  const byId = new Map(parts.map(p => [p.partId, p]));
+// Read live values every time: a pose may replace rest matrices in an
+// otherwise unchanged anchor array. Avoid flattening all 60 numbers per
+// part into temporary arrays and searching the output order recursively.
+function finite(a: readonly number[]) {
+  for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false;
+  return true;
+}
+
+function validateParts(parts: readonly Part[]) {
+  const byId = new Map<string, Part>();
+  for (const p of parts) byId.set(p.partId, p);
   if (byId.size !== parts.length) throw new Error("Duplicate part");
-  const order: string[] = [];
+  const order = new Set<string>();
   const pending = new Set<string>();
   function visit(id: string) {
-    if (order.includes(id)) return;
+    if (order.has(id)) return;
     if (pending.has(id)) throw new Error("Dependency cycle " + id);
     const p = byId.get(id);
     if (!p) throw new Error("Unresolved part " + id);
     pending.add(id);
     const { min, max } = p.visibleBox;
-    if (![...min, ...max, ...p.axisLocal, ...p.pivotLocal, ...p.local, ...p.world, ...p.rest].every(Number.isFinite)
-      || min.some((n, i) => n > max[i]) || Math.abs(Math.hypot(...p.axisLocal) - 1) > tolerance)
+    if (!finite(min) || !finite(max) || !finite(p.axisLocal) || !finite(p.pivotLocal) ||
+      !finite(p.local) || !finite(p.world) || !finite(p.rest) ||
+      min.some((n, i) => n > max[i]) || Math.abs(Math.hypot(...p.axisLocal) - 1) > tolerance)
       throw new Error("Invalid anchor " + id);
     for (const mate of p.mates) {
       if (mate === id || !byId.get(mate)?.mates.includes(id)) throw new Error("Invalid mate " + mate);
@@ -26,10 +36,14 @@ export function orderParts(parts: readonly Part[]) {
     }
     p.dependsOn.forEach(visit);
     pending.delete(id);
-    order.push(id);
+    order.add(id);
   }
-  parts.forEach(p => visit(p.partId));
-  return order;
+  for (const p of parts) visit(p.partId);
+  return { byId, order };
+}
+
+export function orderParts(parts: readonly Part[]) {
+  return [...validateParts(parts).order];
 }
 
 function defaultCamera(frame: Interaction) {
@@ -53,18 +67,22 @@ export function changeView(frame: Interaction,
 /** E and X return local deltas. This is the only composition point. */
 export function compose(frame: Interaction, adapters: Adapters = {}) {
   const { anchors, progress, order, selectedId } = frame;
-  orderParts(anchors);
-  const rank = new Map(order.map((id, i) => [id, i]));
+  const { byId } = validateParts(anchors);
+  const rank = new Map<string, number>();
+  for (let i = 0; i < order.length; i++) rank.set(order[i], i);
   for (const { x, y, width, height } of [frame.safeArea, ...frame.occlusions]) {
     if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0)
       throw new Error("Invalid canvas rectangle");
   }
   if (!Number.isFinite(progress) || progress < 0 || progress > 1 ||
       (selectedId !== null && !rank.has(selectedId)) || rank.size !== anchors.length ||
-      order.length !== anchors.length || anchors.some(p => !rank.has(p.partId) ||
-        [p.parentId, ...p.dependsOn].some(id => id !== null && rank.get(id)! >= rank.get(p.partId)!)))
-    throw new Error("Invalid interaction");
-  const byId = new Map(anchors.map(p => [p.partId, p]));
+      order.length !== anchors.length) throw new Error("Invalid interaction");
+  for (const p of anchors) {
+    const index = rank.get(p.partId);
+    if (index === undefined || (p.parentId !== null && rank.get(p.parentId)! >= index))
+      throw new Error("Invalid interaction");
+    for (const id of p.dependsOn) if (rank.get(id)! >= index) throw new Error("Invalid interaction");
+  }
   const exploded = progress > 0 ? adapters.explode?.(frame) : undefined;
   const world = new Map<string, Matrix4>();
   const paused = new Set<string>();
@@ -78,10 +96,11 @@ export function compose(frame: Interaction, adapters: Adapters = {}) {
       if (!byId.has(id) || !m.elements.every(Number.isFinite)) throw new Error("Invalid offset " + id);
     });
   }
+  const local = new Matrix4();
   for (const id of order) {
     const p = byId.get(id)!;
-    const pose = p.parentId ? world.get(p.parentId)!.clone() : new Matrix4();
-    pose.multiply(new Matrix4().fromArray(p.rest));
+    const pose = p.parentId ? world.get(p.parentId)!.clone().multiply(local.fromArray(p.rest))
+      : new Matrix4().fromArray(p.rest);
     const delta = paused.has(id) ? exploded?.get(id) : motion?.get(id);
     if (delta) pose.multiply(delta);
     world.set(id, pose);

@@ -58,12 +58,24 @@
 .u3:has(.iv-quick[data-fullscreen=true]) .iv-quick{top:12px;transform:none}
 @media(max-width:760px){
  .u3 .u2-meta{padding-block:5px}
+ /* Keep the drawing buffer stable when the next stage needs a second line. */
+ .u3 .u2-tip{line-height:1.4;min-height:2.8em;display:flex;align-items:center}
+ .u3 .u2-controls button{white-space:nowrap}
+ .u3 .u2-controls .u2-primary{min-width:88px}
+ .u3 .u2-controls button:not(.u2-primary){padding-inline:7px}
+ .u3 .u2-notice{min-height:1.45em}
  .u3 .u2-dock{padding-block:6px max(7px,env(safe-area-inset-bottom))}
  .u3 .u2-notice,.u3 .u2-notice .bh-chip{font-size:11px}
  .iv-quick{right:50%;top:auto;bottom:9px;transform:translateX(50%);flex-direction:row;padding:2px}
  .u3:has(.iv-quick[data-fullscreen=true]) .iv-quick{top:8px;right:8px;bottom:auto}
  .u3:not([data-full=true]) .u2-space[data-panel=true]{grid-template-rows:minmax(190px,1fr) clamp(248px,45dvh,450px)}
  .u3:not([data-full=true]):has(.u2-sheet){grid-template-rows:auto auto minmax(calc(190px + clamp(248px,45dvh,450px)),1fr)}
+}
+@media(max-width:360px){
+ .u3 .u2-controls{gap:4px}
+ .u3 .u2-controls button{padding-inline:4px;font-size:12px}
+ .u3 .u2-controls button svg{display:none}
+ .u3 .u2-controls .u2-primary{min-width:74px}
 }
 @media(max-height:640px) and (min-width:560px){
  .iv-quick{right:6px;top:50%;transform:translateY(-50%);bottom:auto;flex-direction:column}
@@ -73,3 +85,14 @@
 .u3 .iv-panel .gp-cause__actions{flex-wrap:wrap}
 .u3 .iv-quick button:hover{color:#11383c}
 @media(max-width:760px){.u3 .iv-model{font-size:12px}}
+
+.iv-transmission{display:grid;gap:10px;min-width:0;padding-bottom:12px;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums}
+.iv-gear-info,.iv-panel .iv-ring{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.iv-gear-info output{color:var(--blue);font-weight:600}
+.iv-gears{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:6px;min-width:0;padding:0;border:0;margin:0}
+.iv-panel .iv-gears :is(button,select){min-width:0;padding-inline:4px;text-align:center;justify-content:center}
+.iv-panel .iv-ring select{flex:1}
+.iv-shift progress{display:block;appearance:none;accent-color:var(--blue);width:100%;height:3px;border:0;margin:0 0 6px}
+.iv-shift progress::-webkit-progress-bar{background:#273843}
+.iv-shift progress::-webkit-progress-value{background:var(--blue)}
+.iv-shift[data-active=false] progress{opacity:.2}

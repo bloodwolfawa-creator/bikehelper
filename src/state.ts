@@ -16,6 +16,7 @@ interface ViewState {
   checklist: string;
   slotSelection: Record<string, string>;
   l2Params: L2Params;
+  sagEnd: "fork" | "shock";
   sagCompression: number;
   fittingOverlay: boolean;
   cameraPreset?: RepairStep["cameraPreset"];
@@ -42,6 +43,7 @@ const initial: ViewState = {
   checklist: "",
   slotSelection: defaultSelection,
   l2Params: {},
+  sagEnd: "fork",
   sagCompression: 0,
   fittingOverlay: false,
   workTarget: false,
@@ -139,6 +141,7 @@ export function navigate(mode: number) {
   patch({
     mode,
     fittingOverlay: false,
+    sagEnd: "fork",
     sagCompression: 0,
     l2ParamsPreset: undefined,
     guide: "",

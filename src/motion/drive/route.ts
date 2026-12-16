@@ -3,7 +3,7 @@ import { pinPositions } from "../../engine/chain";
 import { CHAIN_PITCH } from "../../engine/frameDatums";
 import { circles, type Profile } from "./geometry";
 import type { linkage } from "./linkage";
-import { sampleLoop, type XY } from "./loop";
+import { sampleLoop, samplePins, type XY } from "./loop";
 import { PULLEY } from "./solve";
 
 type JointPose = ReturnType<typeof linkage>;
@@ -58,10 +58,13 @@ export function route(p: Profile, joint: JointPose | null, index: number): Route
 /** Orient the paired plates along their two pins. One rigid transform
  * per pair preserves the manufactured plate spacing. */
 export function travel(p: Profile, r: Route, links: number) {
-  const result = sampleLoop(r.path, links, p.pins);
   const { planes } = r;
   const n = r.path.length;
-  if (!planes) return { ...result, heights: Array(n).fill(p.plane) as number[] };
+  if (!planes) return { ...sampleLoop(r.path, links, p.pins), heights: Array(n).fill(p.plane) as number[] };
+  // A lateral route supplies the full basis. Avoid building a planar pose
+  // (including two extra transforms per plate) only to overwrite it.
+  const result = samplePins(r.path, links, p.pins);
+  const outer: Matrix4[]=[],inner: Matrix4[]=[],rollers: Matrix4[]=[];
   const shift = Math.floor(result.phase), f = result.phase - shift;
   const normals: Vector3[] = [];
   const points = result.pins.map(([x, y], i) => {
@@ -75,22 +78,24 @@ export function travel(p: Profile, r: Route, links: number) {
   for (let i = 0; i < n; ++i) {
     const j = (i + 1) % n;
     const [x, y] = p.pins[i], [u, v] = p.pins[j];
-    const roller = result.deltas[2][i];
+    const roller = new Matrix4();
+    rollers.push(roller);
     // Rollers and pins share the same delta. Their axis tracks the wheel.
     const axis = normals[i];
     side.crossVectors(z, axis);
     if (side.lengthSq() > 1e-20) {
       rot.makeRotationAxis(side.normalize(), Math.acos(Math.min(1, axis.z)));
       roller.makeTranslation(points[i]).multiply(rot).multiply(before.makeTranslation(-x, -y, -p.plane));
-    } else roller.elements[14] = points[i].z - p.plane;
+    } else roller.makeTranslation(points[i].x - x, points[i].y - y, points[i].z - p.plane);
     along.subVectors(points[j], points[i]).normalize();
     up.addVectors(normals[i], normals[j]);
     side.crossVectors(up, along).normalize();
     rot.makeBasis(along, side, up.crossVectors(along, side));
     at.addVectors(points[i], points[j]).multiplyScalar(.5);
-    const plate = result.deltas[1 - i % 2][i - i % 2];
+    const plate = new Matrix4();
+    (i%2 ? outer : inner).push(plate,plate);
     plate.makeTranslation(at).multiply(rot).multiply(before.makeRotationZ(-Math.atan2(v-y, u-x)))
       .multiply(before.makeTranslation(-(x+u)/2, -(y+v)/2, -p.plane));
   }
-  return { ...result, heights: points.map(q => q.z) };
+  return { ...result, deltas: [outer,inner,rollers,rollers] as const, heights: points.map(q => q.z) };
 }

@@ -43,13 +43,19 @@ function at(pins: XY[], u: number): XY {
   return [value(0), value(1)];
 }
 
-/** Absolute deltas against the baked instance matrices, not the previous
- * frame. I1 alone applies them. No change to the frozen Z offsets or IDs. */
-export function sampleLoop(pathPins: XY[], links: number, reference = rest) {
+/** Shared cubic interpolation. Each route computes its own plate basis once. */
+export function samplePins(pathPins: XY[], links: number, reference = rest) {
   const n = reference.length;
   if (pathPins.length !== n) throw Error("Drive path and instance count differ");
   const phase = ((links % n) + n) % n;
   const pins = pathPins.map((_, i) => at(pathPins, i + phase));
+  return {phase,pins};
+}
+
+/** Absolute deltas against the baked instance matrices. */
+export function sampleLoop(pathPins: XY[], links: number, reference = rest) {
+  const {phase,pins}=samplePins(pathPins,links,reference);
+  const n=reference.length;
   const rollers: Matrix4[] = [], inner: Matrix4[] = [], outer: Matrix4[] = [];
   for (let i = 0; i < n; ++i) {
     const j = (i + 1) % n;
@@ -57,9 +63,11 @@ export function sampleLoop(pathPins: XY[], links: number, reference = rest) {
     const [a, b] = reference[i], [c, d] = reference[j];
     rollers.push(new Matrix4().makeTranslation(x - a, y - b, 0));
     const angle = Math.atan2(v - y, u - x) - Math.atan2(d - b, c - a);
-    const delta = new Matrix4().makeTranslation((x + u) / 2, (y + v) / 2, 0)
-      .multiply(new Matrix4().makeRotationZ(angle))
-      .multiply(new Matrix4().makeTranslation(-(a + c) / 2, -(b + d) / 2, 0));
+    // Map the old plate midpoint to the new one after rotating about Z.
+    const delta = new Matrix4().makeRotationZ(angle);
+    const e = delta.elements, cx = -(a+c)/2, cy = -(b+d)/2;
+    e[12] = e[0]*cx + e[4]*cy + (x+u)/2;
+    e[13] = e[1]*cx + e[5]*cy + (y+v)/2;
     const pair = i % 2 ? outer : inner;
     pair.push(delta, delta);
   }

@@ -1,9 +1,9 @@
 import { Box3, Group, Matrix4, Mesh, MeshStandardMaterial, type Object3D } from 'three'
 import { AssemblyResolver, defaultSelection } from '../../../data/assembly'
-import { ProceduralBikeAdapter } from '../../../engine/bike'
 import { HEAD, CROWN, FRONT_AXLE } from '../../../engine/frameDatums'
 import { release, type Unit } from '../../../engine/sceneTypes'
 import { sculpt } from './sculpt.js'
+import { compactCockpit } from './compact'
 import { builtIn } from '../../../v4/foundation/bridge'
 import { orderParts } from '../../../v4/foundation/frame'
 import { steeringAxis, type NodeBinding } from '../../../v4/foundation/head'
@@ -14,47 +14,48 @@ const names: Record<string,string> = {
   tube:'头管参照', upper:'上碗组', lower:'下轴承与外圈', race:'底档', cap:'顶盖', preload:'预压螺栓',
   bottom:'下垫圈', middle:'中垫圈', top:'上垫圈', stem:'把立连接梁', back:'把立后夹', face:'面盖',
   rearBolt1:'后夹下螺栓', rearBolt2:'后夹上螺栓', faceBolt0L:'面盖左下螺栓', faceBolt0R:'面盖右下螺栓',
-  faceBolt2L:'面盖左上螺栓', faceBolt2R:'面盖右上螺栓', bar:'车把与握把', hose:'刹把与走线',
+  faceBolt2L:'面盖左上螺栓', faceBolt2R:'面盖右上螺栓', bar:'车把与握把', preloadL:'弹簧预载旋钮', plugR:'右肩检修盖',
   fork:'叉肩', steerer:'舵管', arch:'叉桥', upperTubeL:'左上管', upperTubeR:'右上管',
   legL:'左底筒', legR:'右底筒', wiperL:'左防尘唇与外簧', wiperR:'右防尘唇与外簧',
   seatL:'左肩座', seatR:'右肩座', airL:'气盖', dialR:'肩控拨片', retainerR:'拨片固定件'
 }
 // Mechanical grouping, never a disassembly instruction. The fixed tube is
-// the root. The legacy line is static and must not inherit a bar offset.
+// the root. Brakes and cable controls attach to the installed bar later.
 const parents: Record<string,string|null> = {
   tube:null, upper:'tube', lower:'tube', fork:'tube', race:'fork', steerer:'fork',
   arch:'fork', legL:'fork', legR:'fork', wiperL:'legL', wiperR:'legR',
   upperTubeL:'fork', upperTubeR:'fork', seatL:'fork', seatR:'fork', airL:'seatL', dialR:'seatR', retainerR:'dialR',
   bottom:'upper', middle:'bottom', top:'middle', stem:'top', cap:'stem', preload:'cap',
-  back:'stem', face:'stem', bar:'stem', hose:'tube',
+  back:'stem', face:'stem', bar:'stem', preloadL:'seatL', plugR:'seatR',
   rearBolt1:'back', rearBolt2:'back', faceBolt0L:'face', faceBolt0R:'face', faceBolt2L:'face', faceBolt2R:'face'
 }
 const hosts:Record<string,string> = {
   tube:'frame_main',upper:'headset_assembly',stem:'stem',bar:'handlebar_grips',
-  hose:'brake_levers_hoses',fork:'suspension_fork'
+  fork:'suspension_fork'
 }
 const headset = new Set(['upper','lower','bottom','middle','top','cap','preload','race'])
-const forkKeys = new Set(['fork','steerer','arch','upperTubeL','upperTubeR','legL','legR','wiperL','wiperR','seatL','seatR','airL','dialR','retainerR'])
+const forkKeys = new Set(['fork','steerer','arch','upperTubeL','upperTubeR','legL','legR','wiperL','wiperR','seatL','seatR','airL','dialR','retainerR','preloadL','plugR'])
 const source: Source = {
-  ref:'BikeHelper MIT / head geometry + base model / G1 v1.0 + G2 v1.0',
+  ref:'BikeHelper V4 / modular cockpit and fork / G2 v1.0 fasteners',
   license:'MIT-Original',rights:{view:'yes',adapt:'yes',redistribute:'yes'},
-  accuracy:'fixture',difference:'R1 mixed schematic and legacy meshes. No external asset or dimensional calibration.'
+  accuracy:'fixture',difference:'Procedural cockpit and fork. Schematic interfaces without dimensional calibration.'
 }
 
-export async function createHead(detail:Detail='high', selection=defaultSelection,
+export async function createHead(detail:Detail|'builtin'='high', selection=defaultSelection,
   safeArea:Rect={x:0,y:0,width:1280,height:800}) {
-  if(detail!=='low' && detail!=='high') throw Error('Invalid G1 detail')
+  const compact=detail==='builtin'
+  if(!compact && detail!=='low' && detail!=='high') throw Error('Invalid G1 detail')
+  const provenance:Source=compact ? {...source,ref:'BikeHelper V4 / independent compact cockpit',
+    difference:'Emergency primitive geometry. Steering and stroke are unavailable.'} : source
   const assembly = AssemblyResolver(selection)
   const resolve = (base:string) => {
     const part = assembly.find(p=>p.baseId===base)
     if(!part) throw Error('G1 missing host '+base)
     return part
   }
-  const fork = resolve(hosts.fork), hose = resolve(hosts.hose)
-  const legacy = fork.variantId!==defaultSelection['slot.fork']
-  const old = await new ProceduralBikeAdapter().load(legacy?[hose,fork]:[hose])
-  const {pieces,seat} = sculpt(detail==='low',old[1]?.mesh as Mesh|undefined)
-  pieces.set('hose',{meshes:[old[0].mesh as Mesh], pivot:[.84,HEAD[1]+.236,.425],axis:[0,0,1]})
+  const fork = resolve(hosts.fork)
+  const {pieces,seat} = compact ? compactCockpit(fork.variantId!) : sculpt(detail==='low',fork.variantId)
+  const rigid = fork.variantId==='rigid_carbon_fork'
   const id = (key:string) => hosts[key]?resolve(hosts[key]).partId:'g1.'+key
   const nodes:NodeBinding[] = [], units:Unit[] = [], anchors:Part[] = []
   const labels:Record<string,string> = {}, keys:Record<string,string> = {}
@@ -92,17 +93,17 @@ export async function createHead(detail:Detail='high', selection=defaultSelectio
     const world=new Matrix4().makeTranslation(...pivot)
     const local=parent ? new Matrix4().makeTranslation(...pieces.get(parent)!.pivot).invert().multiply(world) : world
     const parentId=parent?id(parent):null
-    const family=isFork && !legacy && key!=='steerer'
+    const family=!compact && isFork && fork.variantId===defaultSelection['slot.fork'] && key!=='steerer'
     const difference=/^(preload|rearBolt[12]|faceBolt[02][LR]|face|back|cap|steerer|stem)$/.test(key)?
-      'G2 非比例配合示意 · 杆长与牙距未标定，未建内锚固':family?'Judy 同族外形 · 非型号复刻':key==='hose'?'B0 静态走线 · 未核':
-      headset.has(key)||key==='tube'||key==='steerer'?'非比例同轴示意':isFork?'B0 旧叉 · 未标定':key==='stem'?'L1 旧梁 · 已避让舵管':'L1 旧件 · 未标定'
-    labels[partId]=key==='fork'&&legacy?fork.nameZh:names[key]
+      '非比例配合示意 · 杆长与牙距未标定，未建内锚固':family?'Judy 同族外形 · 非型号复刻':
+      headset.has(key)||key==='tube'?'非比例同轴示意':isFork?'前叉结构示意，未标定实车':'车把夹持和握持位置示意'
+    labels[partId]=key==='fork'?fork.nameZh:rigid && key.startsWith('leg')?(key==='legL'?'左叉腿':'右叉腿'):names[key]
     keys[key]=partId
     anchors.push({partId,parentId,assembly:host.systemId,slotId:host.slotId,variantId:host.variantId??null,
       space:'bike',local:local.toArray(),rest:local.toArray(),world:world.toArray(),pivotLocal:[0,0,0],
       axisLocal:axis,mates:[],dependsOn:parentId?[parentId]:[],
       visibleBox:{min:box.min.toArray(),max:box.max.toArray()},
-      source:{...source,difference,accuracy:family?'A':'fixture'}})
+      source:{...provenance,difference:compact?provenance.difference:difference,accuracy:family?'A':'fixture'}})
   }
   const byId=new Map(anchors.map(a=>[a.partId,a]))
   function mate(a:string,b:string){
@@ -111,14 +112,16 @@ export async function createHead(detail:Detail='high', selection=defaultSelectio
     byId.get(id(b))!.mates.push(id(a))
   }
   for(const [k,p] of Object.entries(parents))
-    if(p && !['hose','fork','arch','legL','legR'].includes(k)) mate(k,p)
+    if(p && !['fork','arch','legL','legR'].includes(k)) mate(k,p)
   mate('race','lower'); mate('back','steerer'); mate('face','bar'); mate('race','steerer')
   for(const side of ['L','R']){
+    if(rigid)mate('fork','leg'+side)
     mate('arch','leg'+side);mate('upperTube'+side,'wiper'+side);mate('leg'+side,'upperTube'+side)
   }
   const frame:Interaction={safeArea,occlusions:[],selectedId:null,level:'assembly',progress:0,
     anchors,order:orderParts(anchors),camera:'auto'}
-  const asset:Asset={...builtIn('bike',nodes),assetId:['G2','1.0',fork.partId,hose.partId,detail].join('/'),source}
+  const key='V4/cockpit/'+fork.partId+'/'
+  const asset:Asset={...builtIn('bike',nodes),assetId:key+detail,fallbackId:key+'builtin',source:provenance}
   let live=true
   return {detail,asset,frame,nodes,units,labels,keys,
     datums:{head:[...HEAD],crown:[...CROWN],axle:[...FRONT_AXLE],axis:[...steeringAxis],seat},

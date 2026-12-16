@@ -14,7 +14,7 @@ const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css
   ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png" };
 const origin = "http://127.0.0.1";
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "msedge", headless: true,
-  args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--disable-background-networking"] });
+  args: process.argv.includes("--native")?["--disable-background-networking"]:["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--disable-background-networking"] });
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 820 }, serviceWorkers: "block" });
   page.setDefaultTimeout(20000);
@@ -33,10 +33,21 @@ try {
   const button = name => page.getByRole("button", { name, exact: true });
   const click = name => button(name).click();
   const close = () => click("关闭面板");
+  const desk = async (source = "v4-bike") => {
+    await page.locator('.iv-desk canvas[data-source="'+source+'"]').waitFor();
+    await page.waitForFunction(() => {
+      const s = window.v4Desk;
+      return s && !s.busy && s.renderer.info.render.calls>0 && !s.renderer.getContext().isContextLost();
+    });
+    assert.deepEqual(errors, []);
+    const size = await page.locator(".iv-desk canvas").boundingBox();
+    assert.ok(size.width>=200 && size.height>=125, JSON.stringify(size));
+  };
   const more = async key => {
     await click("更多");
     await page.locator('[data-to="' + key + '"]').click();
     await page.locator('.u3[data-active="' + key + '"]').waitFor();
+    await desk();
   };
   const bike = async () => {
     await page.locator('.u3[data-active="bike"] canvas[aria-label="整车拆看"]').waitFor();
@@ -69,17 +80,26 @@ try {
     const hardtail = await bike();
     assert.equal(hardtail["slot.rear_frame"], "hardtail_alloy_29");
 
+    await click("更多");
+    await page.locator('[data-to="slots"]').click();
+    await button("预览 B").waitFor();
+    assert.equal(await page.locator(".iv-desk").count(),0);
+    await close();
+    await bike();
     // Use a non-default gear so dropping the tuning state cannot pass silently.
     await click("工具");
     await click("联动");
     await click("打开后拨变速调校台");
+    await desk("v4-detail");
     const gear = page.getByRole("group", { name: "档位" }).getByRole("button").nth(4);
     await gear.click();
     assert.equal(await gear.getAttribute("aria-pressed"), "true");
     await click("在整车上看后拨");
     await button("返回调校台").waitFor();
     await page.waitForFunction(() => window.i1?.selected === "rear_derailleur" && !window.i1.busy);
+    assert.equal(await page.evaluate(()=>window.i1.body.drive.gearing.teeth),21);
     await click("返回调校台");
+    await desk("v4-detail");
     await gear.waitFor();
     assert.equal(await gear.getAttribute("aria-pressed"), "true");
     await close();
@@ -87,6 +107,10 @@ try {
     console.log("tuner -> 3D rear derailleur -> tuner (gear retained) -> whole bike passed");
 
     await more("inspect");
+    const slider = page.getByLabel("模型分解进度");
+    await slider.fill("35");
+    await page.waitForFunction(()=>window.v4Desk.frame.progress===.35);
+    await slider.fill("0");
     const scenario = page.getByLabel("检车场景");
     const criteria = page.getByText(/^通过条件 ·/).first();
     await criteria.waitFor();
@@ -113,7 +137,16 @@ try {
       await click(tab);
       assert.equal(await button(tab).getAttribute("aria-pressed"), "true");
       await page.locator(".bh-tools__section input").first().waitFor();
+      if(tab==="座高与刹把"){
+        if(await button("在 3D 中显示标注").count())await click("在 3D 中显示标注");
+        await page.locator(".iv-desk .bh-fit-label:visible").first().waitFor();
+        await click("关闭 3D 标注");
+        assert.equal(await page.locator(".iv-desk .bh-fit-label").count(),0);
+      }
     }
+    const sag=page.getByLabel(/实测下沉位移/);
+    await sag.fill("24");
+    await page.waitForFunction(()=>window.v4Desk.actual.compressionMm===24);
     await click("运行边界自检");
     const checks = page.locator(".bh-tools__check");
     await checks.first().waitFor();
@@ -146,7 +179,17 @@ try {
     await close();
     const full = await bike();
     assert.equal(full["slot.rear_frame"], "full_sus_horst_29");
-    await garage();
+    await more("utilities");
+    await click("胎压 / sag");
+    await page.getByLabel(/测量端/).selectOption("shock");
+    await page.getByLabel(/后胆冲程/).fill("50");
+    const marker=()=>page.evaluate(()=>window.v4Desk.scene.getObjectByName("rear_shock/sag-ring").position.length());
+    await sag.fill("0");
+    const rest=await marker();
+    await sag.fill("15");
+    await page.waitForFunction(m=>window.v4Desk.scene.getObjectByName("rear_shock/sag-ring").position.length()<m-1e-4,rest);
+    assert.equal(await page.evaluate(()=>window.v4Desk.actual.compressionMm),0);
+    await click("我的爱车");
     await save("全避震样车");
     await profile("全避震样车").getByLabel("本次骑行（km）").fill("37.5");
     await profile("全避震样车").getByRole("button", { name: "累加里程" }).click();

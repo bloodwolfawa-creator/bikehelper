@@ -4,7 +4,7 @@ import { CHAIN_PITCH as pitch, pitchRadius, REAR_X, AXLE_Y, BB } from "./frameDa
 
 // Only the active sprockets need the roller seat. Preserve the pitch
 // circles, ring count, hub datums and tooth tips of the existing drawings.
-export const toothWidth = 0.15 * pitch;
+export const toothWidth = 0.102 * pitch;
 const tau = Math.PI * 2;
 const pulley = pitchRadius(11);
 const reach = pitchRadius(51) * 1.05 + 0.012 + pulley;
@@ -56,7 +56,7 @@ export function seatedShape(teeth: number, outside: number, phase: number) {
   const shape = new Shape(), radius = pitchRadius(teeth);
   // Rollers approaching tangentially sweep further along the tip of the
   // largest cog. Its maximum half-pocket envelope is 0.488 tooth periods.
-  const tip = teeth >= 45 ? 0.493 : 0.46;
+  const tip = teeth >= 45 ? 0.493 : teeth >= 24 ? 0.48 : 0.46;
   const section = [
     [-tip, outside], [-0.429, radius], [-0.374, radius - 0.22*pitch],
     [-0.23, radius - 0.33*pitch], [0, radius - 0.36*pitch],

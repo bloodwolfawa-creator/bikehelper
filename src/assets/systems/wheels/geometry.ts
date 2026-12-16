@@ -276,9 +276,9 @@ export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,
   }else{
     // Both 29" builds must extract the shaft before the wheel drops.
     // The left pull head follows the pin, never the stationary dropout.
-    const span=drive?half+.018:half
+    const span=drive?half+.018:.159
     emit('axle','axis-pin','wire',z(sleeve(-span,span,shaft,.0001,n)))
-    if(drive) emit('axle','pull-head','alloy',z(sleeve(-span-.008,-span,.024,.009,n)))
+    emit('axle','pull-head','alloy',z(sleeve(-span-.008,-span,.024,.009,n)))
   }
   return {half,shaft,bore,r}
 }

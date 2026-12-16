@@ -40,7 +40,7 @@ function App(){
   const stage=head?.stage, f=stage?.frame;
   const id=f?.selectedId, name=id?head?.list?.labels[id]:"";
   const selection=f?.anchors.find(p=>p.partId===id);
-  const status= head?.detail==="builtin"?"原版旧件":head?.detail==="low"?"轻模":"精细";
+  const status= head?.detail==="builtin"?"简化模型":head?.detail==="low"?"轻模":"精细";
   const targets=<div className="h-controls">{poses.map(([v,label])=>
     <button key={v} aria-pressed={stage?.facing===v&&f?.camera==="auto"} onClick={()=>head?.view(v)}>{label}</button>)}</div>;
   const toolbar=<div className="h-controls h-bar">
@@ -68,7 +68,7 @@ function App(){
     <U1Shell parts={head?.list?.parts ?? empty} onLayout={head?.layout}
       offline={<div className="h-config"><span>硬尾车头 · H1</span>
         <select aria-label="前叉" value={head?.fork || initial} onChange={e=>void head?.load(e.target.value)}>
-          {forks.map((v,i)=><option key={v.variantId} value={v.variantId}>{["气压避震叉","弹簧叉 · 旧","硬叉 · 旧"][i]}</option>)}
+          {forks.map((v,i)=><option key={v.variantId} value={v.variantId}>{["气压避震叉","弹簧避震叉","碳纤维硬叉"][i]}</option>)}
         </select></div>}
       notice={<div className="h-notice"><b>结构示意 · 非维修步骤</b>
         <span>把立、车把及另两叉沿用旧件。碗组非比例，间隙与材质未标定。走线隐藏。</span>

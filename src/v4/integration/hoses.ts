@@ -1,44 +1,98 @@
 import { CatmullRomCurve3, Matrix4, Mesh, MeshStandardMaterial, Scene, TubeGeometry, Vector3 } from "three";
 import type { Body } from "./body";
+import { controlLines } from "./controlLines";
 
-// Interpolate the displacement of the two live port frames along the
-// original guide spline. Only show the diagram on the assembled bicycle.
+type Port = Body["brake"]["brakes"]["endpoints"][number] | ReturnType<typeof controlLines>[number];
+const segments=48, sides=6;
+const ring=Array.from({length:sides+1}, (_,j)=>[-Math.cos(j*Math.PI*2/sides),Math.sin(j*Math.PI*2/sides)]);
+const unchanged=(a:Matrix4,b:Matrix4)=>a.elements.every((v,j)=>Math.abs(v-b.elements[j])<1e-8);
+
+// Keep the same WebGL buffers while steering. Transport each circular section
+// along the new centreline so neither thickness nor endpoint attachment drifts.
+function reshape(tube:TubeGeometry) {
+  const {path,radius}=tube.parameters;
+  path.updateArcLengths();
+  const {position,normal}=tube.attributes;
+  const center=new Vector3(), radial=new Vector3();
+  for(let i=0;i<=segments;i++){
+    const tangent=path.getTangentAt(i/segments,tube.tangents[i]);
+    const up=tube.normals[i],side=tube.binormals[i];
+    if(i)up.copy(tube.normals[i-1]);
+    if(Math.abs(up.dot(tangent))>.99)up.set(0,Math.abs(tangent.y)<.9?1:0,Math.abs(tangent.y)<.9?0:1);
+    side.crossVectors(tangent,up).normalize();
+    up.crossVectors(side,tangent);
+    path.getPointAt(i/segments,center);
+    for(let j=0;j<=sides;j++){
+      const k=i*(sides+1)+j, [u,v]=ring[j];
+      radial.copy(up).multiplyScalar(u).addScaledVector(side,v);
+      normal.setXYZ(k,radial.x,radial.y,radial.z);
+      radial.multiplyScalar(radius).add(center);
+      position.setXYZ(k,radial.x,radial.y,radial.z);
+    }
+  }
+  position.needsUpdate=normal.needsUpdate=true;
+  tube.computeBoundingSphere();
+  if(tube.boundingBox)tube.computeBoundingBox();
+}
+
+function route(e:Port,rubber:MeshStandardMaterial){
+  const a=new Matrix4(),b=new Matrix4(),far=new Vector3();
+  const from=new Matrix4().makeTranslation(-e.start[0],-e.start[1],-e.start[2]);
+  const to=new Matrix4().makeTranslation(-e.end[0],-e.end[1],-e.end[2]);
+  const brake=e.side==="front" || e.side==="rear";
+  const curve=new CatmullRomCurve3(e.points.map(point=>new Vector3(...point)));
+  const mesh=new Mesh(new TubeGeometry(curve,segments,brake ? .0069 : .0055,sides,false),rubber);
+  mesh.name=(brake?"brake-hose-":"control-line-")+e.side;
+  const seed=mesh.geometry.normals[0].clone();
+  let initialized=false;
+  return {mesh,update(world:ReadonlyMap<string,Matrix4>,shown:boolean){
+    const start=world.get(e.from),end=world.get(e.to);
+    mesh.visible=shown && !!start && !!end;
+    if(!mesh.visible || !start || !end || initialized && unchanged(a,start) && unchanged(b,end))return;
+    a.copy(start);b.copy(end);
+    const left=a.clone().multiply(from),right=b.clone().multiply(to);
+    if(initialized || !unchanged(left,identity) || !unchanged(right,identity)){
+      for(let i=0;i<e.points.length;i++){
+        // Controls enter the frame at the head tube. From there their
+        // housing follows the frame, even at maximum steering angle.
+        const w=Math.max(0,Math.min(1,brake?(i-1)/(e.points.length-3):(i-1)/3));
+        far.fromArray(e.points[i]).applyMatrix4(right);
+        curve.points[i].fromArray(e.points[i]).applyMatrix4(left).lerp(far,w*w*(3-2*w));
+      }
+      // Always start from the authored orientation, independent of the
+      // previous turn or the number of intermediate slider positions.
+      mesh.geometry.normals[0].copy(seed);
+      reshape(mesh.geometry);
+    }
+    initialized=true;
+  }};
+}
+const identity=new Matrix4();
+
 export class Hoses {
-  private tubes=new Map<string,Mesh<TubeGeometry,MeshStandardMaterial>>();
-  private poses=new Map<string,number[]>();
+  private body?:Body;
+  private routes:ReturnType<typeof route>[]=[];
   private rubber=new MeshStandardMaterial({color:0x212935,roughness:.52,metalness:.1});
   shown=true;
   update(scene:Scene,body:Body,world:Map<string,Matrix4>,whole:boolean){
-    for(const e of body.brake.brakes.endpoints){
-      const a=world.get(e.from),b=world.get(e.to);
-      const old=this.tubes.get(e.side);
-      if(old)old.visible=false;
-      if(!whole || !this.shown || !a || !b)continue;
-      const pose=[...a.elements,...b.elements];
-      if(old && this.poses.get(e.side)?.every((n,i)=>Math.abs(n-pose[i])<1e-8)){old.visible=true;continue}
-      const from=a.clone().multiply(new Matrix4().makeTranslation(-e.start[0],-e.start[1],-e.start[2]));
-      const to=b.clone().multiply(new Matrix4().makeTranslation(-e.end[0],-e.end[1],-e.end[2]));
-      const points=e.points.map((point,i)=>{
-        const v=new Vector3(...point);
-        const w=Math.max(0,Math.min(1,(i-1)/(e.points.length-3)));
-        const near=v.clone().applyMatrix4(from);
-        const far=v.clone().applyMatrix4(to);
-        return near.lerp(far,w*w*(3-2*w));
-      });
-      const shape=new TubeGeometry(new CatmullRomCurve3(points),48,.0069,6,false);
-      if(old){old.geometry.dispose();old.geometry=shape;old.visible=true}
-      else{
-        const mesh=new Mesh(shape,this.rubber);
-        mesh.name="brake-hose-"+e.side;
-        scene.add(mesh);
-        this.tubes.set(e.side,mesh);
+    if(this.body!==body){
+      this.clear();
+      this.body=body;
+      for(const port of [...body.brake.brakes.endpoints,...controlLines(body)]){
+        const line=route(port,this.rubber);
+        this.routes.push(line);
+        scene.add(line.mesh);
       }
-      this.poses.set(e.side,pose);
     }
+    for(const line of this.routes)line.update(world,whole && this.shown);
+  }
+  private clear(){
+    for(const {mesh} of this.routes){mesh.removeFromParent();mesh.geometry.dispose()}
+    this.routes.length=0;
+    this.body=undefined;
   }
   release(){
-    for(const m of this.tubes.values()){m.removeFromParent();m.geometry.dispose()}
-    this.tubes.clear();this.poses.clear();
+    this.clear();
     this.rubber.dispose();
   }
 }

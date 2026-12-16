@@ -20,10 +20,7 @@ import {
   AssemblyResolver,
   SwappableSlotRegistry,
 } from "./data/assembly";
-import { baseParts } from "./data/catalog";
-import { partNames } from "./data/v2-ids";
 import type {
-  SlotVariantSpec,
   SwappableSlotDefinition,
 } from "./data/schema";
 import {
@@ -32,10 +29,7 @@ import {
   mergeSymptoms,
   mergeTopics,
 } from "./data/knowledge";
-import { variantAvailable } from "./engine/variants";
 import { L2SubsystemRegistry } from "./engine/subsystems";
-import { applySag } from "./engine/overlays/fittingOverlay";
-import { Viewport } from "./ui/Viewport";
 import { Workbench, L2WorkbenchShell, CameraTools } from "./ui/Workbench";
 import {
   DetailPanel,
@@ -56,66 +50,30 @@ import {PilotGuide,startStep} from "./v4/integration/PilotGuide";
 import type { Destination } from "./v4/integration/Studio";
 import type {Bike as SceneBike} from "./v4/integration/Bike";
 import "./v4/integration/entry.css";
-import { changeSlot, openBench, useView } from "./state";
+import { openBench, useView } from "./state";
 import { activateGarageBike, restoreGarageBike } from "./v4/integration/garage";
 import { discardReplaced, type Returns } from "./v4/integration/brakeReturn";
 import "./styles/workshop.css";
+const DeskScene = lazy(()=>import("./v4/integration/DeskScene"));
 const SafetyHubPanel = lazy(() =>
   import("./ui/safety").then((m) => ({ default: m.SafetyHubPanel })),
 );
 const ToolsHubPanel = lazy(() =>
   import("./ui/tools").then((m) => ({ default: m.ToolsHubPanel })),
 );
-const FittingOverlay = lazy(() =>
-  import("./ui/tools").then((m) => ({ default: m.FittingOverlay })),
-);
 const modes = ["部件百科","修车与保养","安全检车","机械原理","安全急救","实用工具"];
 const variantOf = (slot: SwappableSlotDefinition, variantId: string) =>
   slot.variants.find((v) => v.variantId === variantId) ?? slot.variants[0];
-/** Everything a variant changes, derived from the registry so new variants need no UI code. */
-function variantHints(v: SlotVariantSpec) {
-  const hints: string[] = [];
-  const mounted = (v.extraParts ?? []).map((p) => p.nameZh);
-  if (mounted.length) hints.push("自动挂载：" + mounted.join("、"));
-  const swapped: string[] = [],
-    removed: string[] = [];
-  for (const [from, to] of Object.entries(v.partOverrides ?? {})) {
-    const name = baseParts.find((p) => p.partId === from)?.nameZh ?? from;
-    if (to === null) removed.push(name);
-    else swapped.push(name + " → " + (partNames[to] ?? to));
-  }
-  if (swapped.length) hints.push("换装：" + swapped.join("；"));
-  if (removed.length) hints.push("卸下：" + removed.join("、"));
-  for (const [slotId, allowed] of Object.entries(v.requires ?? {})) {
-    const slot = SwappableSlotRegistry.find((s) => s.slotId === slotId);
-    const names = allowed
-      .map((id) => (slot ? variantOf(slot, id).nameZh : id))
-      .join(" / ");
-    hints.push(
-      "兼容约束：" +
-        (slot?.nameZh ?? slotId) +
-        "需为「" +
-        names +
-        "」，不满足时自动回切",
-    );
-  }
-  return hints;
-}
-
 interface DeskActions {
   focusPart:(id:string,label:string)=>void;
   onActivate: typeof activateGarageBike;
   explore: (visit?:Visit)=>void;
-  slotsOpen:boolean;
 
   noticeText?:string;
 }
-function ToolContent({focusPart,explore,slotsOpen:slots,noticeText,onActivate}:DeskActions) {
+function ToolContent({focusPart,explore,noticeText,onActivate}:DeskActions) {
   const step=useView(s=>s.guideStep);
   const [terms, setTerms] = useState(false),
-    [notice, setNotice] = useState<{ slotId?: string; text: string } | null>(
-      null,
-    ),
     [safety, setSafety] = useState<SafetyData | null>(null);
   const mode = useView((s) => s.mode),
     topic = useView((s) => s.topic),
@@ -141,8 +99,7 @@ function ToolContent({focusPart,explore,slotsOpen:slots,noticeText,onActivate}:D
     );
   }, [benchId, selection]);
   const targetIds=bench?[...bench.parents,...highlighted]:[...highlighted,chosen];
-  const localTarget=targetIds.map(k=>parts.find(p=>p.partId===k||p.baseId===k)).find(p=>p &&
-    !["shifter_cable","shifter_left_cable","dropper_remote"].includes(p.partId));
+  const localTarget=targetIds.map(k=>parts.find(p=>p.partId===k||p.baseId===k)).find(Boolean);
   // L1 ↔ L2 切换会改变文档高度，浏览器把 scrollY 钳到新的最大值，用户会落在
   // 页面底部而不是工作台。提交后立刻回顶，画布与返回入口立即可见。
   const inL2 = !!benchId;
@@ -178,37 +135,6 @@ function ToolContent({focusPart,explore,slotsOpen:slots,noticeText,onActivate}:D
   const changed = SwappableSlotRegistry.filter(
     (s) => selection[s.slotId] !== s.defaultVariantId,
   );
-  /** Report what the compatibility resolver actually did, never what was asked for. */
-  function applySlot(slotId: string, variantId: string) {
-    const before = useView.getState().slotSelection,
-      beforeParts = AssemblyResolver(before);
-    changeSlot(slotId, variantId);
-    const after = useView.getState().slotSelection,
-      afterParts = AssemblyResolver(after);
-    const notes: string[] = [];
-    for (const slot of SwappableSlotRegistry) {
-      if (slot.slotId === slotId || before[slot.slotId] === after[slot.slotId])
-        continue;
-      notes.push(
-        "联动 " + slot.nameZh + " → " + variantOf(slot, after[slot.slotId]).nameZh,
-      );
-    }
-    const added = afterParts
-      .filter((p) => !beforeParts.some((b) => b.partId === p.partId))
-      .map((p) => p.nameZh);
-    const removed = beforeParts
-      .filter((p) => !afterParts.some((a) => a.partId === p.partId))
-      .map((p) => p.nameZh);
-    if (added.length) notes.push("已挂载 " + added.join("、"));
-    if (removed.length) notes.push("已卸下 " + removed.join("、"));
-    setNotice({ slotId, text: notes.join("；") });
-  }
-  function resetSlots() {
-    for (const slot of SwappableSlotRegistry)
-      if (useView.getState().slotSelection[slot.slotId] !== slot.defaultVariantId)
-        changeSlot(slot.slotId, slot.defaultVariantId);
-    setNotice({ text: "已复位为默认预设" });
-  }
   return (
     <>
 
@@ -219,8 +145,8 @@ function ToolContent({focusPart,explore,slotsOpen:slots,noticeText,onActivate}:D
         120。
       </div>
       {noticeText&&<p role="status" className="entry-msg">{noticeText}</p>}
-      <main data-bench={!!bench} className={slots?"i-slots":"i-business"}>
-        {!slots && <section className="studio">
+      <main data-bench={!!bench} className="i-business">
+        <section className="studio">
           <div className="studio-head">
             <div>
               {(bench||step>0&&rearContext) && <small>{rearContext && step ? "后拨指南 · 第 "+step+" / 6 步" : modes[mode]}</small>}
@@ -268,16 +194,9 @@ function ToolContent({focusPart,explore,slotsOpen:slots,noticeText,onActivate}:D
             </div>
             {reason && (rearContext || mode===0) && <p role="status">{reason}</p>}
           </div>
-          <Viewport
-            parts={parts}
-            bench={bench}
-            applySag={applySag}
-            fittingOverlay={
-              <Suspense fallback={null}>
-                <FittingOverlay />
-              </Suspense>
-            }
-          />
+          <Suspense fallback={<p className="note">正在装入三维工作台…</p>}>
+            <DeskScene bench={bench}/>
+          </Suspense>
           <div className="orbit-hint">
             <Move3d />
             拖动旋转 · 滚轮或双指缩放
@@ -287,81 +206,9 @@ function ToolContent({focusPart,explore,slotsOpen:slots,noticeText,onActivate}:D
           ) : (
             <Workbench parts={parts} />
           )}
-        </section>}
+        </section>
         <aside>
-          {slots && (
-            <>
-              <h2>整车配置</h2>
-              <p className="slot-intro">
-                选择配件即更新配置。回到整车可查看换件结果。部分组件沿用示意模型。
-              </p>
-              <div className="slot-summary">
-                {SwappableSlotRegistry.map((slot) => (
-                  <div className="slot-summary__row" key={slot.slotId}>
-                    <span>{slot.nameZh}</span>
-                    <b>{variantOf(slot, selection[slot.slotId]).nameZh}</b>
-                    {selection[slot.slotId] !== slot.defaultVariantId && (
-                      <em>已改</em>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <div className="row slot-actions">
-                <button
-                  className="slot-reset"
-                  disabled={!changed.length}
-                  onClick={resetSlots}
-                >
-                  <RotateCcw />
-                  复位默认预设
-                </button>
-                <span className="mono ml-auto">
-                  已改 {changed.length} / {SwappableSlotRegistry.length}
-                </span>
-              </div>
-              {notice && !notice.slotId && (
-                <p className="note slot-notice">{notice.text}</p>
-              )}
-              {SwappableSlotRegistry.map((slot) => (
-                <section className="slot-card" key={slot.slotId}>
-                  <h3>
-                    {slot.nameZh}
-                    <small>{slot.nameEn}</small>
-                  </h3>
-                  {slot.variants.map((v) => {
-                    const available = variantAvailable(v);
-                    return (
-                      <div className="slot-variant" key={v.variantId}>
-                        <div className="slot-variant__head">
-                          <button
-                            disabled={!available}
-                            aria-pressed={selection[slot.slotId] === v.variantId}
-                            onClick={() => applySlot(slot.slotId, v.variantId)}
-                          >
-                            {v.nameZh}
-                          </button>
-                          {!available && (
-                            <span className="bh-level bh-level--reserved">
-                              预留
-                            </span>
-                          )}
-                        </div>
-                        {variantHints(v).map((hint) => (
-                          <p className="slot-hint" key={hint}>
-                            {hint}
-                          </p>
-                        ))}
-                      </div>
-                    );
-                  })}
-                  {notice?.slotId === slot.slotId && notice.text && (
-                    <p className="note slot-notice">{notice.text}</p>
-                  )}
-                </section>
-              ))}
-            </>
-          )}
-          {!slots && <div>
+          <div>
             {/* A guide step can drive an L2 bench, so the player has to stay readable while one is open. */}
             <div hidden={!!bench && !(mode === 1 && guide)}>
               {topic ? (
@@ -414,14 +261,14 @@ function ToolContent({focusPart,explore,slotsOpen:slots,noticeText,onActivate}:D
               )}
             </div>
             {bench && <DetailPanel bench={bench} />}
-          </div>}
+          </div>
         </aside>
       </main>
     </>
   );
 }
 const Explore=lazy(()=>import("./v4/integration/Explore"));
-const small=["find","guide","tools","more"] as const;
+const small=["find","guide","tools","more","slots"] as const;
 type Sheet=typeof small[number];
 const business:Record<number,Panel>={0:"explore",1:"repair",2:"inspect",3:"principle",5:"utilities"};
 function Entry(){
@@ -452,7 +299,7 @@ function Entry(){
   const selection=useView(s=>s.slotSelection);
   const live=surface==="bike"||surface==="overview"||surface==="find"||surface==="focus";
   const guide=surface==="pilot" || (surface===1&&pilot&&!scene.message);
-  const panel:View=aid?"aid":surface==="find"?sheet:surface==="focus"?focusSheet:live?null:guide?"rear":surface==="slots"?"slots":business[Number(surface)];
+  const panel:View=aid?"aid":surface==="find"?(sheet==="slots"?"tools":sheet):surface==="focus"?focusSheet:live?null:guide?"rear":business[Number(surface)];
   const reason=resolveRear(selection).reason;
   useEffect(()=>{
     if(location.protocol!=="file:")void registerSw();
@@ -499,7 +346,7 @@ function Entry(){
     }
     const id=b?.selected, host=id&&(b?.body?.knowledge.get(id)??id);
     const part=host&&AssemblyResolver(selection).find(p=>p.partId===host||p.partId===b?.parts.find(item=>item.partId===host)?.baseId);
-    const mode=to==="slots"?"slots":to==="rear"?1:panelMode[to as keyof typeof panelMode];
+    const mode=to==="rear"?1:panelMode[to as keyof typeof panelMode];
     const enter=()=>{
       const bad=link.open(mode,b);
       if(bad){notify(bad.message);return}
@@ -507,7 +354,7 @@ function Entry(){
       if(mode===0&&part)useView.setState({selected:part.partId,highlight:[part.partId]});
       if(to==="rear"&&!reason)startStep(1);
     };
-    if(b && (mode===0 || mode==="slots"))b.openPanel(enter);
+    if(b)b.openPanel(enter);
     else enter();
   }
   const nextSheet=useRef<Sheet|undefined>(undefined);
@@ -556,9 +403,9 @@ function Entry(){
         else if(action==="model")locate();
         else close();
       }}/>:
-      <div className="i-route"><ToolContent focusPart={(id,label)=>link.focusPart(id,label)} key={surface===5?"utilities":String(surface)+(scene.message??"")} onActivate={activate} explore={locate} slotsOpen={surface==="slots"} noticeText={message}/></div>,body)}
+      <div className="i-route"><ToolContent focusPart={(id,label)=>link.focusPart(id,label)} key={surface===5?"utilities":String(surface)+(scene.message??"")} onActivate={activate} explore={locate} noticeText={message}/></div>,body)}
     <Suspense fallback={<p role="status">正在装入整车…</p>}>
-      <Explore openDesk={openDesk} releases={releases} initial={changedBike.current?undefined:scene.initial} scene={scene} ready={ready} event={scene.event}
+      <Explore showCompare={surface==="find"&&sheet==="slots"} openDesk={openDesk} releases={releases} initial={changedBike.current?undefined:scene.initial} scene={scene} ready={ready} event={scene.event}
         message={message} active={active} attach={b=>{bike.current=b}}
         guide={b=>{const bad=link.start(b,1);if(bad)notify(bad.message)}}
         nav={{panel,open,close,content,reason}}/>

@@ -9,7 +9,7 @@ import {
   wheelTruingBench,
 } from "../../engine/simulators/wheelTruingBench";
 import { home, patch, useView } from "../../state";
-import type { SimulatorModule, SimulatorParam } from "../v3Slots";
+import type { SimulatorModule, SimulatorParam } from "../contracts";
 import "../../styles/sim-truing.css";
 
 type HudProps = ComponentProps<SimulatorModule<"wheel_truing">["Hud"]>;

@@ -4,7 +4,6 @@ import { createHead, type Detail } from "../../assets/head/geometry";
 import { createHeadSlot } from "../../engine/assets/head";
 import { defaultSelection, SwappableSlotRegistry, AssemblyResolver, type AssemblyPart } from "../../data/assembly";
 import { recordMaterials, selectFinish } from "../../look/palette/head";
-import { fixture } from "../foundation/fixture";
 import type { Rect } from "../foundation/contracts";
 
 export const forks = SwappableSlotRegistry.find(s => s.slotId === "slot.fork")!.variants;
@@ -13,13 +12,13 @@ export function openSlot(fork:string, area:Rect, fail="") {
   const input = variants[fork], selection = { ...defaultSelection, "slot.fork":fork };
   const entry = (d:Detail) => ({
     asset:input[d], build:async () => {
-      if(fail===d || fail==="both") throw Error("H1 offline fallback probe");
+      if(fail===d || fail==="both" || fail==="builtin") throw Error("H1 offline fallback probe");
       return createHead(d,selection,area);
     },
   });
   return createHeadSlot({
     high:entry("high"), low:entry("low"),
-    builtin:{asset:input.builtin,build:()=>fixture("bike",area,selection)}
+    builtin:{asset:input.builtin,build:()=>createHead("builtin",selection,area)}
   });
 }
 export type Slot = ReturnType<typeof openSlot>;
@@ -28,7 +27,7 @@ export type Model = Choice["model"];
 
 export function catalog(model:Model, fork:string) {
   const base=AssemblyResolver({...defaultSelection,"slot.fork":fork});
-  const labels="labels" in model ? model.labels : Object.fromEntries(base.map(p=>[p.partId,p.nameZh]));
+  const labels=model.labels;
   const parts:AssemblyPart[]=model.frame.anchors.filter(p=>p.assembly!=="braking").map(p=>{
     const host=base.find(x=>x.partId===p.partId) ?? base.find(x=>x.slotId===p.slotId && x.systemId===p.assembly)!;
     return {...host,partId:p.partId,systemId:p.assembly,nameZh:labels[p.partId], nameEn:host.nameEn+" "+p.partId};

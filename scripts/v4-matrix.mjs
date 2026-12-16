@@ -12,7 +12,7 @@ try{
   const {planBike}=await load("v4/integration/plan");
   const {compose}=await load("v4/foundation/frame");
   let builds=0,rejected=0,poses=0,maxError=0;
-  const linked={drive:0,front:0,rear:0,dual:0};
+  const linked={drive:0,front:0,rear:0,multi:0,double:0};
   const all=SwappableSlotRegistry.reduce((rows,s)=>rows.flatMap(row=>
     s.variants.map(v=>({...row,[s.slotId]:v.variantId}))),[{}]);
   assert.equal(all.length,432);
@@ -36,7 +36,14 @@ try{
         assert.equal(links.length,4);
         let closed;
         linked.drive++;
-        if(body.drive.gearing?.options.length>1)linked.dual++;
+        const g=body.drive.gearing;
+        const single=selection["slot.drivetrain_rear"]==="single_speed_kit";
+        const double=selection["slot.drivetrain_front"]==="crankset_2x_36_26t";
+        assert.equal(g.options.length,single?1:selection["slot.drivetrain_rear"].includes("12s")?12:11);
+        assert.deepEqual(g.rings,double?[36,26]:[32]);
+        assert.equal(body.drivetrain.units.some(u=>u.id.includes("shifter")),false,"duplicate control");
+        if(!single)linked.multi++;
+        if(double)linked.double++;
         let zero;
         for(const progress of [0,.15,.258,.35,.5,1,.5,.35,.258,.15,0]){
           const {frame,offsets,visible}=planBike({...head.frame,progress,level:"assembly",selectedId:null},body,"");
@@ -77,5 +84,6 @@ try{
     }
   }finally {for(const h of byFork.values())h.release()}
   assert.equal(builds,360);assert.equal(rejected,72);
+  assert.deepEqual(linked,{drive:360,front:360,rear:360,multi:288,double:144});
   console.log({builds,rejected,poses,maxError,linked});
 }finally{await server.close()}

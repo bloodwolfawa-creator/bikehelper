@@ -40,7 +40,26 @@ function baseline(renderer:T.WebGLRenderer, scene:T.Scene) {
 }
 
 export const views:Record<string,Vec3>={front:[.72,.29,1],side:[0,0,1],rear:[-.57,.36,1],joint:[-.23,-.06,1]};
-type MotionLink={mesh:T.InstancedMesh; original:T.ExtrudeGeometry; preview:T.ExtrudeGeometry};
+type MotionLink={mesh:T.InstancedMesh; original:T.ExtrudeGeometry; indexed:T.BufferGeometry; preview?:T.ExtrudeGeometry};
+
+// ExtrudeGeometry repeats the same vertex for every adjacent face. Each chain
+// plate is drawn over a hundred times. Reuse identical attributes without
+// welding normal seams, smoothing edges or changing a single triangle.
+function indexedLink(source:T.ExtrudeGeometry){
+  const indexed=new T.BufferGeometry().copy(source);
+  const attributes=Object.values(indexed.attributes);
+  const seen=new Map<string,number>();
+  const indices=[];
+  for(let i=0;i<indexed.attributes.position.count;i++){
+    let key="";
+    for(const a of attributes)for(let j=0;j<a.itemSize;j++)key+=","+a.array[i*a.itemSize+j];
+    const first=seen.get(key);
+    if(first===undefined)seen.set(key,i);
+    indices.push(first??i);
+  }
+  indexed.setIndex(indices);
+  return indexed;
+}
 export class Stage {
   scene=new T.Scene();
   camera=new T.PerspectiveCamera(25,1,.012,50);
@@ -93,7 +112,7 @@ export class Stage {
   }
   detach() {
     cancelAnimationFrame(this.restingFrame);
-    for(const link of this.links??[])link.preview.dispose();
+    for(const link of this.links??[]){link.preview?.dispose();link.indexed.dispose()}
     this.links=undefined;
     this.restingFrame=this.lastMotion=this.overBudget=0;
     this.motionHint=false;
@@ -178,11 +197,9 @@ export class Stage {
       if(!(mesh instanceof T.InstancedMesh) || !/^chain_(1x|12s)$/.test(mesh.name))continue;
       const original=mesh.geometry;
       if(!(original instanceof T.ExtrudeGeometry))continue;
-      const {shapes,options}=original.parameters;
-      if(!options.depth || options.bevelEnabled!==false || (options.curveSegments??0)<=4)continue;
-      const preview=new T.ExtrudeGeometry(shapes,{...options,curveSegments:4});
-      preview.translate(0,0,-options.depth/2);
-      links.push({mesh,original,preview});
+      const {options}=original.parameters;
+      if(original.index || !options.depth || options.bevelEnabled!==false || (options.curveSegments??0)<=4)continue;
+      links.push({mesh,original,indexed:indexedLink(original)});
     }
     return this.links=links;
   }
@@ -209,12 +226,23 @@ export class Stage {
     const ratio=active?this.previewRatio:this.stillRatio;
     if(this.renderer.getPixelRatio()!==ratio)this.renderer.setPixelRatio(ratio);
     if(!this.plate && this.studio)this.studio.update(progress,active);
-    if(active && ratio < this.stillRatio && this.frame?.camera==="auto" && this.frame.level==="assembly") {
-      const links=this.motionLinks();
-      for(const link of links)link.mesh.geometry=link.preview;
-      try { this.renderer.render(this.scene,this.camera); }
-      finally { for(const link of links)link.mesh.geometry=link.original; }
-    } else this.renderer.render(this.scene,this.camera);
+    const preview=active && ratio < this.stillRatio && this.frame?.camera==="auto" && this.frame.level==="assembly";
+    const links=this.motionLinks();
+    try {
+      for(const link of links){
+        if(link.mesh.geometry!==link.original)continue;
+        if(preview && !link.preview){
+          const {shapes,options}=link.original.parameters;
+          link.preview=new T.ExtrudeGeometry(shapes,{...options,curveSegments:4});
+          link.preview.translate(0,0,-options.depth!/2);
+        }
+        link.mesh.geometry=preview?link.preview!:link.indexed;
+      }
+      this.renderer.render(this.scene,this.camera);
+    } finally {
+      for(const link of links)if(link.mesh.geometry===link.indexed || link.mesh.geometry===link.preview)
+        link.mesh.geometry=link.original;
+    }
   }
   setView(action:"manual"|"assembly"|"view") {
     this.frame=changeView(this.frame,action);

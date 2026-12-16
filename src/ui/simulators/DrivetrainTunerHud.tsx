@@ -15,7 +15,7 @@ import {
   PRESS_RANGE,
   drivetrainTunerBench,
 } from "../../engine/simulators/drivetrainTuner";
-import type { SimulatorModule, SimulatorParam } from "../v3Slots";
+import type { SimulatorModule, SimulatorParam } from "../contracts";
 
 type Key = SimulatorParam<"drivetrain_shift">;
 type ReadoutState = "warn" | "danger" | undefined;

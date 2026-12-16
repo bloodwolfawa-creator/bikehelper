@@ -105,7 +105,7 @@ export function bindSide(parts: Parts, selection: Readonly<Record<string, string
   // dimensions. Check both sides separately, even for shared business IDs.
   const z: XYZ = [0, 0, 1];
   if (!matches(rotor, body, centre, "rotor", z)) return { gap: rotor };
-  const lower = host === "suspension_fork" ? "g1.legL" : host;
+  const lower = host === "suspension_fork" || (host === "fork_coil" && parts.has("g1.legL")) ? "g1.legL" : host;
   const supportId = front && parts.get(caliper)?.parentId === mount ? mount : lower;
   if (supportId === "g1.legL" && parts.get(supportId)?.parentId !== host) return { gap: supportId };
   if (!matches(caliper, supportId, [x - 0.115, AXLE_Y + 0.14, -0.116], "caliper", z)) return { gap: caliper };

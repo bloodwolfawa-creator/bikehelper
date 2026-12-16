@@ -1,15 +1,14 @@
 import * as T from "three";
 import { AssemblyResolver, defaultSelection } from "../../../data/assembly";
 import type { Vec3 } from "../../../data/schema";
-import { ProceduralBikeAdapter, shifterCable, RD_PIN_AXIS, RD_P } from "../../../engine/bike";
-import { chainringTeeth } from "../../../engine/variants/drivetrainFront";
-import { BB, SEAT, HEAD, rearHalfWidthFor, CHAIN_Z } from "../../../engine/frameDatums";
-import { localBox, release, type Unit } from "../../../engine/sceneTypes";
+import { RD_PIN_AXIS, RD_P } from "../../../engine/bike";
+import { buildParts } from "./parts";
+import { BB, SEAT, controlSeat, rearHalfWidthFor, CHAIN_Z } from "../../../engine/frameDatums";
+import { localBox, type Unit } from "../../../engine/sceneTypes";
 import { builtIn, ownBuiltin } from "../../../v4/foundation/bridge";
 import { orderParts } from "../../../v4/foundation/frame";
 import type { Asset, Interaction, Part, Source } from "../../../v4/foundation/contracts";
 import { Solids, type Detail, v, zAxis } from "./solids";
-import { stack, derailleur, tensioner } from "./rear";
 import rest from "./rest.json";
 
 export type Config = keyof typeof rest;
@@ -17,7 +16,7 @@ export const configs = Object.keys(rest) as Config[];
 export const chainPlane = CHAIN_Z;
 export const changed = ["cassette","cassette_12s","single_speed_cog","rear_derailleur","chain_tensioner"];
 export const source: Source = {
-  ref:"BikeHelper drive A1.1 / bike.ts and drivetrain variants",
+  ref:"BikeHelper V4 / mounted drive",
   accuracy:"fixture", license:"BikeHelper internal procedural geometry, MIT baseline",
   rights:{view:"yes",adapt:"yes",redistribute:"no"},
   difference:"通用外形示意。DR-01/02/07 局部有据，啮合齿槽按链销节距和当前链路定向，未标定实车与材料。"
@@ -31,15 +30,6 @@ function driveParts(config: Config, quick = false) {
   for(const a of rest[config]) if(a.variantId) selection[a.slotId]=a.variantId;
   if (quick) selection["slot.wheelset"]="wheelset_275_qr_tube";
   return AssemblyResolver(selection).filter(p=>p.systemId==="drivetrain");
-}
-
-export async function baselineDrive(config:Config) {
-  return loadUnits(driveParts(config));
-}
-
-async function loadUnits(parts: ReturnType<typeof driveParts>) {
-  const units=await new ProceduralBikeAdapter().load(parts);
-  return {units,width:rearHalfWidthFor(parts[0]?.geometryHints)};
 }
 
 function bind(u:Unit) {
@@ -61,28 +51,12 @@ function bind(u:Unit) {
 
 export async function buildDrive(config:Config="default_11s_1x", detail:Detail="high", quick=false) {
   const parts = driveParts(config,quick);
-  const {units,width} = await loadUnits(parts);
-  const s=new Solids(detail);
+  const width=rearHalfWidthFor(parts[0]?.geometryHints);
+  const units=buildParts(parts,width,new Solids(detail),bind);
   const nodes:{path:string;partId:string;mesh:T.Mesh}[]=[];
   const boxes=new Map<string,T.Box3>();
   const joints:{partId:string;parent:string;id:string;origin:Vec3;pivot:Vec3;axis:Vec3}[]=[];
   for(const [index,u] of units.entries()) {
-    let root:T.Object3D|undefined;
-    switch(u.id) {
-      case "cassette": case "cassette_12s": case "single_speed_cog": root=stack(s,u.id,chainringTeeth(parts),quick); break;
-      case "rear_derailleur": root=derailleur(s,u,width,chainringTeeth(parts)); break;
-      case "chain_tensioner": root=tensioner(s,width); break;
-      case "shifter_cable": root=shifterCable(u.id,u.major,u.minor)[0].mesh; break;
-    }
-    if(root) {
-      release([u]);
-      u.mesh=root;
-      root.name=u.id;
-      const materials=new Set<T.MeshStandardMaterial>();
-      root.traverse(o=>{if(o instanceof T.Mesh) materials.add(o.material)});
-      u.materials=[...materials];
-      bind(u);
-    }
     for(const j of u.subParts??[]) {
       const pivot:Vec3=j.id==="cage_and_pulleys_group"?[...RD_P]:j.object.getWorldPosition(v()).toArray();
       joints.push({partId:u.id,parent:j.object.parent!.name,id:j.id,origin:j.origin,pivot,axis:j.axis});
@@ -98,7 +72,14 @@ export async function buildDrive(config:Config="default_11s_1x", detail:Detail="
     });
     boxes.set(u.id,box);
   }
-  // Reuse the five approved sets verbatim except for measured bounds and provenance.
+  // Preserve logical cable anchors for motion. Only the cockpit builds the clamps.
+  for(const {partId} of parts){
+    if(partId!=="shifter_cable" && partId!=="shifter_left_cable")continue;
+    const pivot=controlSeat(partId),side=partId==="shifter_cable"?1:-1;
+    joints.push({partId,parent:partId,id:side===1?"shifter_clamp_group":"left_shifter_clamp_group",
+      origin:pivot,pivot,axis:v(-.19,.15,side).normalize().toArray()});
+    boxes.set(partId,new T.Box3().setFromCenterAndSize(v(...pivot).add(v(0,-.034,0)),v(.16,.15,.15)));
+  }
   const anchors=structuredClone(rest[config]) as Part[];
   for(const a of anchors) {
     const box=boxes.get(a.partId);
@@ -110,7 +91,7 @@ export async function buildDrive(config:Config="default_11s_1x", detail:Detail="
     if(changed.includes(a.partId)) a.source=source;
     if(config === "front_2x" && a.partId === "chain_1x") a.source = {
       ...source, ref: "BikeHelper drive A1.1.2 / front_2x / mountedLoop",
-      difference: "36T→51T 固定链路，132 节为当前模型原位数据。未标定实车链长。",
+      difference: "36T / 51T 为初始齿位，132 节为模型原位数据。未标定实车链长。",
     };
   }
   const order=orderParts(anchors);
@@ -128,8 +109,8 @@ export async function buildDrive(config:Config="default_11s_1x", detail:Detail="
   // drivetrainFront.ts FD_CLAMP and atLeft(.4), not the precheck box centroid.
   const clamps={
     front_derailleur:v(...BB).addScaledVector(v(...SEAT).sub(v(...BB)).normalize(),.254).toArray(),
-    shifter_left_cable:[.88,HEAD[1]+.211,-.284],
-    shifter_cable:[.88,HEAD[1]+.211,.284],
+    shifter_left_cable:controlSeat("shifter_left_cable"),
+    shifter_cable:controlSeat("shifter_cable"),
   };
   const mounts=Object.fromEntries(Object.entries(clamps).filter(([id])=>boxes.has(id)));
   return {...ownBuiltin(units),frame,asset,surfaces,detail,config,joints,mounts,chainPlane,quick};

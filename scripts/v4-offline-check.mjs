@@ -33,7 +33,7 @@ await once(server,"listening");
 let browser;
 try{
   browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true,
-    args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
+    args: process.argv.includes("--native")?[]:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));

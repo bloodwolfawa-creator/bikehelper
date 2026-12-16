@@ -38,9 +38,9 @@ export function assemblyLimit(bike?: Bike) {
     : whole && hold?.active && x <= .14 ? "停踏试验中链条可能穿插"
     : whole && tyreAtRest && p === 0
     ? (atStart ? "后胎和链条与车架穿插" : "后胎与车架座管穿插")
-    : atStart ? "旧版链条与车架穿插，当前连续净空仍待确认"
+    : atStart ? "链条与车架间隙仅经抽样检查"
     : opening ? "开链分离中，连续净空仍待确认"
-    : startBand && bike.openChain ? "旧版闭环链条曾穿过后叉，开链路径仅经抽样检查"
+    : startBand && bike.openChain ? "开链时请留意链条与后叉之间的间隙"
     : startBand ? "起步时链条可能与后叉穿插"
     : measured && whole && (qr ? x<=.38 : tubeless ? x===0 : x>=.005 && x<=.06)
       ? rearRisk(bike.body!)

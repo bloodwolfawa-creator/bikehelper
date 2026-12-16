@@ -8,7 +8,7 @@ import labels from "./rear-six-r4-presentation.json";
 import { bindHistory } from "./history";
 
 export type Mode = 0 | 1 | 2 | 3 | 4 | 5;
-type Panel = Exclude<Mode, 4> | "slots" | "pilot";
+type Panel = Exclude<Mode, 4> | "pilot";
 type Surface = "bike" | "find" | "overview" | "focus" | Panel;
 type Place = { view: BikeView; backwards: boolean; resumeCamera: Bike["frame"]["resumeCamera"] };
 const overview = labels.returnMessages.withoutOriginatingStep;
@@ -51,7 +51,7 @@ export class MainLink {
   }
   private panel(surface: Panel, message?: string) {
     cancelReplay();
-    navigate(typeof surface === "number" ? surface : surface === "slots" ? 0 : 1);
+    navigate(typeof surface === "number" ? surface : 1);
     useView.setState({ spin:false, pressure:0, spread:0, detail:"", l2Params:{},
       selected:"frame_main", workTarget:false, guideStep:0, resumeGuide:false });
     this.show({ surface, aid:false, message });
@@ -69,7 +69,7 @@ export class MainLink {
   }
 
   /** 4 is an interrupt. Ordinary modes replace each other without adding an exit. */
-  open(target: Mode | "slots" | "find" | "overview", bike?: Bike) {
+  open(target: Mode | "find" | "overview", bike?: Bike) {
     const {surface,aid} = this.scene;
     if (aid || surface === target) return;
     if (target === 4) {
@@ -129,7 +129,7 @@ export class MainLink {
     const event = result.event;
     this.origin = surface;
     this.show({ surface:"focus", aid:false, event, initial:{ selected:rearId, level:"part",
-      progress:event.link?.returnTo.progress ?? 0, camera:"auto", facing:"auto" } });
+      teeth:event.tuning?.teeth, progress:event.link?.returnTo.progress ?? 0, camera:"auto", facing:"auto" } });
   }
 
   /** Pass the exact Scene used for this mount. Late loads cannot claim a newer visit. */

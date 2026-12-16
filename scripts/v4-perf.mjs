@@ -77,8 +77,40 @@ async function ready(width, height, fail = "") {
   console.log("startup", JSON.stringify(stats));
   return page;
 }
+// Include the live controls and the real animation scheduler. Measure a full
+// rear sweep using the same crank clock as the interactive application.
+async function measureRide(page) {
+  await page.getByRole("button",{name:"踩踏与换挡"}).click();
+  await page.getByRole("button",{name:"演示踩踏",exact:true}).click();
+  await page.getByLabel("踏频",{exact:true}).fill("100");
+  const stats=await page.evaluate(async()=>{
+    const b=window.i1,d=b.body.drive,g=d.gearing;
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    for(let i=0;i<12;i++)await frame();
+    const times=[],seated=[g.teeth];
+    const start=performance.now();
+    let previous=await frame();
+    if(!d.shiftTo(11))throw Error("Shift request failed");
+    while(g.shifting){
+      const now=await frame();
+      if(performance.now()-start>60000)throw Error("Shift timed out");
+      if(g.teeth!==seated.at(-1))seated.push(g.teeth);
+      times.push(now-previous);previous=now;
+    }
+    const elapsed=performance.now()-start;
+    if(seated.join()!==g.options.join())throw Error("Skipped station "+seated);
+    times.sort((a,b)=>a-b);
+    const q=p=>+times[Math.ceil(p*times.length)-1].toFixed(2);
+    return {width:innerWidth,seated,frames:times.length,elapsedMs:Math.round(elapsed),
+      frameIntervalMs:{p50:q(.5),p95:q(.95),max:q(1)}};
+  });
+  console.log("ride",JSON.stringify(stats));
+  await page.getByRole("button",{name:"停止踩踏",exact:true}).click();
+  await page.getByLabel("飞轮齿位").selectOption("51");
+  await page.getByRole("button",{name:"关闭面板"}).click();
+}
 async function measure(page) {
-  const stats = await page.evaluate(async () => {
+  const stats = await page.evaluate(async trace => {
     const b = window.i1;
     const frame = () => new Promise(r => requestAnimationFrame(r));
     const input = document.querySelector('[aria-label="分解进度"]');
@@ -113,8 +145,8 @@ async function measure(page) {
     if (initial!==restored) throw Error("drawing buffer did not recover its static resolution");
     const restoredTriangles = b.renderer.info.render.triangles;
     if (meshes.some((o,i) => o.geometry !== originalGeometry[i])) throw Error("original geometry not restored");
-    return { width: innerWidth, initial, minimum, restored, originalTriangles, motionTriangles, restoredTriangles, dispatchMs: summarize(sync), toNextAnimationFrameMs: summarize(next) };
-  });
+    return { width: innerWidth, initial, minimum, restored, originalTriangles, motionTriangles, restoredTriangles, dispatchMs: summarize(sync), toNextAnimationFrameMs: summarize(next), ...(trace&&{sync,next}) };
+  },process.argv.includes("--trace"));
   console.log("scrub", JSON.stringify(stats));
 }
 async function cycle(page) {
@@ -155,6 +187,7 @@ try {
   for(let run=0;run<runs;run++) for (const [width, height] of [[1366, 820], [390, 844]]) {
     const page = await ready(width, height);
     await measure(page);
+    if(process.argv.includes("--ride"))await measureRide(page);
     if(timingOnly){await page.context().close();continue}
     if (width > 1000) await cycle(page);
     await page.evaluate(() => window.i1.level("local"));

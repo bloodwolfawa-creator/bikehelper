@@ -24,12 +24,7 @@ const CATEGORY_LABEL: Record<RideCategory, string> = {
   enduro: "Enduro（25–30%）",
 };
 
-/**
- * Tyre pressure and sag. Pressure never returns a number — IF-V3-06 v1.0 has
- * no verified public closed form — so this shows the load, the size mapping
- * and what has to be looked up. The sag fraction is pushed into the shared
- * view state, which `Viewport` feeds to `applySag` every frame.
- */
+/** Display the measured sag on the selected suspension component. */
 export function TireSagCalculator() {
   const selection = useView((s) => s.slotSelection);
   const wheelVariant = selection["slot.wheelset"] ?? "";
@@ -74,8 +69,9 @@ export function TireSagCalculator() {
   );
 
   useEffect(() => {
-    patch({ sagCompression: sagOutcome.fraction ?? 0 });
-  }, [sagOutcome.fraction]);
+    patch({ sagEnd: end, sagCompression: sagOutcome.fraction ?? 0 });
+    return () => patch({ sagCompression: 0 });
+  }, [end, sagOutcome.fraction]);
 
   const pressureInvalid = pressure.status === "invalid";
   const sagInvalid = sagOutcome.status === "invalid";
@@ -258,7 +254,7 @@ export function TireSagCalculator() {
           <ValueCard
             labelZh="3D 联动"
             value={sagOutcome.fraction === null ? "—" : "已驱动"}
-            noteZh="同一比例实时作用于 3D 前叉与后胆，仅为示意，不代表实测姿态。"
+            noteZh={end==="fork"?"合拢后演示前叉预沉，画面最多显示行程的 35%。":"合拢后用后胆 O 圈标出预沉量，最多显示 35%。摇臂和后轮保持原位。"}
           />
         </div>
       </div>

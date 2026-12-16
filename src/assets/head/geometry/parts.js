@@ -50,9 +50,27 @@ function stem(layer,tag,low) {
   tag("back")
   split(f,axis(.133),U,.052,.034,.106,.115,-Math.PI/2,body)
   const a=axis(.135)
-  // Only shorten the inherited box at the steerer end. Keep its other end and section.
+  // A tapered forging with a radiused lightening window, connecting
+  // the two clamp seats. The relief stays inside the structural webs.
   tag("stem")
-  f.beam([a[0]+.035,a[1]+.011,0],[clamp[0]-.045,clamp[1]-.012,0],.073,.081,body,.012)
+  const rear=new T.Vector2(a[0]+.038,a[1]+.012)
+  const front=new T.Vector2(clamp[0]-.045,clamp[1]-.012)
+  const vec=front.clone().sub(rear), span=vec.length()
+  const bridge=new T.Shape()
+  bridge.moveTo(0,-.038)
+  bridge.bezierCurveTo(span*.31,-.031,span*.71,-.027,span,-.037)
+  bridge.lineTo(span,.036)
+  bridge.bezierCurveTo(span*.66,.027,span*.34,.031,0,.039)
+  bridge.closePath()
+  const relief=new T.Path()
+  relief.absarc(.016,0,.013,Math.PI/2,3*Math.PI/2,false)
+  relief.absarc(span-.015,0,.009,-Math.PI/2,Math.PI/2,false)
+  relief.closePath()
+  bridge.holes.push(relief)
+  const forge=new T.ExtrudeGeometry(bridge,{depth:.074,bevelEnabled:true,
+    bevelThickness:.0025,bevelSize:.002,bevelSegments:low?1:3,curveSegments:low?8:20})
+  forge.translate(0,0,-.037).rotateZ(vec.angle())
+  f.add(forge,[rear.x,rear.y,0],body)
   // Lathe sweeps from +Z towards +X, so the front half has its gap at -X.
   const frontGap=-Math.PI/2
   split(f,clamp,Z,.051,.0375,.099,Math.PI+.098,-frontGap,body)
@@ -61,7 +79,7 @@ function stem(layer,tag,low) {
   split(f,clamp,Z,.046,.044,.004,Math.PI+.16,frontGap,'#5badc9')
   for(const side of [-1,1]) {
     tag("stem")
-    f.beam([a[0]+.038,a[1]+.012,side*.039],[.851,H+.178,side*.039],.032,.006,dark,.002)
+    f.beam([a[0]+.044,a[1]+.035,side*.039],[.837,H+.198,side*.039],.006,.003,chamfer,.001)
     // Separate halves and a visible gap at both ends of the clamp.
     tag("face")
     split(f,at(clamp,Z,.034*side),Z,.051,.0375,.032,Math.PI+.098,frontGap,'#798b9a')
@@ -99,7 +117,10 @@ function headset(layer,tag,seat) {
   tag("race",at(CROWN,U,seat))
   collar(f,at(CROWN,U,seat),U,.0755,.034,.0064,chamfer)
   tag("lower",at(CROWN,U,seat+.0064))
-  collar(f,at(CROWN,U,seat+.0064),U,.084,.034,.022,body)
+  // Split the lower cartridge into a race, a dust seal and a cup.
+  collar(f,at(CROWN,U,seat+.0064),U,.081,.034,.0054,chamfer,.0009,48)
+  collar(seal,at(CROWN,U,seat+.0118),U,.082,.034,.0031,recess,.0005,48)
+  collar(f,at(CROWN,U,seat+.0149),U,.084,.034,.0135,body,.0014,48)
   collar(seal,at(CROWN,U,seat+.0014),U,.083,.076,.005,dark,.0008)
   tag("tube",HEAD)
   const height=v(HEAD).distanceTo(v(CROWN))-seat-.0284-.003
@@ -116,7 +137,17 @@ function bars(layer) {
     const d=v(end).sub(v(start)).normalize()
     r.rod(start,end,.036,'#414a55',undefined,24)
     collar(f,start,d,.039,.035,.016,chamfer)
-    for(let i=0;i<17;i++) turn(r,at(start,d,.019+i*.010),d,[[.0358,0],[.0375,.001],[.0375,.005],[.0358,.006]],dark,16)
-    r.rod(at(end,d,-.008),at(end,d,.003),.038,dark,undefined,22)
+    // Dual-density lock-on grip. Keep the ribs and end-plug socket
+    // independent of the lever seats on the curved inner section.
+    const profile=[[.0357,0]]
+    for(let i=0;i<23;i++) {
+      const u=i*.007
+      profile.push([.036,u],[.0377,u+.001],[.0374,u+.004],[.036,u+.005])
+    }
+    profile.push([.0357,.16],[.0357,0])
+    turn(r,at(start,d,.019),d,profile,'#212b34',32)
+    collar(f,at(end,d,-.014),d,.038,.035,.013,body,.001,36)
+    turn(r,end,d,[[0,0],[.038,0],[.036,.004],[.029,.006],[.014,.006],[.012,.004],[0,.004]],recess,36)
+    f.rod(at(end,d,.004),at(end,d,.007),.009,chamfer,undefined,6)
   }
 }

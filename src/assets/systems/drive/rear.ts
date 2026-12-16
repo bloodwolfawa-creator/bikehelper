@@ -11,6 +11,9 @@ import { Solids, joint, hole, tau, v, zAxis } from "./solids";
 const axle = v(REAR_X, AXLE_Y, Z);
 const plus = (a:T.Vector3,b:T.Vector3,n:number) => a.clone().addScaledVector(b,n);
 const local = (a:T.Vector3,b:T.Vector3) => a.clone().sub(b);
+// The mounted barrel runs outside the chain's full lateral range.
+// Share this endpoint with the live housing and cable control.
+export const mountedStop = RD_STOP.clone().add(v(-.033,.049,.09));
 const outlines = {
   cassette: [51,45,38,32,28,24,21,18,15,13,11],
   cassette_12s: [51,45,39,33,28,24,21,18,16,14,12,10],
@@ -20,7 +23,7 @@ const outlines = {
 // The mounted sprocket is clocked to the installed ring and roller route.
 export function stack(s: Solids, id: keyof typeof outlines, ring = 32, quick = false) {
   const root = new T.Group(), teeth = outlines[id];
-  const single = teeth.length === 1, depth = single ? toothWidth : .006;
+  const single = teeth.length === 1, depth = toothWidth;
   const seat = .0195;
   // The Horst QR seat ends at H-.008. The last of twelve sprockets
   // plus its lock ring occupy Z + 11*.007 + .003 + .010 = .156,
@@ -30,18 +33,10 @@ export function stack(s: Solids, id: keyof typeof outlines, ring = 32, quick = f
   // of the stack and the contact planes of the other ten cogs unchanged.
   const pair = !quick && id==="cassette" && ring===32;
   const station = (i:number) => pair && i===1 ? .011 : i*pitch;
-  const thickness = (i:number) => i===0 || (pair && i===1) ? toothWidth : depth;
   const last = station(teeth.length-1);
   teeth.forEach((n,i) => {
-    const r = pitchRadius(n)*1.05;
-    const active = i===0 || (pair && i===1);
-    const shape = active ? seatedShape(n,r,i ? 0 : toothSeats(ring,single)[0]) : new T.Shape();
-    if(!active) for(let j=0;j<n*4;j++) {
-      const a = tau*j/(4*n), d = j%4===1 || j%4===2 ? r : r*.92;
-      if (!j) shape.moveTo(d,0);
-      else shape.lineTo(d*Math.cos(a),d*Math.sin(a));
-    }
-    shape.closePath();
+    const r = single ? pitchRadius(n)*1.05 : pitchRadius(n)+.0035;
+    const shape = seatedShape(n,r,i ? 0 : toothSeats(ring,single)[0]);
     hole(shape,seat);
     // In-plane cutouts leave five flat webs in place of the intersecting rods.
     const inner = seat+.006, outer = .45*r;
@@ -55,8 +50,8 @@ export function stack(s: Solids, id: keyof typeof outlines, ring = 32, quick = f
     }
     const g = joint(root,"drive.cog."+n,plus(axle,zAxis,station(i)));
     g.userData.teeth = n;
-    s.plate(g,"cog",shape,thickness(i),i%2?"satin":"nickel",v(),0);
-    if(i) s.ring(g,"spacer",.024,seat,station(i-1)-station(i)+thickness(i-1)/2,-thickness(i)/2,"oxide",.0001);
+    s.plate(g,"cog",shape,depth,i%2?"satin":"nickel",v(),0);
+    if(i) s.ring(g,"spacer",.024,seat,station(i-1)-station(i)+depth/2,-depth/2,"oxide",.0001);
   });
   const cap = joint(root,"drive.lockring",plus(axle,zAxis,last+depth/2));
   if(single) {
@@ -76,10 +71,10 @@ function wheel(s: Solids, parent: T.Group, name: string, p: T.Vector3, phase:num
   for(let i=0;i<5;i++) hole(shape,.0065,.028*Math.cos(i*tau/5),.028*Math.sin(i*tau/5));
   // Keep the teeth inside the B0 roller lane. The raised cheeks surround
   // the hub only. Both guide centers now use the center of the first plate.
-  s.plate(rotor,"11T",shape,.0042,"seal",v(),0);
+  s.plate(rotor,"11T",shape,toothWidth,"seal",v(),0);
   for(const side of [-1,1]) {
-    const low = side<0 ? -.0089 : .0021;
-    const high = side<0 ? -.0021 : .0089;
+    const low = side<0 ? -.0089 : toothWidth/2;
+    const high = side<0 ? -toothWidth/2 : .0089;
     s.ring(rotor,"shield"+side,.019,.0144,low,high,"oxide",.00016);
   }
   const hub = joint(parent,name+".hub",p);
@@ -169,8 +164,8 @@ function knuckle(s:Solids,root:T.Object3D,width:number) {
   const link=stadiumShape([end.x-.024,end.y+.011],.010,[back.x-mounting.x,back.y-mounting.y],.009);
   s.plate(hanger,"rib",link,.008,"oxide",v(0,0,end.z-.017));
   s.screw(hanger,"drive.b-tension",local(plus(RD_B_SCREW,dir,.054),mounting),.04,dir,.0047);
-  const cable=local(RD_STOP,B);
-  connect("cable-arm",v(.017,0,-.009),plus(cable,RD_STOP_DIR,-.014),.008);
+  const cable=local(mountedStop,B);
+  connect("cable-arm",v(.002,.012,.015),plus(cable,RD_STOP_DIR,-.014),.008);
   const barrel=joint(body,"drive.stop",cable,RD_STOP_DIR);
   barrel.quaternion.setFromUnitVectors(zAxis,RD_STOP_DIR);
   s.ring(barrel,"socket",.0108,.0067,-.014,.012,"body");
@@ -185,7 +180,7 @@ function knuckle(s:Solids,root:T.Object3D,width:number) {
   }
 }
 
-export function derailleur(s:Solids,u:Unit,width:number,ring=32) {
+export function derailleur(s:Solids,u:Pick<Unit,"id"|"major"|"minor">,width:number,ring=32) {
   const old=rearDerailleur(u.id,u.major,u.minor,width)[0];
   const root=old.mesh;
   for(const obj of [...root.children]) {

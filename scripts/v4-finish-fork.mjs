@@ -42,6 +42,8 @@ function crosses(a, b) {
 try {
   const { createHead } = await load("assets/head/geometry/index");
   const { defaultSelection } = await load("data/assembly");
+  const base = {...defaultSelection};
+  if (process.argv.includes("--coil")) base["slot.fork"]="coil_fork_100mm";
   const { variants } = await load("assets/systems/wheels/index");
   const { loadBody } = await load("v4/integration/body");
   const { solveFront } = await load("motion/steer/index");
@@ -51,13 +53,13 @@ try {
   const failed = {};
   let poses = 0, pairs = 0;
   for (const detail of ["low", "high"]) {
-    const model = await createHead(detail);
+    const model = await createHead(detail,base);
     const get = key => model.units.find(u => u.id === model.keys[key]).mesh;
     const keys = ["fork", "upperTubeL", "upperTubeR", "legL", "legR", "arch", "wiperL", "wiperR"];
     const head = Object.fromEntries(keys.map(key => [key, surface(get(key))]));
     try {
       for (const wheel of variants) {
-        const selection = { ...defaultSelection, "slot.wheelset": wheel };
+        const selection = { ...base, "slot.wheelset": wheel };
         const body = await loadBody(selection, new AbortController().signal, model, detail);
         try {
           const frame = { ...model.frame, order: body.order, anchors: body.anchors };
@@ -123,6 +125,6 @@ try {
       }
     } finally { model.release(); }
   }
-  console.log({ previewMm, poses, pairs, failed });
+  console.log({ fork:base['slot.fork'],previewMm, poses, pairs, failed });
   assert.deepEqual(failed, {});
 } finally { await stage.close(); }

@@ -24,7 +24,7 @@ export function landmarks(half: number) {
 }
 
 type Finish = typeof tube | typeof graphite | "engineeringPolymer" | "chainPlateBright";
-type Shape = { id:string; label:string; pivot:Vec3; axis:Vec3; geometry:BufferGeometry|null;
+export type FrameShape = { id:string; label:string; pivot:Vec3; axis:Vec3; geometry:BufferGeometry|null;
   finish:Finish; color:string };
 
 // End the two old rods on G1's outer envelope (parts.js, tag("tube")).
@@ -102,7 +102,7 @@ export function pressDownTube(g:CylinderGeometry) {
 }
 
 export function shapes(low:boolean, d:ReturnType<typeof landmarks>, headSeat?:number) {
-  const n=low?16:64, parts:Shape[]=[];
+  const n=low?16:64, parts:FrameShape[]=[];
   function rod(id:string,label:string,a:Vec3,b:Vec3,r:number,r2=r,
     finish:Finish=tube,color=palette.alloy,pivot=a) {
     // Translate only the starts of the legacy stays below the same plane.

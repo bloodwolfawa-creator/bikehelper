@@ -6,7 +6,7 @@ import {phase, type planRide} from "../../../engine/explode/whole";
 import type {Body} from "../body";
 import {measuredHorst} from "../rearNotice";
 
-// Same centres used to generate both lower shanks in batch1/horst.ts.
+// Same centres used to generate both lower shanks in frame/fitP0.ts.
 // Holding at least the assembled centre distance preserves the existing
 // shank + barrel clearance, including when the two centres are level.
 const forward=-1.32-REAR_X;

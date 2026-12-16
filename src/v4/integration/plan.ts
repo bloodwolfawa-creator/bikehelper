@@ -47,12 +47,25 @@ function planAt(head:Interaction,body:Body,selected:string){
     const baseId=brake?"binding_"+brake.side:family[part.partId]??part.baseId;
     return {...i,part:{partId:part.partId,baseId}};
   });
-  const alias=body.a && selected==="frame.head_tube"?body.frameId:selected;
+  const alias=selected==="frame.head_tube"?body.frameId:selected;
   const key=body.findWheel(alias)?.partId??body.items.find(i=>body.knowledge.get(i.anchor.partId)===alias)?.anchor.partId??alias;
-  const plan=planRide(head,{items,x2:{anchors:body.anchors,wheels:body.wheels,tracks:body.a?.tracks}},key);
+  const plan=planRide(head,{items,x2:{anchors:body.anchors,wheels:body.wheels,tracks:body.a.tracks}},key);
   const {visible,focus,offsets,topic}=plan;
   const hide=(id:string)=>{visible.delete(id);focus.delete(id)};
   for(const w of body.wheels.anchors)if(w.role==="mount")hide(w.partId);
+  if(!whole && key.startsWith("control/")){
+    // Keep the installed clamp as the focus, including on a dropper
+    // remote whose business slot otherwise selects the faraway seat.
+    visible.clear();
+    focus.clear();
+    visible.add(key);
+    focus.add(key);
+    if(level==="local"){
+      visible.add("handlebar_grips");
+      for(const item of body.items)if(item.anchor.partId.startsWith("control/"))
+        visible.add(item.anchor.partId);
+    }
+  }
   // Frame the cap together with the real stem, not the entire rim.
   if(plan.valve){
     const rim=body.wheels.anchors.find(w=>w.wheel===topic && w.role==="body");
@@ -94,7 +107,7 @@ function planAt(head:Interaction,body:Body,selected:string){
   // The A1 cassette stays seated on the 29" hub in the whole-bike
   // view. Route the one X2 mount vector to its independent E97 pivot.
   // Local and part views still use X2's axial cassette separation.
-  if(whole && body.drivetrain){
+  if(whole){
     const rear=body.wheels.anchors.find(w=>w.wheel==="rear" && w.role==="mount")!;
     const shift=offsets.get(rear.partId);
     for(const id of ["cassette","cassette_12s"]){
@@ -122,20 +135,6 @@ function planAt(head:Interaction,body:Body,selected:string){
         const v=new Vector3(...delta).multiplyScalar(u);
         offsets.set(id,(offsets.get(id)??new Matrix4()).multiply(slide(v)));
       }
-    }
-  }
-  // In the built-in air fork only, the front caliper uses the non-spinning
-  // axle carrier. The carrier and caliper have parallel rest axes. Cancel
-  // the wheel's extraction here so the caliper keeps its own D2 track.
-  const frontMount=body.wheels.anchors.find(w=>w.role==="mount" && w.wheel==="front");
-  const removal=frontMount && offsets.get(frontMount.partId);
-  if(frontMount && removal){
-    const caliper=body.brake.anchors.find(b=>b.role==="caliper" && b.side==="front");
-    if(caliper && parts.get(caliper.partId)?.parentId===frontMount.partId){
-      const relative=removal.clone().invert();
-      const own=offsets.get(caliper.partId);
-      if(own)relative.multiply(own);
-      offsets.set(caliper.partId,relative);
     }
   }
   if(whole)applyDeparture(plan,body);

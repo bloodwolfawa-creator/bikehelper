@@ -15,6 +15,11 @@ const crownX = 0.89;
 export const FORK_LENGTH = mm(510);
 export const CROWN: Vec3 = [crownX, AXLE_Y + Math.sqrt(FORK_LENGTH ** 2 - (FRONT_X - crownX) ** 2), 0];
 export const HEAD: Vec3 = [CROWN[0] - 0.11, CROWN[1] + 0.22, 0];
+/** Registration point on the handlebar, shared by the drivetrain and cockpit. */
+export function controlSeat(id:string):Vec3 {
+  return id==="dropper_remote" ? [.883,HEAD[1]+.213,-.304] :
+    [.871,HEAD[1]+.226,id==="shifter_cable"?.365:-.365];
+}
 export const REAR_HALF_WIDTH = mm(148 / 2);
 export const QR_REAR_HALF_WIDTH = mm(135 / 2);
 export const rearHalfWidthFor = (hints?: Record<string, number>) =>

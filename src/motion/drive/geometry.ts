@@ -1,5 +1,5 @@
 import { InstancedMesh, Matrix4, Vector3 } from "three";
-import { BB, CHAIN_Z, SEAT, HEAD, REAR_X, AXLE_Y, CHAIN_PITCH, pitchRadius } from "../../engine/frameDatums";
+import { BB, CHAIN_Z, SEAT, controlSeat, REAR_X, AXLE_Y, CHAIN_PITCH, pitchRadius } from "../../engine/frameDatums";
 import { GUIDE, TENSION, RD_B, RD_B_AXIS, RD_P, RD_PIN_AXIS, rdAlong } from "../../engine/bike";
 import { pinPositions, type Sprocket } from "../../engine/chain";
 import type { Unit } from "../../engine/sceneTypes";
@@ -116,13 +116,13 @@ export function inspect(g: DriveGeometry) {
       const j = joints.get(id)!;
       if (!eq(j.origin, j.pivot)) return fail("joint-origin");
     }
-    const clamp = [0.88, HEAD[1] + .211, .284];
+    const clamp = controlSeat("shifter_cable");
     if (!eq(g.mounts.shifter_cable, clamp) || !eq(joints.get("shifter_clamp_group")?.pivot, clamp))
       return fail("right-mount");
     if (ring === 36) {
       const fd = new Vector3(...BB).addScaledVector(new Vector3(...SEAT).sub(new Vector3(...BB)).normalize(), .254);
       if (!eq(g.mounts.front_derailleur, fd.toArray()) ||
-        !eq(g.mounts.shifter_left_cable, [clamp[0], clamp[1], -clamp[2]])) return fail("front-mount");
+        !eq(g.mounts.shifter_left_cable, controlSeat("shifter_left_cable"))) return fail("front-mount");
     }
   }
   for (const id of wheels) {

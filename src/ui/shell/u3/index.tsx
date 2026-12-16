@@ -150,12 +150,12 @@ export function U3Shell(p:U3Props){
           {context&&local&&<button onClick={()=>send({type:"whole"})}>返回整车</button>}
         </div>}
         <div className="u2-tip">{p.unavailable?<span role="alert">{p.unavailable}</span>:local?p.explanation:
-          (playing||progress>0)?p.explanation:"点零件看局部，拖动旋转。打开「工具」可踩踏、配色和换件。"}</div>
+          (p.shifting||playing||progress>0)?p.explanation:"点零件看局部，拖动旋转。打开「工具」可踩踏、配色和换件。"}</div>
         <div className="u2-controls">
-          <button className="u2-primary" ref={primary} onClick={()=>send(playing?{type:"pause"}:{type:"play",backwards:reverse})}>
+          <button disabled={p.shifting} className="u2-primary" ref={primary} onClick={()=>send(playing?{type:"pause"}:{type:"play",backwards:reverse})}>
             {playing?<Pause/>:reverse?<RotateCcw/>:progress?<Play/>:<Layers/>}{label}</button>
           <label className="u2-track">
-            <input type="range" min={0} max={100} step={1} aria-label="分解进度" aria-valuetext={Math.round(progress*100)+"%"} value={Math.round(progress*100)}
+            <input disabled={p.shifting} type="range" min={0} max={100} step={1} aria-label="分解进度" aria-valuetext={Math.round(progress*100)+"%"} value={Math.round(progress*100)}
               onPointerDown={()=>send({type:"pause"})}
               onChange={e=>send({type:"seek",progress:Number(e.target.value)/100})}/>
             <output>{Math.round(progress*100)}%</output>

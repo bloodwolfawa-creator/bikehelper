@@ -3,7 +3,7 @@ import { CROWN, FRONT_AXLE, mm } from "../../engine/frameDatums";
 import { tolerance } from "../../v4/foundation/head";
 import type { Part } from "../../v4/foundation/contracts";
 
-// Schematic range for the split air fork, with clear arch and recessed lowers.
+// Schematic range for the split air and coil forks, with clear arch and recessed lowers.
 // The catalogue's nominal 120 mm travel is not a verified assembly limit.
 export const previewMm = 60;
 const leg = new Vector3(...CROWN).sub(new Vector3(...FRONT_AXLE)).normalize();
@@ -11,7 +11,7 @@ export const sliders = ["g1.arch", "g1.legL", "g1.legR"] as const;
 
 export function forkLimit(fork: Part, parts: ReadonlyMap<string, Part>) {
   if (fork.partId === "fork_rigid_carbon") return "rigid";
-  if (fork.partId === "fork_coil") return "unsplit-coil";
+  if (fork.partId === "fork_coil" && !parts.has("g1.legL")) return "unsplit-coil";
   // A dust seal is a child of the slider. It must inherit the stroke once.
   const expected = [
     ...sliders.map(id => [id, fork.partId]),

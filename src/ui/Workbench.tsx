@@ -217,24 +217,21 @@ export function Workbench({ parts }: { parts: AssemblyPart[] }) {
     <div className="hud">
       <div className="row">
         <Layers />
-        <strong>爆炸拆解</strong>
+        <strong>{s.cameraId && !s.filter && !s.cameraPreset && !s.fittingOverlay ? "局部分解" : "整车分解"}</strong>
         <span className="ml-auto mono">
           {s.explosion <= 0
-            ? "组装"
-            : s.explosion <= 0.5
-              ? "总成展开"
-              : "次级展开"}
+            ? "合拢"
+            : s.explosion === 1 ? "完全展开" : "展开中"}
         </span>
       </div>
       <Slider
-        label="整车爆炸度"
+        label="模型分解进度"
         value={s.explosion}
         onChange={(explosion) => patch({ explosion })}
       />
       <div className="scale">
-        <span>0 · 组装</span>
-        <span>50 · 总成</span>
-        <span>100 · 细拆</span>
+        <span>0 · 合拢</span>
+        <span>100 · 展开</span>
       </div>
       {armControl && (
         <Slider
@@ -267,7 +264,7 @@ export function Workbench({ parts }: { parts: AssemblyPart[] }) {
       {detail && (
         <button className="target" onClick={() => openBench(detail.id)}>
           <ScanLine />
-          进入 L2 · {detail.title}
+          打开调校台 · {detail.title}
         </button>
       )}
     </div>

@@ -16,7 +16,7 @@ try {
   browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || "msedge",
     headless: true,
-    args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+    args: process.argv.includes("--native")?[]:["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
   });
   for (const viewport of [{ width: 1366, height: 820 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport, hasTouch: viewport.width < 600 });

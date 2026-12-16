@@ -14,9 +14,7 @@ export default defineConfig({
           if (id.endsWith("/src/v4/integration/assets.json") || id.endsWith("/src/assets/systems/drive/rest.json")) return "bike-parts";
           if (id.endsWith("/three.core.js")) return "three-core";
           if (id.endsWith("/three.module.js")) return "three-renderer";
-          if (id.includes("/three-stdlib/")) return "three-addons";
           if (id.includes("/node_modules/react-dom/")) return "react-dom";
-          if (id.includes("/@react-three/fiber/")) return "react-three";
           // Knowledge packs stay out of the entry chunk; the safety pack and
           // the chapter markdown are only ever pulled in on demand.
           if (id.includes("/src/data/safety/chapters/")) return "safety-chapters";

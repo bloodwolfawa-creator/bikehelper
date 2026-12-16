@@ -19,6 +19,10 @@ const text:Record<string,string>={
   "g1.dialR":"拨片位于右肩座，表示前叉调节入口。",
   "g1.retainerR":"中央固定件将拨片保持在肩座上。",
   "g1.airL":"气盖位于左肩座上方，覆盖气阀位置。",
+  "g1.preloadL":"左肩旋钮表示弹簧预载调节入口。",
+  "g1.plugR":"右肩盖封闭叉腿上端。",
+  fork_coil:"弹簧叉的两支上管从叉肩伸入底筒，左肩为预载调节入口。",
+  fork_rigid_carbon:"硬叉通过两支固定叉腿把前轮连接到舵管。",
 };
 export function note(frame:Interaction){
   const id=frame.selectedId || "";
@@ -31,7 +35,8 @@ export function note(frame:Interaction){
   if(id.includes("rearBolt"))return "后夹螺栓用于夹紧舵管，随把立移动。";
   if(id.includes("wiper"))return "防尘唇围绕上管，减少灰尘进入底筒。";
   if(id.includes("upperTube"))return "上管从叉肩伸向底筒，为伸缩提供导向。";
+  if(id.includes("leg") && frame.order.includes("fork_rigid_carbon"))return "固定叉腿把叉肩连接到前轮轴。";
   if(id.includes("leg"))return "底筒容纳上管，下端连接前轮轴。";
   if(id.includes("seat"))return "肩座位于上管顶部，承载外部调节件。";
-  return "前叉连接转向部件与前轮，沿用旧模型。";
+  return "前叉连接转向部件与前轮。";
 }

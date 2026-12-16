@@ -4,7 +4,7 @@ import { driveMember } from "./anchors";
 import { align, jointDeltas } from "./alignment";
 import { inspect, type DriveGeometry, type Profile } from "./geometry";
 import { linkage } from "./linkage";
-import { secondPosition } from "./mounted";
+import { mountedDrive } from "./mounted";
 import { route, travel } from "./route";
 import { driveRates, solveDrive, TAU, type DriveInput } from "./solve";
 
@@ -44,7 +44,7 @@ function fixedRequest(p: Profile, input: DriveInput) {
  * are absolute deltas from rest, applied once by the sole compositor. */
 export function createA11Drive(geometry: DriveGeometry, { mounted = false } = {}) {
   let binding = inspect(geometry);
-  let second = mounted && binding.ok ? secondPosition(binding) : undefined;
+  let transmission = mounted && binding.ok && !binding.single ? mountedDrive(binding) : undefined;
   let input: FormalInput | undefined;
   let sample: FormalSample | undefined;
   let phase = rest();
@@ -55,7 +55,7 @@ export function createA11Drive(geometry: DriveGeometry, { mounted = false } = {}
 
   function replace(next: DriveGeometry) {
     binding = inspect(next);
-    second = mounted && binding.ok ? secondPosition(binding) : undefined;
+    transmission = mounted && binding.ok && !binding.single ? mountedDrive(binding) : undefined;
     cached = undefined;
     input = sample = undefined;
     restart = true;
@@ -86,6 +86,11 @@ export function createA11Drive(geometry: DriveGeometry, { mounted = false } = {}
         (input.selection?.["slot.drivetrain_rear"] ?? p.rear) !== p.rear)
       return stop("kit-mismatch");
     const conflict = [...paused, ...(input.pausedJoints ?? [])].some(id => driveMember(frame, p.ids, id));
+    if (transmission && !conflict) {
+      const current=transmission.step(input,elapsed);
+      sample=current.sample;
+      return current.offsets;
+    }
     let teeth = p.cogs[0].teeth, index = p.speeds - 1;
     let alignment: ReturnType<typeof align> = null;
     if (p.speeds === 11 && p.ring === 32) {
@@ -135,27 +140,20 @@ export function createA11Drive(geometry: DriveGeometry, { mounted = false } = {}
     const skipped = phase.crankRad !== linkedAt;
     phase = next;
     const blend = recovery * recovery * (3 - 2 * recovery);
-    const engaged = index===9 && teeth===45 ? second : undefined;
-    const joint = engaged?.joint ?? (alignment && linkage({ bAngle: alignment.bAngle * blend,
-      swing: alignment.swing * blend }, p.plane));
-    const joints = jointDeltas(p, joint, phase.crankRad, engaged);
+    const joint = alignment && linkage({ bAngle: alignment.bAngle * blend,
+      swing: alignment.swing * blend }, p.plane);
+    const joints = jointDeltas(p, joint, phase.crankRad);
     const seated = Number.isInteger(index) && (recovery === 1 || index === p.speeds - 1);
-    const candidate = seated ? engaged?.path ?? route(p, joint, index) : null;
+    const candidate = seated ? route(p, joint, index) : null;
     // Only the revised two-position assembly has clearance and a solved
     // cage angle on 45T. The independent tuner retains its old guard.
-    const interference = !engaged && !!candidate && teeth === 45 && p.cogs[0].teeth === 51;
+    const interference = !!candidate && teeth === 45 && p.cogs[0].teeth === 51;
     const path = interference ? null : candidate;
     if (path) {
       if (skipped) origin = phase.crankRad;
       linkedAt = phase.crankRad;
     }
-    const chain = path ? travel(p, path, (skipped ? 0 : links) + (engaged?.shift ?? 0)) : null;
-    if (chain && second && sample?.teeth !== teeth) {
-      // Re-seat to the nearest valley without advancing the wheel or pedals.
-      const period=TAU/teeth;
-      const target=phase.crankRad*p.ring/teeth + (engaged?.cogAngle ?? 0);
-      phase.cassetteRad=target+Math.round((phase.cassetteRad-target)/period)*period;
-    }
+    const chain = path ? travel(p, path, skipped ? 0 : links) : null;
     out.set(p.crank, new Matrix4().makeRotationZ(phase.crankRad));
     out.set(p.cog, new Matrix4().makeRotationZ(phase.cassetteRad));
     sample = { status: recovery < 1 ? "recovering" : "ok", phase, tuning, teeth, rates, joints,
@@ -168,8 +166,8 @@ export function createA11Drive(geometry: DriveGeometry, { mounted = false } = {}
   function feed(advance: number) {
     const p = binding;
     if (!mounted || !p.ok || sample?.chainStatus!=="active" || !sample.chain || !sample.teeth) return;
-    const engaged = sample.teeth===45 ? second : undefined;
-    const path = engaged?.path ?? route(p,null,p.speeds-1);
+    if(transmission)return transmission.project(advance);
+    const path = route(p,null,p.speeds-1);
     if (!path) return;
     const crank = phase.crankRad-advance*TAU/p.ring;
     const angle = -advance*TAU/sample.teeth;
@@ -177,8 +175,8 @@ export function createA11Drive(geometry: DriveGeometry, { mounted = false } = {}
       [p.crank,new Matrix4().makeRotationZ(crank)],
       [p.cog,new Matrix4().makeRotationZ(phase.cassetteRad+angle)]
     ]);
-    return { offsets, angle, joints: jointDeltas(p,engaged?.joint ?? null,crank,engaged),
+    return { offsets, angle, joints: jointDeltas(p,null,crank),
       track: travel(p,path,sample.chain.phase+advance) };
   }
-  return { replace, update, motion, feed, get secondReady(){ return !!second; }, get sample() { return sample; } };
+  return { replace, update, motion, feed, get transmission(){ return transmission; }, get sample() { return sample; } };
 }

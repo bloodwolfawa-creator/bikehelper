@@ -5,6 +5,7 @@ import {
 import type { Unit } from "../../engine/sceneTypes";
 import type { Body } from "./body";
 import type { Model } from "../head/model";
+import { FinishBatches } from "./finishBatches";
 import { decorate, wordmark, type Surface } from "./finishLivery";
 
 // sRGB swatches describe paint only. Material type, engineering limits and part IDs
@@ -120,13 +121,18 @@ function classify(unit: Unit, mesh: Mesh): [Binding["zone"], Binding["surface"]]
   if (unit.id === "frame.down_tube") return ["frame", "downtube"];
   if (unit.id.startsWith("frame.")) return ["frame", "enamel"];
   if (mesh.name === "rim" && mesh.userData.wheel) return ["rim", "rim"];
-  if (key === "legL" || key === "legR") return ["fork", "lower"];
+  if (key === "legL" || key === "legR") {
+    if (mesh.name === "lower") return ["fork", "lower"];
+    if (mesh.name === "blade") return ["fork", "rigid"];
+    return; // Metal axle ends keep their original surface.
+  }
   if (key === "arch" || mesh.name === "crown") return ["fork", "enamel"];
   if (unit.id === "fork_rigid_carbon") return ["fork", "rigid"];
   if (unit.id === "fork_coil" || unit.id === "suspension_fork") return ["fork", "bakedFork"];
 }
 
 export class BikeFinish {
+  private batches = new FinishBatches();
   compare = false;
   private readonly bindings: Binding[] = [];
   private readonly cleanup: (() => void)[] = [];
@@ -169,7 +175,10 @@ export class BikeFinish {
       });
     };
     model.units.forEach(bind);
-    for (const { unit } of body.items) bind(unit);
+    for (const { unit } of body.items) {
+      bind(unit);
+      if (unit.mesh.children.length) this.batches.add(unit, mesh=>classify(unit,mesh)?.[1] ?? "");
+    }
     this.shadow = contact(scene, tyres);
     this.label = wordmark();
   }
@@ -180,7 +189,9 @@ export class BikeFinish {
     this.shadow?.update(progress);
     const swaps: Binding[] = [];
     try {
+      this.batches.begin();
       for (const b of this.bindings) {
+        if (!b.mesh.visible) continue;
         const source = b.mesh.material;
         const id = b.zone === "hardware" || this.compare ? "original" : preference[b.zone];
         if ((id === "original" && b.zone !== "hardware") || !(source instanceof MeshStandardMaterial)) continue;
@@ -215,11 +226,13 @@ export class BikeFinish {
       }
       drawScene();
     } finally {
+      this.batches.end();
       for (const b of swaps) b.mesh.material = b.source!;
     }
   }
 
   release() {
+    this.batches.dispose();
     for (const b of this.bindings) b.copy?.dispose();
     this.bindings.length = 0;
     this.shadow?.release();

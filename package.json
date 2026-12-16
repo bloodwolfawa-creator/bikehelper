@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "vite build && node scripts/generate-sw-manifest.mjs",
     "typecheck": "tsc --noEmit",
-    "test:browser": "node scripts/browser-check.mjs",
+    "test:render": "node scripts/v4-render-check.mjs",
+    "test:benches": "node scripts/browser-check.mjs",
+    "test:browser": "npm run test:browser:v4 && npm run test:studio && npm run test:panels && npm run test:benches",
+    "test:shift": "node scripts/v4-shift-check.mjs",
+    "test:head": "node scripts/v4-head-check.mjs",
     "test:browser:v4": "node scripts/browser-check-v4.mjs",
     "test:studio": "node scripts/v4-studio-check.mjs",
     "test:matrix": "node scripts/v4-matrix.mjs",
@@ -20,8 +24,6 @@
     "build:preview": "node scripts/build-preview.mjs"
   },
   "dependencies": {
-    "@react-three/drei": "10.1.2",
-    "@react-three/fiber": "9.1.2",
     "lucide-react": "0.511.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",

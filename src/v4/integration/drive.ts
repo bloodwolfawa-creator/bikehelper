@@ -5,11 +5,7 @@ import type { AssemblyPart } from "../../data/assembly";
 import { InstancedMesh, Matrix4 } from "three";
 import { createA11Drive } from "../../motion/drive/formal";
 import { prepareFeed } from "../../motion/drive/feed";
-import { createDrive } from "../../motion/drive";
-import { FRONT, REAR } from "../../motion/drive/solve";
-import { RD_B, RD_B_AXIS } from "../../engine/bike";
-import { BB, CHAIN_Z, REAR_X, AXLE_Y } from "../../engine/frameDatums";
-import type { Vec3 } from "../../data/schema";
+import { poseFrontDerailleur } from "../../engine/variants/drivetrainFront";
 import type { Interaction, Part } from "../foundation/contracts";
 import type { Item } from "./systems";
 
@@ -18,39 +14,22 @@ export async function equipment(selection:Record<string,string>,parts:AssemblyPa
   const width=rearHalfWidthFor(parts[0].geometryHints);
   const quick=width===QR_REAR_HALF_WIDTH && selection["slot.wheelset"]==="wheelset_275_qr_tube" &&
     ["full_sus_horst_29","hardtail_alloy_29"].includes(selection["slot.rear_frame"]);
-  if(width!==REAR_HALF_WIDTH && !quick)return;
+  if(width!==REAR_HALF_WIDTH && !quick)throw Error("Unsupported V4 rear axle width");
   const key=configs.find(k=>frozen[k].every(a=>!a.variantId || selection[a.slotId]===a.variantId));
-  return key ? buildDrive(key,detail,quick) : undefined;
+  if(!key)throw Error("Missing V4 drivetrain anchors");
+  return buildDrive(key,detail,quick);
 }
 
-// B0 draw roots are baked. Expose the measured mechanical pivots as parents
-// and preserve every child's original world matrix, including all four chains.
-export function registerDrive(selection:Record<string,string>,items:Item[],anchors:Part[],
+// Each visible piece uses the same pivot as the chain solver.
+export function registerDrive(_selection:Record<string,string>,items:Item[],anchors:Part[],
   mount:(child:string,parent:string)=>void,recipe?:readonly Part[]){
-  if(recipe){
-    const active=recipe.filter(p=>p.partId!=="frame_main");
-    for(const p of active)anchors.push({...p,mates:[]});
-    for(const p of active){
-      mount(p.partId,p.parentId??"frame_main");
-      for(const i of items)if(i.unit.id===p.partId)mount(i.anchor.partId,p.partId);
-    }
-    return;
+  if(!recipe)throw Error("Missing V4 drive recipe");
+  const active=recipe.filter(p=>p.partId!=="frame_main");
+  for(const p of active)anchors.push({...p,mates:[]});
+  for(const p of active){
+    mount(p.partId,p.parentId??"frame_main");
+    for(const i of items)if(i.unit.id===p.partId)mount(i.anchor.partId,p.partId);
   }
-  if(selection["slot.drivetrain_front"]!==FRONT || selection["slot.drivetrain_rear"]!==REAR)return;
-  function pivot(id:string,parent:string,centre:Vec3,variant:string,axis:Vec3=[0,0,1]){
-    const roots=items.filter(i=>i.unit.id===id);
-    if(!roots.length)throw Error("Missing drive draw root "+id);
-    anchors.push({...roots[0].anchor,partId:id,axisLocal:axis,variantId:variant,mates:[],
-      world:new Matrix4().makeTranslation(...centre).toArray()});
-    mount(id,parent);
-    for(const i of roots)mount(i.anchor.partId,id);
-  }
-  pivot("bottom_bracket","frame_main",BB,FRONT);
-  pivot("crankset_1x","bottom_bracket",BB,FRONT);
-  pivot("pedals","crankset_1x",BB,FRONT);
-  pivot("cassette","frame_main",[REAR_X,AXLE_Y,CHAIN_Z],REAR);
-  pivot("chain_1x","frame_main",[BB[0],BB[1],CHAIN_Z],REAR);
-  pivot("rear_derailleur","frame_main",RD_B,REAR,RD_B_AXIS);
 }
 
 type Equipment=Awaited<ReturnType<typeof equipment>>;
@@ -62,17 +41,16 @@ const recipes:Record<string,[number,string]>={
   single_speed:[108,"32T / 18T · 单速"]
 };
 export function driveFor(selection:Record<string,string>,items:Item[],lease:Equipment,assembled:Interaction){
-  const drive=lease?createA11Drive(lease, { mounted: true }):createDrive();
-  const config=lease?.config??"default_11s_1x";
+  const drive=createA11Drive(lease,{mounted:true});
+  const config=lease.config;
   const recipe=recipes[config];
   const chains=items.filter(i=>["chain_1x","chain_12s"].includes(i.unit.id)).map(i=>i.unit.mesh)
     .filter((m):m is InstancedMesh=>m instanceof InstancedMesh)
     .map(mesh=>({mesh,rest:Array.from({length:mesh.count},(_,i)=>{
       const m=new Matrix4();mesh.getMatrixAt(i,m);return m;
     })}));
-  let supported=!!recipe && (!!lease || selection["slot.drivetrain_front"]===FRONT &&
-    selection["slot.drivetrain_rear"]===REAR) && chains.length===4 && chains.every(c=>c.rest.length===recipe[0]);
-  const joints=(lease?.units??[]).flatMap(u=>(u.subParts??[]).map(({id,object})=>{
+  let supported=!!recipe && chains.length===4 && chains.every(c=>c.rest.length===recipe[0]);
+  const joints=lease.units.flatMap(u=>(u.subParts??[]).map(({id,object})=>{
     if(object.matrixAutoUpdate)object.updateMatrix();
     object.matrixAutoUpdate=false;
     return {id,object,rest:object.matrix.clone()};
@@ -80,14 +58,19 @@ export function driveFor(selection:Record<string,string>,items:Item[],lease:Equi
   const tmp=new Matrix4();
   let moved=false, cadenceRpm=60, reseat=false;
   const ring=config.includes("front_2x")?36:32, primary=config==="single_speed"?18:51;
-  let teeth=primary;
+  const transmission=drive.transmission;
+  const frontCage=items.find(i=>i.unit.id==="front_derailleur")?.unit.mesh;
+  const gearing=supported?(transmission?.gearing??{
+    ring,rings:[ring],teeth:primary,options:[primary],shifting:false,from:primary,to:primary,target:primary,
+    progress:1,ringProgress:1,ringTarget:ring,frontTravel:0,ratio:ring/primary
+  }):undefined;
   function update(dt:number,running:boolean){
     drive.update({selection,dt,mode:running?"run":"paused",cadenceRpm,
-      params:config==="default_11s_1x"?{gearIndex:teeth===45?9:10,highLimit:0,lowLimit:10,bGapMm:9}:{}});
+      params:config==="default_11s_1x"?{gearIndex:10,highLimit:0,lowLimit:10,bGapMm:9}:{}});
   }
   // Check the actual combined tree, including the two hidden shifter
   // anchors. A nominal part count cannot establish a closed working loop.
-  if(lease && supported){
+  if(supported){
     update(0,false);
     drive.motion({...assembled,progress:0,level:"assembly",selectedId:null},new Set());
     supported=drive.sample?.status==="ok" && drive.sample.chainStatus==="active";
@@ -96,6 +79,8 @@ export function driveFor(selection:Record<string,string>,items:Item[],lease:Equi
   function motion(frame:Interaction,blocked:ReadonlySet<string>,dt:number,running:boolean){
     if(!supported)return new Map<string,Matrix4>();
     started=true;
+    installed=undefined;
+    wound=undefined;
     reseat=false;
     update(dt,running);
     const paused=frame.progress>0?new Set([...blocked,config.includes("12s")?"chain_12s":"chain_1x"]):blocked;
@@ -103,6 +88,7 @@ export function driveFor(selection:Record<string,string>,items:Item[],lease:Equi
     const sample=drive.sample,chain=sample?.chain;
     const deltas=sample && "joints" in sample ? sample.joints : undefined;
     applyJoints(deltas);
+    if(frontCage && gearing)poseFrontDerailleur(frontCage,gearing.frontTravel);
     applyChain(chain);
     return offsets;
   }
@@ -124,47 +110,83 @@ export function driveFor(selection:Record<string,string>,items:Item[],lease:Equi
     }
     moved=!!chain;
   }
-  const canFeed = supported && "feed" in drive;
+  const canFeed = supported;
   let feed: ReturnType<typeof prepareFeed> | undefined;
+  // The first disassembly can use the existing installation matrices.
+  // After any riding/gear update, read back the new seated positions instead.
+  let installed=canFeed?prepareFeed(chains.map(c=>c.rest)):undefined;
+  const track=chains.map(c=>c.rest.map(()=>new Matrix4()));
+  type Feed=ReturnType<typeof prepareFeed>;
+  type Pose=NonNullable<ReturnType<typeof drive.feed>>;
+  function layOut(f:Feed,p:number,pose:Pose,output:Matrix4[][]){
+    for(let k=0;k<chains.length;k++){
+      const {rest}=chains[k];
+      for(let i=0;i<rest.length;i++)output[k][i].multiplyMatrices(pose.track.deltas[k][i],rest[i]);
+    }
+    f.layOut(p,output);
+  }
+  // The free strand has a fixed shape once the last link clears the
+  // sprockets. Compile it with the installation. Moving the pedals or
+  // changing gear invalidates it, zooming or reversing the slider does not.
+  function endPose(f:Feed){
+    const pose=drive.feed(f.travel(f.woundAt));
+    if(!pose)return;
+    const coil=chains.map(c=>c.rest.map(()=>new Matrix4()));
+    layOut(f,f.woundAt,pose,coil);
+    return {pose,coil};
+  }
+  let wound=installed && endPose(installed);
   function release(p:number) {
-    if (!canFeed || !("feed" in drive)) return;
-    if (p<=0) {
-      if (feed) {
+    if(!canFeed)return;
+    if(p<=0){
+      if(feed){
         const sample=drive.sample;
         applyJoints(sample?.joints);
         applyChain(sample?.chain);
-        for (const {mesh} of chains) mesh.computeBoundingSphere();
+        for(const {mesh} of chains)mesh.computeBoundingSphere();
         feed=undefined;
       }
       return;
     }
-    feed??=prepareFeed(chains.map(({mesh,rest})=>rest.map((_,i)=>{
+    feed??=installed??prepareFeed(chains.map(({mesh,rest})=>rest.map((_,i)=>{
       const m=new Matrix4();mesh.getMatrixAt(i,m);return m;
     })));
-    const preview=drive.feed(feed.travel(p));
-    if (!preview) return;
+    const complete=p>=feed.woundAt;
+    if(complete)wound??=endPose(feed);
+    const preview=complete?wound?.pose:drive.feed(feed.travel(p));
+    if(!preview)return;
     applyJoints(preview.joints);
-    const track=chains.map(({rest},k)=>rest.map((m,i)=>
-      new Matrix4().multiplyMatrices(preview.track.deltas[k][i],m)));
-    feed.layOut(p,track);
-    for (const [k,{mesh}] of chains.entries()){
-      track[k].forEach((m,i)=>mesh.setMatrixAt(i,m));
+    if(!complete)layOut(feed,p,preview,track);
+    const {strand,hardware,out}=feed.translation(p);
+    for(let k=0;k<chains.length;k++){
+      const mesh=chains[k].mesh;
+      for(let i=0;i<mesh.count;i++){
+        if(!complete){mesh.setMatrixAt(i,track[k][i]);continue}
+        tmp.copy(wound!.coil[k][i]);
+        tmp.elements[13]+=feed.loose(k,i)?hardware:strand;
+        tmp.elements[14]+=out;
+        mesh.setMatrixAt(i,tmp);
+      }
       mesh.instanceMatrix.needsUpdate=true;
       mesh.computeBoundingSphere();
     }
     return preview;
   }
-  const dual = "secondReady" in drive && drive.secondReady && selection["slot.rear_frame"]==="hardtail_alloy_29";
-  const options:readonly number[] = dual?[primary,45]:[primary];
-  const gearing=supported?{ring,get teeth(){return teeth},options}:undefined;
-  return {legacyChain:!lease,supported,motion,gearing,canFeed,release,
-    get label(){return teeth===45?"32T / 45T · 1×11":recipe?.[1]},
+  function restoreGear(front:number,rear:number){
+    if(!gearing || gearing.shifting)return false;
+    if(front===gearing.ring && rear===gearing.teeth)return true;
+    if(!transmission)return false;
+    if(feed)release(0);
+    reseat=transmission.restore(front,rear);
+    return reseat;
+  }
+  return {supported,motion,gearing,canFeed,release,restoreGear,
+    get label(){return gearing?gearing.ring+"T / "+gearing.teeth+"T · "+recipe[1].split(" · ")[1]:recipe?.[1]},
     get reseat(){return reseat},
-    setTeeth(value:number){
-      if(!supported || !options.includes(value))return false;
-      if(teeth!==value){teeth=value;reseat=true}
-      return true;
-    },
+    setTeeth(value:number){return restoreGear(gearing?.ring??ring,value)},
+    setRing(value:number){return restoreGear(value,gearing?.teeth??primary)},
+    shiftTo(value:number){return !!gearing && !!transmission?.request(gearing.ring,value)},
+    shiftRingTo(value:number){return !!gearing && !!transmission?.request(value,gearing.teeth)},
     get cadenceRpm(){return cadenceRpm},
     setCadence(rpm:number){
       if(Number.isFinite(rpm))cadenceRpm=Math.max(30,Math.min(100,Math.round(rpm)));

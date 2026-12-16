@@ -139,6 +139,19 @@ function detailLens(frame: Interaction, lens: Lens, options: FitOptions): Lens {
   return lens;
 }
 
+// During a scrub the lens and anchor matrices change every frame. Reuse only
+// the vector storage for this viewport, never measurements or a previous pose.
+// The synchronous solver returns independent numeric tuples.
+const scratch = new WeakMap<Rect, { live: Vector3[]; rest: Vector3[] }>();
+function appendBox(output: Vector3[], pool: Vector3[], min: Vec3, max: Vec3, delta?: Matrix4) {
+  if (max[0] < min[0] || max[1] < min[1] || max[2] < min[2]) return;
+  for (let i = 0; i < 8; i++) {
+    const v = pool[output.length] ??= new Vector3();
+    v.set(i & 4 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 1 ? max[2] : min[2]);
+    output.push(delta ? v.applyMatrix4(delta) : v);
+  }
+}
+
 /** Use via F1 compose only. All points must be in the same space as Part.world. */
 export function createFit(input: Lens, options: FitOptions = {}): NonNullable<Adapters["fit"]> {
   return (frame, world) => {
@@ -150,15 +163,21 @@ export function createFit(input: Lens, options: FitOptions = {}): NonNullable<Ad
     const datum = !points.length && frame.level !== "assembly" && frame.progress > 0
       ? frame.anchors.find(p => p.partId === "headset_assembly" &&
         (!options.focus || options.focus.has(p.partId))) : undefined;
+    let pool = scratch.get(frame.safeArea);
+    if (!pool) {
+      pool = { live: [], rest: [] };
+      scratch.set(frame.safeArea, pool);
+    }
     const restPoints: Vector3[] = [];
+    const rest = new Matrix4(), delta = new Matrix4();
     for (const p of frame.anchors) {
       if (options.focus && !options.focus.has(p.partId)) continue;
       const pose = world.get(p.partId);
-      const rest = new Matrix4().fromArray(p.world);
+      rest.fromArray(p.world);
       if (!pose || !rest.determinant()) throw new Error("Missing pose or singular anchor " + p.partId);
-      const box = new Box3(new Vector3(...p.visibleBox.min), new Vector3(...p.visibleBox.max));
-      if (datum) restPoints.push(...corners(box));
-      points.push(...corners(box, pose.clone().multiply(rest.invert())));
+      const { min, max } = p.visibleBox;
+      if (datum) appendBox(restPoints, pool.rest, min, max);
+      appendBox(points, pool.live, min, max, delta.multiplyMatrices(pose, rest.invert()));
     }
     const pin = datum && {
       reference: new Vector3().fromArray(datum.world, 12),

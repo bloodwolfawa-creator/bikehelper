@@ -3,7 +3,7 @@ import { previewMm } from "../../motion/fork";
 import { Studio,Quick,type Destination,type Tool } from "./Studio";
 import {positionText,warningText} from "./presentation";
 import "../../styles/workshop.css";
-import {useLayoutEffect, useReducer, useRef, useState} from "react";
+import {useLayoutEffect, useMemo, useReducer, useRef, useState} from "react";
 import {U3Shell,measureU3,observeU3,type Command,type Navigation} from "../../ui/shell/u3";
 import {markRear,type RearEvent} from "../../features/link";
 import type {Scene} from "../../features/link/main";
@@ -25,6 +25,7 @@ import "./explore.css";
 const views=[["side","正侧"],["front","斜前"],["rear","侧后"],["joint","接合处"]];
 const empty:never[]=[];
 interface Props{
+  showCompare:boolean;
   openDesk:(to:Destination)=>void;
   releases:{current:Returns};
   initial?:BikeView;
@@ -37,10 +38,10 @@ interface Props{
   guide:(bike:Bike)=>void;
   message:string;
 }
-export default function Explore({openDesk,nav,active,attach,initial,event,scene,ready,guide,message,releases}:Props){
+export default function Explore({showCompare,openDesk,nav,active,attach,initial,event,scene,ready,guide,message,releases}:Props){
   const [tab,choose]=useState<Tool>("action");
   const isVisit=scene.surface==="focus";
-  useLayoutEffect(()=>{if(nav.panel!=="tools")choose("action")},[nav.panel]);
+  useLayoutEffect(()=>{if(showCompare)choose("compare");else if(nav.panel!=="tools")choose("action")},[nav.panel,showCompare]);
   const canvas=useRef<HTMLCanvasElement>(null);
   const [bike,setBike]=useState<Bike>();
   const [error,setError]=useState("");
@@ -50,7 +51,8 @@ export default function Explore({openDesk,nav,active,attach,initial,event,scene,
   const [retry,reload]=useReducer(n=>n+1,0);
   const visit=scene.surface==="focus"?event:undefined;
   const selection=useView(s=>s.slotSelection);
-  const reason=resolveRear(selection,visit?.context.step??1).reason;
+  const step=visit?.context.step??1;
+  const reason=useMemo(()=>resolveRear(selection,step).reason,[selection,step]);
   useLayoutEffect(()=>{
     if(!active){setBike(undefined);return}
     setError("");
@@ -116,9 +118,9 @@ export default function Explore({openDesk,nav,active,attach,initial,event,scene,
   const frontIssue=bike?.detail==="builtin"
     ? fork===forks[0].variantId?"简化车头缺少独立支点，转向和气叉压缩已停用。":"简化车头缺少独立支点，转向已停用。"
     : bike?.motion?.brake?.status.front.gap?"前刹缺少支点，转向和前刹已停用。":"";
-  const tools=<div className="i-panel">
+  const tools=nav.panel!=="tools"?null:<div className="i-panel">
     <details><summary>快速换件与定位</summary>
-    <div className="i-row"><select aria-label="前叉" value={fork} onChange={e=>void bike?.load(e.target.value)}>
+    <div className="i-row"><select disabled={bike?.shifting} aria-label="前叉" value={fork} onChange={e=>void bike?.load(e.target.value)}>
       {forks.map((v,i)=><option key={v.variantId} value={v.variantId}>{["气压叉","弹簧叉","硬叉"][i]}</option>)}
     </select>
     </div>
@@ -126,7 +128,7 @@ export default function Explore({openDesk,nav,active,attach,initial,event,scene,
       {["saddle.rail_left","seatpost.collar","frame.head_tube"].map(k=>group.a&&
         <button data-u2-pick="" key={k} aria-pressed={id===k} onClick={()=>{bike!.select(k);bike!.level("part");bike!.view()}}>{group.a.labels[k]}</button>)}
     </div>
-    <div className="i-row"><select aria-label="轮组配置" value={wheelset} onChange={e=>void bike!.load(fork,e.target.value)}>
+    <div className="i-row"><select disabled={bike?.shifting} aria-label="轮组配置" value={wheelset} onChange={e=>void bike!.load(fork,e.target.value)}>
       {wheelsets.map((v,i)=><option key={v} value={v}>{["29″ 有内胎","27.5″ 快拆","29″ 真空"][i]}</option>)}
     </select>
     {group.wheels.anchors.filter(a=>a.role===(wheelset===wheelsets[2]?"cap":"axle")).map(a=>
@@ -148,21 +150,13 @@ export default function Explore({openDesk,nav,active,attach,initial,event,scene,
       <label>转向 {bike.actual.angleDeg}°
         <input type="range" aria-label="转向角度" disabled={!!f.progress || !bike.steeringAvailable} min={-45} max={45} value={bike.actual.angleDeg}
           onChange={e=>bike.setFront({angleDeg:Number(e.target.value)})}/></label>
-      {fork===forks[0].variantId && <label>气叉压缩示意 {bike.actual.compressionMm} mm
-        <input type="range" aria-label="气叉压缩" disabled={!!f.progress || !bike.steeringAvailable} min={0} max={previewMm} step={.5} value={bike.actual.compressionMm}
+      {fork!==forks[2].variantId && <label>{fork===forks[0].variantId?"气叉":"弹簧叉"}压缩示意 {bike.actual.compressionMm} mm
+        <input type="range" aria-label={fork===forks[0].variantId?"气叉压缩":"弹簧叉压缩"} disabled={!!f.progress || !bike.steeringAvailable} min={0} max={previewMm} step={.5} value={bike.actual.compressionMm}
           onChange={e=>bike.setFront({compressionMm:Number(e.target.value)})}/></label>}
       <div className="i-row"><button disabled={!!f.progress || !bike.steeringAvailable} onClick={()=>bike.setFront({angleDeg:0,compressionMm:0})}>回正</button>
         {!frontIssue && <span>拆解时回正，合拢后恢复。行程仅为示意。</span>}</div>
     </div>}
     {bike?.inspect.detached&&<p role="status">有选件已移出。请在「观察」中回装或重置后再演示踩踏。</p>}
-    {group?.drive.supported && <><div className="i-row">
-      <button onClick={()=>bike!.toggleDrive()} disabled={!bike?.riding&&(!!f?.progress||!!bike?.inspect.detached)} aria-pressed={bike?.riding}>
-        {bike?.riding?"停止踩踏":"演示踩踏"}</button>
-      {bike?.motion?.brake?.rear.chain && (bike.riding || bike.coasting) &&
-        <button disabled={!!f?.progress} onClick={()=>bike.toggleCoast()} aria-pressed={bike.coasting}>
-          {bike.coasting?"停止滑行":"停止踩踏并滑行"}</button>}
-      <span>{group.drive.gearing?group.drive.gearing.ring+"T / "+group.drive.gearing.teeth+"T":group.drive.label} · {bike?.coasting?"后轮滑行":group.drive.cadenceRpm+" rpm"} {f?.progress?"· 拆解暂停":""}</span>
-    </div><p>{bike?.motion?.brake?.rear.chain?"合拢后可看曲柄、飞轮与后轮联动。":"合拢后可看曲柄与飞轮联动。"}{group.drive.legacyChain?"简化链条联动，后拨静止。":"整车齿位与调校台的模拟落档分别演示。"}</p></>}
     {group?.drivetrain && !group.drive.supported && <p>此配置未通过固定齿位闭合检查，传动保持静止。</p>}
     {bike?.motion && <div className="i-front">
       {bike.motion.rearNotice && <p role="status" className="i-unbound" id="rear-notice">{bike.motion.rearNotice}</p>}
@@ -176,7 +170,7 @@ export default function Explore({openDesk,nav,active,attach,initial,event,scene,
             onChange={e=>bike.setPressure(side,Number(e.target.value))}/>
         </label>
       })}
-      <p>管线连接刹把与卡钳，沿示意路径随转向变化。局部查看或分解时收起。前轮无转速输入。</p>
+      <p>线管按配置连接手把控制件与执行机构，随转向变化。局部查看或分解时收起。前轮无转速输入。</p>
     </div>}
     {bike&&<div className="i-row">{["前","后"].map((side,i)=>{
       const k="brake_rotor_"+(i?"rear":"front")+"/bolt-0";
@@ -193,7 +187,7 @@ export default function Explore({openDesk,nav,active,attach,initial,event,scene,
       动画仅用于辨认零件，不能作为实车拆卸路线。没有提示的区段也未验证连续间隙。
     </p>}
     <p>拖动旋转，滚轮或双指缩放。复位视角保留进度，合拢回到整车。</p>
-    <p>气叉为同族示意，另两叉与车把、把立沿用旧造型。碗组非比例，间隙和材质未标定。杆长、牙距及孔径为结构示意，不展示内部锚固。制动管线仅说明连接关系。硬尾、软尾与座组均为结构示意。轮胎、花鼓和辐条为示意。{gears||group?.drivetrain?"后拨与飞轮为分件示意。":"本配置传动沿用旧件。"}拆解时传动分层，碟片随轮，卡钳先移开。</p></details>
+    <p>前叉、把立和碗组用于展示相邻件的配合，间隙和材质未标定。杆长、牙距及孔径为结构示意，不展示内部锚固。刹车和控制线管仅示意连接关系。硬尾、软尾与座组均为结构示意。轮胎、花鼓和辐条为示意。{gears||group?.drivetrain?"后拨与飞轮为分件示意。":"当前配置采用简化传动。"}拆解时传动分层，碟片随轮，卡钳先移开。</p></details>
   </div>;
   function send(action:Command){
     if(action.type==="guide" && bike)return guide(bike);
@@ -202,6 +196,7 @@ export default function Explore({openDesk,nav,active,attach,initial,event,scene,
     if(action.type==="retry"){setBike(undefined);reload();return}
     if(action.type==="resume"){nav.close();return}
     if(!bike || !bike.frame)return;
+    if(bike.shifting && ["play","seek","level"].includes(action.type))return;
     switch(action.type){
       case "pause":return bike.stop();
       case "play":if(bike.inspect.detached)bike.inspect.reset();bike.stop();return bike.play(false,action.backwards);
@@ -231,16 +226,19 @@ export default function Explore({openDesk,nav,active,attach,initial,event,scene,
   ].join(" · ");
   const context=visit?.context;
   const free=context && context.step===null;
+  // Keep the floating controls stable while only the scrub position changes.
+  const quick=useMemo(()=>bike&&group&&<Quick bike={bike} locked={isVisit} go={t=>{choose(t);bike.stop();nav.open("tools")}}/>,
+    [bike,group,id,isVisit,nav,bike?.inspect.labelled,group?.drive.supported]);
   return <div id="i1">
-    <U3Shell nav={nav} parts={bike?.parts??empty} selected={id??""} level={f?.level??"assembly"}
+    <U3Shell shifting={bike?.shifting} nav={nav} parts={bike?.parts??empty} selected={id??""} level={f?.level??"assembly"}
       progress={f?.progress??0} playing={!!bike?.playing} backwards={!!bike?.backwards}
       manual={f?.camera==="manual"} loading={active&&!f} error={active?(error||bike?.error):undefined}
-      send={send} explanation={line}
+      send={send} explanation={bike?.shifting?(bike.riding?"正在换挡，落链后可继续拆解。":"换挡已暂停。打开操作面板，继续踩踏后完成换挡。"):line}
       guideAvailable={!visit && id===rear && !missing && !reason}
       context={context?.step?{name:"后拨指南",step:context.step,total:context.total}:undefined}
       unavailable={message || (stale?"配置已变化，旧参数已失效。":(visit||id===rear)?reason || (missing?"当前整车没有可用的后拨锚点。":""):"")}
       profile={profile} returnLabel={scene.returnLabel}
-      quick={bike&&f&&<Quick bike={bike} locked={isVisit} go={t=>{choose(t);bike.stop();nav.open("tools")}}/>}
+      quick={quick}
       tools={bike&&f&&group?<Studio bike={bike} tab={tab} choose={choose} open={openDesk} close={nav.close} locked={isVisit}>{tools}</Studio>:tools} canvas={active?<canvas ref={canvas} aria-label="整车拆看"/>:null}
       notice={<>
         {location.protocol!=="file:" && <OfflineStatusBadge/>}

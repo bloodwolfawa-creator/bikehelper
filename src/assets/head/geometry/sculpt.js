@@ -7,32 +7,7 @@ import { FRONT_AXLE, forkLeg } from '../../../engine/frameDatums'
 
 // One educational part can own several render surfaces. Keep provenance separate
 // from ownership: a crown race follows the fork but remains a schematic ring.
-// Only the portion of the old crown under the stack is relevant. Clip
-// triangles laterally: B0's crossbar can span the whole width without
-// a single vertex in the central strip. Outboard knobs must not lift it.
-function crownHeight(geometry) {
-  const p=geometry.attributes.position, ix=geometry.index
-  const base=v(CROWN), width=.084
-  const vertex=i=>new T.Vector3().fromBufferAttribute(p,ix?ix.getX(i):i).sub(base)
-  let top=-Infinity
-  for(let i=0;i<(ix?.count??p.count);i+=3){
-    const tri=[vertex(i),vertex(i+1),vertex(i+2)]
-    for(let j=0;j<3;j++){
-      const a=tri[j], b=tri[(j+1)%3]
-      if(Math.abs(a.z)<=width) top=Math.max(top,a.dot(U))
-      for(const edge of [-width,width]){
-        if((a.z-edge)*(b.z-edge)<0){
-          const t=(edge-a.z)/(b.z-a.z)
-          top=Math.max(top,a.clone().lerp(b,t).dot(U))
-        }
-      }
-    }
-  }
-  if(!Number.isFinite(top))throw Error('No B0 crown in seat region')
-  return top
-}
-
-export function sculpt(low, legacy) {
+export function sculpt(low, variant) {
   const pieces = new Map()
   const put = (id, mesh, pivot, axis = U) => {
     if (!pieces.has(id)) pieces.set(id, { meshes: [], pivot, axis: axis.toArray() })
@@ -54,22 +29,18 @@ export function sculpt(low, legacy) {
   tag('cap')
   support(sink)
 
-  let seat = .0546
-  if (legacy) {
-    // Retain both B0 alternatives byte-for-byte. Use their actual support
-    // envelope instead of sinking a Judy-specific ring into the old crown.
-    seat = crownHeight(legacy.geometry)
-    put('fork', legacy, CROWN)
-    // Keep the steerer separate from the old solid crown.
-    tag('steerer',at(CROWN,U,seat))
-    layer('body').rod(anchor,axis(.186),.0335,'#344151',undefined,48)
-  } else {
-    const root = makeFork(low)
+  const seat = .0546
+  {
+    const root = makeFork(low,variant)
     root.updateMatrixWorld(true)
     const meshes = []
     root.traverse(m => { if(m.isMesh) meshes.push(m) })
     const legAxis = v(CROWN).sub(v(FRONT_AXLE)).normalize()
     const legParts = {
+      'axle end':['leg',.283], blade:['leg',.283],
+      'preload dial':['preload',-.025], 'dial lobe':['preload',-.025],
+      'dial register':['preload',-.025], 'dial pointer':['preload',-.025],
+      'cap plug':['plug',-.025], 'cap hex':['plug',-.025],
       stanchion:['upperTube',.072], lower:['leg',.283], wiper:['wiper',.283],
       garter:['wiper',.283], seat:['seat',-.020],
       adjuster:['dial',-.025], 'blue inlay':['dial',-.025], centre:['dial',-.025],
