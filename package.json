@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build && node scripts/generate-sw-manifest.mjs",
     "typecheck": "tsc --noEmit",
-    "test:browser": "node scripts/browser-check.mjs"
+    "test:browser": "node scripts/browser-check.mjs",
+    "test:browser:v4": "node scripts/browser-check-v4.mjs"
   },
   "dependencies": {
     "@react-three/drei": "10.1.2",
