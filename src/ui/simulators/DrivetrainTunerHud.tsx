@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import "../../styles/sim-controls.css";
 import "../../styles/sim-drivetrain.css";
 import { patch } from "../../state";
 import { useRearGuide } from "../../tuning/guideAdapter";
@@ -121,7 +122,7 @@ function Control({
 }: {
   label: string;
   readout: React.ReactNode;
-  hint: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -131,7 +132,7 @@ function Control({
         {readout}
       </div>
       {children}
-      <p className="bh-tuner-ctrl__hint bh-dt-hint">{hint}</p>
+      {hint && <p className="bh-tuner-ctrl__hint bh-dt-hint">{hint}</p>}
     </section>
   );
 }
@@ -182,17 +183,11 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
     onChange(key, clamp(value, lo, hi));
 
   return (
-    <div className="bh-tuner bh-dt">
-      {/* 用 div 而非 header：workshop.css 的元素选择器 header 会把本标题区变成 64px 的 flex 行。 */}
-      <div className="bh-tuner__head">
-        <h2 className="bh-tuner__title">{drivetrainTunerBench.title}</h2>
-        <p className="bh-tuner__subtitle">{drivetrainTunerBench.subtitle}</p>
-      </div>
-
+    <div className="bh-tuner bh-fine bh-dt">
       <div className="bh-tuner__body bh-dt__body">
         {preset && (
           <p className="bh-tuner-preset bh-dt-preset">
-            指南分步联播正在驱动本调校台：参数由步骤预设给出，手动调节即接管。
+            已载入指南参数，手动调节即接管。
           </p>
         )}
 
@@ -213,8 +208,8 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
             </span>
           }
           hint={hasGear && r.seated !== gear
-            ? `已选第 ${gear + 1} 档，实际落在第 ${r.seated + 1} 档。按钮表示所选档位。`
-            : "档位 1 = 最小飞轮（最外侧），档位 11 = 最大飞轮（最内侧）。上档即上大飞轮、爬坡更省力。"}
+            ? `已选第 ${gear + 1} 档，实落第 ${r.seated + 1} 档。`
+            : "小飞轮在外，大飞轮在内。"}
         >
           <div className="bh-dt-gears" role="group" aria-label="档位">
             {GEARS.map((teeth, index) => (
@@ -222,10 +217,12 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
                 key={teeth}
                 type="button"
                 className="bh-touch"
+                aria-label={`${index + 1} · ${teeth}T`}
                 aria-pressed={index === gear}
                 onClick={() => set("gearIndex", index, 0, LAST_GEAR)}
               >
-                {index + 1} · {teeth}T
+                <small>{index + 1} 档</small>
+                <strong>{teeth}T</strong>
               </button>
             ))}
           </div>
@@ -250,7 +247,7 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
         </Control>
 
         <Control
-          label="H 限位螺钉"
+          label="H 限位螺钉 · 小飞轮"
           readout={
             <span
               className="bh-tuner-ctrl__readout bh-dt-readout"
@@ -259,7 +256,6 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
               限位 {high.toFixed(2)} 档位
             </span>
           }
-          hint="H 管最小飞轮一侧。旋入把限位向内收，过紧会到不了最小飞轮；旋出向外放，过松链条会向外掉链。"
         >
           <Dial
             label="H 限位螺钉"
@@ -279,7 +275,7 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
         </Control>
 
         <Control
-          label="L 限位螺钉"
+          label="L 限位螺钉 · 大飞轮"
           readout={
             <span
               className="bh-tuner-ctrl__readout bh-dt-readout"
@@ -288,7 +284,6 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
               限位 {low.toFixed(2)} 档位
             </span>
           }
-          hint="L 管最大飞轮一侧。旋入把限位向内收，过紧会到不了最大飞轮；旋出向外放，过松链条会向内打辐条。"
         >
           <Dial
             label="L 限位螺钉"
@@ -308,7 +303,7 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
         </Control>
 
         <Control
-          label="微调旋钮（线管有效长度）"
+          label="微调旋钮"
           readout={
             <span
               className="bh-tuner-ctrl__readout bh-dt-readout"
@@ -317,7 +312,6 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
               线管 {signed(housingMm, 1)} mm
             </span>
           }
-          hint="旋出= 线管变长 = 拉线收紧 = 上大飞轮；旋入= 线管变短 = 拉线放松 = 下小飞轮。上紧下松。"
         >
           <Dial
             label="微调旋钮"
@@ -344,7 +338,7 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
         </Control>
 
         <Control
-          label="B 张力螺钉（导轮 ↔ 最大飞轮齿尖）"
+          label="B 张力螺钉"
           readout={
             <span
               className="bh-tuner-ctrl__readout bh-dt-readout"
@@ -353,7 +347,7 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
               B 间距 {gap.toFixed(1)} mm
             </span>
           }
-          hint="锁入把后拨本体推离吊耳凸台，间隙增大；旋出间隙减小。绿色仅作模拟，车型标准请查对应说明。"
+          hint="绿色为模拟范围，实际间距需查车型说明。"
         >
           <div
             className="bh-tuner-gauge bh-dt-gauge"
@@ -414,7 +408,7 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
               {clamped ? "已锁紧" : "未锁紧"}
             </span>
           }
-          hint="线头未在后拨夹线座锁紧时，拉线只会空滑：导轮停在 H 限位不动，指拨按得越多，线芯越容易卷进指拨。"
+          hint={clamped ? undefined : "未锁紧时拉线会空滑，继续按动可能造成卷线。"}
         >
           <div className="bh-dt-actions">
             <button
@@ -428,7 +422,7 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
             <button
               type="button"
               className="bh-touch"
-              disabled={clamped}
+              disabled={clamped || presses >= PRESS_RANGE[1]}
               onClick={() => set("shiftInput", presses + 1, PRESS_RANGE[0], PRESS_RANGE[1])}
             >
               按动指拨（{presses} 次）
@@ -443,6 +437,12 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
             重新走线 · 清零按动次数
           </button>
         </Control>
+        <details>
+          <summary>限位、线张力和导轮间距</summary>
+          <p>H 限制小飞轮端，L 限制大飞轮端。旋入过多会使链条到不了端档。H 过松会向外掉链，L 过松可能打到辐条。</p>
+          <p>旋出微调旋钮，线管有效长度增加，拉线更紧，导轮偏向大飞轮。旋入时相反。</p>
+          <p>B 间距表示导轮与最大飞轮齿尖的距离。锁入螺钉时后拨本体远离吊耳凸台，间距增大。</p>
+        </details>
       </div>
     </div>
   );

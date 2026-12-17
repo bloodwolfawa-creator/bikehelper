@@ -209,6 +209,8 @@ detail(
   (f) => {
     f.rod([0, NUT_BOTTOM, 0], [0, CAP_SEAT + 0.04, 0], 0.03, steel);
     f.rod([0, CAP_SEAT + 0.04, 0], [0, CAP_SEAT + 0.095, 0], 0.055, graphite, undefined, 6);
+    // A reference stripe keeps the turn legible even on a symmetric hex head.
+    f.box([0.023, CAP_SEAT + 0.095, 0], [0.041, 0.003, 0.012], alloy);
   },
 );
 detail(
@@ -628,6 +630,7 @@ function boltGroup(id: string, key: string, y: number): Unit {
   const f = new Fabricator();
   f.rod([0, 0, -0.075], [0, 0, 0.075], 0.017, steel, undefined, 6);
   f.rod([0, 0, 0.075], [0, 0, 0.1], 0.027, steel, undefined, 6);
+  f.box([0.011, 0, 0.1], [0.02, 0.008, 0.002], graphite);
   const mesh = f.finish(id, partMaterial("blackOxideSteel"));
   mesh.name = "pinch_bolt";
   mesh.userData.subPartId = key;
@@ -714,6 +717,7 @@ function derive(params: L2Params): Derived {
 }
 
 interface Rig {
+  reset: number;
   clock: number;
   steer: number;
   /** 花芯被提起的行程（mm）。 */
@@ -731,6 +735,7 @@ interface Rig {
   d: Derived;
 }
 const freshRig = (): Rig => ({
+  reset: 0,
   clock: 0,
   steer: 0,
   slip: 0,
@@ -750,6 +755,10 @@ let rig = freshRig();
  * 因此 HUD 的 evaluateState 与 3D 的 animate 可以共用同一份逻辑且幂等。
  */
 function stepRig(params: L2Params, dt: number) {
+  if (rig.reset !== (params._reset ?? 0)) {
+    rig = freshRig();
+    rig.reset = params._reset ?? 0;
+  }
   const d = derive(params);
   if (d.clamped && !rig.clamped) {
     rig.pLocked = d.p;
@@ -770,7 +779,7 @@ function stepRig(params: L2Params, dt: number) {
 
   const ease = (rate: number) => 1 - Math.exp(-dt * rate);
   rig.slip += ((violation ? SLIP_MM : 0) - rig.slip) * ease(6);
-  if (violation) rig.spin += dt * 5.5;
+  rig.spin = violation ? rig.spin + dt * 5.5 : 0;
   rig.clock += dt;
   // 前叉左右摆动；预压过紧时转向被"卡"成一格一格跳。
   const sweep = d.steerOn ? 0.42 * Math.sin(rig.clock * 1.25) : 0;
@@ -1014,12 +1023,14 @@ export const headsetTunerBench: L2SubsystemDefinition & {
     ];
   },
   animate(unit, params, dt) {
-    if (unit.id === HEAD_TUBE) stepRig(params, dt);
+    // buildGroups places the fork first. Steerer, bolts and cups must all
+    // reflect this frame's input, including on a single paused redraw.
+    if (unit.id === FORK) stepRig(params, dt);
     const d = rig.d,
       id = unit.id;
 
     if (STEERER_SIDE.has(id)) {
-      unit.mesh.rotation.y = rig.steer + (id === PRELOAD_BOLT ? rig.spin : 0);
+      unit.mesh.rotation.y = rig.steer + (id === PRELOAD_BOLT ? d.p * 5.2 + rig.spin : 0);
       unit.mesh.rotation.z = rig.tiltZ * 0.04;
       unit.mesh.rotation.x = rig.tiltX * 0.03;
       unit.mesh.position.y -= rig.drop;
@@ -1044,7 +1055,7 @@ export const headsetTunerBench: L2SubsystemDefinition & {
       if (alert) {
         alert.visible = d.violation;
         // 警示体没有 subPartId，视口不会每帧复位它的位置，所以必须绝对赋值。
-        alert.position.y = slip;
+        alert.position.y = nut?.position.y ?? slip;
       }
     }
     if (id === SPACER_STACK) {

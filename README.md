@@ -4,6 +4,12 @@
 
 [运行与验收记录](V4.md) · [交接说明](HANDOFF-V4.md) · [原始基线](V4-BASELINE.md) · [资料与许可](CREDITS.md)
 
+## 打开调校台
+
+「更多 → 调校台」可直接进入。拖动零件或带箭头的标记，拖空白处转动视角。「开始练习」会重置本台并设定一个可操作目标。看实时读数，点「精细调校」看完整参数或「零件」读原理。喇叭与振动图标分别控制机械音效和设备触感，默认都关闭。
+
+试着解锁并上推前叉，松手观察回弹。再切到调圈台，拨一下轮圈，看它逐渐停下来。更多交互和实测边界见 [七台调校](V4.md#七台调校)。
+
 ## 先试一次连续换挡
 
 1. 从默认的 1×11 硬尾开始。点仪表图标「踩踏与换挡」，也可以打开「工具 → 联动」。
@@ -25,6 +31,7 @@ npm run dev
 | 单文件离线试用 | `npm run build:preview`，直接打开 `dist-preview/BikeHelper-V4.html` |
 | 可安装站点 | 先按托管路径设置 `VITE_BASE_PATH`，再运行 `npm run build`，产物在 `dist/` |
 | 类型与资料绑定 | `npm run typecheck` 和 `node scripts/asset-check.mjs` |
+| 调校手势与联动 | `npm run test:tuning`，含单文件构建、模型与离线手势测试 |
 | 机械检查 | `npm run test:matrix`、`npm run test:head`、`npm run test:shift -- --full --sweep`、`npm run test:chain -- --full` |
 | 浏览器与离线 | 构建站点后运行 `npm run test:browser` 和 `npm run test:offline` |
 | 渲染与性能 | `npm run test:render` 和 `npm run test:perf -- --native --ride` |

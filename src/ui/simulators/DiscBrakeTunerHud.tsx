@@ -1,10 +1,7 @@
-import { useEffect } from "react";
-import { AlertTriangle, RotateCcw } from "lucide-react";
-import type { Vec3 } from "../../data/schema";
+import { AlertTriangle } from "lucide-react";
 import {
   ALIGNMENT_METHODS,
   BRAKE_TYPES,
-  DISC_BRAKE_DEFAULTS,
   discBrakeBench,
   discBrakeParam,
   solveDiscBrake,
@@ -14,6 +11,7 @@ import {
 import type { L2Params, SimulationState } from "../../engine/subsystems/types";
 import { patch, useView } from "../../state";
 import type { SimulatorModule } from "../contracts";
+import "../../styles/sim-controls.css";
 import "../../styles/sim-discbrake.css";
 
 export interface DiscBrakeTunerHudProps {
@@ -60,37 +58,27 @@ function Gauge({
 
 function Segmented({
   label,
-  hint,
   options,
   value,
   onPick,
 }: {
   label: string;
-  hint: string;
   options: readonly { value: number; label: string }[];
   value: number;
   onPick: (value: number) => void;
 }) {
   return (
-    <div className="bh-tuner-ctrl sim-discbrake__row">
-      <div className="bh-tuner-ctrl__label">
-        {label}
-        <span className="bh-tuner-ctrl__hint">{hint}</span>
-      </div>
-      <div className="sim-discbrake__group" role="group" aria-label={label}>
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            className="bh-capsule"
-            aria-pressed={option.value === value}
-            onClick={() => onPick(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-      <span className="bh-tuner-ctrl__readout" />
+    <div className="sim-discbrake__group" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => onPick(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -117,13 +105,15 @@ function SliderRow({
   onChange: (value: number) => void;
 }) {
   return (
-    <label className="bh-tuner-ctrl sim-discbrake__row">
+    <label className="bh-tuner-ctrl">
       <span className="bh-tuner-ctrl__label">
         {label}
         <span className="bh-tuner-ctrl__hint">{hint}</span>
       </span>
       <input
         type="range"
+        aria-label={label}
+        aria-valuetext={readout}
         min={min}
         max={max}
         step={step}
@@ -151,7 +141,7 @@ function DialRow({
 }) {
   const step = (delta: number) => onChange(clamp(value + delta, -1, 2));
   return (
-    <div className="bh-tuner-ctrl sim-discbrake__row">
+    <div className="bh-tuner-ctrl">
       <div className="bh-tuner-ctrl__label">
         {label}
         <span className="bh-tuner-ctrl__hint">{hint}</span>
@@ -160,7 +150,8 @@ function DialRow({
         <button
           type="button"
           className="bh-btn bh-btn--sm bh-tuner-dial__dir"
-          data-dir="in"
+          aria-label={`${label}旋入四分之一圈`}
+          disabled={value >= 2}
           onClick={() => step(0.25)}
         >
           旋入
@@ -177,7 +168,8 @@ function DialRow({
         <button
           type="button"
           className="bh-btn bh-btn--sm bh-tuner-dial__dir"
-          data-dir="out"
+          aria-label={`${label}旋出四分之一圈`}
+          disabled={value <= -1}
           onClick={() => step(-0.25)}
         >
           旋出
@@ -202,7 +194,7 @@ function SwitchRow({
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="bh-tuner-ctrl sim-discbrake__row">
+    <div className="sim-discbrake__switch-row">
       <div className="bh-tuner-ctrl__label">
         {label}
         <span className="bh-tuner-ctrl__hint">{hint}</span>
@@ -220,7 +212,6 @@ function SwitchRow({
         </span>
         {checked ? "已打开" : "已关闭"}
       </button>
-      <span className="bh-tuner-ctrl__readout" />
     </div>
   );
 }
@@ -389,55 +380,37 @@ export function DiscBrakeTunerHud({
   const turns = discBrakeParam(params, "fixedPadTurns");
   const movingTurns = discBrakeParam(params, "movingPadTurns");
   const offsetLoose = Math.abs(s.offsetMm) >= 0.02;
-  const typeInfo = BRAKE_TYPES[s.brakeType];
-  const warning = state.warnings[0] ?? s.warnings[0];
+  const warning = state.warnings.find((w) => w.stop) ?? state.warnings[0] ?? s.warnings[0];
   const centered = !offsetLoose && Math.abs(s.gapInnerMm - s.gapOuterMm) < 0.02;
 
-  // 背光法要顺着碟片切向看卡钳窗口（视线穿过窗口后正好落在手机白屏上），
-  // 锁紧环异常要看刹把；其余情况回到工位默认机位。机位距离不小于 OrbitControls 的 minDistance。
-  useEffect(() => {
-    const view: { position: Vec3; target: Vec3 } | null = s.lockringLoose
-      ? { position: [1.45, 0.68, 0.55], target: [0.98, 0.5, 0] }
-      : backlight
-        ? { position: [0.72, 0.5, 0], target: [0, 0.46, 0] }
-        : null;
+  // Only a user-requested method or hardware change may reframe this bench.
+  // Opening the desk, a guide transition or dragging a part retains its own view.
+  function choose(key: "alignmentMethod" | "bleedPortOpen" | "brakeType", value: number) {
+    const next = { ...params, [key]: value };
+    const loose = solveDiscBrake(next).lockringLoose;
+    onChange(key, value);
+    if (key !== "alignmentMethod" && loose === s.lockringLoose) return;
     patch({
-      cameraPreset: view ?? undefined,
+      cameraPreset: loose
+        ? { position: [1.45, 0.68, 0.55], target: [0.98, 0.5, 0] }
+        : next.alignmentMethod === 1
+          ? { position: [0.72, 0.5, 0], target: [0, 0.46, 0] }
+          : undefined,
       focus: useView.getState().focus + 1,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backlight, s.lockringLoose]);
+  }
 
   const portLabel = s.hydraulic ? "注油口开放" : "刹把锁紧环未贴紧";
   const portHint = s.hydraulic
-    ? "油路与大气相通；倒置或捏刹把会把空气吸进主缸。"
-    : "锁紧环未贴紧刹把本体时三槽对齐，刹车线可在负载下滑脱。";
+    ? "开放时倒置或捏刹把会吸入空气。"
+    : "三槽对齐时刹车线有滑脱风险。";
 
   return (
-    <section className="bh-tuner" aria-label="碟刹调碟与闸程调校台">
-      <header className="bh-tuner__head">
-        <h2 className="bh-tuner__title">碟刹调碟与闸程</h2>
-        <p className="bh-tuner__subtitle">
-          {typeInfo.label} · {ALIGNMENT_METHODS[backlight ? 1 : 0].label}
-        </p>
-        <button
-          type="button"
-          className="bh-btn bh-btn--ghost bh-btn--sm sim-discbrake__reset"
-          onClick={() =>
-            (Object.keys(DISC_BRAKE_DEFAULTS) as DiscBrakeParam[]).forEach(
-              (key) => onChange(key, DISC_BRAKE_DEFAULTS[key]),
-            )
-          }
-        >
-          <RotateCcw />
-          复位
-        </button>
-      </header>
-
+    <section className="bh-tuner bh-fine" aria-label="碟刹调碟与闸程调校台">
       <div className="bh-tuner__body">
         {preset && (
           <p className="bh-tuner-preset">
-            参数由指南步骤接管：当前读数来自联播步骤，仍可手动微调。
+            已载入指南参数，可手动微调。
           </p>
         )}
 
@@ -457,27 +430,24 @@ export function DiscBrakeTunerHud({
 
         <Segmented
           label="碟刹制式"
-          hint="切换后活塞 / 摆臂与碟片受力方式随之改变。"
           options={BRAKE_TYPES}
           value={s.brakeType}
-          onPick={(value) => onChange("brakeType", value)}
+          onPick={(value) => choose("brakeType", value)}
         />
-        <p className="bh-tuner-ctrl__hint">{TYPE_NOTES[s.brakeType]}</p>
 
         <Segmented
           label="调碟方法"
-          hint="标准法靠捏紧自动居中；背光法靠两侧光带等宽。"
           options={ALIGNMENT_METHODS}
           value={backlight ? 1 : 0}
-          onPick={(value) => onChange("alignmentMethod", value)}
+          onPick={(value) => choose("alignmentMethod", value)}
         />
 
         <SliderRow
           label="卡钳横向偏移"
           hint={
             offsetLoose
-              ? "PM 螺栓松开态：正值 = 卡钳偏向外侧。"
-              : "已回到居中位：PM 螺栓视为已锁紧。"
+              ? "PM 螺栓已松开，正值偏外。"
+              : centered ? "已回到居中位：PM 螺栓视为已锁紧。" : "卡钳居中，两侧间隙仍不等。"
           }
           value={s.offsetMm}
           min={-0.6}
@@ -490,8 +460,8 @@ export function DiscBrakeTunerHud({
         <SliderRow
           label="刹把行程"
           hint={
-            s.clamped
-              ? "两侧来令片已夹住碟片。"
+            !s.rotorInstalled ? "碟片已拔除，勿空捏刹把。"
+              : s.clamped ? "两侧来令片已夹住碟片。"
               : s.contact
                 ? "单侧已接触碟片，另一侧仍有间隙。"
                 : "未接触碟片。"
@@ -504,10 +474,21 @@ export function DiscBrakeTunerHud({
           onChange={(value) => onChange("leverTravel", value)}
         />
 
+        <div className="sim-discbrake__travel" role="group" aria-label="对比刹把行程">
+          <button type="button" onClick={() => onChange("leverTravel", 0)}>松开</button>
+          <button
+            type="button"
+            disabled={!s.rotorInstalled || s.portOpen || s.leverToContact >= 1}
+            onClick={() => onChange("leverTravel", Math.ceil(s.leverToContact * 100) / 100)}
+          >初触 {pct(Math.ceil(s.leverToContact * 100) / 100)}</button>
+          <button type="button" disabled={!s.rotorInstalled || s.portOpen}
+            onClick={() => onChange("leverTravel", 1)}>捏到底</button>
+        </div>
+
         {s.cable && !s.hydraulic && (
           <DialRow
             label="内侧微调旋钮"
-            hint="↺ 旋入把固定片推向碟片，↻ 旋出留出间隙。"
+            hint="每次 ¼ 圈，旋入靠近碟片。"
             value={turns}
             onChange={(value) => onChange("fixedPadTurns", value)}
           />
@@ -515,11 +496,23 @@ export function DiscBrakeTunerHud({
         {s.dualArm && (
           <DialRow
             label="外侧微调旋钮"
-            hint="↺ 旋入把外侧片推向碟片，↻ 旋出留出间隙。"
+            hint="每次 ¼ 圈，旋入靠近碟片。"
             value={movingTurns}
             onChange={(value) => onChange("movingPadTurns", value)}
           />
         )}
+
+        <div className="sim-discbrake__measurements">
+          {([["内侧", s.gapInnerMm, s.baseInnerMm], ["外侧", s.gapOuterMm, s.baseOuterMm]] as const)
+            .map(([side, gap, base]) => (
+              <div key={side}>
+                <span>{side}静态间隙</span>
+                <output className="bh-tuner-ctrl__readout" data-state={gapState(gap)}>{mm(gap)}</output>
+                <Gauge value={gap} max={GAP_MAX_MM} danger={RUB_LIMIT_MM} />
+                <small>{base < 0 ? `过压 ${mm(-base)}` : gap <= RUB_LIMIT_MM ? "蹭碟" : gap > GAP_MAX_MM ? "间隙过大" : "未蹭碟"}</small>
+              </div>
+            ))}
+        </div>
 
         <SwitchRow
           label="碟片在位"
@@ -531,7 +524,7 @@ export function DiscBrakeTunerHud({
           label={portLabel}
           hint={portHint}
           checked={s.portOpen}
-          onChange={(value) => onChange("bleedPortOpen", value)}
+          onChange={(value) => choose("bleedPortOpen", value)}
         />
         <SwitchRow
           label="车身倒置"
@@ -539,70 +532,14 @@ export function DiscBrakeTunerHud({
             s.hydraulic
               ? s.portOpen
                 ? "注油口开放时倒置，空气会被吸入油路。"
-                : "油壶靠隔膜补偿，不与大气相通；仅在注油口开放或隔膜破损时倒置才会进气。"
-              : "线碟没有油路，倒置不会进气，但会改变线管走向。"
+                : "模型中油路封闭，倒置不进气。"
+              : "线碟没有油路。"
           }
           checked={s.inverted}
           onChange={(value) => onChange("inverted", value)}
         />
 
-        <div className="bh-tuner-ctrl sim-discbrake__row">
-          <div className="bh-tuner-ctrl__label">
-            内侧静态间隙
-            <span className="bh-tuner-ctrl__hint">
-              {s.baseInnerMm < 0
-                ? `旋钮把来令片压紧在碟片上（过压 ${mm(-s.baseInnerMm)}）`
-                : s.gapInnerMm <= RUB_LIMIT_MM
-                  ? "间隙过小：持续蹭碟"
-                  : s.gapInnerMm > GAP_MAX_MM
-                    ? "间隙过大：闸程过长"
-                    : "来令片与碟片之间，未捏刹把"}
-            </span>
-          </div>
-          <div className="sim-discbrake__gauge">
-            <Gauge value={s.gapInnerMm} max={GAP_MAX_MM} danger={RUB_LIMIT_MM} />
-            <div className="bh-tuner-gauge__scale">
-              <span>0</span>
-              <span>{mm(GAP_MAX_MM)}</span>
-            </div>
-          </div>
-          <output
-            className="bh-tuner-ctrl__readout"
-            data-state={gapState(s.gapInnerMm)}
-          >
-            {mm(s.gapInnerMm)}
-          </output>
-        </div>
-
-        <div className="bh-tuner-ctrl sim-discbrake__row">
-          <div className="bh-tuner-ctrl__label">
-            外侧静态间隙
-            <span className="bh-tuner-ctrl__hint">
-              {s.baseOuterMm < 0
-                ? `旋钮把来令片压紧在碟片上（过压 ${mm(-s.baseOuterMm)}）`
-                : s.gapOuterMm <= RUB_LIMIT_MM
-                  ? "间隙过小：持续蹭碟"
-                  : s.gapOuterMm > GAP_MAX_MM
-                    ? "间隙过大：闸程过长"
-                    : "来令片与碟片之间，未捏刹把"}
-            </span>
-          </div>
-          <div className="sim-discbrake__gauge">
-            <Gauge value={s.gapOuterMm} max={GAP_MAX_MM} danger={RUB_LIMIT_MM} />
-            <div className="bh-tuner-gauge__scale">
-              <span>0</span>
-              <span>{mm(GAP_MAX_MM)}</span>
-            </div>
-          </div>
-          <output
-            className="bh-tuner-ctrl__readout"
-            data-state={gapState(s.gapOuterMm)}
-          >
-            {mm(s.gapOuterMm)}
-          </output>
-        </div>
-
-        <div className="bh-tuner-ctrl sim-discbrake__row">
+        <div className="bh-tuner-ctrl">
           <div className="bh-tuner-ctrl__label">
             碟片位移
             <span className="bh-tuner-ctrl__hint">
@@ -623,9 +560,9 @@ export function DiscBrakeTunerHud({
           </output>
         </div>
 
-        <div className="bh-tuner-ctrl sim-discbrake__row">
+        <div className="bh-tuner-ctrl">
           <div className="bh-tuner-ctrl__label">
-            闸程
+            当前行程
             <span className="bh-tuner-ctrl__hint">
               首次接触 {pct(s.leverToContact)} · 完全夹紧 {pct(s.leverToClamp)}
             </span>
@@ -637,36 +574,20 @@ export function DiscBrakeTunerHud({
               <span>100%</span>
             </div>
           </div>
-          <output className="bh-tuner-ctrl__readout">{pct(s.leverToClamp)}</output>
+          <output className="bh-tuner-ctrl__readout">{pct(travel)}</output>
         </div>
 
-        <div className="bh-tuner-ctrl sim-discbrake__row">
-          <div className="bh-tuner-ctrl__label">
-            调校状态
-            <span className="bh-tuner-ctrl__hint">
-              {centered
-                ? "卡钳居中、两侧间隙一致"
-                : "卡钳未居中或两侧间隙不一致"}
-            </span>
-          </div>
-          <div className="sim-discbrake__group">
-            <span className="bh-capsule" aria-pressed={centered}>
-              {centered ? "已居中" : "未居中"}
-            </span>
-          </div>
-          <span className="bh-tuner-ctrl__readout" />
-        </div>
-
-        <Steps
-          title={backlight ? "瞎眼背光调碟法" : "标准调碟法"}
-          items={methodSteps(s, backlight, offsetLoose, travel)}
-        />
-        {s.brakeType === 1 && (
+        <details>
+          <summary>调碟原理与步骤</summary>
+          <p>{TYPE_NOTES[s.brakeType]}</p>
           <Steps
-            title="单边线碟专属流程"
-            items={singleArmSteps(s, turns)}
+            title={backlight ? "背光调碟法" : "标准调碟法"}
+            items={methodSteps(s, backlight, offsetLoose, travel)}
           />
-        )}
+          {s.brakeType === 1 && (
+            <Steps title="单边线碟专属流程" items={singleArmSteps(s, turns)} />
+          )}
+        </details>
       </div>
     </section>
   );

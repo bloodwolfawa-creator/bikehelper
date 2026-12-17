@@ -3,7 +3,7 @@ import type { Vec3 } from "../../data/schema";
 import { slotVariantIds } from "../../data/v2-ids";
 import { Fabricator, palette, partMaterial } from "../geometry";
 import { localBox, type Unit } from "../sceneTypes";
-import type { DetailPart, L2SubsystemDefinition } from "./types";
+import type { DetailPart, L2Params, L2SubsystemDefinition } from "./types";
 
 const { alloy, steel, rubber, graphite } = palette;
 /** The bench lays the hub on its side, drive side away from the camera. */
@@ -122,31 +122,38 @@ const ALPHA_MAX = Math.acos(
   (R_MIN ** 2 - PAWL_PIVOT ** 2 - PAWL_LENGTH ** 2) /
     (2 * PAWL_PIVOT * PAWL_LENGTH),
 );
-/** Internal radius of the ratchet ring at a given angle: tooth, ramp, gap. */
-function ringRadius(angle: number) {
-  const u = (((angle / PITCH) % 1) + 1) % 1;
-  if (u < 0.1) return R_MIN;
-  if (u > 0.9) return R_MAX;
-  return R_MIN + (R_MAX - R_MIN) * ((u - 0.1) / 0.8);
+// The pawl rotates about an offset pin. Its polar bearing at the ring is
+// different from its local swivel angle. The ring is made of straight chords.
+function bearing(alpha: number) {
+  return Math.atan2(PAWL_LENGTH * Math.sin(alpha), PAWL_PIVOT + PAWL_LENGTH * Math.cos(alpha));
 }
-/**
- * Swivel of a spring-loaded pawl: it opens outward until its tip meets the
- * ring, so the smallest angle whose tip still clears the profile wins.
- */
-function pawlSwivel(pivotAngle: number) {
-  for (let a = ALPHA_MIN; a <= ALPHA_MAX; a += 0.002) {
-    const tip = Math.sqrt(
-      PAWL_PIVOT ** 2 +
-        PAWL_LENGTH ** 2 +
-        2 * PAWL_PIVOT * PAWL_LENGTH * Math.cos(a),
-    );
-    if (tip <= ringRadius(pivotAngle + a)) return a;
+const TIP = bearing(ALPHA_MIN);
+function ringRadius(t: number) {
+  const from = t < 0.1 ? 0 : t < 0.9 ? 0.1 : 0.9;
+  const to = t < 0.1 ? 0.1 : t < 0.9 ? 0.9 : 1;
+  const r0 = from < 0.9 ? R_MIN : R_MAX, r1 = to > 0.1 ? R_MAX : R_MIN;
+  return (r0 * r1 * Math.sin((to - from) * PITCH)) /
+    (r0 * Math.sin((t - from) * PITCH) + r1 * Math.sin((to - t) * PITCH));
+}
+// All four pins are six teeth apart. Solve one contact for all four, using
+// the ramp immediately behind the driving face. At each crest the spring
+// snaps the pawl outward onto the next tooth.
+function pawlSwivel(lag: number) {
+  const phase = ((0.997 - lag / PITCH) % 1 + 1) % 1;
+  let lo = ALPHA_MIN, hi = ALPHA_MAX + 0.01;
+  for (let i = 0; i < 13; i++) {
+    const a = (lo + hi) / 2;
+    const t = Math.min(1, phase + (bearing(a) - TIP) / PITCH);
+    const r = ringRadius(t) - 0.0001;
+    const d2 = PAWL_PIVOT ** 2 + PAWL_LENGTH ** 2 +
+      2 * PAWL_PIVOT * PAWL_LENGTH * Math.cos(a);
+    if (d2 > r * r) lo = a;
+    else hi = a;
   }
-  return ALPHA_MAX;
+  return hi;
 }
-/** Pawl pivots sit six pitches apart, tips bearing on the steep faces. */
 const PAWL_ANGLES = [0, 1, 2, 3].map(
-  (i) => (i * 6 + 0.95) * PITCH - ALPHA_MIN,
+  (i) => (i * 6 + 0.997) * PITCH - TIP,
 );
 
 const PAWLS = "l2.hub.pawls";
@@ -247,19 +254,11 @@ detail(
   "花鼓壳体",
   "壳体两端是辐条法兰，驱动端内孔压入棘轮齿环。",
   [0, 0, 1.05],
-  (f) =>
+  (f) => {
     revolve(
       f,
       [
         [0.2, -0.6],
-        [0.2, -0.47],
-        [0.27, -0.47],
-        [0.27, -0.43],
-        [0.2, -0.43],
-        [0.2, 0.03],
-        [0.27, 0.03],
-        [0.27, 0.07],
-        [0.2, 0.07],
         [0.2, 0.12],
         [0.225, 0.14],
         [0.225, 0.26],
@@ -270,7 +269,25 @@ detail(
         [0.2, -0.6],
       ],
       graphite,
-    ),
+    );
+    // Perforated flanges and a witness stripe expose the shell's movement
+    // even when the cassette is stationary.
+    for (const z of [-0.45, 0.05]) {
+      const flange = new T.Shape();
+      flange.absarc(0, 0, 0.27, 0, TAU, false);
+      const bore = new T.Path();
+      bore.absarc(0, 0, 0.2, 0, TAU, true);
+      flange.holes.push(bore);
+      for (let i = 0; i < 16; i++) {
+        const angle = (i + (z > 0 ? 0.5 : 0)) * TAU / 16;
+        const hole = new T.Path();
+        hole.absarc(0.237 * Math.cos(angle), 0.237 * Math.sin(angle), 0.016, 0, TAU, true);
+        flange.holes.push(hole);
+      }
+      disc(f, flange, 0.04, z, alloy);
+    }
+    f.box([0.2, 0, 0.2], [0.004, 0.032, 0.42], "#ff904a");
+  },
 );
 detail(
   "ratchet_ring",
@@ -366,8 +383,28 @@ detail(
           );
       shape.closePath();
       const hole = new T.Path();
-      hole.absarc(0, 0, 0.176, 0, TAU, true);
+      hole.absarc(0, 0, 0.192, 0, TAU, true);
       shape.holes.push(hole);
+      if (count >= 15) {
+        // Leave six bridges. Matching cutouts across sprockets make it
+        // possible to see the hub behind the largest sprocket.
+        for (let j = 0; j < 6; j++) {
+          const window = new T.Path(), angle = j * TAU / 6;
+          const inner = 0.217, outer = radius * 0.83;
+          for (let k = 0; k <= 7; k++) {
+            const a = angle + 0.14 + k * (TAU / 6 - 0.28) / 7;
+            const x = inner * Math.cos(a), y = inner * Math.sin(a);
+            if (!k) window.moveTo(x, y);
+            else window.lineTo(x, y);
+          }
+          for (let k = 7; k >= 0; k--) {
+            const a = angle + 0.085 + k * (TAU / 6 - 0.17) / 7;
+            window.lineTo(outer * Math.cos(a), outer * Math.sin(a));
+          }
+          window.closePath();
+          shape.holes.push(window);
+        }
+      }
       disc(f, shape, 0.018, 0.32 + i * 0.026, i % 2 ? steel : alloy);
     });
   },
@@ -395,8 +432,14 @@ detail(
 /** One pivoted pawl: origin at the pivot, +X towards the tip, hub axis +Z. */
 function pawlMesh(material: T.MeshPhysicalMaterial, name: string) {
   const f = new Fabricator();
-  f.box([PAWL_LENGTH / 2, 0, 0], [PAWL_LENGTH, 0.02, 0.05], steel);
-  f.box([PAWL_LENGTH - 0.004, 0, 0], [0.024, 0.012, 0.05], steel);
+  const shape = new T.Shape();
+  shape.moveTo(0, -0.003);
+  shape.lineTo(PAWL_LENGTH, 0);
+  // The leading flank stays behind the tip's radial line in the fully open pose.
+  shape.lineTo(PAWL_LENGTH - 0.011, 0.008);
+  shape.lineTo(0, 0.01);
+  shape.closePath();
+  disc(f, shape, 0.05, 0, "#f3a74b");
   f.rod([0, 0, -0.032], [0, 0, 0.032], 0.013, alloy);
   const mesh = f.finish(PAWLS, material);
   mesh.name = name;
@@ -436,8 +479,33 @@ function pivotedGroup(
   };
 }
 
-let shellAngle = 0,
-  freeAngle = 0;
+const hubRpm = ({ hub_speed = 0.35 }: L2Params) => hub_speed * 30;
+
+// Each unit accumulates the same phase from the same frame interval. Keep
+// it on the instance, so opening a second bench never moves the first one.
+// The manual phase is an offset, preserving momentum on a drag or pause.
+function rotate(mesh: T.Object3D, params: L2Params, dt: number) {
+  const { hub_phase = 0, drive_mode = 1, _reset = 0 } = params;
+  const clock = mesh.userData;
+  if (clock.reset !== _reset) {
+    clock.reset = _reset;
+    clock.phase = 0;
+    clock.angle = 0;
+    clock.lag = 0;
+    dt = 0;
+  }
+  const step = TAU * (dt * hubRpm(params) / 60 + hub_phase - clock.phase);
+  clock.phase = hub_phase;
+  clock.angle += step;
+  if (drive_mode) {
+    // Re-engagement takes up at most one tooth, even after a long coast.
+    const remaining = clock.lag - Math.floor(clock.lag / PITCH + 1e-10) * PITCH;
+    clock.lag -= Math.min(remaining, Math.abs(step));
+  } else {
+    clock.lag += step;
+  }
+  return clock;
+}
 
 export const hubBench: L2SubsystemDefinition = {
   id: "rear_hub_freehub",
@@ -470,7 +538,20 @@ export const hubBench: L2SubsystemDefinition = {
   controls: [
     { key: "drive_mode", kind: "toggle", label: "踩踏驱动", initial: 1 },
     { key: "freehub_cutaway", kind: "toggle", label: "塔基剖视", initial: 1 },
+    { key: "hub_speed", kind: "slider", label: "花鼓转速", initial: 0.35 },
+    { key: "hub_phase", kind: "slider", label: "转动花鼓", initial: 0 },
   ],
+  evaluateState(params) {
+    const rpm = hubRpm(params), drive = params.drive_mode ?? 1;
+    return {
+      readings: {
+        hubRpm: rpm,
+        cassetteRpm: drive ? rpm : 0,
+        toothHz: drive ? 0 : rpm * TEETH / 60,
+      },
+      warnings: [],
+    };
+  },
   buildGroups: () => [
     pivotedGroup(
       PAWLS,
@@ -485,33 +566,17 @@ export const hubBench: L2SubsystemDefinition = {
       partMaterial("chromeStanchion"),
     ),
   ],
-  animate(unit, { drive_mode = 1, freehub_cutaway = 1 }, dt) {
-    if (unit.id === AXLE) {
-      shellAngle += dt * 0.55;
-      // Driving locks the freehub to the shell; coasting leaves it behind.
-      if (drive_mode) {
-        const gap = shellAngle - freeAngle;
-        freeAngle += Math.abs(gap) < 0.004 ? gap : gap * Math.min(1, dt * 7);
-      }
-    }
-    const psi = freeAngle - shellAngle;
-    if (unit.id === SHELL || unit.id === RING || unit.id === BEARINGS)
-      unit.mesh.rotation.z = shellAngle;
-    if (
-      unit.id === FREEHUB ||
-      unit.id === CASSETTE ||
-      unit.id === LOCKRING ||
-      unit.id === PAWLS ||
-      unit.id === SPRINGS
-    )
-      unit.mesh.rotation.z = freeAngle;
+  animate(unit, params, dt) {
+    const { freehub_cutaway = 1 } = params;
+    if (unit.id === AXLE || unit.id === "l2.hub.end_caps") return;
+    const { angle, lag } = rotate(unit.mesh, params, dt);
+    const shell = unit.id === SHELL || unit.id === RING || unit.id === BEARINGS;
+    unit.mesh.rotation.z = shell ? angle : angle - lag;
     if (unit.id === PAWLS || unit.id === SPRINGS) {
       const follow = unit.id === SPRINGS ? 0.55 : 1;
+      const swivel = pawlSwivel(lag);
       unit.mesh.children.forEach((child, i) => {
-        const beta = PAWL_ANGLES[i],
-          alpha = pawlSwivel(beta + psi);
-        child.rotation.z =
-          beta + ALPHA_MIN + (alpha - ALPHA_MIN) * follow;
+        child.rotation.z = PAWL_ANGLES[i] + ALPHA_MIN + (swivel - ALPHA_MIN) * follow;
       });
     }
     if (SHELLS.has(unit.id))

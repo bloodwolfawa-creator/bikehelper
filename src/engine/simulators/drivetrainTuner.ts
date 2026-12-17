@@ -26,6 +26,7 @@ import {
   AXLE_Y as axle,
   BB as bb,
   CHAIN_PITCH,
+  CHAIN_Z,
   REAR_X as rear,
   RIM,
   TIRE,
@@ -506,7 +507,13 @@ interface Rig {
   cage: T.Object3D;
   thumb: T.Object3D;
   release: T.Object3D;
-  rest: Map<T.Object3D, T.Vector3>;
+  guide: T.Object3D;
+  tension: T.Object3D;
+  pins: [number,number][];
+  links: number;
+  reset: number;
+  cogAngle: number;
+  lastChainPose: [number, number, number] | null;
   barrelA: T.Vector3;
   barrelB: T.Vector3;
   bodyPivot: T.Vector3;
@@ -524,7 +531,7 @@ interface Rig {
   housingKey: string;
 }
 let rig: Rig | null = null;
-const smooth = { bAngle: 0, swing: 0, started: false };
+const smooth = { bAngle: 0, swing: 0, gear: 0, started: false };
 const pulse = { thumb: 0, release: 0, cover: 0, lastGear: 0, lastPresses: 0, clock: 0 };
 
 function buildGroups(): Unit[] {
@@ -586,12 +593,12 @@ function buildGroups(): Unit[] {
   pin.dispose();
   const plates = new T.InstancedMesh(
     plateGeo,
-    new T.MeshPhysicalMaterial({ ...MATERIALS.chainPlateBright.params }),
+    new T.MeshPhysicalMaterial({ ...MATERIALS.chainPlateBright.params, color:0x40586b }),
     MAX_LINKS * 2,
   );
   const rollers = new T.InstancedMesh(
     rollerGeo,
-    new T.MeshPhysicalMaterial({ ...MATERIALS.chainRoller.params }),
+    new T.MeshPhysicalMaterial({ ...MATERIALS.chainRoller.params, color:0xd2b680 }),
     MAX_LINKS,
   );
   for (const mesh of [plates, rollers]) {
@@ -615,6 +622,12 @@ function buildGroups(): Unit[] {
   const bScrew = knurl(PREFIX + "b", 0.0095, 0.008, 10, palette.bright);
   const gauge = stretchRod(PREFIX + "gauge", palette.bright);
   const cover = knurl(PREFIX + "cover", 0.03, 0.005, 18, palette.graphite);
+  // The gauge, housing and screws share one catalogue entry. Keep individual
+  // targets for direct manipulation without inventing new knowledge IDs.
+  hScrew.userData.tuneKey = "highLimit";
+  lScrew.userData.tuneKey = "lowLimit";
+  bScrew.userData.tuneKey = gauge.userData.tuneKey = "bGapMm";
+  barrel.userData.tuneKey = "barrelTurns";
   const rigGroup = new T.Group();
   for (const mesh of [barrel, housing, wire, hScrew, lScrew, bScrew, gauge, cover])
     rigGroup.add(mesh);
@@ -637,9 +650,6 @@ function buildGroups(): Unit[] {
   chain.userData.subPartId = "chain";
   rigGroup.userData.subPartId = "rig";
 
-  const rest = new Map<T.Object3D, T.Vector3>();
-  for (const o of [bKnuckle, para, pKnuckle, cage, thumb, release])
-    rest.set(o, o.position.clone());
   rig = {
     bKnuckle,
     para,
@@ -647,7 +657,13 @@ function buildGroups(): Unit[] {
     cage,
     thumb,
     release,
-    rest,
+    guide: named(rd, "guide_pulley_group"),
+    tension: named(rd, "tension_pulley_group"),
+    pins: [],
+    links: 0,
+    reset: 0,
+    cogAngle: 0,
+    lastChainPose: null,
     barrelA,
     barrelB,
     bodyPivot,
@@ -677,12 +693,22 @@ function buildGroups(): Unit[] {
   ];
 }
 
+// Offsets are local to each part's parent. The two pulleys inherit the
+// cage displacement first, and then come off along their own fixing axes.
+const separation: Record<string, DetailPart["axis"]> = {
+  spokes: [0, 0, -0.33], cassette: [0, 0, -0.15], chain: [0, 0, 0.32],
+  b_knuckle_group: [0, 0, 0.06], parallelogram_group: [0, 0, 0.15],
+  p_knuckle_clutch_group: [0, -0.04, 0.21], cage_and_pulleys_group: [0, -0.11, 0.06],
+  guide_pulley_group: [0, 0, 0.13], tension_pulley_group: [0, 0, 0.13],
+  shifter_clamp_group: [0, 0, -0.08], shifter_thumb_lever_group: [0, 0, 0.11],
+  shifter_release_lever_group: [0, 0, 0.19], rig: [0, 0.08, 0.24],
+};
 const detail = (subPartId: string, label: string, description: string): DetailPart => ({
   id: PREFIX + subPartId,
   subPartId,
   label,
   description,
-  axis: [0, 0, 0],
+  axis: separation[subPartId] ?? [0, 0, 0],
 });
 
 const parts: DetailPart[] = [
@@ -728,6 +754,9 @@ const vB = new T.Vector3();
 const vC = new T.Vector3();
 const one = new T.Vector3(1, 1, 1);
 const zAxis = new T.Vector3(0, 0, 1);
+const innerPlate = new T.Color(0.49,0.55,0.6);
+const outerPlate = new T.Color(1.36,1.38,1.4);
+const witnessPlate = new T.Color(12,2.9,.35);
 const circles: Sprocket[] = [
   { c: [rear, axle], r: pitchRadius(GEARS[LAST_GEAR]), dir: -1 },
   { c: [bb[0], bb[1]], r: RING_R, dir: -1 },
@@ -735,8 +764,9 @@ const circles: Sprocket[] = [
   { c: [0, 0], r: PULLEY_R, dir: 1 },
 ];
 
-function place(object: T.Object3D, rest: T.Vector3, q: T.Quaternion) {
-  object.position.copy(rest).sub(B_AXLE).applyQuaternion(q).add(B_AXLE);
+function place(object: T.Object3D, q: T.Quaternion) {
+  // The stage has restored each authored position plus its explosion offset.
+  object.position.sub(B_AXLE).applyQuaternion(q).add(B_AXLE);
   object.quaternion.copy(q);
 }
 
@@ -758,28 +788,58 @@ function seatScrew(
     .multiply(qSpin.setFromAxisAngle(Y_AXIS, turns * 2.2));
 }
 
+function teethAt(gear: number) {
+  const lo = Math.floor(gear);
+  return T.MathUtils.lerp(GEARS[lo], GEARS[Math.ceil(gear)], gear - lo);
+}
+
 function animate(unit: Unit, params: L2Params, dt: number) {
   const r = rig;
   if (!r) return;
   const view = viewOf(params);
   const step = 1 - Math.exp(-Math.min(dt, 0.1) * 14);
-  if (!smooth.started) {
+  // RD is the first unit. Advance once per frame so chain, jockey wheels,
+  // guide and screws all render the same rig pose.
+  if (unit.id === RD) {
+    if (r.reset !== (params._reset ?? 0)) {
+      r.reset = params._reset ?? 0;
+      r.links = r.cogAngle = 0;
+      r.lastChainPose = null;
+      smooth.started = false;
+      pulse.cover = pulse.thumb = pulse.release = pulse.clock = 0;
+      pulse.lastGear = params.gearIndex ?? LAST_GEAR;
+      pulse.lastPresses = view.presses;
+    }
+    const approach = (a:number, b:number) =>
+      !smooth.started || Math.abs(a - b) < 1e-6 ? b : a + (b - a) * step;
+    smooth.bAngle = approach(smooth.bAngle, view.bAngle);
+    smooth.swing = approach(smooth.swing, view.swing);
+    smooth.gear = approach(smooth.gear, view.seated);
     smooth.started = true;
-    smooth.bAngle = view.bAngle;
-    smooth.swing = view.swing;
+    const travel = (params.chainPlay ?? 1) > 0.5 ? Math.min(dt, 0.1) * 8 : 0;
+    r.links += travel;
+    r.cogAngle -= travel * tau / teethAt(smooth.gear);
   }
-  smooth.bAngle += (view.bAngle - smooth.bAngle) * step;
-  smooth.swing += (view.swing - smooth.swing) * step;
   const pose = poseInto(scratchA, smooth.bAngle, smooth.swing);
   const gear = params.gearIndex ?? LAST_GEAR;
 
   if (unit.id === RD) {
-    place(r.bKnuckle, r.rest.get(r.bKnuckle)!, pose.bQ);
-    place(r.para, r.rest.get(r.para)!, qTmp.copy(pose.sQ).multiply(pose.bQ));
-    place(r.pKnuckle, r.rest.get(r.pKnuckle)!, pose.bQ);
+    place(r.bKnuckle, pose.bQ);
+    place(r.para, qTmp.copy(pose.sQ).multiply(pose.bQ));
+    place(r.pKnuckle, pose.bQ);
     r.pKnuckle.position.add(pose.travel);
-    place(r.cage, r.rest.get(r.cage)!, pose.bQ);
+    place(r.cage, pose.bQ);
     r.cage.position.add(pose.travel);
+    r.guide.rotation.z = r.links * tau / PULLEY_TEETH;
+    r.tension.rotation.z = -r.guide.rotation.z;
+    return;
+  }
+
+  if (unit.id === PREFIX + "cassette" || unit.id === PREFIX + "spokes") {
+    const wheel = unit.mesh;
+    wheel.rotation.z = r.cogAngle;
+    // Both meshes were authored in world coordinates, not at the origin.
+    wheel.position.add(vA.set(rear, axle, 0)).sub(vB.copy(vA).applyQuaternion(wheel.quaternion));
     return;
   }
 
@@ -797,34 +857,49 @@ function animate(unit: Unit, params: L2Params, dt: number) {
     pulse.thumb *= decay;
     pulse.release *= decay;
     const jitter = jam ? Math.sin(pulse.clock * 38) * 0.09 : 0;
-    r.thumb.position.copy(r.rest.get(r.thumb)!);
     r.thumb.quaternion.setFromAxisAngle(r.barDir, -0.3 * pulse.thumb + jitter);
-    r.release.position.copy(r.rest.get(r.release)!);
     r.release.quaternion.setFromAxisAngle(r.barDir, 0.3 * pulse.release);
     return;
   }
 
   if (unit.id === CHAIN) {
-    circles[0].r = pitchRadius(GEARS[view.seated]);
-    circles[2].c = [pose.tension.x, pose.tension.y];
-    circles[3].c = [pose.guide.x, pose.guide.y];
-    const pins = pinPositions(circles, CHAIN_PITCH),
-      n = Math.min(pins.length, MAX_LINKS),
-      z = cogZ(view.seated);
+    const prev = r.lastChainPose;
+    if (!prev || prev[0] !== smooth.gear || prev[1] !== smooth.bAngle || prev[2] !== smooth.swing) {
+      circles[0].r = pitchRadius(teethAt(smooth.gear));
+      circles[2].c = [pose.tension.x, pose.tension.y];
+      circles[3].c = [pose.guide.x, pose.guide.y];
+      r.pins = pinPositions(circles, CHAIN_PITCH);
+      r.lastChainPose = [smooth.gear, smooth.bAngle, smooth.swing];
+      // Next pick / closeup recomputes bounds for the newly seated loop.
+      r.plates.boundingBox = r.rollers.boundingBox = null;
+      r.plates.boundingSphere = r.rollers.boundingSphere = null;
+    } else if ((params.chainPlay ?? 1) <= 0.5) return;
+    const pins = r.pins, n = Math.min(pins.length, MAX_LINKS),
+      // cogZ denotes the inner face, not the centreline of the teeth.
+      z = cogZ(smooth.gear) + (CHAIN_Z - RD_CHAIN_PLANE_Z),
+      phase = r.links % 1, parity = Math.floor(r.links) % 2;
+    // Interpolate between adjacent pins around the closed teaching loop.
+    // Use the same interpolated pin for both neighbouring plates.
     for (let i = 0; i < n; i++) {
-      const A = pins[i],
-        B = pins[(i + 1) % pins.length];
-      qTmp.setFromAxisAngle(zAxis, Math.atan2(B[1] - A[1], B[0] - A[0]));
-      const outer = i % 2 === 1,
+      const A = pins[i], B = pins[(i + 1) % n], C = pins[(i + 2) % n];
+      const ax = T.MathUtils.lerp(A[0], B[0], phase), ay = T.MathUtils.lerp(A[1], B[1], phase);
+      const bx = T.MathUtils.lerp(B[0], C[0], phase), by = T.MathUtils.lerp(B[1], C[1], phase);
+      qTmp.setFromAxisAngle(zAxis, Math.atan2(by - ay, bx - ax));
+      const outer = i % 2 !== parity,
         off = (outer ? Z_OUTER : Z_INNER) * CHAIN_PITCH,
         scale = outer ? 1 : 0.94;
-      vA.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z + off);
+      vA.set((ax + bx) / 2, (ay + by) / 2, z + off);
       m.compose(vA, qTmp, vB.set(scale, scale, 1));
+      // Contrasting outer plates and a travelling mark make the direction
+      // legible even when the camera is far from the individual rollers.
+      const tint = i === Math.floor(r.links) % n ? witnessPlate : outer ? outerPlate : innerPlate;
+      r.plates.setColorAt(i*2,tint);
+      r.plates.setColorAt(i*2+1,tint);
       r.plates.setMatrixAt(i * 2, m);
       vA.z = z - off;
       m.compose(vA, qTmp, vB);
       r.plates.setMatrixAt(i * 2 + 1, m);
-      vA.set(A[0], A[1], z);
+      vA.set(ax, ay, z);
       qTmp.identity();
       m.compose(vA, qTmp, one);
       r.rollers.setMatrixAt(i, m);
@@ -832,6 +907,7 @@ function animate(unit: Unit, params: L2Params, dt: number) {
     r.plates.count = n * 2;
     r.rollers.count = n;
     r.plates.instanceMatrix.needsUpdate = true;
+    if(r.plates.instanceColor)r.plates.instanceColor.needsUpdate=true;
     r.rollers.instanceMatrix.needsUpdate = true;
     return;
   }

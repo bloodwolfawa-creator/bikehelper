@@ -30,9 +30,9 @@ import {
   mergeTopics,
 } from "./data/knowledge";
 import { L2SubsystemRegistry } from "./engine/subsystems";
-import { Workbench, L2WorkbenchShell, CameraTools } from "./ui/Workbench";
+import { BenchBar,BenchTools,BenchTabs,type Tab } from "./ui/BenchPanel";
+import { Workbench, CameraTools } from "./ui/Workbench";
 import {
-  DetailPanel,
   Explorer,
   InspectionPanel,
   PrinciplePanel,
@@ -103,6 +103,14 @@ function ToolContent({focusPart,explore,noticeText,onActivate}:DeskActions) {
   // L1 ↔ L2 切换会改变文档高度，浏览器把 scrollY 钳到新的最大值，用户会落在
   // 页面底部而不是工作台。提交后立刻回顶，画布与返回入口立即可见。
   const inL2 = !!benchId;
+  const [tab,choose]=useState<Tab>("动手调");
+  const [big,enlarge]=useState(false), [pins,showPins]=useState(true);
+  const guideOn=mode===1&&!!guide;
+  useLayoutEffect(()=>{
+    choose(guideOn?"指南":"动手调");
+    enlarge(false);showPins(true);
+  },[benchId,guideOn]);
+  useLayoutEffect(()=>{document.querySelector(".tb-side")?.scrollTo(0,0)},[tab,benchId]);
   const wasInL2 = useRef(inL2);
   useLayoutEffect(() => {
     if (wasInL2.current === inL2) return;
@@ -138,22 +146,24 @@ function ToolContent({focusPart,explore,noticeText,onActivate}:DeskActions) {
   return (
     <>
 
-      <div className="safety">
+      {!bench&&<div className="safety">
         <Info />
         规格与扭矩以零件本体刻字或原厂手册为准；碳纤维部件严禁套用铝合金扭矩。
         本站内容为科普与检修参考，不替代执业医疗诊断：出现危及生命或难以判断的急症，立即停骑并拨打
         120。
-      </div>
+      </div>}
       {noticeText&&<p role="status" className="entry-msg">{noticeText}</p>}
-      <main data-bench={!!bench} className="i-business">
-        <section className="studio">
+      <main data-bench={!!bench} data-big={big} data-pins={pins} className={bench?"i-business tb-zone":"i-business"}>
+        {bench&&<BenchBar bench={bench} locate={rearContext ?
+          <button className="tb-locate" aria-label="在整车上看后拨" disabled={!!reason||(!step&&!!guide)}
+            onClick={()=>{const visit=inspect(useView.getState());if(visit)explore(visit)}}>看整车</button> :
+          localTarget&&<button className="tb-locate" aria-label={"在整车定位 · "+localTarget.nameZh}
+            onClick={()=>focusPart(localTarget.partId,step?"返回第 "+step+" 步":"返回调校台")}>看整车</button>}/>}
+        <section className={bench?"tb-stage":"studio"}>
+          {!bench&&
           <div className="studio-head">
             <div>
-              {(bench||step>0&&rearContext) && <small>{rearContext && step ? "后拨指南 · 第 "+step+" / 6 步" : modes[mode]}</small>}
-              <h1>{rearContext && step ? rearGuide.steps[step-1]?.titleZh : bench ? bench.title : modes[mode]}</h1>
-              {bench ? (
-                rearContext && step ? <a className="entry-next" href="#guide-steps" onClick={e=>{e.preventDefault();document.getElementById("guide-steps")?.scrollIntoView({block:"start"})}}>查看本步说明与安全提示 ↓</a> : <p>{bench.subtitle}</p>
-              ) : (
+              <h1>{modes[mode]}</h1>
                 <details className="config-strip"><summary>查看整车配置</summary><p>
                   {SwappableSlotRegistry.map((slot) => (
                     <span
@@ -178,37 +188,27 @@ function ToolContent({focusPart,explore,noticeText,onActivate}:DeskActions) {
                     </span>
                   )}
                 </p></details>
-              )}
             </div>
             <div className="entry-tools">
-              {localTarget && !(rearContext&&bench) && (mode===0||!!step||!!highlighted.length||!!bench)&&
-                <button className="entry-go" onClick={()=>focusPart(localTarget.partId,step?"返回第 "+step+" 步":bench?"返回调校台":"返回"+modes[mode])}>
+              {localTarget && (mode===0||!!step||!!highlighted.length)&&
+                <button className="entry-go" onClick={()=>focusPart(localTarget.partId,step?"返回第 "+step+" 步":"返回"+modes[mode])}>
                   在整车定位 · {localTarget.nameZh}</button>}
-              {rearContext && bench && <button className="entry-go" disabled={!!reason||(!step && !!guide)}
-                onClick={()=>{const visit=inspect(useView.getState());if(visit)explore(visit)}}>在整车上看后拨</button>}
-
-              {!bench && mode===0 && <details className="i-benches"><summary>零件调校</summary>
+              {mode===0 && <details className="i-benches"><summary>零件调校</summary>
                 {L2SubsystemRegistry.map(b=><button key={b.id} disabled={!b.availableWhen(selection)} onClick={()=>openBench(b.id)}>{b.title}</button>)}
               </details>}
               <details><summary>视角工具</summary><CameraTools bench={!!bench} /></details>
             </div>
             {reason && (rearContext || mode===0) && <p role="status">{reason}</p>}
-          </div>
+          </div>}
           <Suspense fallback={<p className="note">正在装入三维工作台…</p>}>
             <DeskScene bench={bench}/>
           </Suspense>
-          <div className="orbit-hint">
-            <Move3d />
-            拖动旋转 · 滚轮或双指缩放
-          </div>
-          {bench ? (
-            <L2WorkbenchShell definition={bench} />
-          ) : (
-            <Workbench parts={parts} />
-          )}
+          {bench?<BenchTools bench={bench} pins={pins} showPins={()=>showPins(!pins)} big={big} enlarge={()=>enlarge(!big)}/>:
+            <><div className="orbit-hint"><Move3d />拖动旋转 · 滚轮或双指缩放</div><Workbench parts={parts}/></>}
         </section>
-        <aside>
-          <div>
+        <aside className={bench?"tb-side":undefined}>
+          {bench&&<BenchTabs key={bench.id} bench={bench} tab={tab} choose={choose} guide={guideOn}/>}
+          <div hidden={!!bench&&tab!=="指南"}>
             {/* A guide step can drive an L2 bench, so the player has to stay readable while one is open. */}
             <div hidden={!!bench && !(mode === 1 && guide)}>
               {topic ? (
@@ -260,7 +260,6 @@ function ToolContent({focusPart,explore,noticeText,onActivate}:DeskActions) {
                 </Suspense>
               )}
             </div>
-            {bench && <DetailPanel bench={bench} />}
           </div>
         </aside>
       </main>
@@ -408,7 +407,7 @@ function Entry(){
       <Explore showCompare={surface==="find"&&sheet==="slots"} openDesk={openDesk} releases={releases} initial={changedBike.current?undefined:scene.initial} scene={scene} ready={ready} event={scene.event}
         message={message} active={active} attach={b=>{bike.current=b}}
         guide={b=>{const bad=link.start(b,1);if(bad)notify(bad.message)}}
-        nav={{panel,open,close,content,reason}}/>
+        nav={{panel,open,close,content,reason,tune:()=>openDesk({bench:L2SubsystemRegistry.find(d=>d.availableWhen(selection))?.id})}}/>
     </Suspense>
   </>;
 }

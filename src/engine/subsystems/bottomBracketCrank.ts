@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { Vec3 } from "../../data/schema";
 import { Fabricator, palette, radial, tau, toothedShape } from "../geometry";
-import type { DetailPart, L2SubsystemDefinition } from "./types";
+import type { DetailPart, L2Params, L2SubsystemDefinition } from "./types";
 const { alloy, steel, rubber, bright } = palette;
 // A metal this dark only shows its reflections, so the frame and crank surfaces
 // carry a lighter vertex tint than the palette's graphite to stay readable.
@@ -201,7 +201,11 @@ detail(
   "星形预紧盖",
   "预紧盖旋入左臂外端的轴心端头，把左臂拉向轴心花键；星形齿便于手工具旋拧。",
   [0, 0, -0.75],
-  (f) => f.plate(toothedShape(10 * S, 8, 0, 0.22), 3 * S, [0, 0, -79 * S], steel),
+  (f) => {
+    f.plate(toothedShape(10 * S, 8, 0, 0.22), 3 * S, [0, 0, -80 * S], steel);
+    // An asymmetric witness mark makes even a small twist visible.
+    f.box([4 * S, 0, -81.6 * S], [6 * S, 1.8 * S, 0.3 * S], rubber);
+  },
 );
 detail(
   "pinch_bolts",
@@ -242,7 +246,11 @@ const crankParts = new Set([
   "preload_cap",
   "pinch_bolts",
 ]);
-let crankAngle = 0;
+const cap = "l2.bb.preload_cap";
+const left = new Set([cap, "l2.bb.left_crank", "l2.bb.pinch_bolts"]);
+const crankRpm = ({ crank_spin, crank_speed = 0.5 }: L2Params) => crank_spin ? crank_speed * 60 : 0;
+// Exaggerate the take-up distance. This bench has no bearing load model.
+const leftGapMm = ({ bb_preload = 1 }: L2Params) => 4 * (1 - bb_preload);
 
 export const bbBench: L2SubsystemDefinition = {
   id: "bottom_bracket_crank",
@@ -272,14 +280,35 @@ export const bbBench: L2SubsystemDefinition = {
   controls: [
     { key: "crank_spin", kind: "toggle", label: "曲柄踩踏旋转", initial: 0 },
     { key: "bb_cutaway", kind: "toggle", label: "五通剖视", initial: 0 },
+    { key: "crank_phase", kind: "slider", label: "转动曲柄", initial: 0 },
+    { key: "crank_speed", kind: "slider", label: "曲柄转速", initial: 0.5 },
+    { key: "bb_preload", kind: "slider", label: "左臂贴合", initial: 1 },
   ],
-  buildGroups() {
-    crankAngle = 0;
-    return [];
+  evaluateState(params) {
+    return {
+      readings: { crankRpm: crankRpm(params), leftGapMm: leftGapMm(params) },
+      warnings: [],
+    };
   },
-  animate({ mesh, materials, id }, { crank_spin, bb_cutaway }, dt) {
-    if (id === SPINDLE && crank_spin) crankAngle += dt * 1.1;
-    if (rotating.has(id)) mesh.rotation.z = crankAngle;
+  animate({ mesh, materials, id }, params, dt) {
+    const { crank_phase = 0, bb_cutaway, _reset = 0 } = params;
+    if (rotating.has(id)) {
+      // Preserve the accumulated pedal angle when switching to hand rotation.
+      // Store the clock on the instance so another bench cannot reset this one.
+      const clock = mesh.userData;
+      if (clock.reset !== _reset) {
+        clock.reset = _reset;
+        clock.turns = 0;
+      } else {
+        clock.turns = (clock.turns + dt * crankRpm(params) / 60) % 1;
+      }
+      mesh.rotation.z = (clock.turns + crank_phase) * tau;
+      if (left.has(id)) {
+        const gap = leftGapMm(params);
+        mesh.position.z -= gap * S;
+        if (id === cap) mesh.rotation.z += (gap / 4) * tau;
+      }
+    }
     if (id === SHELL)
       for (const material of materials) {
         material.transparent = !!bb_cutaway;

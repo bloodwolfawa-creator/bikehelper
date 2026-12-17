@@ -26,6 +26,7 @@ function Menu({p}:{p:U3Props}){
  return guide?<>{item("rear",nav.reason||nav.resume||"六步调校 · 可定位到整车",<Settings2/>)}
     {item("repair","故障排查、维修与保养指南",<Wrench/>)}</>:<>
     {item("slots","查看配置与更换配件",<Settings2/>)}
+    {nav.tune&&<button className="u3-link" data-to="tuning" onClick={nav.tune}><Wrench/><span><b>调校台</b><small>拖动零件，试刹车、换挡与调圈</small></span><ChevronRight/></button>}
     {item("explore","零件知识、英文术语与调校台",<Box/>)}
     {item("inspect","按清单检查车辆",<Bike/>)}
     {item("principle","查看机械原理",<BookOpen/>)}

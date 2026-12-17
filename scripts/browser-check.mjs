@@ -57,7 +57,7 @@ try {
     assert.deepEqual(errors, []);
     return model;
   };
-  const hud = page.locator(".i-business .hud");
+  const hud = page.locator(".i-business.tb-zone");
   const slots = hud.getByRole("group", { name: "L2 工作台" });
   const menu = page.locator("details.i-benches");
   const desk = page.locator(".iv-desk canvas");
@@ -87,7 +87,7 @@ try {
     });
   };
   const toggle = async name => {
-    const b = hud.getByRole("button", { name, exact: true });
+    const b = hud.locator(".tb-advanced").getByRole("button", { name, exact: true });
     const before = await b.getAttribute("aria-pressed");
     assert.ok(["true", "false"].includes(before));
     await b.click();
@@ -303,16 +303,18 @@ try {
       if (i === 0) await enter(bench.title);
       else await slots.getByRole("button", { name: bench.title, exact: true }).click();
       const first = await ready(bench.id);
-      await page.getByRole("heading", { name: /零件目录/ }).waitFor();
+      await click("精细调校");
       await explode(53);
       await page.waitForFunction(frame => Math.abs(window.state.getState().spread - .53) < 1e-6 &&
         window.v4Desk.renderer.info.render.frame > frame, first.frame);
       await bench.drive();
+      await click("零件");
+      await page.getByRole("heading", { name: /零件目录/ }).waitFor();
       const part = page.locator(".i-business aside").getByRole("button", { name: bench.part, exact: true });
       await part.click();
-      await page.getByRole("heading", { name: bench.part, exact: true }).waitFor();
+      await page.locator("aside").getByRole("heading", { name: bench.part, exact: true }).waitFor();
       assert.equal(await part.getAttribute("aria-pressed"), "true");
-      await page.getByText("进阶规格与扭矩", { exact: true }).last().waitFor();
+      await page.locator(".tb-side").getByText("进阶规格与扭矩", { exact: true }).filter({visible:true}).first().waitFor();
       const state = await page.evaluate(() => {
         const s = window.state.getState();
         return { detail: s.detail, camera: s.cameraId, params: s.l2Params };
@@ -322,6 +324,8 @@ try {
       assert.doesNotMatch(await page.locator("body").innerText(), /NaN|Infinity/);
       const last = await ready(bench.id);
       assert.ok(last.calls <= 80, bench.title + " exceeds 80 draw calls");
+      await click("复位参数");
+      await click("动手调");
       if (previews) await page.screenshot({ path: previews + "/bench-" + bench.id + ".png" });
       console.log(bench.title, last);
     }

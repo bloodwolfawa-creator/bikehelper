@@ -1,0 +1,101 @@
+/* Fine adjustment inside the bench rail. Its width is independent of the viewport. */
+.bh-tuner.bh-fine {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  gap: 10px;
+  color: var(--bh-text-1);
+  container-type: inline-size;
+}
+.bh-fine .bh-tuner__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bh-fine :is(button, summary, input[type=range]) {
+  min-width: 0;
+  min-height: var(--bh-touch-min);
+  scroll-margin-block: 8px;
+  cursor: pointer;
+}
+.bh-fine button {
+  font-size: 13px;
+  line-height: 1.3;
+  padding: 4px 6px;
+}
+.bh-fine :disabled {
+  cursor: not-allowed;
+}
+.bh-fine input[type=range] {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--bh-accent);
+}
+.bh-fine .bh-tuner-ctrl {
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-areas:
+    "label readout"
+    "control control";
+  row-gap: 3px;
+  column-gap: 6px;
+}
+.bh-fine .bh-tuner-ctrl > .bh-tuner-ctrl__label {
+  grid-area: label;
+}
+.bh-fine .bh-tuner-ctrl > :not(.bh-tuner-ctrl__label):not(.bh-tuner-ctrl__readout) {
+  grid-area: control;
+}
+.bh-fine .bh-tuner-ctrl__readout {
+  grid-area: readout;
+  align-self: start;
+  font-size: 14px;
+  font-weight: 600;
+}
+.bh-fine .bh-tuner-ctrl__readout:not([data-state]) {
+  color: var(--bh-cyan-300);
+}
+.bh-fine .bh-tuner-ctrl__label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bh-text-1);
+}
+.bh-fine .bh-tuner-ctrl__hint {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--bh-text-2);
+}
+.bh-fine .bh-tuner-alert[data-visible=false] {
+  display: none;
+}
+.bh-fine .bh-tuner-alert {
+  min-height: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.bh-fine .bh-tuner-dial {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 6px;
+}
+.bh-fine details {
+  padding: 0;
+  border-top: 1px solid var(--bh-hairline-strong);
+  color: var(--bh-text-2);
+  font-size: 13px;
+}
+.bh-fine details summary {
+  padding: 10px 0;
+  color: var(--bh-accent);
+  font-size: 14px;
+}
+.bh-fine .bh-tuner-steps__list {
+  padding: 0;
+  margin: 0;
+}
+.bh-fine .bh-tuner-steps__item {
+  padding: 8px;
+}

@@ -20,6 +20,7 @@ export interface Navigation {
  content?:ReactNode;
  /** Persistent extras, e.g. offline status on More. */
  settings?:ReactNode;
+ tune?:()=>void;
  /** J may supply a resume label or an explanation if unavailable. */
  resume?:string;
  reason?:string;

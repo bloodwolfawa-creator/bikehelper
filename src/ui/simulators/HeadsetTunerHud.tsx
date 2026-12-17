@@ -1,9 +1,3 @@
-/**
- * S3-A3 碗组预压与晃/涩调校台 HUD。
- *
- * 结构与语义色全部走 IF-V3-05：骨架用 .bh-tuner*，警示块复用 V2 的四种
- * .bh-alert 变体，本文件只补碗组专属的排版类，颜色一律取 token。
- */
 import { useView } from "../../state";
 import {
   HEADSET_PARAM_INITIALS,
@@ -18,6 +12,7 @@ import type {
   SimulationState,
 } from "../../engine/subsystems/types";
 import type { SimulatorModule, SimulatorParam } from "../contracts";
+import "../../styles/sim-controls.css";
 import "../../styles/sim-headset.css";
 
 type ParamKey = SimulatorParam<"headset_threadless">;
@@ -41,10 +36,7 @@ const WARNING_VARIANTS: Record<string, string> = {
 };
 const CARBON = "headset.carbon_plug";
 
-/**
- * 警示条固定两格，避免出现 / 消失时 HUD 重排。违规时第二格固定给碳纤维舵管
- * 提示——硬拧警告必须同时带上这条。
- */
+/** Keep a simultaneous carbon warning alongside the primary alert. */
 function pickAlerts(warnings: readonly Warning[]): (Warning | undefined)[] {
   const carbon = warnings.find((w) => w.code === CARBON);
   const rest = warnings.filter((w) => w.code !== CARBON);
@@ -114,15 +106,10 @@ export function HeadsetTunerHud({
   };
 
   return (
-    <section className="bh-tuner bh-headset" aria-label="碗组预压与晃/涩调校台">
-      <header className="bh-tuner__head">
-        <h2 className="bh-tuner__title">碗组预压与晃/涩调校台</h2>
-        <span className="bh-tuner__subtitle">IS 集成座圈 · 预压与把立载荷分离</span>
-      </header>
-
+    <section className="bh-tuner bh-fine bh-headset" aria-label="碗组预压与晃/涩调校台">
       {preset && (
         <p className="bh-tuner-preset">
-          参数由指南步骤接管：当前步骤已把预压与把立状态写进调校台。
+          已载入指南参数，可手动微调。
         </p>
       )}
 
@@ -146,17 +133,27 @@ export function HeadsetTunerHud({
         );
       })}
 
-      <div className="bh-tuner-steps">
-        <StepList steps={steps} />
+      <div className="bh-headset-actions">
+        <button
+          type="button"
+          className="bh-btn bh-touch"
+          onClick={() => {
+            onChange("stemClampLeft", 0);
+            onChange("stemClampRight", 0);
+          }}
+        >
+          松开双钉
+        </button>
+        <button type="button" className="bh-btn bh-touch" onClick={alternate}>
+          交替锁紧一格
+        </button>
       </div>
+      <p className="bh-headset-note">预压前先松开双钉，调好后交替锁紧。</p>
 
       <div className="bh-tuner__body">
         <div className="bh-tuner-ctrl">
           <label className="bh-tuner-ctrl__label" htmlFor="bh-headset-clamp-left">
             把立夹紧螺栓 ①
-            <span className="bh-tuner-ctrl__hint">
-              预压前必须松开；调完后与 ② 交替分次锁紧
-            </span>
           </label>
           <input
             id="bh-headset-clamp-left"
@@ -173,9 +170,6 @@ export function HeadsetTunerHud({
         <div className="bh-tuner-ctrl">
           <label className="bh-tuner-ctrl__label" htmlFor="bh-headset-clamp-right">
             把立夹紧螺栓 ②
-            <span className="bh-tuner-ctrl__hint">
-              预压前必须松开；调完后与 ① 交替分次锁紧
-            </span>
           </label>
           <input
             id="bh-headset-clamp-right"
@@ -193,21 +187,27 @@ export function HeadsetTunerHud({
           <label className="bh-tuner-ctrl__label" htmlFor="bh-headset-preload">
             花芯预压螺栓
             <span className="bh-tuner-ctrl__hint">
-              0–30% 旷量晃动 · 30–70% 顺滑无晃 · 70–100% 过紧发涩
+              模拟顺滑区 30–70%
             </span>
           </label>
           <div className="bh-headset-preload">
-            <input
-              id="bh-headset-preload"
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={Math.round(preload * 100)}
-              onChange={(e) =>
-                onChange("topCapPreload", Number(e.target.value) / 100)
-              }
-            />
+            <div className="bh-tuner-dial">
+              <button type="button" aria-label="减小预压 5%" disabled={preload <= 0}
+                onClick={() => onChange("topCapPreload", Math.max(0, Math.round(preload * 100) - 5) / 100)}>−5%</button>
+              <input
+                id="bh-headset-preload"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(preload * 100)}
+                onChange={(e) =>
+                  onChange("topCapPreload", Number(e.target.value) / 100)
+                }
+              />
+              <button type="button" aria-label="增大预压 5%" disabled={preload >= 1}
+                onClick={() => onChange("topCapPreload", Math.min(100, Math.round(preload * 100) + 5) / 100)}>+5%</button>
+            </div>
             <div
               className="bh-tuner-gauge"
               role="img"
@@ -249,7 +249,7 @@ export function HeadsetTunerHud({
           <span className="bh-tuner-ctrl__label" id="bh-headset-stack-label">
             垫圈栈高度
             <span className="bh-tuner-ctrl__hint">
-              把立或最上垫圈须高出舵管端面约 3–5 mm（Cane Creek 文中指导值）
+              本例中顶盖需留出约 3–5 mm 余量
             </span>
           </span>
           <div
@@ -262,10 +262,11 @@ export function HeadsetTunerHud({
                 key={o.value}
                 type="button"
                 className="bh-headset-seg__btn bh-touch"
+                aria-label={o.label}
                 aria-pressed={stackMm === o.value}
                 onClick={() => onChange("spacerHeightMm", o.value)}
               >
-                {o.label}
+                {o.value} mm
               </button>
             ))}
           </div>
@@ -321,21 +322,6 @@ export function HeadsetTunerHud({
         </div>
       </div>
 
-      <div className="bh-headset-actions">
-        <button
-          type="button"
-          className="bh-btn bh-touch"
-          onClick={() => {
-            onChange("stemClampLeft", 0);
-            onChange("stemClampRight", 0);
-          }}
-        >
-          松开双钉
-        </button>
-        <button type="button" className="bh-btn bh-touch" onClick={alternate}>
-          交替锁紧一格
-        </button>
-      </div>
 
       <div className="bh-headset-readouts">
         <div className="bh-headset-readout">
@@ -356,19 +342,24 @@ export function HeadsetTunerHud({
         </div>
       </div>
       <p className="bh-headset-note">
-        3D 里的旷量位移按 20 倍示意放大，读数一律是真实毫米值。
+        模型将旷量放大 20 倍，读数按模拟原值显示。
       </p>
 
-      <section className="bh-headset-borrow" aria-label="借垫圈急救">
-        <h3 className="bh-headset-borrow__title">借垫圈急救（仅应急）</h3>
+      <details>
+        <summary>查看预压步骤</summary>
+        <StepList steps={steps} />
+      </details>
+
+      <details>
+        <summary>借垫圈急救（仅应急）</summary>
         <StepList steps={borrow} />
         <p className="bh-headset-borrow__note">
           仅应急：撤走借来的垫圈后，预压载荷由把立夹紧力暂时维持；回驻地后必须补齐垫圈并重新预压。
         </p>
-      </section>
+      </details>
 
-      <section className="bh-headset-chain" aria-label="受力链">
-        <h3 className="bh-headset-chain__title">预压与把立载荷分离</h3>
+      <details>
+        <summary>预压与把立载荷分离</summary>
         <ul className="bh-headset-chain__list">
           <li>
             <span className="bh-headset-chain__dir">↓</span>
@@ -383,7 +374,7 @@ export function HeadsetTunerHud({
             把立夹紧：只管转向位置与径向夹紧，不参与轴向预压
           </li>
         </ul>
-      </section>
+      </details>
     </section>
   );
 }

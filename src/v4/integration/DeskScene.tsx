@@ -11,6 +11,8 @@ import { useTools } from "../../ui/tools/toolsStore";
 import { mountStudio } from "../../look/head/studio";
 import { observeU3 } from "../../ui/shell/u3";
 import { Stage } from "../head/view";
+import { BenchGestures } from "./BenchGestures";
+import { actions, partAction } from "../../ui/benchActions";
 import { Bike } from "./Bike";
 import mapping from "../k0/knowledge/h1-part-knowledge-map.json";
 
@@ -151,7 +153,10 @@ class DeskBike extends Bike {
 class DetailStage extends Stage {
   private units:Unit[]=[];
   private orbit:OrbitControls;
+  private gestures?:BenchGestures;
   private tick=0;
+  private settleUntil=0;
+  private lastParams?:object;
   private last=0;
   private lastFocus=-1;
   private lastAspect=0;
@@ -171,31 +176,54 @@ class DetailStage extends Stage {
       this.studio=mountStudio(this.renderer,this.scene,roots,new Vector3(...target),"full",Math.max(width,height)*.72);
       this.canvas.dataset.source="v4-detail";
       this.canvas.dataset.bench=definition.id;
+      const showHover=(id:string)=>{
+        if(this.hover===id)return;
+        this.hover=id;
+        const name=definition.parts.find(p=>p.id===id)?.label??"";
+        const key=partAction(id),a=key&&actions[key];
+        const hint=a?(a.axis==="toggle"?"点按切换":a.axis==="down"?"向下捏":a.axis==="up"?"上推":"左右拖动"):"";
+        canvas.dataset.cursor=a?(a.axis==="toggle"?"tap":a.axis==="down"||a.axis==="up"?"vertical":"adjust"):"orbit";
+        this.label(name+(hint?" · "+hint:""));
+        this.draw();
+      };
+      this.gestures=new BenchGestures(canvas,definition.id,this.units,e=>this.hit(e),showHover);
       canvas.onpointerdown=e=>{this.start=new Vector2(e.clientX,e.clientY)};
       canvas.onpointerup=e=>{
         if(this.start && this.start.distanceTo(new Vector2(e.clientX,e.clientY))<=5){
-          const id=this.hit(e);if(id)selectDetail(id);
+          const {id}=this.hit(e);if(id)selectDetail(id);
         }
         this.start=undefined;
       };
       canvas.onpointermove=e=>{
         if(e.buttons||e.pointerType==="touch")return;
-        const id=this.hit(e);
-        if(this.hover!==id){this.hover=id;this.label(definition.parts.find(p=>p.id===id)?.label??"");this.draw()}
+        showHover(this.hit(e).id);
       };
-      canvas.onpointerleave=()=>{this.hover="";this.label("");this.draw()};
+      canvas.onpointerleave=()=>showHover("");
     }catch(e){this.destroy();throw e}
   }
-  private redraw=()=>{if(this.layout)super.render()};
+  private redraw=()=>{
+    if(!this.layout||useView.getState().bench!==this.definition.id)return;
+    super.render();
+    this.gestures?.project(this.camera,this.layout.canvas.width,this.layout.canvas.height);
+  };
   private hit(e:PointerEvent){
     const box=this.canvas.getBoundingClientRect();
     const ray=new Raycaster();
     ray.setFromCamera(new Vector2((e.clientX-box.left)*2/box.width-1,1-(e.clientY-box.top)*2/box.height),this.camera);
-    const hit=ray.intersectObjects(this.units.map(u=>u.mesh),true)[0];
-    if(!hit)return "";
+    const hit=ray.intersectObjects(this.units.map(u=>u.mesh),true).find(h=>{
+      let o=h.object;
+      while(o.parent && o.visible)o=o.parent;
+      return o===this.scene;
+    });
+    if(!hit)return {id:"",key:undefined};
     let root=hit.object;
-    while(root.parent && root.parent!==this.scene)root=root.parent;
-    return pickDetail(hit.object,this.units.find(u=>u.mesh===root)?.id??"");
+    let key:string|undefined;
+    while(root.parent && root!==this.scene){
+      key??=root.userData.tuneKey;
+      if(root.parent===this.scene)break;
+      root=root.parent;
+    }
+    return {id:pickDetail(hit.object,this.units.find(u=>u.mesh===root)?.id??""),key};
   }
   private aim(s:State){
     const aspect=this.camera.aspect;
@@ -222,6 +250,7 @@ class DetailStage extends Stage {
     if(!this.layout||!this.studio||!this.canvas.isConnected)return;
     cancelAnimationFrame(this.tick);
     const s=useView.getState(), now=performance.now();
+    if(s.bench!==this.definition.id)return;
     const dt=this.last?Math.min(.08,(now-this.last)/1000):0;
     this.last=now;
     for(const u of this.units){
@@ -231,13 +260,19 @@ class DetailStage extends Stage {
       updateHighlight(u,s.detail,this.hover,false);
     }
     this.aim(s);
-    super.render();
+    this.redraw();
     this.canvas.dataset.frame=String(this.renderer.info.render.frame);
-    if(this.definition.evaluateState || Object.values(s.l2Params).some(Boolean))
-      this.tick=requestAnimationFrame(()=>this.draw());
+    const p=s.l2Params;
+    if(this.lastParams!==p){this.lastParams=p;this.settleUntil=now+900}
+    const playing=this.definition.id==="drivetrain_shift" ? p.chainPlay!==0||now<this.settleUntil :
+      this.definition.id==="headset_threadless" ? p.rockTest||p.steerTest||now<this.settleUntil||
+        this.definition.evaluateState?.(p).readings.violation :
+      p.hub_speed>0 || (p.crank_spin && p.crank_speed>0);
+    if(playing)this.tick=requestAnimationFrame(()=>this.draw());
   }
   destroy(){
     cancelAnimationFrame(this.tick);
+    this.gestures?.destroy();
     this.orbit.dispose();
     this.canvas.onpointerdown=this.canvas.onpointermove=this.canvas.onpointerup=this.canvas.onpointerleave=null;
     this.detach();

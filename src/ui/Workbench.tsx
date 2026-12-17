@@ -1,7 +1,8 @@
 import {readings,guideId} from "../features/link";
 import {displayState} from "../v4/integration/presentation";
 import { Suspense, lazy, useMemo } from "react";
-import { ArrowLeft, Focus, Layers, RotateCw, ScanLine } from "lucide-react";
+import { adjust } from "./benchActions";
+import { Focus, Layers, RotateCw, ScanLine } from "lucide-react";
 import { selectedVariants, type AssemblyPart } from "../data/assembly";
 import { systemNames } from "../data/catalog";
 import type { SystemId } from "../data/schema";
@@ -37,8 +38,6 @@ const TunerHuds = {
     })),
   ),
 };
-/** The truing HUD ships its own 返回整车 and 零件爆炸 controls. */
-const HUD_OWNS_CHROME = new Set(["wheel_truing"]);
 const IDLE_STATE: SimulationState = { readings: {}, warnings: [] };
 const LOADING = <p className="note">正在加载调校台…</p>;
 
@@ -74,8 +73,6 @@ export function L2WorkbenchShell({
 }) {
   const s = useView();
   const value = (key: string, initial: number) => s.l2Params[key] ?? initial;
-  const tuner = d.id in TunerHuds;
-  const ownsChrome = HUD_OWNS_CHROME.has(d.id);
   const state = useMemo(
     () => d.evaluateState?.(s.l2Params) ?? IDLE_STATE,
     [d, s.l2Params],
@@ -83,57 +80,9 @@ export function L2WorkbenchShell({
   const position=d.id==="drivetrain_shift"
     ? readings(s.slotSelection,s.l2Params,s.guide===guideId?s.guideStep:null,s.l2ParamsPreset?"step":"adjust")
     : undefined;
-  const onChange = (key: string, value: number) =>
-    patch({
-      l2Params: { ...useView.getState().l2Params, [key]: value },
-    });
+  const onChange = (key: string, value: number) =>adjust({[key]:value});
   return (
-    <div className="hud">
-      <div className="row">
-        {!ownsChrome && (
-          <button
-            onClick={() => {
-              patch({ bench: "" });
-              home();
-            }}
-          >
-            <ArrowLeft />
-            返回整车
-          </button>
-        )}
-        {!tuner &&
-          d.controls
-            .filter((c) => c.kind === "toggle")
-            .map((c) => (
-              <button
-                key={c.key}
-                aria-pressed={!!value(c.key, c.initial)}
-                onClick={() =>
-                  patch({
-                    l2Params: {
-                      ...s.l2Params,
-                      [c.key]: Number(!value(c.key, c.initial)),
-                    },
-                  })
-                }
-              >
-                {c.label}
-              </button>
-            ))}
-      </div>
-      <div className="hud-slots" role="group" aria-label="L2 工作台">
-        {L2SubsystemRegistry.map((b) => (
-          <button
-            key={b.id}
-            className="hud-slot"
-            aria-pressed={b.id === d.id}
-            disabled={!b.availableWhen(s.slotSelection)}
-            onClick={() => openBench(b.id)}
-          >
-            {b.title}
-          </button>
-        ))}
-      </div>
+    <div className="tb-advanced">
       {d.id === "hydraulic_disc" && (
         <Suspense fallback={LOADING}>
           <TunerHuds.hydraulic_disc
@@ -170,36 +119,14 @@ export function L2WorkbenchShell({
           />
         </Suspense>
       )}
-      {!tuner && (
-        <div className="hud-controls">
-          <Slider
-            label="零件爆炸"
-            value={s.spread}
-            onChange={(spread) => patch({ spread })}
-          />
-          {d.controls
-            .filter((c) => c.kind === "slider")
-            .map((c) => (
-              <Slider
-                key={c.key}
-                label={c.label}
-                value={value(c.key, c.initial)}
-                onChange={(v) =>
-                  patch({ l2Params: { ...s.l2Params, [c.key]: v } })
-                }
-              />
-            ))}
-        </div>
-      )}
-      {tuner && !ownsChrome && (
-        <div className="hud-controls">
-          <Slider
-            label="零件爆炸"
-            value={s.spread}
-            onChange={(spread) => patch({ spread })}
-          />
-        </div>
-      )}
+
+      {!(d.id in TunerHuds)&&<div className="tb-stack">
+        {d.controls.map(c=>c.kind==="toggle"
+          ? <button key={c.key} aria-pressed={!!value(c.key,c.initial)}
+              onClick={()=>onChange(c.key,Number(!value(c.key,c.initial)))}>{c.label}</button>
+          : <Slider key={c.key} label={c.label} value={value(c.key,c.initial)}
+              onChange={n=>onChange(c.key,n)} />)}
+      </div>}
     </div>
   );
 }

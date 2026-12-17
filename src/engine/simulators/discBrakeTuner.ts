@@ -433,7 +433,7 @@ const LEVER_SWING = 0.3;
 const KNOB_INNER: Vec3 = [0, PAD_Y, -0.33];
 const KNOB_OUTER: Vec3 = [0, PAD_Y, 0.18];
 const BEND_SIGMA = 0.3;
-/** Viewport 每帧在 animate 之后把 mesh.visible 置为 true，改用图层隐藏零件。 */
+/** Keep inactive variants out of both the raycaster and gesture anchors. */
 const HIDDEN_LAYER = 31;
 
 const parts: DetailPart[] = [];
@@ -584,7 +584,7 @@ detail(
         [0.31, 0.68, -0.21],
         [0.58, 0.86, -0.15],
         [0.86, 0.78, -0.05],
-        [1.0, 0.6, 0],
+        [1.067, 0.56, 0],
       ],
       0.026,
       rubber,
@@ -738,7 +738,13 @@ detail(
   "刹把拉臂",
   "捏下拉臂带动主缸活塞或刹车线；空捏、锁紧环未贴紧等违规都在这一步暴露。",
   [0.4, -0.4, 0.3],
-  (f) => f.bar([1.06, 0.44, 0.03], [1.42, 0.2, 0.07], 0.055, 0.028, alloy),
+  (f) => {
+    f.rod([1.06,.44,-.052],[1.06,.44,.067],.026,steel,undefined,16);
+    f.rod([1.06,.44,.067],[1.06,.44,.075],.015,graphite,undefined,6);
+    f.bar(LEVER_PIVOT,[1.20,.32,.045],.055,.04,alloy);
+    f.bar([1.18,.335,.045],[1.415,.216,.065],.047,.042,graphite);
+    f.oval([1.415,.216,.065],[.032,.028,.032],graphite);
+  },
 );
 
 detail(
@@ -769,6 +775,7 @@ detail(
   "油壶靠弹性隔膜补偿油液热胀冷缩，本身不与大气相通；隔膜破损或注油口未封闭时空气才会进入油路。",
   [0.5, 0.6, 0],
   (f) => {
+    f.rod([1.014, .59, 0], [1.10, .555, 0], .036, steel, undefined, 8);
     f.box([1.16, 0.6, 0], [0.22, 0.09, 0.08], alloy);
     f.box([1.16, 0.655, 0], [0.2, 0.012, 0.07], rubber);
   },
@@ -855,6 +862,7 @@ function rotateAbout(
 }
 
 function show(mesh: T.Object3D, visible: boolean) {
+  mesh.visible = visible;
   mesh.layers.set(visible ? 0 : HIDDEN_LAYER);
 }
 
@@ -910,6 +918,42 @@ function solutionFor(params: L2Params): DiscBrakeSolution {
   return solution;
 }
 
+// Use the solver's signed gaps directly. The empty rotor slot has a different
+// visual scale from the magnified gaps, so map both free pads to one contact.
+function padFace(s: DiscBrakeSolution, outer: boolean) {
+  const gap = outer ? s.gapOuterMm : s.gapInnerMm;
+  const stroke = outer ? s.advanceOuterMm : s.advanceInnerMm;
+  const slotScale = (2 * ROTOR_HALF + (s.gapOuterMm + s.gapInnerMm) * GAP_SCALE)
+    / (ROTOR_THICKNESS_MM + s.gapOuterMm + s.gapInnerMm);
+  return (outer ? 1 : -1) * (ROTOR_HALF + gap * GAP_SCALE - stroke * (s.rotorInstalled ? GAP_SCALE : slotScale));
+}
+
+// Flex the exposed inner cable around the moving anchor. Keep the hose
+// housing and the lever socket stationary. Reuse the original vertex data.
+const anchorCache = new WeakMap<T.BufferGeometry, {base: Float32Array; y: number; z: number}>();
+function followAnchor(geometry: T.BufferGeometry, angle: number, dz: number) {
+  const position = geometry.attributes.position as T.BufferAttribute;
+  const dy = -0.465 * (Math.cos(angle) - 1) - 0.08 * Math.sin(angle);
+  const z = dz - 0.465 * Math.sin(angle) + 0.08 * (Math.cos(angle) - 1);
+  let cache = anchorCache.get(geometry);
+  if (!cache) {
+    cache = {base: Float32Array.from(position.array), y: NaN, z: NaN};
+    anchorCache.set(geometry, cache);
+  }
+  if (cache.y === dy && cache.z === z) return;
+  cache.y = dy;
+  cache.z = z;
+  const {base} = cache;
+  for (let i = 0; i < base.length; i += 3) {
+    const factor = 1 - T.MathUtils.smoothstep(base[i], 0.014, 0.19);
+    position.array[i + 1] = base[i + 1] + factor * dy;
+    position.array[i + 2] = base[i + 2] + factor * z;
+  }
+  position.needsUpdate = true;
+  geometry.computeBoundingBox();
+  geometry.boundingSphere = null;
+}
+
 function drive(unit: Unit, params: L2Params) {
   const { id, mesh } = unit;
   const s = solutionFor(params);
@@ -917,7 +961,9 @@ function drive(unit: Unit, params: L2Params) {
     dual = s.brakeType === 2,
     hybrid = s.brakeType === 3,
     mech = single || dual;
-  const dz = s.offsetMm * GAP_SCALE;
+  // Positive offset closes the outer (+Z) gap, toward negative Z.
+  const dz = -s.offsetMm * GAP_SCALE;
+  const outerAngle = Math.asin(clamp(s.advanceOuterMm * GAP_SCALE / ARM_R, -0.5, 0.5));
   const backlight = discBrakeParam(params, "alignmentMethod") === 1;
   const key = id.replace("l2.brake.", "");
 
@@ -936,16 +982,13 @@ function drive(unit: Unit, params: L2Params) {
     case "brake_pad_right":
     case "brake_pad_left": {
       const outer = key === "brake_pad_right";
-      const face = outer
-        ? dz + ROTOR_HALF + (s.padOuterMm - s.advanceOuterMm) * GAP_SCALE
-        : dz - ROTOR_HALF - (s.padInnerMm - s.advanceInnerMm) * GAP_SCALE;
-      const limit = ROTOR_HALF * (outer ? 1 : -1) + s.rotorShiftMm * GAP_SCALE;
-      const target = !s.rotorInstalled
-        ? face
-        : outer
-          ? Math.max(face, limit)
-          : Math.min(face, limit);
-      mesh.position.z += target - PAD_FACE_REF * (outer ? 1 : -1);
+      mesh.position.z += padFace(s, outer) - PAD_FACE_REF * (outer ? 1 : -1);
+      break;
+    }
+    case "pad_spreader_spring": {
+      const inner = padFace(s, false), outer = padFace(s, true);
+      mesh.position.z += (inner + outer) / 2;
+      mesh.scale.z = ((outer - inner) / 2 + FRICTION_T + BACKING_T) / PAD_BACK_FACE;
       break;
     }
     case "piston_right":
@@ -953,7 +996,9 @@ function drive(unit: Unit, params: L2Params) {
       const outer = key === "piston_right";
       // 线拉油碟按 A 级证据只建臂侧单活塞，不臆造对侧活塞与密封圈。
       visible = outer ? s.hydraulic : s.hydraulic && !s.fixedInner;
-      mesh.position.z += dz - (outer ? s.advanceOuterMm : -s.advanceInnerMm) * GAP_SCALE;
+      // Seat the piston against the actual backing plate, even when the
+      // static offset was already large enough to touch the disk.
+      mesh.position.z += padFace(s, outer) - (outer ? 1 : -1) * (0.088 - FRICTION_T - BACKING_T);
       break;
     }
     case "piston_seal_right":
@@ -967,6 +1012,17 @@ function drive(unit: Unit, params: L2Params) {
     case "caliper_body_inner":
       visible = s.brakeType === 0;
       mesh.position.z += dz;
+      // Let the pad window stay readable during a squeeze. Retain an
+      // opaque silhouette when inspecting the separated housing.
+      tune(unit.materials, (m) => {
+        const cut = Math.abs(mesh.position.z - dz) < 0.25;
+        if (m.transparent !== cut) {
+          m.transparent = cut;
+          m.depthWrite = !cut;
+          m.needsUpdate = true;
+        }
+        m.opacity = cut ? 0.27 : 1;
+      });
       break;
     case "bleed_port_cap":
       visible = s.hydraulic;
@@ -987,28 +1043,27 @@ function drive(unit: Unit, params: L2Params) {
       break;
     case "mech_arm_outer":
     case "hybrid_arm": {
-      visible = mech || hybrid;
-      const advance = s.advanceOuterMm * GAP_SCALE;
-      rotateAbout(mesh, Math.asin(clamp(advance / ARM_R, -0.5, 0.5)), ARM_PIVOT);
+      visible = key === "hybrid_arm" ? hybrid : mech;
+      rotateAbout(mesh, outerAngle, ARM_PIVOT);
       mesh.position.z += dz;
       break;
     }
     case "mech_arm_inner": {
       visible = dual;
       const advance = s.advanceInnerMm * GAP_SCALE;
-      rotateAbout(mesh, -Math.asin(clamp(advance / ARM_R, -0.5, 0.5)), ARM_PIVOT);
+      rotateAbout(mesh, -Math.asin(clamp(advance / ARM_R, -0.5, 0.5)), [0, 0.7, -0.12]);
       mesh.position.z += dz;
       break;
     }
     case "mech_cable_anchor": {
       visible = mech;
-      const advance = s.advanceOuterMm * GAP_SCALE;
-      rotateAbout(mesh, Math.asin(clamp(advance / ARM_R, -0.5, 0.5)), ARM_PIVOT);
+      rotateAbout(mesh, outerAngle, ARM_PIVOT);
       mesh.position.z += dz;
       break;
     }
     case "mech_cable":
       visible = s.cable;
+      if (visible) followAnchor((mesh as T.Mesh).geometry, outerAngle, dz);
       mesh.position.x -= s.cableSlip * 0.09;
       mesh.position.y -= s.cableSlip * 0.03;
       break;
@@ -1186,6 +1241,9 @@ export const discBrakeBench: L2SubsystemDefinition & { id: "hydraulic_disc" } = 
     const s = solutionFor(params);
     return {
       readings: {
+        clearanceInner: Math.max(0,s.gapInnerMm+s.rotorShiftMm-s.advanceInnerMm),
+        clearanceOuter: Math.max(0,s.gapOuterMm-s.rotorShiftMm-s.advanceOuterMm),
+        contact: Number(s.rotorInstalled && s.contact),
         gapInnerMm: s.gapInnerMm,
         gapOuterMm: s.gapOuterMm,
         rotorShiftMm: s.rotorShiftMm,
