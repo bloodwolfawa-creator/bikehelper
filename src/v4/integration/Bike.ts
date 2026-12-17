@@ -1,4 +1,5 @@
-import { AXLE_Y, BB, CHAIN_Z, REAR_X } from "../../engine/frameDatums";
+import { readTuning } from "../../rideTuning";
+import { AXLE_Y, BB, CHAIN_Z, REAR_X, CROWN, HEAD, FRONT_X } from "../../engine/frameDatums";
 import type { FrontPose } from "../../motion/steer";
 import { Box3, InstancedMesh, Matrix4, Raycaster, Vector2, Vector3 } from "three";
 import { advance } from "../../engine/explode/whole";
@@ -128,7 +129,7 @@ export class Bike extends Stage {
   private stopListening:()=>void;
   private life=new AbortController();
 
-  constructor(canvas:HTMLCanvasElement,private initial?:BikeView,private returns:Returns={},private readonly desk=false) {
+  constructor(canvas:HTMLCanvasElement,private initial?:BikeView,private returns:Returns={},private readonly desk=false,private readonly visit=false) {
     super(canvas,"");
     this.facing="auto";
     gestures(this,id=>{
@@ -228,17 +229,20 @@ export class Bike extends Stage {
       this.returns={};
       const was=this.body?.selection;
       const same=was&&Object.keys(was).every(k=>was[k]===selection[k]);
+      if(!same)this.rideBench="";
       const retained=this.initial??(same?{inspection:this.inspect.snapshot(),
-        cadence:this.body?.drive.cadenceRpm,ring:this.body?.drive.gearing?.ring,teeth:this.body?.drive.gearing?.teeth}:undefined);
+        cadence:this.body?.drive.cadenceRpm,ring:this.body?.drive.gearing?.ring,teeth:this.body?.drive.requestedTeeth}:undefined);
       if(was && !this.initial && !this.preview && Object.keys(was).some(k=>was[k]!==selection[k]))this.undoSlots=undefined;
       this.detach();
       this.motion?.trial?.reset();
+      this.motion?.rolling.dispose();
       this.body?.close();
       if(this.model && (fork!==useView.getState().slotSelection["slot.fork"] || choice.detail==="builtin"))
         this.front={angleDeg:0,compressionMm:0};
       const trial=query.has("test") && query.get("chainRelease")==="1";
       const hold=choice.detail==="high" && query.has("test") && query.get("holdPhase")==="1";
-      this.motion=new Motion(body,this.motion,trial && choice.detail!=="builtin"?choice.detail:undefined,hold);
+      const tune=this.visit||trial||hold?{}:readTuning(selection);
+      this.motion=new Motion(body,this.motion,trial && choice.detail!=="builtin"?choice.detail:undefined,hold,tune);
       this.body=body;
       for(const {unit} of body.items)this.scene.add(unit.mesh);
       this.slot?.clear();
@@ -257,6 +261,7 @@ export class Bike extends Stage {
         if(!body.drive.restoreGear(retained.ring??body.drive.gearing.ring,retained.teeth))
           body.drive.setTeeth(retained.teeth);
       }
+      if(tune.drivetrain_shift)body.drive.setTuning(tune.drivetrain_shift);
       const initial=this.initial;
       this.initial=undefined;
       if(initial){
@@ -328,6 +333,7 @@ export class Bike extends Stage {
     this.focus=focus;
     const {fov,near,far}=this.camera;
     const direction=this.facing==="auto"?undefined:views[this.facing];
+    const symptom=this.motion.symptom;
     const sample=this.motion.sample(frame,offsets,this.elapsed,this.riding,this.front,this.parking || !!this.pending,this.parking || this.returning ? .25 : 1,this.coasting);
     this.elapsed=0;
     const {world,paused}=compose(sample.presented,{explode:()=>sample.explode,motion:sample.motion});
@@ -364,7 +370,7 @@ export class Bike extends Stage {
     const stopped=this.coasting && (!this.motion.brake?.rear.chain ||
       Math.abs(this.motion.brake.state.rear.axis.omega)<1e-6);
     if(stopped)this.coasting=false;
-    if(stopped || notice!==this.motion.rearNotice)this.change();
+    if(stopped || symptom!==this.motion.symptom || notice!==this.motion.rearNotice)this.change();
     if(this.returning && !f.progress && !this.parking)this.returning--;
     this.schedule();
   }
@@ -384,19 +390,45 @@ export class Bike extends Stage {
     if(id)locate([id]);
     else patch({selected:"",highlight:[],cameraId:""});
   }
-  driveView(focus:"drive"|"cassette"|"crank"){
+  rideBench="";
+  testRide(id:string,teeth?:number){
+    this.rideBench=id;
+    const drive=this.body?.drive;
+    const options=drive?.gearing?.options;
+    if(teeth&&options?.length){
+      // The bench has 11 sprockets. Pick the closest available tooth count on a 12s kit.
+      drive!.setTeeth(options.reduce((a,b)=>Math.abs(a-teeth)<=Math.abs(b-teeth)?a:b));
+    }
+    if(!this.riding)this.toggleDrive();
+    switch(id){
+      case "drivetrain_shift":return this.driveView("cassette");
+      case "bottom_bracket_crank":return this.driveView("left");
+      case "hydraulic_disc":return this.driveView("brake");
+      case "wheel_truing":return this.driveView("rim");
+      case "rear_hub_freehub":return this.driveView("hub");
+      case "headset_threadless":return this.driveView("head");
+      case "air_suspension_fork":return this.driveView("fork");
+    }
+  }
+  driveView(focus:"drive"|"cassette"|"crank"|"brake"|"rim"|"hub"|"left"|"head"|"fork"){
     if(!this.frame || this.frame.progress || this.frame.level!=="assembly")return;
     this.flight.cancel();
     this.setView("manual");
     // Keep the physical drivetrain fully assembled and running under a close camera.
-    const [x,y,width,height,yaw]=focus==="drive"?
+    const [x,y,width,height,yaw,side=1,z=CHAIN_Z]=focus==="drive"?
       [(REAR_X+BB[0])*.5,.70,1.94,1.12,-.07]:
       focus==="cassette"?[REAR_X,AXLE_Y-.16,.85,.9,-.34]:
+      focus==="brake"?[REAR_X+.08,AXLE_Y+.07,.7,.67,.24,-1,-.14]:
+      focus==="rim"?[REAR_X,AXLE_Y,1.3,2,-3.6,1,0]:
+      focus==="hub"?[REAR_X,AXLE_Y,1.32,1.25,-.45]:
+      focus==="head"?[HEAD[0],HEAD[1]+.02,1.22,.99,1.6,1,0]:
+      focus==="fork"?[(CROWN[0]+FRONT_X)/2,(CROWN[1]+AXLE_Y)/2,1.56,2.05,1.1,1,0]:
+      focus==="left"?[BB[0],BB[1],1.1,1.04,.72,-1,-.13]:
       [BB[0],BB[1]+.04,.85,.76,.22];
     const span=Math.max(height,width/this.camera.aspect);
     const distance=span/(2*Math.tan(this.camera.fov*Math.PI/360));
-    this.target.set(x,y,CHAIN_Z);
-    this.camera.position.set(yaw,.16,1).setLength(distance).add(this.target);
+    this.target.set(x,y,z);
+    this.camera.position.set(yaw,.16,side).setLength(distance).add(this.target);
     this.camera.lookAt(this.target);
     this.draw();
     this.change();
@@ -446,7 +478,7 @@ export class Bike extends Stage {
     return {selected:this.selected,level:this.frame.level,progress:this.frame.progress,
       facing:this.facing,camera:this.frame.camera,eye:this.camera.position.toArray(),
       inspection:this.inspect.snapshot(),showHoses:this.hoses.shown,
-      cadence:this.body?.drive.cadenceRpm,ring:this.body?.drive.gearing?.ring,teeth:this.body?.drive.gearing?.teeth,
+      cadence:this.body?.drive.cadenceRpm,ring:this.body?.drive.gearing?.ring,teeth:this.body?.drive.requestedTeeth,
       target:this.target.toArray(),front:{...this.front},pressure:this.motion && {...this.motion.pressure}};
   }
   setFront(input:Partial<FrontPose>){
@@ -492,7 +524,7 @@ export class Bike extends Stage {
       this.elapsed=Math.max(0,Math.min(.08,(now-this.lastRide)/1000));
       this.lastRide=now;
       const shifting=this.shifting;
-      const notify=this.returning>0;
+      const notify=this.returning>0 || !!this.motion?.tuneFront.easing;
       this.draw();
       if(shifting && (!this.shifting || now-this.lastShiftUpdate>=80)){
         this.lastShiftUpdate=now;
@@ -564,6 +596,7 @@ export class Bike extends Stage {
     this.detach();
     this.slot?.clear();
     this.motion?.trial?.reset();
+    this.motion?.rolling.dispose();
     this.body?.close();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

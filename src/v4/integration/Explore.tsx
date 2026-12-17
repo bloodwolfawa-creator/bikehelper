@@ -59,7 +59,7 @@ export default function Explore({showCompare,openDesk,nav,active,attach,initial,
     let b:Bike;
     // The guide's separate focus canvas never consumes the main bike's return.
     const main=scene.surface!=="focus";
-    try{b=new Bike(canvas.current!,initial,main?releases.current:{})}
+    try{b=new Bike(canvas.current!,initial,main?releases.current:{},false,!main)}
     catch{setError("无法启动 3D，请启用 WebGL 2。");return}
     if(main)releases.current={};
     b.change=refresh;
@@ -147,11 +147,11 @@ export default function Explore({showCompare,openDesk,nav,active,attach,initial,
     </details>
     {bike && f && <div className="i-front">
       {frontIssue && <p className="i-unbound" role="status">{frontIssue}</p>}
-      <label>转向 {bike.actual.angleDeg}°
-        <input type="range" aria-label="转向角度" disabled={!!f.progress || !bike.steeringAvailable} min={-45} max={45} value={bike.actual.angleDeg}
+      <label>转向 {+bike.actual.angleDeg.toFixed(1)}°
+        <input type="range" aria-label="转向角度" disabled={!!f.progress || !bike.steeringAvailable} min={-45} max={45} value={bike.front.angleDeg}
           onChange={e=>bike.setFront({angleDeg:Number(e.target.value)})}/></label>
-      {fork!==forks[2].variantId && <label>{fork===forks[0].variantId?"气叉":"弹簧叉"}压缩示意 {bike.actual.compressionMm} mm
-        <input type="range" aria-label={fork===forks[0].variantId?"气叉压缩":"弹簧叉压缩"} disabled={!!f.progress || !bike.steeringAvailable} min={0} max={previewMm} step={.5} value={bike.actual.compressionMm}
+      {fork!==forks[2].variantId && <label>{fork===forks[0].variantId?"气叉":"弹簧叉"}压缩示意 {+bike.actual.compressionMm.toFixed(1)} mm
+        <input type="range" aria-label={fork===forks[0].variantId?"气叉压缩":"弹簧叉压缩"} disabled={!!f.progress || !bike.steeringAvailable} min={0} max={previewMm} step={.5} value={bike.front.compressionMm}
           onChange={e=>bike.setFront({compressionMm:Number(e.target.value)})}/></label>}
       <div className="i-row"><button disabled={!!f.progress || !bike.steeringAvailable} onClick={()=>bike.setFront({angleDeg:0,compressionMm:0})}>回正</button>
         {!frontIssue && <span>拆解时回正，合拢后恢复。行程仅为示意。</span>}</div>
@@ -247,6 +247,9 @@ export default function Explore({showCompare,openDesk,nav,active,attach,initial,
           {bike?.comparing?" · 配置 B 预览":""}
           {!!f?.progress&&f.level==="assembly"&&<span>{bike?.openChain?" · 开链示意，非拆卸工序":" · 闭链可能穿过后叉，非拆卸工序"}</span>}{frontIssue?" · 转向已停用":bike?.failures.length?" · 已降级":""}
         </span>
+        {!isVisit&&!nav.panel&&bike?.motion&&!f?.progress&&Object.keys(bike.motion.issues).length>0&&
+          <button className="iv-ride-alert" onClick={()=>{choose("action");nav.open("tools")}}>
+            {bike.motion.symptom||Object.values(bike.motion.issues)[0]} · 查看调校</button>}
         {scene.overview && bike && <div className="i-row">
           <span>{scene.overview.userMessageZh}</span>
           <button onClick={()=>guide(bike)}>开始第 1 步</button>

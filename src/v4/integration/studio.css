@@ -96,3 +96,16 @@
 .iv-shift progress::-webkit-progress-bar{background:#273843}
 .iv-shift progress::-webkit-progress-value{background:var(--blue)}
 .iv-shift[data-active=false] progress{opacity:.2}
+
+.iv-ride{display:grid;gap:5px;padding:8px 12px;border-radius:12px;background:#142f33;color:#81f3e0}
+.iv-ride[data-warn=true]{background:#342a23;color:#ffd29a}
+.iv-ride>div{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.iv-panel .iv-ride button{flex:none;padding:5px 10px;min-height:34px;color:inherit;border-color:currentColor;background:none}
+.iv-ride output,.iv-ride label{color:#dae2ec;font-variant-numeric:tabular-nums;font-size:13px}
+.iv-ride strong{font-size:15px;line-height:1.3}
+.iv-ride-cues{margin-left:auto;display:flex;gap:4px}
+.iv-panel .iv-ride-cues button{display:grid;place-items:center;padding:0;width:34px;border-color:#695345}
+.iv-ride-cues button svg{width:17px;height:17px}
+.iv-ride .iv-event{font-size:14px;font-weight:600}
+.iv-ride .iv-event[data-active=true]{color:#ffba66}
+.u3 button.iv-ride-alert{color:#ffd29a}

@@ -32,7 +32,7 @@ function contact(w:Sprocket, k:number, teeth:number, pins:[number,number][]) {
   return {mark:sum/count,first,last};
 }
 
-export function stationSolver(p:Profile) {
+export function stationSolver(p:Profile,guideOffset=0,bAngle=0) {
   const n=p.pins.length, base=p.cogs[0];
   const [x,y]=base.centre;
   const zero=circles(p.ring,base.teeth,[x,y],TENSION,GUIDE);
@@ -40,18 +40,19 @@ export function stationSolver(p:Profile) {
   const origin=zero.map((w,k)=>contact(w,k,[base.teeth,p.ring,PULLEY,PULLEY][k],p.pins).mark);
   const cogPhase=toothSeats(p.ring)[0];
   function solve(ring:number,teeth:number,rearZ:number,frontZ:number,closure:number,lift?:Sprocket['lift'],front=false) {
-    // Keep both wheels in the selected sprocket plane. The parallelogram
-    // controls lateral travel and a separate rotation at P takes up slack.
-    const lateral = (swing:number) => linkage({bAngle:0,swing},p.plane);
+    // A misindexed guide can sit off the cog centreline. Both cage wheels
+    // follow the parallelogram while a separate rotation at P takes up slack.
+    const guideZ=rearZ+guideOffset;
+    const lateral = (swing:number) => linkage({bAngle,swing},p.plane);
     let swing=0;
     for(let i=0;i<5;i++) {
       const z=lateral(swing).guide.z;
       const slope=(lateral(swing+1e-6).guide.z-z)/1e-6;
       if(Math.abs(slope)<1e-6) return;
-      swing-=(z-rearZ)/slope;
+      swing-=(z-guideZ)/slope;
     }
     const joint=lateral(swing);
-    if(Math.abs(joint.guide.z-rearZ)>1e-7)return;
+    if(Math.abs(joint.guide.z-guideZ)>1e-7)return;
     const cageAt=(angle:number)=>{
       const turn=about(new Vector3(...RD_P),new Matrix4().makeRotationZ(angle));
       const matrix=joint.lower.clone().multiply(turn);
@@ -70,7 +71,7 @@ export function stationSolver(p:Profile) {
       const mid=(a+b)/2;
       if(cageAt(mid).error>0)a=mid; else b=mid;
     }
-    const angle=!lift && closure===slack && teeth===51 && ring===p.ring ? 0 : (a+b)/2;
+    const angle=!lift && !guideOffset && !bAngle && closure===slack && teeth===51 && ring===p.ring ? 0 : (a+b)/2;
     const {wheels,error}=cageAt(angle);
     if(Math.abs(error)>1e-5)return;
     const spans:[number,number][]=[];
@@ -99,7 +100,9 @@ export function stationSolver(p:Profile) {
       // Ease the small-ring span out toward the common plane after it
       // clears the large ring and before it reaches the side of the tyre.
       const lane=frontZ+.0078*small*exit;
-      return blend(rearZ,lane,smooth(clamp((t-.13)/.74)));
+      const back=i<=marks[1].last || !guideOffset?rearZ:
+        blend(guideZ,rearZ,smooth(clamp((i-marks[3].last)/(n-marks[3].last))));
+      return blend(back,lane,smooth(clamp((t-.13)/.74)));
     };
     const points=path.map(([x,y],i)=>new Vector3(x,y,plane(i)));
     // A coplanar chain has no lateral bend. It can use the exact planar
@@ -108,7 +111,7 @@ export function stationSolver(p:Profile) {
       const tangent=points[(i+1)%n].clone().sub(points[(i+n-1)%n]).normalize();
       return {z:point.z,normal:new Vector3(0,0,1).addScaledVector(tangent,-tangent.z).normalize()};
     });
-    return {ring,teeth,rearZ,frontZ,closure,angle,joint,pulleyPhase,cogAngle,shift,
+    return {ring,teeth,rearZ,guideZ,frontZ,closure,angle,joint,pulleyPhase,cogAngle,shift,
       path:{path,planes}};
   }
   type Row=NonNullable<ReturnType<typeof solve>>;
@@ -128,7 +131,7 @@ export function stationSolver(p:Profile) {
   // A guided schematic hand-off. Lift the rollers over the taller tips
   // before traversing the gap. The intermediate radius is an unloaded
   // guide envelope, never a fractional sprocket or a replacement chain.
-  function transfer(a:Row,b:Row,t:number) {
+  function transfer(a:Row,b:Row,t:number,drift=0) {
     if(t<=0)return a;
     if(t>=1)return b;
     const side=smooth(clamp((t-.26)/.48));
@@ -148,7 +151,10 @@ export function stationSolver(p:Profile) {
     const u=clamp(Math.min(t,1-t)/.26);
     const lead=front?(n===26?.46:.72):n>=48?.77:n>=30?.69:n>=20?.55:.38;
     const lift=(f:number)=>blend(r,crest,smooth(clamp((u-lead*(front?1-f:f))/(1-lead))));
-    const pose=solve(over(a.ring,b.ring),over(a.teeth,b.teeth),blend(a.rearZ,b.rearZ,side),
+    // Same cog on both ends describes a missed tooth. The cage swings
+    // sideways only while the chain is above the tips, then comes back.
+    const rearZ=blend(a.rearZ,b.rearZ,side)+drift*4*side*(1-side);
+    const pose=solve(over(a.ring,b.ring),over(a.teeth,b.teeth),rearZ,
       blend(a.frontZ,b.frontZ,side),blend(a.closure,b.closure,side),lift,front);
     // The rear sprocket stays engaged through a front-ring change.
     // Reference the pin phase to that contact instead of the raised span.

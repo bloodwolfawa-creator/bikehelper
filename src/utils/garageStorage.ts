@@ -137,27 +137,60 @@ export function loadGarage(): GarageState {
 }
 
 export function saveGarage(state: GarageState): StorageStatus {
+  const removed=memory?.bikes.filter(old=>!state.bikes.some(b=>b.id===old.id))??[];
   memory = state;
   const store = storage();
   if (!store) return { available: false, reasonZh: UNAVAILABLE_REASON };
   try {
     store.setItem(STATE_KEY, JSON.stringify(state));
+    for(const bike of removed){
+      const prefix=tunePrefix+"["+JSON.stringify(bike.id)+",";
+      for(let i=store.length-1;i>=0;i--){
+        const key=store.key(i);
+        if(key?.startsWith(prefix))store.removeItem(key);
+      }
+      for(const key of volatileTunes.keys())if(key.startsWith(prefix))volatileTunes.delete(key);
+    }
     return { available: true, reasonZh: "" };
   } catch {
     return { available: false, reasonZh: UNAVAILABLE_REASON };
   }
 }
 
+// Tuning belongs to a profile and an installed component. Keep the older
+// garage export format intact and never serialize transient motion inputs.
+const tunePrefix = "bikehelper.v4.tuning.";
+const volatileTunes = new Map<string,string | null>();
+function tuningKey(component:string){
+  return tunePrefix+JSON.stringify([(memory??loadGarage()).activeBikeId,component]);
+}
+export function readComponent(component:string){
+  const key=tuningKey(component);
+  try {
+    const data=volatileTunes.has(key)?volatileTunes.get(key):globalThis.localStorage?.getItem(key);
+    return data ? JSON.parse(data) as unknown : undefined;
+  } catch { return undefined; }
+}
+export function saveComponent(component:string,params?:Record<string,number>){
+  const key=tuningKey(component),data=params?JSON.stringify(params):null;
+  try {
+    if(data===null)globalThis.localStorage.removeItem(key);
+    else globalThis.localStorage.setItem(key,data);
+    volatileTunes.delete(key);
+  } catch { volatileTunes.set(key,data); }
+}
+
 /** Removes every key this module owns; other origins' data is untouched. */
 export function clearGarageData(): GarageState {
   memory = null;
+  volatileTunes.clear();
   const store = storage();
   if (store) {
     try {
       const doomed: string[] = [];
       for (let i = 0; i < store.length; i++) {
         const key = store.key(i);
-        if (key?.startsWith(PREFIX)) doomed.push(key);
+        if (key?.startsWith(PREFIX) || key?.startsWith(tunePrefix)) doomed.push(key);
       }
       for (const key of doomed) store.removeItem(key);
     } catch {

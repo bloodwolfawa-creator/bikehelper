@@ -250,7 +250,7 @@ const cap = "l2.bb.preload_cap";
 const left = new Set([cap, "l2.bb.left_crank", "l2.bb.pinch_bolts"]);
 const crankRpm = ({ crank_spin, crank_speed = 0.5 }: L2Params) => crank_spin ? crank_speed * 60 : 0;
 // Exaggerate the take-up distance. This bench has no bearing load model.
-const leftGapMm = ({ bb_preload = 1 }: L2Params) => 4 * (1 - bb_preload);
+export const leftGapMm = ({ bb_preload = 1 }: L2Params) => 4 * (1 - bb_preload);
 
 export const bbBench: L2SubsystemDefinition = {
   id: "bottom_bracket_crank",

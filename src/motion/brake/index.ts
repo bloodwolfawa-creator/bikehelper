@@ -4,7 +4,16 @@ import { bindSide } from "./bind";
 import { advanceAxis, initialAxis, type AxisState, type Pair, type Side, type Source } from "./state";
 
 export type { Pair, Side, Source };
+/** Normalized, precomputed for this installed caliper. Dimensions here
+ * are fractions of each D2 lining's nominal (exaggerated) clearance. */
+export interface BrakeTuning {
+  offset: number;
+  innerAdjust: number;
+  travel: (pull: number) => number;
+  resistance: (pull: number) => number;
+}
 export interface BrakeInput {
+  tuning?: BrakeTuning;
   /** Seconds since the preceding displayed frame. */
   dt: number;
   selection: Readonly<Record<string, string>>;
@@ -58,8 +67,10 @@ export function sampleBrake(previous: BrakeState, frame: Interaction,
     // Finish only that side's return. Keep held commands and wheel phase.
     const released = input.pressure[side] === 0 && (frame.progress > 0 || swapped);
     const axis = released ? { ...old.axis, pull: 0 } : old.axis;
+    const tune = !input.paused && !conflict && !swapped && frame.progress === 0 ? input.tuning : undefined;
     const next = advanceAxis(swapped ? { ...axis, suspended: true } : axis, {
       dt: input.dt, source: input.source[side], pressure: input.pressure[side],
+      resistance: tune?.resistance(input.pressure[side]),
       pause: !!input.paused || conflict,
     });
     const { angle, pull } = next.state;
@@ -73,11 +84,29 @@ export function sampleBrake(previous: BrakeState, frame: Interaction,
       // V3 LEVER_SWING as a display bound. D2 mirrors blade pivots about
       // the frame. Both tips move toward the grips, not around the clamp.
       put(chain.blade, new Matrix4().makeRotationY((side === "front" ? -0.3 : 0.3) * pull));
-      // Keep one numerical tolerance before the swept track. The single
-      // cable arm approaches its stop. The inner adjuster never follows it.
-      put(chain.outer, new Matrix4().makeTranslation(0, 0, (chain.outerGap - 1e-6) * pull));
-      if (chain.arm) put(chain.arm, new Matrix4().makeRotationZ(-0.1 * pull));
-      else put(chain.inner, new Matrix4().makeTranslation(0, 0, -(chain.innerGap - 1e-6) * pull));
+    }
+    if (pull || tune) {
+      // The mount and its children share a local Z axis. Subtract inherited
+      // travel at either lining's stop so even extreme setups cannot pass
+      // through the rotor. A cable's inner adjuster never follows its arm.
+      const outer = chain.outerGap - 1e-6, inner = chain.innerGap - 1e-6;
+      const offset = tune?.offset ?? 0;
+      const shift = Math.max(-inner, Math.min(outer, offset * (offset > 0 ? outer : inner)));
+      const travel = tune?.travel(pull) ?? pull;
+      const outerZ = (outer - shift) * travel;
+      let innerZ = (inner + shift) * travel;
+      if (chain.arm) {
+        // D2 exaggerates the two sides by different amounts. After an
+        // outward shift, scale the adjuster against its new clearance.
+        const adjust = tune?.innerAdjust ?? 0;
+        const scale = offset > 0 ? (inner + shift) / (1 + offset) : inner;
+        innerZ = adjust ? inner + shift - Math.max(0, 1 + offset - adjust) * scale : 0;
+      }
+      if (shift) put(chain.caliper, new Matrix4().makeTranslation(0, 0, shift));
+      if (outerZ) put(chain.outer, new Matrix4().makeTranslation(0, 0, outerZ));
+      if (innerZ) put(chain.inner, new Matrix4().makeTranslation(0, 0, -innerZ));
+      if (chain.arm && travel)
+        put(chain.arm, new Matrix4().makeRotationZ(-0.1 * Math.min(1, travel)));
     }
     return { status: conflict ? "exploded" as const : next.status, gap: null, chain,
       memory: { axis: next.state, binding } };

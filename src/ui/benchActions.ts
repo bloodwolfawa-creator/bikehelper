@@ -1,3 +1,4 @@
+import { neutral,saveBench } from "../rideTuning";
 import { feedback } from "./benchFeedback";
 import type { L2Params, L2SubsystemDefinition } from "../engine/subsystems";
 import { patch, useView } from "../state";
@@ -43,6 +44,7 @@ export const actions:Record<string, Action>={
   leftNippleTurns:control("左辐条","nipples_left spokes_left",-2,2,.25,turns),
   rightNippleTurns:control("右辐条","nipples_right spokes_right",-2,2,.25,turns),
   hub_phase:turn("转花鼓","hub_shell ratchet_ring cartridge_bearings"),
+  pawlSlip:control("棘爪打滑", "",0,1,.05),
   drive_mode:toggle("踩踏驱动","cassette_stack lockring"),
   freehub_cutaway:toggle("塔基剖视","freehub_body pawls pawl_spring"),
   crank_phase:turn("转曲柄","drive_crank_spindle left_crank chainring"),
@@ -98,11 +100,13 @@ export function adjust(values:L2Params){
   else if(p.hub_phase!==prev.hub_phase&&!p.drive_mode&&Math.floor(p.hub_phase*24)!==Math.floor(prev.hub_phase*24))feedback("ratchet");
   else for(const k of ["bGapMm","barrelTurns","topCapPreload","bb_preload","caliperOffset"])
     if(k in values&&Math.round(p[k]*10)!==Math.round(prev[k]*10)){feedback("click",.5);break}
+  if(s.bench&&!s.guide&&!p._trial)saveBench(s.bench,s.slotSelection,p,prev);
   patch({l2Params:p,l2ParamsPreset:undefined});
 }
 export function resetBench(d:L2SubsystemDefinition, custom:L2Params={}){
   const s=useView.getState();
-  patch({l2Params:{...Object.fromEntries(d.controls.map(c=>[c.key,c.initial])),
+  if(!s.guide&&!custom._trial)saveBench(d.id,s.slotSelection);
+  patch({l2Params:{...neutral(d,s.slotSelection),
     _reset:(s.l2Params._reset??0)+1,...custom},
     spread:0,detail:"",cameraId:"",cameraPreset:undefined,focus:s.focus+1,l2ParamsPreset:undefined});
 }

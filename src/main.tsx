@@ -65,13 +65,14 @@ const modes = ["部件百科","修车与保养","安全检车","机械原理","�
 const variantOf = (slot: SwappableSlotDefinition, variantId: string) =>
   slot.variants.find((v) => v.variantId === variantId) ?? slot.variants[0];
 interface DeskActions {
+  ride:(id:string,teeth?:number)=>void;
   focusPart:(id:string,label:string)=>void;
   onActivate: typeof activateGarageBike;
   explore: (visit?:Visit)=>void;
 
   noticeText?:string;
 }
-function ToolContent({focusPart,explore,noticeText,onActivate}:DeskActions) {
+function ToolContent({ride,focusPart,explore,noticeText,onActivate}:DeskActions) {
   const step=useView(s=>s.guideStep);
   const [terms, setTerms] = useState(false),
     [safety, setSafety] = useState<SafetyData | null>(null);
@@ -156,9 +157,9 @@ function ToolContent({focusPart,explore,noticeText,onActivate}:DeskActions) {
       <main data-bench={!!bench} data-big={big} data-pins={pins} className={bench?"i-business tb-zone":"i-business"}>
         {bench&&<BenchBar bench={bench} locate={rearContext ?
           <button className="tb-locate" aria-label="在整车上看后拨" disabled={!!reason||(!step&&!!guide)}
-            onClick={()=>{const visit=inspect(useView.getState());if(visit)explore(visit)}}>看整车</button> :
+            onClick={()=>{const visit=inspect(useView.getState());if(visit)explore(visit)}}>定位</button> :
           localTarget&&<button className="tb-locate" aria-label={"在整车定位 · "+localTarget.nameZh}
-            onClick={()=>focusPart(localTarget.partId,step?"返回第 "+step+" 步":"返回调校台")}>看整车</button>}/>}
+            onClick={()=>focusPart(localTarget.partId,step?"返回第 "+step+" 步":"返回调校台")}>定位</button>}/>}
         <section className={bench?"tb-stage":"studio"}>
           {!bench&&
           <div className="studio-head">
@@ -203,7 +204,7 @@ function ToolContent({focusPart,explore,noticeText,onActivate}:DeskActions) {
           <Suspense fallback={<p className="note">正在装入三维工作台…</p>}>
             <DeskScene bench={bench}/>
           </Suspense>
-          {bench?<BenchTools bench={bench} pins={pins} showPins={()=>showPins(!pins)} big={big} enlarge={()=>enlarge(!big)}/>:
+          {bench?<BenchTools ride={ride} bench={bench} pins={pins} showPins={()=>showPins(!pins)} big={big} enlarge={()=>enlarge(!big)}/>:
             <><div className="orbit-hint"><Move3d />拖动旋转 · 滚轮或双指缩放</div><Workbench parts={parts}/></>}
         </section>
         <aside className={bench?"tb-side":undefined}>
@@ -357,6 +358,13 @@ function Entry(){
     else enter();
   }
   const nextSheet=useRef<Sheet|undefined>(undefined);
+  const trial=useRef<{id:string;teeth?:number}|undefined>(undefined);
+  function ride(id:string,teeth?:number){
+    trial.current={id,teeth};
+    nextSheet.current="tools";
+    releases.current={};
+    link.ride();
+  }
   function ready(mount:Scene,b:SceneBike){
     if(mount.aid)return;
     link.ready(mount,b);
@@ -370,6 +378,12 @@ function Entry(){
       nextSheet.current=undefined;
       setSheet(to);
       link.open("find",b);
+      const request=trial.current;
+      trial.current=undefined;
+      // Wait for the dock to reserve its safe area and finishMount to publish the bike.
+      if(request)requestAnimationFrame(()=>{
+        if(bike.current===b && !b.busy)b.testRide(request.id,request.teeth);
+      });
     }
   }
   function openDesk(to:Destination){
@@ -402,7 +416,7 @@ function Entry(){
         else if(action==="model")locate();
         else close();
       }}/>:
-      <div className="i-route"><ToolContent focusPart={(id,label)=>link.focusPart(id,label)} key={surface===5?"utilities":String(surface)+(scene.message??"")} onActivate={activate} explore={locate} noticeText={message}/></div>,body)}
+      <div className="i-route"><ToolContent ride={ride} focusPart={(id,label)=>link.focusPart(id,label)} key={surface===5?"utilities":String(surface)+(scene.message??"")} onActivate={activate} explore={locate} noticeText={message}/></div>,body)}
     <Suspense fallback={<p role="status">正在装入整车…</p>}>
       <Explore showCompare={surface==="find"&&sheet==="slots"} openDesk={openDesk} releases={releases} initial={changedBike.current?undefined:scene.initial} scene={scene} ready={ready} event={scene.event}
         message={message} active={active} attach={b=>{bike.current=b}}

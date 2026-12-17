@@ -481,6 +481,24 @@ function pivotedGroup(
 
 const hubRpm = ({ hub_speed = 0.35 }: L2Params) => hub_speed * 30;
 
+// A repeatable fault on the 24-tooth teaching ratchet: miss a contiguous
+// set of whole teeth twice per turn. Integrate the dead arc over the input
+// interval so a slow frame cannot skip the fault or accrue an extra tooth.
+const missedTeeth = (slip: number) =>
+  Number.isFinite(slip) ? Math.ceil(8 * Math.min(1, Math.max(0, slip))) : 0;
+
+export function missedDrive(angle: number, step: number, slip: number) {
+  const width = missedTeeth(slip) * PITCH;
+  if (!width || !step) return 0;
+  const period = TAU / 2, start = (period - width) / 2;
+  const lost = (a: number) => {
+    const n = Math.floor(a / period);
+    return n * width + Math.min(width, Math.max(0, a - n * period - start));
+  };
+  const delta = lost(angle + step) - lost(angle);
+  return Math.abs(delta - step) < 1e-10 ? step : delta;
+}
+
 // Each unit accumulates the same phase from the same frame interval. Keep
 // it on the instance, so opening a second bench never moves the first one.
 // The manual phase is an offset, preserving momentum on a drag or pause.
@@ -496,12 +514,15 @@ function rotate(mesh: T.Object3D, params: L2Params, dt: number) {
   }
   const step = TAU * (dt * hubRpm(params) / 60 + hub_phase - clock.phase);
   clock.phase = hub_phase;
-  clock.angle += step;
   if (drive_mode) {
-    // Re-engagement takes up at most one tooth, even after a long coast.
+    // A missed tooth stays disengaged until the end of its dead arc. After
+    // a coast or a repair mid-slip, take up at most one tooth before lock.
+    const missed = missedDrive(clock.angle - clock.lag, step, params.pawlSlip ?? 0);
     const remaining = clock.lag - Math.floor(clock.lag / PITCH + 1e-10) * PITCH;
-    clock.lag -= Math.min(remaining, Math.abs(step));
+    clock.angle += step - missed;
+    clock.lag -= missed || Math.min(Math.max(0, remaining), Math.abs(step));
   } else {
+    clock.angle += step;
     clock.lag += step;
   }
   return clock;
@@ -538,18 +559,23 @@ export const hubBench: L2SubsystemDefinition = {
   controls: [
     { key: "drive_mode", kind: "toggle", label: "踩踏驱动", initial: 1 },
     { key: "freehub_cutaway", kind: "toggle", label: "塔基剖视", initial: 1 },
+    { key: "pawlSlip", kind: "slider", label: "棘爪打滑", initial: 0 },
     { key: "hub_speed", kind: "slider", label: "花鼓转速", initial: 0.35 },
     { key: "hub_phase", kind: "slider", label: "转动花鼓", initial: 0 },
   ],
   evaluateState(params) {
     const rpm = hubRpm(params), drive = params.drive_mode ?? 1;
+    const missed = missedTeeth(params.pawlSlip ?? 0) * 2;
     return {
       readings: {
-        hubRpm: rpm,
+        hubRpm: drive ? rpm * (1 - missed / TEETH) : rpm,
         cassetteRpm: drive ? rpm : 0,
-        toothHz: drive ? 0 : rpm * TEETH / 60,
+        toothHz: rpm * (drive ? missed : TEETH) / 60,
       },
-      warnings: [],
+      warnings: missed ? [{
+        code: "hub.pawl_slip", stop: false,
+        messageZh: "棘爪间歇打滑。将打滑调回零，确认踩踏时花鼓与飞轮同步转动。",
+      }] : [],
     };
   },
   buildGroups: () => [

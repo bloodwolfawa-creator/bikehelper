@@ -4,6 +4,14 @@
 
 [运行与验收记录](V4.md) · [交接说明](HANDOFF-V4.md) · [原始基线](V4-BASELINE.md) · [资料与许可](CREDITS.md)
 
+## 调坏后拨，再试骑
+
+1. 打开「更多 → 调校台 → 后拨」，把「拉线旋钮」调到 1.5 圈，按「回整车试骑」。
+2. 看传动侧的链条抬起、越齿，试着连续换挡。面板会分别显示指拨目标和实落齿位。喇叭和振动图标可开启试骑反馈。
+3. 按「调后拨 → 微调回中 → 回整车试骑」，用相同踏频再换一次挡。若还改过限位或松了夹线座，可以「复位参数」恢复本台。
+
+正常调校自动记到当前车辆。练习需点「应用并试骑」才会写入。碟刹、碗组、调圈、花鼓、中轴和前叉的效果见 [整车试骑](V4.md#整车试骑)。
+
 ## 打开调校台
 
 「更多 → 调校台」可直接进入。拖动零件或带箭头的标记，拖空白处转动视角。「开始练习」会重置本台并设定一个可操作目标。看实时读数，点「精细调校」看完整参数或「零件」读原理。喇叭与振动图标分别控制机械音效和设备触感，默认都关闭。
@@ -31,6 +39,7 @@ npm run dev
 | 单文件离线试用 | `npm run build:preview`，直接打开 `dist-preview/BikeHelper-V4.html` |
 | 可安装站点 | 先按托管路径设置 `VITE_BASE_PATH`，再运行 `npm run build`，产物在 `dist/` |
 | 类型与资料绑定 | `npm run typecheck` 和 `node scripts/asset-check.mjs` |
+| 整车调校 | `npm run test:ride`，含传动、转向与制动、轮组与曲柄、七台试骑和修复 |
 | 调校手势与联动 | `npm run test:tuning`，含单文件构建、模型与离线手势测试 |
 | 机械检查 | `npm run test:matrix`、`npm run test:head`、`npm run test:shift -- --full --sweep`、`npm run test:chain -- --full` |
 | 浏览器与离线 | 构建站点后运行 `npm run test:browser` 和 `npm run test:offline` |

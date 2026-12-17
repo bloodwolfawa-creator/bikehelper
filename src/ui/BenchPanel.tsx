@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState,type ReactNode,type CSSProperties} from "reac
 import { ArrowLeft,Check,Focus,Layers3,Minus,Plus,RotateCcw,Volume2,VolumeX,Vibrate,Pointer,Maximize2,Minimize2 } from "lucide-react";
 import { L2SubsystemRegistry, type L2Params, type L2SubsystemDefinition } from "../engine/subsystems";
 import {GEARS} from "../engine/simulators/drivetrainTuner";
+import { matchesBike,saveBench } from "../rideTuning";
 import {home,openBench,patch,useView} from "../state";
 import { actions,adjust,benchNames,cancelReturn,coastWheel,releaseStroke,resetBench,setAction } from "./benchActions";
 import {canSound,canVibrate,feedback,setFeedback,stopFeedback} from "./benchFeedback";
@@ -49,7 +50,7 @@ export function BenchBar({bench:d,locate}:{bench:Def;locate:ReactNode}){
   useRailTap();
   const selection=useView(s=>s.slotSelection);
   return <header className="tb-bar">
-    <button aria-label="返回整车" onClick={()=>{patch({bench:""});home()}}><ArrowLeft/><span>整车</span></button>
+    <button aria-label="返回探索" onClick={()=>{patch({bench:""});home()}}><ArrowLeft/><span>探索</span></button>
     <div className="tb-switch" role="group" aria-label="L2 工作台">
       {L2SubsystemRegistry.map(b=><button key={b.id} aria-label={b.title} title={b.title}
         disabled={!b.availableWhen(selection)} aria-pressed={d.id===b.id}
@@ -59,10 +60,20 @@ export function BenchBar({bench:d,locate}:{bench:Def;locate:ReactNode}){
   </header>
 }
 
-export function BenchTools({bench:d,big,enlarge,pins,showPins}:{
+export function BenchTools({bench:d,big,enlarge,pins,showPins,ride}:{
+  ride:(id:string,teeth?:number)=>void;
   bench:Def;big:boolean;enlarge:()=>void;pins:boolean;showPins:()=>void;
 }){
   const spread=useView(s=>s.spread);
+  const guide=useView(s=>!!s.guide);
+  const trial=useView(s=>!!s.l2Params._trial);
+  const compatible=useView(s=>matchesBike(d.id,s.l2Params,s.slotSelection));
+  const testRide=()=>{
+    cancelReturn();
+    const s=useView.getState();
+    saveBench(s.bench,s.slotSelection,s.l2Params);
+    ride(s.bench,s.bench==="drivetrain_shift"?GEARS[s.l2Params.gearIndex]:undefined);
+  };
   const part=useView(s=>s.detail);
   const [sound,audio]=useState(false), [vibrate,haptic]=useState(false);
   const hz=useView(s=>s.bench==="rear_hub_freehub"&&!s.l2Params.drive_mode?s.l2Params.hub_speed*12:0);
@@ -90,6 +101,9 @@ export function BenchTools({bench:d,big,enlarge,pins,showPins}:{
         onChange={e=>patch({spread:+e.target.value/100})}/>
       <output>{Math.round(spread*100)}%</output>
       <button onClick={()=>resetBench(d)}><RotateCcw/>复位参数</button>
+      {!guide&&(compatible?
+        <button className="tb-ride" onClick={testRide}>{trial?"应用并试骑":"回整车试骑"}</button>:
+        <button className="tb-ride" onClick={()=>openBench(d.id)}>切回本车碟刹</button>)}
     </div>
   </>;
 }
@@ -129,7 +143,7 @@ function exercise(id:string,p:L2Params,r:L2Params):Trial{
     case "drivetrain_shift":return {goal:"换到 24T，把导轮间距调到 9 mm。",seed:{gearIndex:2,bGapMm:4},
       pass:r.cogTeeth===24&&Math.abs(r.bGapMm-9)<.05,
       values:[["指拨目标",GEARS[p.gearIndex]+"T"],["实落",r.cogTeeth+"T"],["B 间距",r.bGapMm.toFixed(1)+" mm"]]};
-    case "headset_threadless":return {goal:"调预压消除旷量，再试转向，避免发涩。",seed:{stemClampLeft:0,stemClampRight:0,rockTest:1},
+    case "headset_threadless":return {goal:"调预压消除旷量，再试转向，避免发涩。",seed:{topCapPreload:.15,stemClampLeft:0,stemClampRight:0,rockTest:1},
       pass:!r.playMm&&!r.bindingPct&&!!p.steerTest,
       values:[["旷量",mm(r.playMm)],["预压",Math.round(r.forcePct)+"%"],["发涩",Math.round(r.bindingPct)+"%"]]};
     case "wheel_truing":return {goal:"调左右辐条，让两项峰值都降到 0.25 mm 以内。",seed:{lateralRunout:.5,radialRunout:.25},
@@ -137,7 +151,7 @@ function exercise(id:string,p:L2Params,r:L2Params):Trial{
       values:[["侧偏峰值",mm(r.lateralPeakMm)],["跳动峰值",mm(r.radialPeakMm)],["当前侧偏",mm(r.lateralMm)]]};
     case "rear_hub_freehub":return {goal:"切换到滑行，让花鼓转动、飞轮静止。",seed:{drive_mode:1,hub_speed:.5},
       pass:r.hubRpm>0&&r.cassetteRpm===0,
-      values:[["花鼓",rpm(r.hubRpm)],["飞轮",rpm(r.cassetteRpm)],["棘爪",+r.toothHz.toFixed(1)+" Hz"]]};
+      values:[[p.pawlSlip?"花鼓均速":"花鼓",rpm(r.hubRpm)],["飞轮",rpm(r.cassetteRpm)],["棘爪",+r.toothHz.toFixed(1)+" Hz"]]};
     case "bottom_bracket_crank":return {goal:"让左曲柄贴合，再以 30 rpm 旋转。",seed:{bb_preload:0,crank_speed:.25},
       pass:!r.leftGapMm&&r.crankRpm===30,
       values:[["左臂间隙",mm(r.leftGapMm)],["转速",rpm(r.crankRpm)],["五通",p.bb_cutaway?"剖视":"完整"]]};
@@ -182,7 +196,7 @@ function Quick({bench:d,p,r}:{bench:Def;p:L2Params;r:L2Params}){
         <button aria-pressed={!p.drive_mode} onClick={()=>adjust({drive_mode:0})}>切到滑行</button></div>
       <div className="tb-buttons"><button onClick={()=>adjust({hub_speed:p.hub_speed?0:.5})}>{p.hub_speed?"暂停转动":"开始转动"}</button>
         {toggle("freehub_cutaway","塔基剖视")}</div>
-      {speed("hub_speed",30)}
+      {speed("hub_speed",30)}<Trim name="pawlSlip" label="棘爪打滑"/>
     </>;
     case "bottom_bracket_crank":return <>
       <div className="tb-buttons">{toggle("crank_spin",p.crank_spin?"暂停踩踏":"旋转曲柄")}{toggle("bb_cutaway","五通剖视")}</div>
@@ -199,6 +213,7 @@ function Quick({bench:d,p,r}:{bench:Def;p:L2Params;r:L2Params}){
 
 export function BenchTabs({bench:d,tab,choose,guide}:{bench:Def;tab:Tab;choose:(tab:Tab)=>void;guide:boolean}){
   const p=useView(s=>s.l2Params);
+  const slots=useView(s=>s.slotSelection);
   const state=useMemo(()=>d.evaluateState?.(p),[d,p]);
   const r=state!.readings;
   const trial=exercise(d.id,p,r);
@@ -236,7 +251,7 @@ export function BenchTabs({bench:d,tab,choose,guide}:{bench:Def;tab:Tab;choose:(
       <Quick bench={d} p={p} r={r}/>
       {warning&&<button data-stop={warning.stop} className="tb-warning" onClick={()=>choose("精细调校")}>
         {warning.stop?"停止操作 · ":""}{warning.messageZh.split(/[：。]/)[0]} · 详情</button>}
-      <small>教学模拟 · 实车规格以原厂资料为准</small>
+      <small>{guide?"指南示范":p._trial?"练习参数仅在应用后带回整车":matchesBike(d.id,p,slots)?"调校自动同步至本车":"制式与本车不同，仅供练习"} · 教学模拟</small>
     </div>
     <div hidden={tab!=="精细调校"}><L2WorkbenchShell definition={d}/></div>
     {tab==="零件"&&<DetailPanel bench={d}/>}

@@ -21,6 +21,8 @@ export function initialAxis(omega = 0, angle = 0): AxisState {
 export interface AxisInput {
   dt: number;
   pressure: number;
+  /** Effective wheel resistance. A rubbing brake can drag with its lever at rest. */
+  resistance?: number;
   source: Source;
   pause: boolean;
 }
@@ -30,11 +32,13 @@ export interface AxisInput {
  * No energy, hydraulic pressure, torque or stopping distance is inferred. */
 export function advanceAxis(prev: AxisState, input: AxisInput) {
   const { dt, pressure, source } = input;
+  const resistance = input.resistance ?? pressure;
   const suspend = (status: "invalid" | "paused") =>
     ({ status, state: { ...prev, suspended: true } } as const);
   if (!source) return suspend("invalid");
   const driven = source.kind === "phase";
   if (!Number.isFinite(dt) || dt < 0 || !Number.isFinite(pressure) || pressure < 0 || pressure > 1 ||
+      !Number.isFinite(resistance) || resistance < 0 || resistance > 1 ||
       (driven ? !Number.isFinite(source.wheelRad) || typeof source.epoch !== "string"
         : source.kind !== "coast")) return suspend("invalid");
   if (input.pause) return suspend("paused");
@@ -54,12 +58,12 @@ export function advanceAxis(prev: AxisState, input: AxisInput) {
   // it. Partial coasting fades exponentially, independent of frame subdivision.
   let omega: number, step: number;
   if (driven) {
-    step = (source.wheelRad - prev.phase!) * (1 - pressure);
+    step = (source.wheelRad - prev.phase!) * (1 - resistance);
     omega = step / dt;
-  } else if (pressure === 1) {
+  } else if (resistance === 1) {
     omega = step = 0;
   } else {
-    const decay = -Math.log1p(-pressure);
+    const decay = -Math.log1p(-resistance);
     omega = prev.omega * Math.exp(-decay * dt);
     step = prev.omega * (decay ? -Math.expm1(-decay * dt) / decay : dt);
     if (source.reverse) step = -step;

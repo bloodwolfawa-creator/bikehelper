@@ -252,8 +252,8 @@ export function MyGaragePanel({onActivate}: GarageActions) {
         <div className="bh-tools__note">
           <strong className="bh-tools__note-title">隐私边界</strong>
           <p>
-            车辆、里程与保养记录只写入本机浏览器的 localStorage（键前缀{" "}
-            <code>bikehelper.v3.</code>），没有任何网络上传；「一键清除」只删除该前缀下的键。
+            车辆、里程、保养和调校记录仅保存到本机浏览器。「一键清除」会删除{" "}
+            <code>bikehelper.v3.</code> 和 <code>bikehelper.v4.tuning.</code> 下的数据。
           </p>
         </div>
       </div>

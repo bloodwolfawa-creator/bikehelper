@@ -180,6 +180,11 @@ export class MainLink {
     this.changed = false;
     this.show({ surface:"bike", aid:false, initial:this.restore?.view, message });
   }
+  ride() {
+    // A test ride always starts assembled, with the brake levers released.
+    this.place = undefined;
+    this.back();
+  }
   close() { this.back(); }
 
   /** Install once, replacing RearLink.bindBack. A slot change invalidates even

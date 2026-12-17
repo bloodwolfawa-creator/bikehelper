@@ -232,6 +232,7 @@ try {
       drive: async () => {
         await tunerSlider("把立夹紧螺栓 ①", 100);
         await tunerSlider("把立夹紧螺栓 ②", 0);
+        await tunerSlider("花芯预压螺栓", 15);
         const headsetAlert = await alertText();
         assert(
           headsetAlert.includes("仍有旷量"),
@@ -329,7 +330,7 @@ try {
       if (previews) await page.screenshot({ path: previews + "/bench-" + bench.id + ".png" });
       console.log(bench.title, last);
     }
-    await hud.getByRole("button", { name: "返回整车", exact: true }).click();
+    await hud.getByRole("button", { name: "返回探索", exact: true }).click();
     const after = await ready();
     assert.equal(after.geometries, initial.geometries);
     assert.equal(after.textures, initial.textures);

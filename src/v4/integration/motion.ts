@@ -1,3 +1,6 @@
+import { frontTune } from "./frontTune";
+import { RollingTune } from "./rollingTune";
+import type { RideTune } from "../../rideTuning";
 import { Matrix4 } from "three";
 import { initialBrake, sampleBrake, type BrakeSample, type Side } from "../../motion/brake";
 import { advanceFront, type FrontPose } from "../../motion/steer";
@@ -12,6 +15,15 @@ import { discardReplaced, released, remaining, sides, support, type Returns } fr
 // One clock per bike, one snapshot per displayed frame. Camera-only
 // redraws take dt=0. Neither X nor E writes to the original rest table.
 export class Motion {
+  readonly rolling=new RollingTune();
+  readonly tuneFront:ReturnType<typeof frontTune>;
+  get issues():Record<string,string>{
+    const drive=this.body.drive.fault;
+    return {...this.tuneFront.faults,...this.rolling.issues,...(drive?{drivetrain_shift:drive}:{})};
+  }
+  get symptom(){
+    return this.body.drive.symptom || this.rolling.symptom || this.tuneFront.symptom;
+  }
   pressure={front:0,rear:0};
   brake?:BrakeSample;
   rearNotice="";
@@ -25,7 +37,9 @@ export class Motion {
   readonly trial?:ReturnType<typeof chainTrial>;
   readonly probe?:ReturnType<typeof releaseProbe>;
   readonly hold?:ReturnType<typeof phaseHold>;
-  constructor(private body:Body,previous?:Motion,trialDetail?:"low"|"high",holdPhase=false){
+  constructor(private body:Body,previous?:Motion,trialDetail?:"low"|"high",holdPhase=false,tune:RideTune={}){
+    this.tuneFront=frontTune(tune,body.selection);
+    this.rolling.setTuning(tune);
     if(holdPhase)this.hold=phaseHold(body);
     if(trialDetail){
       // Mutually exclusive. No fallback to the old Horst fixture on refusal.
@@ -79,7 +93,7 @@ export class Motion {
     }
   }
   get easing(){
-    return (["front","rear"] as Side[]).some(side=>{
+    return this.tuneFront.easing || (["front","rear"] as Side[]).some(side=>{
       const b=this.brake?.status[side];
       return b && !b.gap && b.actual!==this.pressure[side];
     });
@@ -108,12 +122,13 @@ export class Motion {
     // always uses the real display dt. A guarded side never drives a hub.
     const linked=!!this.brake?.rear.chain && drive.supported;
     const free=linked && coasting && !running;
-    const coupled=linked && running && !paused && this.pressure.rear>0 && this.pressure.rear<=1;
-    const elapsed=coupled?dt*(1-this.pressure.rear):dt;
+    const drag=this.tuneFront.resistance(this.pressure.rear);
+    const coupled=linked && running && !paused && drag>0 && drag<=1;
+    const elapsed=coupled?dt*(1-drag):dt;
     if(!paused && (running || drive.sample || drive.reseat) && !this.hold?.lost)
       this.driven=drive.motion(frame,blocked,resume || keep?0:elapsed,running);
     const brake=sampleBrake(this.previous,frame,blocked,{
-      selection,pressure:this.pressure,paused,dt,revision:{front:this.revision,rear:this.revision},
+      selection,tuning:this.tuneFront.brake,pressure:this.pressure,paused,dt,revision:{front:this.revision,rear:this.revision},
       source:{front:{kind:"coast"},rear:free?{kind:"coast"}:
         {kind:"phase",epoch:this.revision,wheelRad:drive.sample?.phase.wheelRad??0}}
     });
@@ -133,12 +148,15 @@ export class Motion {
       if(angle)offsets.set(id,new Matrix4().makeRotationZ(angle));
       else offsets.delete(id);
     }
+    this.rolling.apply(this.body,this.previous,brake,offsets,dt,running&&!paused,paused);
+    const moving=(running||coasting)&&Math.abs(brake.state.rear.axis.omega)>1e-6;
+    const tuned=this.tuneFront.pose(front,this.actual,dt,moving,paused||!brake.front.chain);
     // F1 passes the complete paused set. Steering sees exactly the same
     // original frame as the brakes, before held wheel angles are baked in.
     let frontPose:ReturnType<typeof advanceFront>;
     const motion=(_:Interaction,occupied:ReadonlySet<string>)=>{
       frontPose=advanceFront(frame,occupied,
-        {...front,forkVariant:selection["slot.fork"],linesHidden:true},this.actual,
+        {...tuned.target,forkVariant:selection["slot.fork"],linesHidden:true},this.actual,
         {step,park:paused || !brake.front.chain});
       for(const [id,m] of frontPose.offsets){
         if(offsets.has(id))throw Error("Duplicate control "+id);
@@ -160,6 +178,7 @@ export class Motion {
       const delta=x.get(id);
       if(delta)explode.set(id,m.clone().invert().multiply(delta).multiply(m));
     }
+    this.rolling.crank(this.body,offsets,paused);
     // F1 suppresses motion for a moving root AND its descendants.
     // Preserve their frozen angles under X on frame-local rest copies.
     const presented=held.size?{...frame,anchors:frame.anchors.map(a=>{
@@ -189,6 +208,7 @@ export class Motion {
           state:{...visible.state,[side]:memory},
           status:{...visible.status,[side]:{...visible.status[side],requested:0,actual:0,wheelRad:0}}};
       }
+      tuned.commit();
       this.actual=frontPose.actual;
       this.atRest=frontPose.atRest;
     }};

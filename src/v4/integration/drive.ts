@@ -174,19 +174,27 @@ export function driveFor(selection:Record<string,string>,items:Item[],lease:Equi
   }
   function restoreGear(front:number,rear:number){
     if(!gearing || gearing.shifting)return false;
-    if(front===gearing.ring && rear===gearing.teeth)return true;
+    if(front===gearing.ring && rear===(transmission?.requestedTeeth??gearing.teeth))return true;
     if(!transmission)return false;
     if(feed)release(0);
     reseat=transmission.restore(front,rear);
     return reseat;
   }
   return {supported,motion,gearing,canFeed,release,restoreGear,
+    setTuning(params?:Record<string,number>){
+      if(!transmission)return;
+      if(feed)release(0);
+      if(transmission.setTuning(params))reseat=true;
+    },
+    get fault(){return transmission?.fault??""},
+    get symptom(){return transmission?.symptom??""},
+    get requestedTeeth(){return transmission?.requestedTeeth??gearing?.teeth},
     get label(){return gearing?gearing.ring+"T / "+gearing.teeth+"T · "+recipe[1].split(" · ")[1]:recipe?.[1]},
     get reseat(){return reseat},
     setTeeth(value:number){return restoreGear(gearing?.ring??ring,value)},
-    setRing(value:number){return restoreGear(value,gearing?.teeth??primary)},
+    setRing(value:number){return restoreGear(value,transmission?.frontSelection(value)??primary)},
     shiftTo(value:number){return !!gearing && !!transmission?.request(gearing.ring,value)},
-    shiftRingTo(value:number){return !!gearing && !!transmission?.request(value,gearing.teeth)},
+    shiftRingTo(value:number){return !!gearing && !!transmission?.request(value,transmission.frontSelection(value))},
     get cadenceRpm(){return cadenceRpm},
     setCadence(rpm:number){
       if(Number.isFinite(rpm))cadenceRpm=Math.max(30,Math.min(100,Math.round(rpm)));

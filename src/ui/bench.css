@@ -72,6 +72,9 @@
 .tb-zone .tb-delta{font-size:15px;font-weight:bold;color:#9bffec;z-index:5}
 .tb-stage .tb-spread{grid-row:3;gap:12px;padding:4px 12px}
 .tb-stage .tb-spread button{flex:none}
+.tb-zone .tb-spread .tb-ride{background:var(--a);border-color:var(--a);color:#10232a;font-weight:700}
+.tb-zone .tb-spread .tb-ride:hover{background:#92f9e6}
+@media(max-width:370px){.tb-stage .tb-spread output,.tb-zone .tb-spread svg{display:none}}
 .tb-stage .tb-spread output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
 .tb-zone input[type=range]{min-width:0;flex:1;margin:0;touch-action:pan-y;accent-color:var(--a)}
 .i-route .tb-zone aside.tb-side{

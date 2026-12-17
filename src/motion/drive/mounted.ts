@@ -4,6 +4,7 @@ import { CHAIN_PITCH } from "../../engine/frameDatums";
 import { jointDeltas } from "./alignment";
 import type { FormalInput, FormalSample } from "./formal";
 import type { Profile } from "./geometry";
+import { rearResponse } from "./tuning";
 import { travel } from "./route";
 import { blend, stationSolver, type Station } from "./stations";
 import { TAU, driveRates } from "./solve";
@@ -18,18 +19,30 @@ const closest=(a:number,b:number,period:number)=>b+Math.round((a-b)/period)*peri
 // chain travel, independent of frame rate. The wheel and cassette receive
 // the same angular increment, including the smooth valley-phase correction.
 export function mountedDrive(p:Profile) {
-  const {gears,transfer}=stationSolver(p);
+  const stock=stationSolver(p);
+  let {gears,transfer}=stock;
   const initial=gears.get(p.ring)?.[0];
   if(!initial)return;
   let seated:Station=initial, target=seated, pose=seated;
   let turns=0,links=0,cassette=0,wheel=0;
   const rows=(ring:number)=>gears.get(ring)??[];
   const find=(ring:number,teeth:number)=>rows(ring).find(g=>g.teeth===teeth);
+  let requested=seated, settings:Record<string,number>={};
+  let tune=rearResponse(settings,p.speeds,0);
+  let untilSkip=.32, slip=0, drift=0;
+  const skipLinks=6;
+  function select(goal:Station) {
+    const row=rows(goal.ring);
+    requested=goal;
+    tune=rearResponse(settings,p.speeds,row.indexOf(goal));
+    const index=tune.row??row.findIndex(g=>g.teeth===seated.teeth);
+    target=row[Math.max(0,Math.min(row.length-1,index))];
+  }
   const match=(gear:Station,pins:number,angle:number)=>
     closest(angle,gear.cogAngle-pins*TAU/gear.teeth,TAU/gear.teeth);
   function begin(next:Station) {
     const front=seated.ring!==next.ring;
-    const span=front ? 1.04 : Math.max(16,.54*Math.max(seated.teeth,next.teeth))/seated.ring;
+    const span=front ? 1.04 : tune.delay*Math.max(16,.54*Math.max(seated.teeth,next.teeth))/seated.ring;
     const finish=turns+span;
     const amount=span*(seated.ring+next.ring)/2;
     const snap=closest(links+amount,finish*next.ring,1)-(links+amount);
@@ -39,28 +52,70 @@ export function mountedDrive(p:Profile) {
   }
   let hop:ReturnType<typeof begin>|undefined;
   function enqueue(){
-    if(hop || seated===target)return;
+    if(hop || slip || seated===target)return;
     const row=rows(seated.ring);
     const i=row.indexOf(seated),j=row.indexOf(target);
-    hop=begin(j<0 ? target : row[i+Math.sign(j-i)]);
+    // Keep the rear cog engaged while changing the front ring. A loose
+    // cable may then let the cage return farther on the large ring.
+    hop=begin(j<0 ? find(target.ring,seated.teeth)! : row[i+Math.sign(j-i)]);
   }
   function request(ring:number,teeth:number){
     const goal=find(ring,teeth);
     if(!goal || (hop && (ring!==seated.ring || hop.next.ring!==seated.ring)))return false;
-    target=goal;
+    if(ring!==seated.ring && !find(ring,seated.teeth))return false;
+    select(goal);
     enqueue();
     return true;
   }
   function restore(ring:number,teeth:number){
     const goal=find(ring,teeth);
     if(!goal || hop)return false;
-    seated=target=pose=goal;
+    select(goal);
+    seated=pose=target;
+    untilSkip=.32;
+    slip=0;
     links=closest(links,turns*ring,1);
-    cassette=match(goal,links,cassette);
+    cassette=match(seated,links,cassette);
     return true;
+  }
+  function setTuning(params?:Record<string,number>) {
+    settings={...params};
+    const change=rearResponse(settings,p.speeds,0);
+    if(!tune.fault && !change.fault)return false;
+    // Rebuild only at installation time. All pedals, shifts and previews
+    // then share the same guide offset, closed loop and calibrated seats.
+    const spacing=(p.cogs[p.speeds-1].centre[2]-p.plane)/(p.speeds-1);
+    const adjusted=change.trim || change.angle ? stationSolver(p,-change.trim*spacing,change.angle) : stock;
+    const complete=[...stock.gears].every(([ring,row])=>adjusted.gears.get(ring)?.length===row.length);
+    ({gears,transfer}=complete?adjusted:stock);
+    hop=undefined;
+    return restore(requested.ring,requested.teeth);
+  }
+  // A skipped tooth costs one pitch of drive, without stopping the crank.
+  // The cassette loses that angle only while the strand clears the tips.
+  // Integrating the same curve as the displayed rate keeps this independent
+  // of frame time. A queued shift starts once the chain has landed.
+  function skip(delta:number) {
+    const old=slip;
+    const remaining=(1-old)*skipLinks/seated.ring;
+    const part=Math.min(delta,remaining);
+    slip=delta>=remaining-1e-12 ? 1 : old+part*seated.ring/skipLinks;
+    turns+=part;
+    links+=part*seated.ring;
+    cassette-=TAU*(part*seated.ring-(smooth(slip)-smooth(old)))/seated.teeth;
+    if(slip===1) {
+      slip=0;
+      untilSkip=tune.clash ? .38 : .66;
+      pose=seated;
+      enqueue();
+    } else {
+      pose=transfer(seated,seated,slip,drift)??seated;
+    }
+    return delta-part;
   }
   function advance(delta:number) {
     const initialCassette=cassette;
+    if(slip && delta>0)delta=skip(delta);
     while(hop && delta>0) {
       const a=hop;
       const remaining=Math.max(0,a.turns+a.span-turns);
@@ -83,9 +138,18 @@ export function mountedDrive(p:Profile) {
         pose=path;
       }
     }
-    turns+=delta;
-    links+=delta*seated.ring;
-    cassette-=delta*TAU*ratio(seated);
+    while(delta>0) {
+      const part=tune.skip?Math.min(delta,untilSkip):delta;
+      turns+=part;
+      links+=part*seated.ring;
+      cassette-=part*TAU*ratio(seated);
+      delta-=part;
+      if(tune.skip)untilSkip-=part;
+      if(delta>0){
+        drift=tune.side;
+        delta=skip(delta);
+      }
+    }
     wheel+=cassette-initialCassette;
   }
   const gearing={
@@ -93,15 +157,19 @@ export function mountedDrive(p:Profile) {
     get rings(){return [...gears.keys()].filter(r=>!!find(r,seated.teeth))},
     get teeth(){return seated.teeth},
     get options(){return rows(seated.ring).map(r=>r.teeth)},
-    get shifting(){return !!hop},
+    get shifting(){return !!hop || seated!==target},
     get from(){return seated.teeth},
-    get to(){return hop?.next.teeth??seated.teeth},
+    get to(){return hop?.next.teeth??target.teeth},
     get target(){return target.teeth},
-    get progress(){return hop?.progress??1},
+    get progress(){return hop?.progress??(seated===target?1:0)},
     get ringTarget(){return target.ring},
     get ringProgress(){return target.ring!==seated.ring?this.progress:1},
     get frontTravel(){return Math.max(0,Math.min(1,(p.plane-pose.frontZ)/RING_SPACING))},
     get ratio(){
+      if(slip){
+        const t=w(slip);
+        return ratio(seated)*(1-6*t*(1-t)/(.48*skipLinks));
+      }
       if(!hop)return ratio(seated);
       const t=w(hop.progress);
       const slope=6*t*(1-t)/(.48*hop.span);
@@ -128,9 +196,18 @@ export function mountedDrive(p:Profile) {
     const sample:FormalSample={
       status:"ok",chainStatus:"active",teeth:seated.teeth,
       phase:{crankRad:-turns*TAU,cassetteRad:cassette,wheelRad:wheel,chainTravel:links*CHAIN_PITCH},
-      rates,joints:frame.joints,chain:frame.track,guideTargetZ:pose.rearZ
+      rates,joints:frame.joints,chain:frame.track,guideTargetZ:pose.guideZ
     };
     return {sample,offsets:frame.offsets};
   }
-  return {gearing,request,restore,step,project};
+  return {gearing,request,restore,step,project,setTuning,
+    frontSelection(ring:number){return find(ring,requested.teeth)?.teeth??seated.teeth},
+    get requestedTeeth(){return requested.teeth},
+    get fault(){return tune.fault},
+    get symptom(){
+      if(slip)return tune.clash?"导轮打齿 · 跳链":"跳链";
+      if(hop && hop.next.ring===seated.ring && tune.delay>1)return "换挡迟滞";
+      return tune.blocked;
+    }
+  };
 }

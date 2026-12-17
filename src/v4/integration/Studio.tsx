@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeftRight, BookOpen, Eye, Focus, Gauge, Maximize, Minimize, Palette, RotateCcw, Tags } from "lucide-react";
+import { Volume2,VolumeX,Vibrate,ArrowLeftRight, BookOpen, Eye, Focus, Gauge, Maximize, Minimize, Palette, RotateCcw, Tags } from "lucide-react";
 import { SwappableSlotRegistry as slots, AssemblyResolver, defaultSelection } from "../../data/assembly";
 import { mechanicalGuides, mechanicalSymptoms } from "../../data/knowledge";
 import { SymptomCauseList } from "../../ui/guidePlayer/SymptomCauseList";
@@ -7,6 +7,8 @@ import { guideRequirements, resolvePartIds } from "../../ui/guidePlayer/guideSte
 import knowledge from "../../data/parts-knowledge.json";
 import mapping from "../k0/knowledge/h1-part-knowledge-map.json";
 import { L2SubsystemRegistry } from "../../engine/subsystems";
+import { canSound,canVibrate,feedback,setFeedback,stopFeedback } from "../../ui/benchFeedback";
+import { benchNames } from "../../ui/benchActions";
 import { useView, patch } from "../../state";
 import { garageSelection } from "./garage";
 import { finishSchemes } from "./finish";
@@ -164,7 +166,8 @@ function Transmission({bike:b,locked}:Pick<Props,"bike"|"locked">){
   const controlsLocked=b.busy || !!b.frame.progress || !!b.playing || b.inspect.detached;
   const disabled=controlsLocked || locked || b.coasting || b.frame.level!=="assembly";
   const front=g && g.ringTarget!==g.ring;
-  const gears=g?.options??[],index=gears.indexOf(g?.target??0);
+  const requested=d.requestedTeeth??g?.target;
+  const gears=g?.options??[],index=gears.indexOf(requested??0);
   const double=g && (g.ring===36 || g.ring===26);
   const change=(n:number,ring=false)=>{
     const ok=b.riding ? (ring?d.shiftRingTo(n):d.shiftTo(n)) : (ring?d.setRing(n):d.setTeeth(n));
@@ -191,7 +194,7 @@ function Transmission({bike:b,locked}:Pick<Props,"bike"|"locked">){
       </select></label>}
       <fieldset aria-label="连续换挡" className="iv-gears" disabled={disabled||front||(!b.riding&&g.shifting)}>
         <button aria-label="轻一挡" disabled={index<=0} onClick={()=>change(gears[index-1])}>轻一挡</button>
-        <select aria-label="飞轮齿位" value={g.target} onChange={e=>change(+e.target.value)}>
+        <select aria-label="飞轮齿位" value={requested} onChange={e=>change(+e.target.value)}>
           {gears.map(n=><option value={n} key={n}>后 {n}T</option>)}
         </select>
         <button aria-label="重一挡" disabled={index>=gears.length-1} onClick={()=>change(gears[index+1])}>重一挡</button>
@@ -215,6 +218,55 @@ function Transmission({bike:b,locked}:Pick<Props,"bike"|"locked">){
     {error&&<p role="alert">{error}</p>}
   </div>;
 }
+function RideFeedback({event}:{event:string}){
+  const [sound,audio]=useState(false),[touch,haptic]=useState(false);
+  useEffect(()=>()=>stopFeedback(),[]);
+  useEffect(()=>{
+    if(!event)return;
+    if(event.includes("跳链")||event==="换挡迟滞")feedback("shift");
+    else if(event.includes("滑脱"))feedback("ratchet",1);
+    else if(event.includes("蹭碟"))feedback("brake");
+    else if(event==="慢回弹")feedback("spring");
+    else feedback("knock",.58);
+  },[event]);
+  return <div className="iv-ride-cues">
+    {canSound&&<button title="试骑音效" aria-label="试骑音效" aria-pressed={sound}
+      onClick={()=>{audio(!sound);setFeedback(!sound,touch);if(!sound)feedback("click")}}>
+      {sound?<Volume2/>:<VolumeX/>}</button>}
+    {canVibrate&&<button title="试骑振动" aria-label="试骑振动" aria-pressed={touch}
+      onClick={()=>{haptic(!touch);setFeedback(sound,!touch);if(!touch)feedback("click")}}><Vibrate/></button>}
+  </div>;
+}
+function RideStatus({bike:b,open}:Pick<Props,"bike"|"open">){
+  const m=b.motion;
+  if(!m)return null;
+  const issues=m.issues,ids=Object.keys(issues);
+  const recent=b.rideBench;
+  if(!ids.length&&!recent)return null;
+  const id=recent||ids[0];
+  const drive=b.body!.drive,g=drive.gearing;
+  const active=!b.frame.progress&&(b.riding||b.coasting||m.tuneFront.easing);
+  const event=active?m.symptom:"";
+  const action=(key:string)=><button key={key} onClick={()=>open({bench:key})}>{key==="wheel_truing"?"去调圈":"调"+benchNames[key]}</button>;
+  return <section className="iv-ride" data-warn={!!ids.length} aria-label="整车试骑">
+    <div><strong>{b.frame.progress?"拆解中 · 试骑暂停":issues[id]||(ids.length?benchNames[id]+"已恢复":"调校正常")}</strong>
+      {ids.length>0&&<RideFeedback event={event}/>}{action(id)}</div>
+    {ids.length>0&&<output className="iv-event" data-active={!!event}>{event||(!active?"等待踩踏":"试骑中")}</output>}
+    {issues.drivetrain_shift&&g&&<output>指拨 {drive.requestedTeeth}T · 实落 {g.teeth}T</output>}
+    {ids.filter(k=>k!==id).map(k=><div key={k}><span>{issues[k]}</span>{action(k)}</div>)}
+    {id==="air_suspension_fork"&&<label>压叉 · 实际 {+b.actual.compressionMm.toFixed(1)} mm
+      <input type="range" aria-label="试压前叉" min="0" max="60" value={b.front.compressionMm}
+        disabled={!!b.frame.progress||!b.steeringAvailable} onChange={e=>b.setFront({compressionMm:+e.target.value})}
+        onPointerUp={()=>b.setFront({compressionMm:0})} onPointerCancel={()=>b.setFront({compressionMm:0})}/></label>}
+    {id==="headset_threadless"&&<label>试转 · 实际 {+b.actual.angleDeg.toFixed(1)}°
+      <input type="range" aria-label="试转车把" min="-45" max="45" value={b.front.angleDeg}
+        disabled={!!b.frame.progress||!b.steeringAvailable} onChange={e=>b.setFront({angleDeg:+e.target.value})}/></label>}
+    {id==="hydraulic_disc"&&<label>试捏后刹 · {Math.round(m.pressure.rear*100)}%
+      <input type="range" aria-label="试捏后刹" min="0" max="100" value={Math.round(m.pressure.rear*100)}
+        disabled={!!b.frame.progress||!m.brake?.rear.chain} onChange={e=>b.setPressure("rear",+e.target.value/100)}
+        onPointerUp={()=>b.setPressure("rear",0)} onPointerCancel={()=>b.setPressure("rear",0)}/></label>}
+  </section>;
+}
 export function Studio(p:Props){
   const {bike:b,tab,choose,locked}=p;
   const tunable=L2SubsystemRegistry.find(d=>d.id==="drivetrain_shift"&&d.availableWhen(b.body!.selection));
@@ -222,8 +274,9 @@ export function Studio(p:Props){
     <div className="iv-tabs">{tools.map(([k,name,Icon])=>
       <button key={k} disabled={locked&&(k==="compare"||k==="learn")||b.shifting&&k==="compare"} aria-pressed={k===tab} onClick={()=>choose(k)}><Icon/>{name}</button>)}</div>
     {tab==="action"&&<>
+      {!locked&&<RideStatus bike={b} open={p.open}/>}
       <Transmission bike={b} locked={locked}/>
-      {!locked&&tunable&&<button onClick={()=>p.open({part:"rear_derailleur",bench:tunable.id})}>打开后拨变速调校台</button>}
+      {!locked&&tunable&&!b.body!.drive.fault&&b.rideBench!==tunable.id&&<button onClick={()=>p.open({part:"rear_derailleur",bench:tunable.id})}>打开后拨变速调校台</button>}
       <button aria-pressed={b.hoses.shown} onClick={()=>{b.hoses.shown=!b.hoses.shown;b.draw();b.change()}}>控制线管示意</button>
       {p.children}
     </>}

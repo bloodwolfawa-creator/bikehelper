@@ -755,14 +755,15 @@ let rig = freshRig();
  * 因此 HUD 的 evaluateState 与 3D 的 animate 可以共用同一份逻辑且幂等。
  */
 function stepRig(params: L2Params, dt: number) {
-  if (rig.reset !== (params._reset ?? 0)) {
+  const reloaded = rig.reset !== (params._reset ?? 0);
+  if (reloaded) {
     rig = freshRig();
     rig.reset = params._reset ?? 0;
   }
   const d = derive(params);
   if (d.clamped && !rig.clamped) {
-    rig.pLocked = d.p;
-    rig.retained = d.applied;
+    rig.pLocked = reloaded ? params.lockedPreload ?? d.p : d.p;
+    rig.retained = reloaded ? params.effectivePreload ?? d.applied : d.applied;
   }
   if (!d.clamped) {
     rig.pLocked = -1;
@@ -805,6 +806,7 @@ function readings(): Record<string, number> {
     clampRightPct: d.right * 100,
     clampPct: ((d.left + d.right) / 2) * 100,
     forcePct: d.force * 100,
+    lockedPreload: rig.pLocked,
     playMm: PLAY_MAX_MM * d.play01,
     bindingPct: d.binding * 100,
     gapMm: d.gapMm,
