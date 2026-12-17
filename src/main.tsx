@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   AssemblyResolver,
+  defaultSelection,
   SwappableSlotRegistry,
 } from "./data/assembly";
 import type {
@@ -51,6 +52,7 @@ import type { Destination } from "./v4/integration/Studio";
 import type {Bike as SceneBike} from "./v4/integration/Bike";
 import "./v4/integration/entry.css";
 import { openBench, useView } from "./state";
+import { isRoad, roadEquipment, roadSelection } from "./data/road";
 import { activateGarageBike, restoreGarageBike } from "./v4/integration/garage";
 import { discardReplaced, type Returns } from "./v4/integration/brakeReturn";
 import "./styles/workshop.css";
@@ -84,7 +86,7 @@ function ToolContent({ride,focusPart,explore,noticeText,onActivate}:DeskActions)
     parts = useMemo(() => AssemblyResolver(selection), [selection]);
   const chosen=useView(s=>s.selected);
   const highlighted=useView(s=>s.highlight);
-  const rearContext=guide===rearGuide.guideId || (!guide && benchId==="drivetrain_shift");
+  const rearContext=!isRoad(selection)&&(guide===rearGuide.guideId || (!guide && benchId==="drivetrain_shift"));
   const reason=resolveRear(selection,rearContext && step?step:1).reason;
   const bench = useMemo(() => {
     const def = L2SubsystemRegistry.find(
@@ -95,7 +97,13 @@ function ToolContent({ride,focusPart,explore,noticeText,onActivate}:DeskActions)
         ...def,
         parts: def.parts.filter(
           (p) => !p.availableWhen || p.availableWhen(selection),
-        ),
+        ).map(p=>{
+          if(!isRoad(selection))return p;
+          if(p.id==="l2.bb.chainring")return {...p,label:"50 / 34T 公路双盘",description:"两片齿盘随右曲柄一起转动。前拨移动链条，选用其中一片传力。"};
+          if(p.id.endsWith(".cassette")||p.id==="l2.hub.cassette_stack")
+            return {...p,label:"12 速公路飞轮",description:"由外向内排列 11T 至 34T 共十二片飞轮，锁环在最外侧。"};
+          return p;
+        }),
       }
     );
   }, [benchId, selection]);
@@ -176,10 +184,10 @@ function ToolContent({ride,focusPart,explore,noticeText,onActivate}:DeskActions)
                       }
                     >
                       {slot.nameZh}
-                      <b>{variantOf(slot, selection[slot.slotId]).nameZh}</b>
+                      <b>{isRoad(selection)?roadEquipment[slot.slotId]:variantOf(slot, selection[slot.slotId]).nameZh}</b>
                     </span>
                   ))}
-                  {changed.length < SwappableSlotRegistry.length && (
+                  {!isRoad(selection)&&changed.length < SwappableSlotRegistry.length && (
                     <span className="config-chip config-chip--rest">
                       {changed.length
                         ? "其余 " +
@@ -288,8 +296,10 @@ function Entry(){
   useEffect(()=>useView.subscribe((s,old)=>{
     if(s.slotSelection!==old.slotSelection)discardReplaced(releases.current,s.slotSelection);
   }),[]);
+  const mountain=useRef(defaultSelection);
   function activate(slots:Record<string,string>){
     if(!activateGarageBike(slots))return false;
+    mountain.current=defaultSelection;
     releases.current={};
     changedBike.current=true;
     return true;
@@ -404,6 +414,21 @@ function Entry(){
     const bad=state.guide?link.locate("guide",state.guideStep):link.locate("tuning",null);
     if(bad)notify(bad.message);
   }
+  function switchBike(){
+    const b=bike.current;
+    if(!b||b.busy||b.comparing||aid||surface!=="bike"&&surface!=="find")return;
+    const road=isRoad(selection);
+    if(!road)mountain.current=selection;
+    // Mount a new scene. No held brake, camera, part selection, gear shift
+    // or release clock from the previous model belongs to this one.
+    b.openPanel(()=>{
+      if(surface==="find")link.close();
+      activateGarageBike(road?mountain.current:roadSelection);
+      changedBike.current=true;
+      releases.current={};
+      notify("");
+    });
+  }
   const message=problem||scene.message||"";
   const active=live;
   // Keep local form fields and the live guide step mounted when emergency help interrupts a tool.
@@ -418,7 +443,7 @@ function Entry(){
       }}/>:
       <div className="i-route"><ToolContent ride={ride} focusPart={(id,label)=>link.focusPart(id,label)} key={surface===5?"utilities":String(surface)+(scene.message??"")} onActivate={activate} explore={locate} noticeText={message}/></div>,body)}
     <Suspense fallback={<p role="status">正在装入整车…</p>}>
-      <Explore showCompare={surface==="find"&&sheet==="slots"} openDesk={openDesk} releases={releases} initial={changedBike.current?undefined:scene.initial} scene={scene} ready={ready} event={scene.event}
+      <Explore key={isRoad(selection)?"road":"mtb"} switchBike={switchBike} showCompare={surface==="find"&&sheet==="slots"} openDesk={openDesk} releases={releases} initial={changedBike.current?undefined:scene.initial} scene={scene} ready={ready} event={scene.event}
         message={message} active={active} attach={b=>{bike.current=b}}
         guide={b=>{const bad=link.start(b,1);if(bad)notify(bad.message)}}
         nav={{panel,open,close,content,reason,tune:()=>openDesk({bench:L2SubsystemRegistry.find(d=>d.availableWhen(selection))?.id})}}/>

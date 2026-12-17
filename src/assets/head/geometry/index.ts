@@ -54,7 +54,8 @@ export async function createHead(detail:Detail|'builtin'='high', selection=defau
     return part
   }
   const fork = resolve(hosts.fork)
-  const {pieces,seat} = compact ? compactCockpit(fork.variantId!) : sculpt(detail==='low',fork.variantId)
+  const road=selection["bike.type"]==="road"
+  const {pieces,seat} = compact ? compactCockpit(fork.variantId!,road) : sculpt(detail==='low',fork.variantId,road)
   const rigid = fork.variantId==='rigid_carbon_fork'
   const id = (key:string) => hosts[key]?resolve(hosts[key]).partId:'g1.'+key
   const nodes:NodeBinding[] = [], units:Unit[] = [], anchors:Part[] = []
@@ -97,7 +98,7 @@ export async function createHead(detail:Detail|'builtin'='high', selection=defau
     const difference=/^(preload|rearBolt[12]|faceBolt[02][LR]|face|back|cap|steerer|stem)$/.test(key)?
       '非比例配合示意 · 杆长与牙距未标定，未建内锚固':family?'Judy 同族外形 · 非型号复刻':
       headset.has(key)||key==='tube'?'非比例同轴示意':isFork?'前叉结构示意，未标定实车':'车把夹持和握持位置示意'
-    labels[partId]=key==='fork'?fork.nameZh:rigid && key.startsWith('leg')?(key==='legL'?'左叉腿':'右叉腿'):names[key]
+    labels[partId]=road && key==='bar'?'公路弯把与把带':key==='fork'?fork.nameZh:rigid && key.startsWith('leg')?(key==='legL'?'左叉腿':'右叉腿'):names[key]
     keys[key]=partId
     anchors.push({partId,parentId,assembly:host.systemId,slotId:host.slotId,variantId:host.variantId??null,
       space:'bike',local:local.toArray(),rest:local.toArray(),world:world.toArray(),pivotLocal:[0,0,0],

@@ -1,3 +1,4 @@
+import { isRoad, roadPart } from "./road";
 import { BB, SEAT, CROWN, FRONT_AXLE, QR_REAR_HALF_WIDTH, l2Anchors } from "../engine/frameDatums";
 import { subsystemPartIds as newSubsystemPartIds } from "./v3-ids";
 import { baseParts, type Part } from "./catalog";
@@ -142,7 +143,7 @@ export function AssemblyResolver(
       },
     ];
   });
-  return parts.concat(
+  const resolved=parts.concat(
     variants.flatMap((v) =>
       (v.extraParts ?? []).map((p) => ({
         ...p,
@@ -152,6 +153,11 @@ export function AssemblyResolver(
       })),
     ),
   );
+  if(isRoad(selection))for(const part of resolved){
+    const spec=roadPart(part.partId);
+    if(spec)Object.assign(part,spec);
+  }
+  return resolved;
 }
 
 export function getAllExpectedPartIds() {

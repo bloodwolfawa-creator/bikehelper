@@ -1,5 +1,6 @@
 // Adapted from BikeHelper head and fork studies, MIT. See LICENSE.
 import * as T from 'three'
+import {drops} from './roadCockpit'
 import {CROWN,HEAD,H,X,Y,Z,U,v,aim,at,axis,clamp,body,chamfer,steel,dark,recess} from './skeleton.js'
 import {fits,lug,shaft} from './fasteners.js'
 export {stem,headset,bars}
@@ -126,11 +127,24 @@ function headset(layer,tag,seat) {
   const height=v(HEAD).distanceTo(v(CROWN))-seat-.0284-.003
   collar(layer('tube'),at(CROWN,U,seat+.0284),U,.076,.034,height,'#394956',.0014,96)
 }
-function bars(layer) {
+function bars(layer,road,low) {
   const f=layer('body'),r=layer('rubber')
   f.rod(at(clamp,Z,-.073),at(clamp,Z,.073),.037,dark,undefined,36)
   for(const s of [-1,1]) {
     for(const z of [.056,.062,.068]) f.rod(at(clamp,Z,s*z),at(clamp,Z,s*(z+.0014)),.0374,chamfer,undefined,32)
+    if(road){
+      // Match the validated G1 slots for shoulders, rubber and end fittings.
+      const bar=drops(s,low),zero=[0,0,0]
+      f.add(bar.clamp,zero,body)
+      f.add(bar.shoulder,zero,body)
+      r.add(bar.core,zero,'#414a55')
+      f.add(bar.trim,zero,chamfer)
+      r.add(bar.tape,zero,'#212b34')
+      f.add(bar.collar,zero,body)
+      r.add(bar.cap,zero,recess)
+      f.add(bar.bolt,zero,chamfer)
+      continue
+    }
     f.rod(at(clamp,Z,s*.072),at(clamp,Z,s*.18),.037,body,.024,28)
     const start=[.84,H+.238,s*.45],end=[.78,H+.24,s*.64]
     f.cable([at(clamp,Z,s*.18),[.892,H+.20,s*.25],[.865,H+.23,s*.387],start],.024,body,24)

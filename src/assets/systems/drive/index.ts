@@ -1,3 +1,4 @@
+import { ROAD_CLAMP_RISE } from "../../../engine/variants/drivetrainRoad";
 import * as T from "three";
 import { AssemblyResolver, defaultSelection } from "../../../data/assembly";
 import type { Vec3 } from "../../../data/schema";
@@ -49,10 +50,11 @@ function bind(u:Unit) {
   });
 }
 
-export async function buildDrive(config:Config="default_11s_1x", detail:Detail="high", quick=false) {
+export async function buildDrive(config:Config="default_11s_1x", detail:Detail="high", quick=false, road=false) {
+  if(road && (quick || config!=="front_2x_rear_12s"))throw Error("Incompatible road mounting");
   const parts = driveParts(config,quick);
   const width=rearHalfWidthFor(parts[0]?.geometryHints);
-  const units=buildParts(parts,width,new Solids(detail),bind);
+  const units=buildParts(parts,width,new Solids(detail),bind,road);
   const nodes:{path:string;partId:string;mesh:T.Mesh}[]=[];
   const boxes=new Map<string,T.Box3>();
   const joints:{partId:string;parent:string;id:string;origin:Vec3;pivot:Vec3;axis:Vec3}[]=[];
@@ -98,7 +100,7 @@ export async function buildDrive(config:Config="default_11s_1x", detail:Detail="
   const frame:Interaction={anchors,order,safeArea:{x:0,y:0,width:1280,height:800},
     occlusions:[],progress:0,level:"assembly",selectedId:null,camera:"auto"};
   const asset=builtIn("bike",nodes);
-  asset.assetId=assetKey(config,detail)+(quick?"/qr135":"");
+  asset.assetId=assetKey(config,detail)+(road?"/road":quick?"/qr135":"");
   asset.source=source;
   const surfaces=asset.surfaces.map((surface,i)=>{
     const j=asset.nodes.findIndex(n=>n.slots.includes(surface.slot));
@@ -108,12 +110,12 @@ export async function buildDrive(config:Config="default_11s_1x", detail:Detail="
   // Retain the previous logical pivots in IF01. Physical clamp datums come from
   // drivetrainFront.ts FD_CLAMP and atLeft(.4), not the precheck box centroid.
   const clamps={
-    front_derailleur:v(...BB).addScaledVector(v(...SEAT).sub(v(...BB)).normalize(),.254).toArray(),
+    front_derailleur:v(...BB).addScaledVector(v(...SEAT).sub(v(...BB)).normalize(),.254+(road?ROAD_CLAMP_RISE:0)).toArray(),
     shifter_left_cable:controlSeat("shifter_left_cable"),
     shifter_cable:controlSeat("shifter_cable"),
   };
   const mounts=Object.fromEntries(Object.entries(clamps).filter(([id])=>boxes.has(id)));
-  return {...ownBuiltin(units),frame,asset,surfaces,detail,config,joints,mounts,chainPlane,quick};
+  return {...ownBuiltin(units),frame,asset,surfaces,detail,config,joints,mounts,chainPlane,quick,road};
 }
 
 // IF02 also supports a pinned procedural recipe. It contains no executable
@@ -127,7 +129,7 @@ async function digest(bytes:Uint8Array) {
   return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
 }
 export async function describeRecipe(d:Drive) {
-  if(d.quick) throw Error("QR geometry is available only as a live assembly");
+  if(d.quick || d.road) throw Error("QR or road geometry is available only as a live assembly");
   const bytes=recipeBytes(d.config,d.detail);
   const asset:Asset={...d.asset,lod:d.detail,
     payload:{bytes:bytes.length,sha256:await digest(bytes)},

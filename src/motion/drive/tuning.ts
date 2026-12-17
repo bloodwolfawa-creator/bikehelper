@@ -3,7 +3,7 @@ import { BARREL_RANGE, BARREL_TRIM, B_GAP_GREEN, B_GAP_RANGE, LAST_GEAR, WIND_FA
 // Workbench indices start at the smallest cog. Mounted rows run from the
 // largest down and stop early on the 26T ring. Measure each limit from
 // its own end so that a stock L screw also permits all twelve sprockets.
-export function rearResponse(params:Record<string,number>, speeds:number, row:number) {
+export function rearResponse(params:Record<string,number>, speeds:number, row:number, road=false) {
   const read=(key:string,defaultValue:number)=>Number.isFinite(params[key])?params[key]:defaultValue;
   const last=speeds-1, selected=last-row;
   const high=read("highLimit",0), low=last+(read("lowLimit",LAST_GEAR)-LAST_GEAR);
@@ -30,10 +30,11 @@ export function rearResponse(params:Record<string,number>, speeds:number, row:nu
   const delay=1+Math.min(1.5,(off ? .35+Math.abs(trim)*1.6 : 0)+Math.abs(gapError)*.25+(bound ? .35 : 0));
   const skip=overrun || Math.abs(trim)>=BARREL_TRIM || Math.abs(gapError)>=1 ||
     bound && Math.abs(index-seat)>=.25;
-  // The mounted kits have fixed link counts. Full bench B screw travel
-  // exhausts the cage during a 36T/51T transfer. Show one fifth of the
-  // excess angle and use the full error for timing and missed teeth.
-  const angle=gapError ? .2*(viewOf({bGapMm:gap}).bAngle-viewOf({bGapMm:gap-gapError}).bAngle) : 0;
+  // The road cage closes its loop through the entire bench screw travel.
+  // The MTB cage would run out of travel on a 36T/51T shift. Apply a
+  // fraction of its excess angle while keeping the full timing penalty.
+  const angle=road ? (gap===9 ? 0 : viewOf({_road:1,bGapMm:gap}).bAngle)
+    : gapError ? .2*(viewOf({bGapMm:gap}).bAngle-viewOf({bGapMm:gap-gapError}).bAngle) : 0;
   return {row:crossed?undefined:last-seat,fault,delay,skip,angle,trim:off?trim:0,
     side:overrun?(reachedH ? .004 : -.004):-trim*.008,
     blocked:loose?"指拨空行程":blocked?"换挡不到位":"",

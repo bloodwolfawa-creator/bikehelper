@@ -6,7 +6,7 @@ import {build,v,type Side} from './geometry'
 
 export const variants=['hydraulic_disc_2piston_pm','mechanical_disc_single_piston'] as const
 export type Variant=typeof variants[number]
-export interface Binding extends Part {existingPartId:string,role:string,side:Side}
+export interface Binding extends Part {existingPartId:string,role:string,side:Side,integrated?:true}
 const source:Source={
   ref:'BikeHelper brakes / bike.ts / discBrakeTuner / head and wheel geometry',
   accuracy:'fixture',license:'Original procedure, internal project use',
@@ -19,7 +19,7 @@ const palette:Record<string,[string,number,number]>={
   copper:['#b27543',.56,.42],friction:['#554943',.18,.74],rubber:['#222932',.04,.66]
 }
 const matrix=(p:Vec3)=>new T.Matrix4().makeTranslation(...p).toArray()
-export function createBrakes(variantId:Variant=variants[0],quality:'high'|'low'='high'){
+export function createBrakes(variantId:Variant=variants[0],quality:'high'|'low'='high',road=false){
   if(!variants.includes(variantId)||!['high','low'].includes(quality))throw Error('Unknown brake configuration')
   const root=new T.Group(),anchors:Binding[]=[],units:Unit[]=[],nodes:Asset['nodes']=[]
   const hosts:{id:string,host:string,role:string}[]=[]
@@ -40,6 +40,7 @@ export function createBrakes(variantId:Variant=variants[0],quality:'high'|'low'=
       root.add(mesh)
       const rest=matrix(parentId?v(origin).sub(byId.get(parentId)!.position).toArray():origin)
       anchors.push({partId,parentId,role,side,existingPartId,axisLocal,space:'bike',slotId:'slot.brakes',
+        ...(road&&variantId===variants[0]&&role==='lever'&&{integrated:true}),
         assembly:'braking',variantId,source,local:[...rest],world:matrix(origin),rest,pivotLocal:[0,0,0],
         mates:[],dependsOn:parentId?[parentId]:[],visibleBox:{min:[0,0,0],max:[0,0,0]}})
       if(!parentId&&role!=='guide')hosts.push({id:partId,role,host:role==='rotor'?'wheel_'+side+'_rim_hub':
@@ -55,7 +56,7 @@ export function createBrakes(variantId:Variant=variants[0],quality:'high'|'low'=
         mesh.add(m)
         nodes.push({path:partId+'/'+name,partId,slots:[slot]})
       }
-    })
+    },road)
     const mate=(a:string,b:string)=>{
       anchors.find(x=>x.partId===a)!.mates.push(b)
       anchors.find(x=>x.partId===b)!.mates.push(a)

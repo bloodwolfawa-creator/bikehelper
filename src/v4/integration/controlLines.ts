@@ -1,9 +1,11 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
+import { insideDownTube, insideStay, roadSurface } from "../../assets/head/geometry/roadCockpit";
+import { roadControls } from "../../assets/head/geometry/roadControls";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
 import { RD_STOP_DIR } from "../../engine/bike";
 import { mountedStop } from "../../assets/systems/drive/rear";
-import { FD_CABLE_END } from "../../engine/variants/drivetrainFront";
+import { FD_CABLE_END, ROAD_FD_CABLE_END } from "../../engine/variants/drivetrainFront";
 import { HEAD, downTube, controlSeat } from "../../engine/frameDatums";
 import { arcRing, Fabricator, palette, partMaterial, v } from "../../engine/geometry";
 import type { Unit } from "../../engine/sceneTypes";
@@ -23,8 +25,40 @@ function cockpit(id:string) {
   const outlet:Vec3=[at[0]+.062,at[1]-.057,at[2]-s*.044];
   return {remote,right,s,at,outlet};
 }
-export function controlItem(part:AssemblyPart):Item {
+function roadPaddle(part:AssemblyPart){
+  const s=part.partId==="shifter_cable"?1:-1;
+  const at=roadControls(s).paddle;
+  const f=new Fabricator();
+  const p=(x:number,y:number,z:number):Vec3=>[at[0]+x,at[1]+y,at[2]+s*z];
+  f.rod(p(-.014,0,0),p(.020,0,0),.011,steel,.011,12);
+  const paddle=roadSurface([
+    [-.003,.014,-.007,.009],[.011,.018,-.005,.011],[.035,.022,.002,.010],
+    [.049,.024,-.002,.012],[.065,.023,-.007,.013],[.087,.016,-.014,.013],
+    [.105,.009,-.019,.012],[.110,.005,-.015,.009],[.112,-.003,-.010,.004]
+  ],false,(d,x,z)=>[x,-d,z-s*.10*d]);
+  f.add(paddle.mesh,at,graphite);
+  for(let i=0;i<4;i++){
+    const points=Array.from({length:8},(_,j)=>v(paddle.at(.50+i*.069,-s*(.82+j*.21))).add(v(at)).toArray());
+    f.cable(points,.00135,steel,9);
+  }
+  return controlUnit(part,f,at,new Vector3(1,0,0));
+}
+
+// Front/rear selection moves only the corresponding paddle. The anchor's
+// parent supplies steering. Brake pull remains a separate hinge about Z.
+export function roadShiftPaddles(body:Body,offsets:Map<string,Matrix4>){
+  const g=body.drive.gearing;
+  if(!g?.shifting)return;
+  const left=g.ringTarget!==g.ring;
+  const id=left?"control/shifter_left_cable":"control/shifter_cable";
+  const phase=Math.min(1,g.progress/.56);
+  if(phase>0 && phase<1)offsets.set(id,new Matrix4().makeRotationX(
+    (left?-.36:.36)*Math.sin(Math.PI*phase)**2));
+}
+
+export function controlItem(part:AssemblyPart,road=false):Item {
   const id=part.partId;
+  if(road&&id!=="dropper_remote")return roadPaddle(part);
   const {remote,right,at,s,outlet}=cockpit(id);
   const f=new Fabricator();
   const z=new Vector3(-.19,.15,s).normalize();
@@ -50,6 +84,10 @@ export function controlItem(part:AssemblyPart):Item {
     const a=v(boss).lerp(v(outlet),.45+i*.12),b=a.clone().lerp(v(outlet),.18);
     f.rod(a.toArray(),b.toArray(),.0104,remote?"#258998":graphite);
   }
+  return controlUnit(part,f,at,z);
+}
+function controlUnit(part:AssemblyPart,f:Fabricator,at:Vec3,z:Vector3):Item {
+  const id=part.partId;
   const mesh=f.finish(id,partMaterial("derailleurBody"));
   mesh.geometry.translate(-at[0],-at[1],-at[2]);
   mesh.geometry.computeBoundingBox();
@@ -70,27 +108,40 @@ export function controlItem(part:AssemblyPart):Item {
 // starts at the barrel and ends on the derailleur stop or seat tube port.
 export function controlLines(body:Body) {
   return body.items.filter(i=>cable(i.unit.id)).map(({unit,anchor})=>{
-    const {remote,right,s,outlet}=cockpit(unit.id);
+    const {remote,right,s,outlet:barrel}=cockpit(unit.id);
+    const road=body.selection["bike.type"]==="road"&&!remote;
+    const outlet=road?roadControls(s).outlet:barrel;
     const endId=remote?body.rearHost:right?"rear_derailleur":"front_derailleur";
     const endpoint=body.anchors.find(a=>a.partId===endId);
     if(!endpoint)throw Error("Missing cable stop "+endId);
-    const points:Vec3[]=[outlet,[outlet[0]+.056,outlet[1]-.02,outlet[2]-.05*s]];
-    if(remote){
+    // The housing exits the underside of the tape and follows the head tube.
+    const points:Vec3[]=road?
+      [outlet,[.89,H+.101,s*.213],[.901,H+.027,s*.196],[.888,H-.041,s*.162]]:
+      [outlet,[outlet[0]+.056,outlet[1]-.02,outlet[2]-.05*s]];
+    if(road){
+      points.push([.838,H-.101,s*.091],...insideDownTube(s*.019));
+      if(right)points.push(...insideStay(s),[-1.188,.868,.204]);
+      else points.push([-.255,.823,.007],[-.244,.908,.034],ROAD_FD_CABLE_END.toArray());
+    }else if(remote){
       points.push([1.015,H+.018,-.155],[.89,H-.055,-.124],
         ...[.88,.71,.53,.35,.19].map(t=>downTube(t,-.105+t*.018)),
         [-.23,.886,-.098],[-.325,.9,-.095],[-.38,.94,-.086]);
     }else if(right){
-      points.push([1.035,H+.047,.205],[.98,H-.032,.122],[.843,H-.092,.097],
+      points.push([1.035,H+.047,.205],[.98,H-.032,.122]);
+      points.push([.843,H-.092,.097],
         ...[.863,.67,.5,.36,.26].map(t=>downTube(t,.123-.027*t)),
         [-.22,1.03,.123],[-.373,.916,.15],[-.56,.863,.162],[-.84,.875,.186],
-        [-1.06,.91,.196],[-1.17,.902,.211],mountedStop.clone().addScaledVector(RD_STOP_DIR,.117).toArray(),
-        mountedStop.clone().addScaledVector(RD_STOP_DIR,.038).toArray());
+        [-1.06,.91,.196],[-1.17,.902,.211]);
     }else{
-      points.push([1.047,H+.055,-.201],[1.031,H-.021,-.073],[.99,H-.064,.033],
-        [.88,H-.132,.095],...[.84,.64,.46,.31].map(t=>downTube(t,.1-.024*t)),FD_CABLE_END.toArray());
+      points.push([1.047,H+.055,-.201],[1.031,H-.021,-.073],[.99,H-.064,.033],[.88,H-.132,.095]);
+      points.push(...[.84,.64,.46,.31].map(t=>downTube(t,.1-.024*t)),FD_CABLE_END.toArray());
     }
+    if(right)points.push(mountedStop.clone().addScaledVector(RD_STOP_DIR,.117).toArray(),
+      mountedStop.clone().addScaledVector(RD_STOP_DIR,.038).toArray());
+    const stem=road?body.anchors.find(a=>a.partId==="handlebar_grips"):undefined;
     return {side:remote?"dropper":right?"right-shifter":"left-shifter",
-      from:anchor.partId,to:endId,start:unit.origin,
+      from:stem?.partId??anchor.partId,to:endId,
+      start:stem?new Vector3().fromArray(stem.world,12).toArray():unit.origin,
       end:new Vector3().fromArray(endpoint.world,12).toArray(),points};
   });
 }

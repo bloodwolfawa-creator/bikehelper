@@ -1,3 +1,4 @@
+import { isRoad, roadPart } from "../../data/road";
 import { readTuning } from "../../rideTuning";
 import { AXLE_Y, BB, CHAIN_Z, REAR_X, CROWN, HEAD, FRONT_X } from "../../engine/frameDatums";
 import type { FrontPose } from "../../motion/steer";
@@ -213,12 +214,12 @@ export class Bike extends Stage {
     if(this.disposed || swap!==this.swapping)return;
     this.pending?.clear();
     const query=new URLSearchParams(location.search);
-    const slot=this.pending=openSlot(fork,this.layout.safeArea,query.has("test")?query.get("fail")||"":"");
+    const selection:Record<string,string>={...(this.preview??useView.getState().slotSelection),"slot.fork":fork,"slot.wheelset":wheelset};
+    const slot=this.pending=openSlot(fork,this.layout.safeArea,query.has("test")?query.get("fail")||"":"",isRoad(selection));
     try{
       const level=this.frame?.level??this.initial?.level??"assembly";
       const choice=await slot.select(level==="assembly"?"low":"high");
       if(this.disposed || swap!==this.swapping || this.pending!==slot)return;
-      const selection:Record<string,string>={...(this.preview??useView.getState().slotSelection),"slot.fork":fork,"slot.wheelset":wheelset};
       const body=await loadBody(selection,this.life.signal,choice.model,choice.detail==="high"?"high":"low");
       if(this.disposed || swap!==this.swapping || this.pending!==slot){body.close();return}
       const next=this.frame?replaceHead(this.frame,choice.model.frame.anchors):{accepted:true,frame:choice.model.frame};
@@ -252,6 +253,7 @@ export class Bike extends Stage {
       this.detail=choice.detail;
       this.failures=choice.failures;
       this.parts=[...parts.filter(p=>p.partId!=="frame_main" && !p.partId.startsWith("brake_levers")),...this.body.parts];
+      if(isRoad(selection))this.parts=this.parts.map(p=>({...p,...roadPart(p.partId)}));
       this.attach(choice.model,next.frame);
       this.paint.mount(this.scene,this.body,this.model);
       this.inspect.mount(this,this.body);
@@ -410,7 +412,7 @@ export class Bike extends Stage {
       case "air_suspension_fork":return this.driveView("fork");
     }
   }
-  driveView(focus:"drive"|"cassette"|"crank"|"brake"|"rim"|"hub"|"left"|"head"|"fork"){
+  driveView(focus:"drive"|"cassette"|"crank"|"brake"|"rim"|"hub"|"left"|"head"|"fork"|"hoods"){
     if(!this.frame || this.frame.progress || this.frame.level!=="assembly")return;
     this.flight.cancel();
     this.setView("manual");
@@ -421,6 +423,7 @@ export class Bike extends Stage {
       focus==="brake"?[REAR_X+.08,AXLE_Y+.07,.7,.67,.24,-1,-.14]:
       focus==="rim"?[REAR_X,AXLE_Y,1.3,2,-3.6,1,0]:
       focus==="hub"?[REAR_X,AXLE_Y,1.32,1.25,-.45]:
+      focus==="hoods"?[HEAD[0]+.36,HEAD[1]+.10,1.54,.89,1.62,1,0]:
       focus==="head"?[HEAD[0],HEAD[1]+.02,1.22,.99,1.6,1,0]:
       focus==="fork"?[(CROWN[0]+FRONT_X)/2,(CROWN[1]+AXLE_Y)/2,1.56,2.05,1.1,1,0]:
       focus==="left"?[BB[0],BB[1],1.1,1.04,.72,-1,-.13]:

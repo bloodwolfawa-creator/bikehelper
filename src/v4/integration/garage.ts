@@ -1,3 +1,4 @@
+import { isRoad,roadSelection } from "../../data/road";
 import { SwappableSlotRegistry } from "../../data/assembly";
 import { useView } from "../../state";
 import { loadGarage } from "../../utils/garageStorage";
@@ -7,6 +8,10 @@ type Selection = Record<string, string>;
 // A v1 record may be partial. Missing slots come from the registry, never
 // from the previously mounted bicycle. Validate before publishing any slot.
 export function garageSelection(saved: Selection): Selection | undefined {
+  if(isRoad(saved)){
+    if(Object.entries(roadSelection).some(([k,v])=>saved[k]!==undefined&&saved[k]!==v))return;
+    return {...roadSelection};
+  }
   const slots: Selection = {};
   for (const slot of SwappableSlotRegistry) {
     const id = saved[slot.slotId] ?? slot.defaultVariantId;

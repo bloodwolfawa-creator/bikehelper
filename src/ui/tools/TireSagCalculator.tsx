@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { FORK_TRAVEL_MM } from "../../engine/overlays/fittingOverlay";
+import { isRoad,ROAD_WIDTH } from "../../data/road";
 import { patch, useView } from "../../state";
 import {
   parseNumericInput,
@@ -27,6 +28,7 @@ const CATEGORY_LABEL: Record<RideCategory, string> = {
 /** Display the measured sag on the selected suspension component. */
 export function TireSagCalculator() {
   const selection = useView((s) => s.slotSelection);
+  const road=isRoad(selection),size=road?"700C":"";
   const wheelVariant = selection["slot.wheelset"] ?? "";
   const wheelLabel: WheelLabel = wheelVariant.includes("275") ? "27.5" : "29";
   const setup: TyreSetup = wheelVariant.includes("tubeless") ? "tubeless" : "tube";
@@ -36,8 +38,8 @@ export function TireSagCalculator() {
   const [rider, setRider] = useState("");
   const [bike, setBike] = useState("");
   const [carried, setCarried] = useState("");
-  const [frontWidth, setFrontWidth] = useState("");
-  const [rearWidth, setRearWidth] = useState("");
+  const [frontWidth, setFrontWidth] = useState(road?String(ROAD_WIDTH):"");
+  const [rearWidth, setRearWidth] = useState(road?String(ROAD_WIDTH):"");
   const [surface, setSurface] = useState<Surface>("dry");
 
   const [endChoice, setEndChoice] = useState<SagEnd>("fork");
@@ -80,7 +82,7 @@ export function TireSagCalculator() {
     <div className="bh-tools__section">
       <h3 className="bh-tools__title">胎压参考</h3>
       <p className="bh-tools__lead">
-        当前轮组：{wheelLabel} 英寸 · {setup === "tubeless" ? "真空" : "内胎"} ·{" "}
+        当前轮组：{size||wheelLabel+" 英寸"} · {setup === "tubeless" ? "真空" : "内胎"} ·{" "}
         {surface === "wet" ? "湿滑路面" : "干燥路面"}（随装配选择自动读取）
       </p>
       <div className="bh-calc">
@@ -155,7 +157,7 @@ export function TireSagCalculator() {
             labelZh="胎圈座直径 BSD"
             value={String(pressure.bsdMm ?? "—")}
             unitZh="mm"
-            noteZh={`${wheelLabel} 英寸是规格标签，映射到 ETRTO 胎圈座直径，不是精确滚动外径。`}
+            noteZh={`${size||wheelLabel+" 英寸"}是规格标签，映射到 ETRTO 胎圈座直径，不是精确滚动外径。`}
           />
         </div>
 

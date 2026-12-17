@@ -1,3 +1,5 @@
+import { isRoad, ROAD_COGS, ROAD_RINGS } from "../../data/road";
+import { ROAD_LINKS } from "../../engine/variants/drivetrainRoad";
 import { buildDrive, configs } from "../../assets/systems/drive";
 import frozen from "../../assets/systems/drive/rest.json";
 import { rearHalfWidthFor, REAR_HALF_WIDTH, QR_REAR_HALF_WIDTH } from "../../engine/frameDatums";
@@ -17,7 +19,7 @@ export async function equipment(selection:Record<string,string>,parts:AssemblyPa
   if(width!==REAR_HALF_WIDTH && !quick)throw Error("Unsupported V4 rear axle width");
   const key=configs.find(k=>frozen[k].every(a=>!a.variantId || selection[a.slotId]===a.variantId));
   if(!key)throw Error("Missing V4 drivetrain anchors");
-  return buildDrive(key,detail,quick);
+  return buildDrive(key,detail,quick,isRoad(selection));
 }
 
 // Each visible piece uses the same pivot as the chain solver.
@@ -43,7 +45,7 @@ const recipes:Record<string,[number,string]>={
 export function driveFor(selection:Record<string,string>,items:Item[],lease:Equipment,assembled:Interaction){
   const drive=createA11Drive(lease,{mounted:true});
   const config=lease.config;
-  const recipe=recipes[config];
+  const recipe:[number,string]=lease.road?[ROAD_LINKS,"50T / 34T · 2×12"]:recipes[config];
   const chains=items.filter(i=>["chain_1x","chain_12s"].includes(i.unit.id)).map(i=>i.unit.mesh)
     .filter((m):m is InstancedMesh=>m instanceof InstancedMesh)
     .map(mesh=>({mesh,rest:Array.from({length:mesh.count},(_,i)=>{
@@ -57,7 +59,8 @@ export function driveFor(selection:Record<string,string>,items:Item[],lease:Equi
   }));
   const tmp=new Matrix4();
   let moved=false, cadenceRpm=60, reseat=false;
-  const ring=config.includes("front_2x")?36:32, primary=config==="single_speed"?18:51;
+  const ring=lease.road?ROAD_RINGS[0]:config.includes("front_2x")?36:32;
+  const primary=lease.road?ROAD_COGS[0]:config==="single_speed"?18:51;
   const transmission=drive.transmission;
   const frontCage=items.find(i=>i.unit.id==="front_derailleur")?.unit.mesh;
   const gearing=supported?(transmission?.gearing??{

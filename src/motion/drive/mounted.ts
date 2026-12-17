@@ -28,13 +28,13 @@ export function mountedDrive(p:Profile) {
   const rows=(ring:number)=>gears.get(ring)??[];
   const find=(ring:number,teeth:number)=>rows(ring).find(g=>g.teeth===teeth);
   let requested=seated, settings:Record<string,number>={};
-  let tune=rearResponse(settings,p.speeds,0);
+  let tune=rearResponse(settings,p.speeds,0,p.road);
   let untilSkip=.32, slip=0, drift=0;
   const skipLinks=6;
   function select(goal:Station) {
     const row=rows(goal.ring);
     requested=goal;
-    tune=rearResponse(settings,p.speeds,row.indexOf(goal));
+    tune=rearResponse(settings,p.speeds,row.indexOf(goal),p.road);
     const index=tune.row??row.findIndex(g=>g.teeth===seated.teeth);
     target=row[Math.max(0,Math.min(row.length-1,index))];
   }
@@ -80,8 +80,8 @@ export function mountedDrive(p:Profile) {
   }
   function setTuning(params?:Record<string,number>) {
     settings={...params};
-    const change=rearResponse(settings,p.speeds,0);
-    if(!tune.fault && !change.fault)return false;
+    const change=rearResponse(settings,p.speeds,0,p.road);
+    if(!tune.fault && !change.fault && tune.angle===change.angle)return false;
     // Rebuild only at installation time. All pedals, shifts and previews
     // then share the same guide offset, closed loop and calibrated seats.
     const spacing=(p.cogs[p.speeds-1].centre[2]-p.plane)/(p.speeds-1);

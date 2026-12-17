@@ -1,4 +1,8 @@
 import * as T from "three";
+import { isRoad, ROAD_COGS, ROAD_RINGS } from "../../data/road";
+import { ROAD_GUIDE, ROAD_TENSION } from "../variants/drivetrainRoad";
+import { cage as buildCage, stack } from "../../assets/systems/drive/rear";
+import { Solids } from "../../assets/systems/drive/solids";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
   GUIDE as RD_GUIDE,
@@ -51,11 +55,13 @@ const RIG = PREFIX + "rig";
 const CHAIN = PREFIX + "chain";
 
 /* --- 档位与飞轮 -------------------------------------------------------------
-   档位按骑行习惯编号：0 = 最小飞轮（最外侧，高速档）… 10 = 最大飞轮（最内侧，
-   爬坡档）。bike.ts 内部的 COGS 数组是反序的（0 = 51T），齿数与之一一对应，
-   只是编号方向相反，避免两处口径打架。 */
+   从外向内编号，0 = 最小飞轮。整车模型的飞轮数组则从最大飞轮开始。 */
 export const GEARS = [11, 13, 15, 18, 21, 24, 28, 32, 38, 45, 51] as const;
 export const LAST_GEAR = GEARS.length - 1;
+const roadGears = [...ROAD_COGS].reverse();
+export function gearsFor(params: L2Params): readonly number[] {
+  return params._road ? roadGears : GEARS;
+}
 const RING_TEETH = 32;
 const PULLEY_TEETH = 11;
 
@@ -65,10 +71,8 @@ const PULLEY_R = pitchRadius(PULLEY_TEETH);
 const TO_MM = 622 / (2 * RIM);
 /** 飞轮片间距，与 bike.ts 的 cogZ 步长一致。 */
 const COG_STEP = 0.0085;
-/** 档位 0 的飞轮平面；最大飞轮（档位 11）正好落在 bike.ts 的链线平面上。 */
-const COG_Z0 = RD_CHAIN_PLANE_Z + LAST_GEAR * COG_STEP;
 /** 档位 → 飞轮平面 z。允许外推到档位区间之外，用于掉链 / 打辐条。 */
-export const cogZ = (index: number) => COG_Z0 - index * COG_STEP;
+export const cogZ = (index: number, last = LAST_GEAR) => RD_CHAIN_PLANE_Z + (last - index) * COG_STEP;
 
 /* --- 工位设定（非厂商规格） ------------------------------------------------- */
 /** 微调旋钮每圈对应的档位变化量。 */
@@ -95,6 +99,9 @@ export const WIND_FAULT = 3;
    供物理读数与场景动画共用，保证数字与画面同源。 */
 const B_AXLE = new T.Vector3(...RD_B);
 const P_PIVOT = new T.Vector3(...RD_P);
+const ROAD_UPPER = new T.Vector3(...ROAD_GUIDE, CHAIN_Z);
+const ROAD_LOWER = new T.Vector3(...ROAD_TENSION, CHAIN_Z);
+const ROAD_TIP = pitchRadius(ROAD_COGS[0]) + 0.0035;
 const GUIDE = new T.Vector3(RD_GUIDE[0], RD_GUIDE[1], RD_CHAIN_PLANE_Z);
 const TENSION = new T.Vector3(RD_TENSION[0], RD_TENSION[1], RD_CHAIN_PLANE_Z);
 const LINK = RD_LINK_UP.clone().multiplyScalar(RD_LINK_LEN);
@@ -155,7 +162,7 @@ const acrossB = new T.Vector3();
  * 后拨姿态：B 螺钉把整个本体绕 B 销轴推开 bAngle，拉线再让平行四边形绕
  * across 轴摆过 swing，把 P 关节连同导板整体平移 travel。
  */
-function poseInto(out: Pose, bAngle: number, swing: number) {
+function poseInto(out: Pose, bAngle: number, swing: number, road: boolean) {
   out.bAngle = bAngle;
   out.swing = swing;
   out.bQ.setFromAxisAngle(B_AXIS, bAngle);
@@ -164,35 +171,36 @@ function poseInto(out: Pose, bAngle: number, swing: number) {
   out.sQ.setFromAxisAngle(acrossB, swing);
   out.travel.copy(linkB).applyQuaternion(out.sQ).sub(linkB);
   out.pivot.copy(P_PIVOT).sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
-  out.guide.copy(GUIDE).sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
-  out.tension.copy(TENSION).sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
+  out.guide.copy(road ? ROAD_UPPER : GUIDE).sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
+  out.tension.copy(road ? ROAD_LOWER : TENSION).sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
   return out;
 }
 
 /** 求摆角，使导轮落在给定飞轮平面 z 上。guide.z 随 swing 单调递减。 */
-function solveSwing(targetZ: number, bAngle: number) {
+function solveSwing(targetZ: number, bAngle: number, road: boolean) {
   let lo = -0.9,
     hi = 0.35;
   for (let i = 0; i < 30; i++) {
     const mid = (lo + hi) / 2;
-    if (poseInto(scratchA, bAngle, mid).guide.z > targetZ) lo = mid;
+    if (poseInto(scratchA, bAngle, mid, road).guide.z > targetZ) lo = mid;
     else hi = mid;
   }
   return (lo + hi) / 2;
 }
 
-/** 导轮在最大飞轮位时，与 51T 齿尖圆之间的间隙（mm）。 */
-function gapAt(bAngle: number) {
-  poseInto(scratchB, bAngle, solveSwing(cogZ(LAST_GEAR), bAngle));
+/** 导轮在最大飞轮位时，与最大飞轮齿尖圆之间的间隙（mm）。 */
+function gapAt(bAngle: number, road = false) {
+  const target = road ? CHAIN_Z : RD_CHAIN_PLANE_Z;
+  poseInto(scratchB, bAngle, solveSwing(target, bAngle, road), road);
   const reach = Math.hypot(scratchB.guide.x - rear, scratchB.guide.y - axle);
-  return (reach - RD_COG_TIP - RD_PULLEY_TIP) * TO_MM;
+  return (reach - (road ? ROAD_TIP : RD_COG_TIP) - RD_PULLEY_TIP) * TO_MM;
 }
 
 /** 反解给定间隙的 B 转角。间隙随 bAngle 单调递增（B 螺钉锁入 → 间隙增大）。 */
-function angleForGap(gapMm: number, lo: number, hi: number) {
+function angleForGap(gapMm: number, lo: number, hi: number, road = false) {
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
-    if (gapAt(mid) < gapMm) lo = mid;
+    if (gapAt(mid, road) < gapMm) lo = mid;
     else hi = mid;
   }
   return (lo + hi) / 2;
@@ -207,6 +215,8 @@ const B_ANGLE_MIN = angleForGap(0, -0.3, B_ANGLE_MAX);
 
 /** 当前后拨模型能撑到的最大 B 间距（mm）。 */
 const B_GAP_MODEL_MAX = gapAt(B_ANGLE_MAX);
+const ROAD_ANGLE_MIN = angleForGap(0, -0.3, B_ANGLE_MAX, true);
+const ROAD_GAP_MAX = gapAt(B_ANGLE_MAX, true);
 
 /* --- 物理读数 --------------------------------------------------------------- */
 export interface DrivetrainView {
@@ -222,10 +232,11 @@ export interface DrivetrainView {
 }
 
 function solve(params: L2Params): DrivetrainView {
+  const road = !!params._road, last = gearsFor(params).length - 1;
   const high = params.highLimit ?? 0;
-  const low = params.lowLimit ?? LAST_GEAR;
+  const low = params.lowLimit ?? last;
   const barrel = params.barrelTurns ?? 0;
-  const gear = params.gearIndex ?? LAST_GEAR;
+  const gear = params.gearIndex ?? last;
   const clamped = (params.cableClamped ?? 1) >= 0.5;
   const presses = params.shiftInput ?? 0;
   const pull = gear + barrel * BARREL_TRIM;
@@ -235,19 +246,19 @@ function solve(params: L2Params): DrivetrainView {
   // 停在 H 限位上不动。
   const reach = !clamped || pull <= 0
     ? -Infinity
-    : pull >= LAST_GEAR
+    : pull >= last
       ? pull + OVER_TRAVEL
       : pull;
   const index = Math.min(Math.max(reach, high), low);
-  const seated = Math.min(LAST_GEAR, Math.max(0, Math.round(index)));
-  const bAngle = angleForGap(params.bGapMm ?? 9, B_ANGLE_MIN, B_ANGLE_MAX);
+  const seated = Math.min(last, Math.max(0, Math.round(index)));
+  const bAngle = angleForGap(params.bGapMm ?? 9, road ? ROAD_ANGLE_MIN : B_ANGLE_MIN, B_ANGLE_MAX, road);
   return {
     index,
     seated,
     reach,
     bAngle,
-    swing: solveSwing(cogZ(index), bAngle),
-    gapMm: gapAt(bAngle),
+    swing: solveSwing(cogZ(index, last) + (road ? CHAIN_Z - RD_CHAIN_PLANE_Z : 0), bAngle, road),
+    gapMm: gapAt(bAngle, road),
     barrelExt: (barrel * BARREL_PITCH_MM) / TO_MM,
     clamped,
     presses,
@@ -259,6 +270,7 @@ let cacheView: DrivetrainView | null = null;
 /** 同一组参数只解一次，动画与读数共用。 */
 export function viewOf(params: L2Params): DrivetrainView {
   const key = [
+    params._road,
     params.highLimit,
     params.lowLimit,
     params.barrelTurns,
@@ -277,11 +289,13 @@ export function viewOf(params: L2Params): DrivetrainView {
 /** 后拨调校台的实时读数与告警。 */
 export function readDrivetrain(params: L2Params): SimulationState {
   const v = viewOf(params);
+  const gears = gearsFor(params), last = gears.length - 1;
+  const maxGap = params._road ? ROAD_GAP_MAX : B_GAP_MODEL_MAX;
   const high = params.highLimit ?? 0;
-  const low = params.lowLimit ?? LAST_GEAR;
+  const low = params.lowLimit ?? last;
   const warnings: { code: string; messageZh: string; stop: boolean }[] = [];
 
-  if (v.index > LAST_GEAR + 0.35)
+  if (v.index > last + 0.35)
     warnings.push({
       code: "spoke_strike",
       messageZh:
@@ -308,14 +322,14 @@ export function readDrivetrain(params: L2Params): SimulationState {
       stop: false,
     });
   // L 限位只要还停在最大飞轮上就只是兜住过行程；只有被调进内侧才算过紧。
-  if (v.index < v.reach - 1e-6 && low < LAST_GEAR - 1e-6)
+  if (v.index < v.reach - 1e-6 && low < last - 1e-6)
     warnings.push({
       code: "l_limit_tight",
       messageZh: `L 限位过紧：导轮到不了第 ${Math.round(low) + 1} 档（最大飞轮侧）。把 L 螺钉旋出（↻ 逆时针）放松。`,
       stop: false,
     });
-  const pull = (params.gearIndex ?? LAST_GEAR) + (params.barrelTurns ?? 0) * BARREL_TRIM;
-  if (v.clamped && pull > LAST_GEAR + 1e-6)
+  const pull = (params.gearIndex ?? last) + (params.barrelTurns ?? 0) * BARREL_TRIM;
+  if (v.clamped && pull > last + 1e-6)
     warnings.push({
       code: "barrel_tight",
       messageZh: "微调旋钮过紧：拉线已经把导轮顶死在 L 限位上，再旋出就会向内打辐条。把旋钮旋入（↺ 顺时针）放松。",
@@ -333,10 +347,10 @@ export function readDrivetrain(params: L2Params): SimulationState {
       messageZh: `B 间距 ${v.gapMm.toFixed(1)} mm 过远：变速迟钝、容易跳挡。把 B 螺钉旋出（↻ 逆时针）把间隙收小。`,
       stop: false,
     });
-  if ((params.bGapMm ?? 9) > B_GAP_MODEL_MAX + 1e-6)
+  if ((params.bGapMm ?? 9) > maxGap + 1e-6)
     warnings.push({
       code: "b_gap_model_limit",
-      messageZh: `当前后拨模型最多只能把 B 间距撑到 ${B_GAP_MODEL_MAX.toFixed(1)} mm，已超出工位 0–16 mm 的可调范围。`,
+      messageZh: `当前后拨模型最多只能把 B 间距撑到 ${maxGap.toFixed(1)} mm，已超出工位 0–16 mm 的可调范围。`,
       stop: false,
     });
   if (!v.clamped) {
@@ -363,7 +377,7 @@ export function readDrivetrain(params: L2Params): SimulationState {
     readings: {
       index: v.index,
       seated: v.seated,
-      cogTeeth: GEARS[v.seated],
+      cogTeeth: gears[v.seated],
       bGapMm: v.gapMm,
       bAngleRad: v.bAngle,
       barrelTurns: params.barrelTurns ?? 0,
@@ -396,6 +410,7 @@ function tinted(raw: T.BufferGeometry, color: string) {
 }
 
 function buildCassette() {
+  const COG_Z0 = cogZ(0);
   const f = new Fabricator();
   GEARS.forEach((teeth, index) => {
     const slot = LAST_GEAR - index;
@@ -534,7 +549,8 @@ let rig: Rig | null = null;
 const smooth = { bAngle: 0, swing: 0, gear: 0, started: false };
 const pulse = { thumb: 0, release: 0, cover: 0, lastGear: 0, lastPresses: 0, clock: 0 };
 
-function buildGroups(): Unit[] {
+function buildGroups(selection?: Record<string, string>): Unit[] {
+  const road = isRoad(selection);
   const [rd] = rearDerailleur(RD, [0, 0, 0], [0, 0, 0]);
   const [sh] = shifterCable(SHIFTER, [0, 0, 0], [0, 0, 0]);
   const named = (unit: Unit, id: string) => {
@@ -542,6 +558,15 @@ function buildGroups(): Unit[] {
     if (!hit) throw new Error("drivetrainTuner: 子组缺失 — " + id);
     return hit;
   };
+  if (road) {
+    // Preserve the adjustable parallelogram and cable hardware. The road
+    // pulleys and cassette use the same seats and pivots as the mounted set.
+    const cage = named(rd, "cage_and_pulleys_group");
+    cage.removeFromParent();
+    cage.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); });
+    buildCage(new Solids("low"), rd.mesh, ROAD_RINGS[0], true);
+    rd.box = localBox(rd.mesh);
+  }
   const cableGroup = named(sh, "shifter_barrel_cable_group") as T.Group;
   const bodyGroup = named(sh, "shifter_body_group") as T.Group;
   const bKnuckle = named(rd, "b_knuckle_group"),
@@ -574,7 +599,9 @@ function buildGroups(): Unit[] {
   const bodyPivot = bodyGroup.position.clone().add(shOffset);
   const barDir = new T.Vector3(-0.05, 0.04, 0.26).normalize();
 
-  const cassette = buildCassette();
+  const cassette = road
+    ? stack(new Solids("low"), "cassette_12s", ROAD_RINGS[0], false, true)
+    : buildCassette();
   const spokes = buildSpokes();
   const chain = new T.Group();
   const p = CHAIN_PITCH;
@@ -723,7 +750,7 @@ const parts: DetailPart[] = [
   detail("shifter_body_group", "指拨本体与棘轮", "棘轮每响一格收一段线；未固线时线芯会在这里被卷死。"),
   detail("shifter_thumb_lever_group", "推杆（上大飞轮）", "推一下收一格线，导轮向内移动一档。"),
   detail("shifter_release_lever_group", "释线拨杆（下小飞轮）", "按一下放一格线，导轮靠回位弹簧向外移动一档。"),
-  detail("cassette", "飞轮组", "11 片飞轮，档位 1（11T，最外）到档位 11（51T，最内）。"),
+  detail("cassette", "飞轮组", "档位 1 对应最外侧的小飞轮（11T）。向内换挡，齿数增加，踩踏变轻。"),
   detail("spokes", "后轮辐条", "L 限位过松时导轮会把链条带进辐条。"),
   detail("chain", "链条", "始终落在当前档位的飞轮上，绕过上导轮与张力轮。"),
   detail("rig", "调校指示件", "H / L / B 螺钉、微调旋钮、线管、拉线与 B 间距量规。"),
@@ -788,15 +815,16 @@ function seatScrew(
     .multiply(qSpin.setFromAxisAngle(Y_AXIS, turns * 2.2));
 }
 
-function teethAt(gear: number) {
+function teethAt(gear: number, gears: readonly number[]) {
   const lo = Math.floor(gear);
-  return T.MathUtils.lerp(GEARS[lo], GEARS[Math.ceil(gear)], gear - lo);
+  return T.MathUtils.lerp(gears[lo], gears[Math.ceil(gear)], gear - lo);
 }
 
 function animate(unit: Unit, params: L2Params, dt: number) {
   const r = rig;
   if (!r) return;
   const view = viewOf(params);
+  const road = !!params._road, gears = gearsFor(params), last = gears.length - 1;
   const step = 1 - Math.exp(-Math.min(dt, 0.1) * 14);
   // RD is the first unit. Advance once per frame so chain, jockey wheels,
   // guide and screws all render the same rig pose.
@@ -807,7 +835,7 @@ function animate(unit: Unit, params: L2Params, dt: number) {
       r.lastChainPose = null;
       smooth.started = false;
       pulse.cover = pulse.thumb = pulse.release = pulse.clock = 0;
-      pulse.lastGear = params.gearIndex ?? LAST_GEAR;
+      pulse.lastGear = params.gearIndex ?? last;
       pulse.lastPresses = view.presses;
     }
     const approach = (a:number, b:number) =>
@@ -818,10 +846,10 @@ function animate(unit: Unit, params: L2Params, dt: number) {
     smooth.started = true;
     const travel = (params.chainPlay ?? 1) > 0.5 ? Math.min(dt, 0.1) * 8 : 0;
     r.links += travel;
-    r.cogAngle -= travel * tau / teethAt(smooth.gear);
+    r.cogAngle -= travel * tau / teethAt(smooth.gear, gears);
   }
-  const pose = poseInto(scratchA, smooth.bAngle, smooth.swing);
-  const gear = params.gearIndex ?? LAST_GEAR;
+  const pose = poseInto(scratchA, smooth.bAngle, smooth.swing, road);
+  const gear = params.gearIndex ?? last;
 
   if (unit.id === RD) {
     place(r.bKnuckle, pose.bQ);
@@ -865,7 +893,8 @@ function animate(unit: Unit, params: L2Params, dt: number) {
   if (unit.id === CHAIN) {
     const prev = r.lastChainPose;
     if (!prev || prev[0] !== smooth.gear || prev[1] !== smooth.bAngle || prev[2] !== smooth.swing) {
-      circles[0].r = pitchRadius(teethAt(smooth.gear));
+      circles[0].r = pitchRadius(teethAt(smooth.gear, gears));
+      circles[1].r = road ? pitchRadius(ROAD_RINGS[0]) : RING_R;
       circles[2].c = [pose.tension.x, pose.tension.y];
       circles[3].c = [pose.guide.x, pose.guide.y];
       r.pins = pinPositions(circles, CHAIN_PITCH);
@@ -876,7 +905,7 @@ function animate(unit: Unit, params: L2Params, dt: number) {
     } else if ((params.chainPlay ?? 1) <= 0.5) return;
     const pins = r.pins, n = Math.min(pins.length, MAX_LINKS),
       // cogZ denotes the inner face, not the centreline of the teeth.
-      z = cogZ(smooth.gear) + (CHAIN_Z - RD_CHAIN_PLANE_Z),
+      z = cogZ(smooth.gear, last) + (CHAIN_Z - RD_CHAIN_PLANE_Z),
       phase = r.links % 1, parity = Math.floor(r.links) % 2;
     // Interpolate between adjacent pins around the closed teaching loop.
     // Use the same interpolated pin for both neighbouring plates.
@@ -914,13 +943,13 @@ function animate(unit: Unit, params: L2Params, dt: number) {
 
   if (unit.id !== RIG) return;
   const high = params.highLimit ?? 0,
-    low = params.lowLimit ?? LAST_GEAR,
+    low = params.lowLimit ?? last,
     barrelTurns = params.barrelTurns ?? 0;
   const linkQ = qTmp.copy(pose.sQ).multiply(pose.bQ);
 
   // H / L 限位螺钉：旋入（↺）把限位向内收，旋出（↻）把限位向外放。
   seatScrew(r.hScrew, H_SCREW, PIN_AXIS, linkQ, high, SCREW_LIFT);
-  seatScrew(r.lScrew, L_SCREW, PIN_AXIS, linkQ, LAST_GEAR - low, SCREW_LIFT);
+  seatScrew(r.lScrew, L_SCREW, PIN_AXIS, linkQ, last - low, SCREW_LIFT);
   // B 螺钉：锁入（↺）把本体推离吊耳凸台，导轮与最大飞轮的间隙随之变大。螺钉座到
   // B 轴的力臂只有 1.2 mm，本体转动时螺钉座沿自身轴线几乎不动，所以只给转角、
   // 不给行程，否则螺钉会被顶进吊耳挡片。
@@ -965,11 +994,11 @@ function animate(unit: Unit, params: L2Params, dt: number) {
   aim(r.wire, vA, vB, 0.0016);
 
   // B 间距量规：只在导轮位于最大飞轮附近时显示，口径与读数一致。
-  const onBig = view.index > LAST_GEAR - 0.6;
+  const onBig = view.index > last - 0.6;
   r.gauge.visible = onBig;
   if (onBig) {
     vB.set(pose.guide.x - rear, pose.guide.y - axle, 0).normalize();
-    vA.set(rear, axle, pose.guide.z).addScaledVector(vB, RD_COG_TIP);
+    vA.set(rear, axle, pose.guide.z).addScaledVector(vB, road ? ROAD_TIP : RD_COG_TIP);
     vC.copy(pose.guide).addScaledVector(vB, -RD_PULLEY_TIP);
     aim(r.gauge, vA, vC, 0.0022);
   }

@@ -20,7 +20,7 @@ const source:Source={
 }
 const zero:Vec=[0,0,0]
 const translation=(v:Vec)=>new T.Matrix4().makeTranslation(...v).toArray()
-function materials(){
+function materials(road:boolean){
   const mat=(key:'blackOxideSteel'|'matteCarbonRubber'|'anodizedAluminumGraphite'|'anodizedAluminumRaw',color?:string)=>new T.MeshPhysicalMaterial({
     ...MATERIALS[key].params,...(color?{color}:{}),vertexColors:false
   })
@@ -28,6 +28,13 @@ function materials(){
     dark:mat('anodizedAluminumGraphite',palette.graphite), oxide:mat('blackOxideSteel'),
     alloy:mat('anodizedAluminumRaw',palette.alloy),wire:mat('anodizedAluminumRaw',palette.steel),spoke:mat('blackOxideSteel',palette.alloy),
     rubber:mat('matteCarbonRubber',palette.rubber),knob:mat('matteCarbonRubber',palette.graphite)
+  }
+  if(road){
+    m.rubber.color.set('#bd8756')
+    m.spoke.color.set('#39454e')
+    m.rimAccent=mat('anodizedAluminumRaw','#ffffff')
+    m.rimAccent.vertexColors=true
+    m.rimAccent.metalness=.37
   }
   for(const [k,v] of Object.entries(m)) v.name=k
   return m
@@ -48,13 +55,13 @@ export interface Travel {
 
 // Return an isolated, fully owned wheel pair. I can reparent each mount to its
 // active fork or frame using the inverse parent world matrix; never spin the mount.
-export function createWheels(variantId:Variant, quality:'low'|'high'='high'){
+export function createWheels(variantId:Variant, quality:'low'|'high'='high', road=false){
   if(!variants.includes(variantId)||!['high','low'].includes(quality)) throw Error('Unknown wheel configuration')
   const qr=variantId===variants[1], sealed=variantId===variants[2]
-  const slots=materials(), units:Unit[]=[], anchors:Binding[]=[], travel:Travel[]=[]
+  const slots=materials(road), units:Unit[]=[], anchors:Binding[]=[], travel:Travel[]=[]
   const nodes:Asset['nodes']=[]
   const hosts=[], dimensions=[]
-  const assetId='A1/'+variantId+'/'+quality
+  const assetId=(road?'A1/road/':'A1/')+variantId+'/'+quality
   const root=new T.Group()
   for(const wheel of ['front','rear'] as const){
     const front=wheel==='front'
@@ -72,9 +79,10 @@ export function createWheels(variantId:Variant, quality:'low'|'high'='high'){
       const mesh=new T.Mesh(geo,slots[slot])
       mesh.name=name
       mesh.userData={anchorId:id(role),existingPartId:role==='tyre'||role==='cap'?tyre:hub,wheel,variantId}
+      if(road && name==='casing')mesh.userData.roadTyre=true
       groups.get(role)!.add(mesh)
       nodes.push({partId:id(role),path:id(role)+'/'+name,slots:[slot]})
-    })
+    },road)
     dimensions.push({wheel,...dims})
     hosts.push({mount:id('mount'),parent:front?'active fork':'active frame',datum:front?'CROWN':'HEAD',
       restAtDatum:translation(axlePosition.clone().sub(new T.Vector3(...(front?CROWN:HEAD))).toArray())})
@@ -120,7 +128,7 @@ export function createWheels(variantId:Variant, quality:'low'|'high'='high'){
   }
   const asset:Asset={assetId,lod:'builtin',payload:null,nodes,source,
     surfaces:Object.entries(slots).map(([slot,m])=>({slot,colorLinear:m.color.toArray() as Vec,metalness:m.metalness,roughness:m.roughness,maps:[]})),
-    fallbackId:quality==='high'?'A1/'+variantId+'/low':'B0/bike'}
+    fallbackId:quality==='high'?(road?'A1/road/':'A1/')+variantId+'/low':'B0/bike'}
   let live=true
   return {asset,root,quality,anchors,travel,hosts,dimensions,units,
     release(){

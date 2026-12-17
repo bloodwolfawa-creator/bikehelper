@@ -12,7 +12,7 @@ export const rear="rear_derailleur";
 export const guide=mechanicalGuides.find(g=>g.guideId===tuning.guideId)!;
 export type Desk=ReturnType<typeof useView.getState>;
 export function config(selection:Desk["slotSelection"]){
-  return SwappableSlotRegistry.map(s=>selection[s.slotId]).join("/");
+  return (selection["bike.type"]==="road"?"road/":"")+SwappableSlotRegistry.map(s=>selection[s.slotId]).join("/");
 }
 
 // Verify the business anchor before leaving the desk. The renderer also

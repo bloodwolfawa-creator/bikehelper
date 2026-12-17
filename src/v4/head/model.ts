@@ -8,8 +8,8 @@ import type { Rect } from "../foundation/contracts";
 
 export const forks = SwappableSlotRegistry.find(s => s.slotId === "slot.fork")!.variants;
 export const initial = defaultSelection["slot.fork"];
-export function openSlot(fork:string, area:Rect, fail="") {
-  const input = variants[fork], selection = { ...defaultSelection, "slot.fork":fork };
+export function openSlot(fork:string, area:Rect, fail="", road=false) {
+  const input = variants[fork], selection = { ...defaultSelection, "slot.fork":fork, ...(road&&{"bike.type":"road"}) };
   const entry = (d:Detail) => ({
     asset:input[d], build:async () => {
       if(fail===d || fail==="both" || fail==="builtin") throw Error("H1 offline fallback probe");

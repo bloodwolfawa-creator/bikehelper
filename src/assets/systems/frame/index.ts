@@ -1,3 +1,4 @@
+import { roadLandmarks, roadShapes } from "./road";
 import { relieved } from "./fitP0";
 import { dropperShapes, mountShockMarker, suspensionShapes } from "./suspension";
 import { Box3, Matrix4, Mesh, MeshPhysicalMaterial, Vector3, type Object3D } from "three";
@@ -61,7 +62,8 @@ export function createFrame(detail:"high"|"low"="high", selection=defaultSelecti
   if(detail!=="low"&&detail!=="high") throw Error("Invalid frame LOD");
   const hosts=AssemblyResolver(selection).filter(p=>replaces.some(id=>id===p.partId));
   if(hosts.length!==(soft?4:3)) throw Error("Missing frame hosts");
-  const half=rearHalfWidthFor(hosts[0].geometryHints),d=landmarks(half);
+  const road=selection["bike.type"]==="road"&&!soft&&!dropper;
+  const half=rearHalfWidthFor(hosts[0].geometryHints),d=road?roadLandmarks(half):landmarks(half);
   const external=head?.frame.anchors.find(p=>p.partId===datum);
   const headUnits=head?.units.filter(u=>u.id===datum)??[];
   if(head && (head.keys.tube!==datum || !external || external.parentId!==null ||
@@ -86,7 +88,7 @@ export function createFrame(detail:"high"|"low"="high", selection=defaultSelecti
   register(root,null,root,external && !soft?d.HEAD:origin,[0,1,0],new Box3());
   if(soft)byId.get(root)!.hostId=root;
   register(post,root,post,d.SEAT,seatAxis.toArray(),new Box3());
-  const components=shapes(low,d,head?.datums.seat).filter(s=>{
+  const components=road?roadShapes(low,d,head?.datums.seat):shapes(low,d,head?.datums.seat).filter(s=>{
     const omit=(soft && /^frame\.(chainstay|seatstay)_/.test(s.id)) || (dropper && s.id==="seatpost.post");
     if(omit)s.geometry?.dispose();
     return !omit;
@@ -96,7 +98,7 @@ export function createFrame(detail:"high"|"low"="high", selection=defaultSelecti
   for(const s of components) {
     const {id,pivot,axis}=s;
     const wheel=selection["slot.wheelset"]??defaultSelection["slot.wheelset"];
-    const replacement=soft && id!=="frame.seat_tube" ? undefined :
+    const replacement=road || soft && id!=="frame.seat_tube" ? undefined :
       relieved(id,wheel,id.endsWith("_left")?d.DROPOUT_L:d.DROPOUT_R,low?16:64);
     if(replacement)s.geometry?.dispose();
     const g=replacement??s.geometry;
@@ -136,6 +138,10 @@ export function createFrame(detail:"high"|"low"="high", selection=defaultSelecti
   for(const [a,...others] of mates) for(const b of others) {
     byId.get(a)!.mates.push(b); byId.get(b)!.mates.push(a);
   }
+  if(road){
+    byId.get("frame.down_tube")!.mates.push("road.bottle_cage");
+    byId.get("road.bottle_cage")!.mates.push("frame.down_tube");
+  }
   // Keep A1's standalone contract complete. For composition share H1's root exactly once.
   if(soft){
     for(const [a,b] of [["frame_full_sus","rear_shock"],["frame_full_sus","frame.seatstay_left"],
@@ -147,7 +153,7 @@ export function createFrame(detail:"high"|"low"="high", selection=defaultSelecti
   const joint=head?[...head.frame.anchors,...anchors.filter(p=>p.partId!==datum)]:anchors;
   const frame:Interaction={safeArea,occlusions:head?.frame.occlusions??[],selectedId:null,level:"assembly",
     progress:0,camera:"auto",anchors:joint,order:orderParts(joint)};
-  const asset={...builtIn("bike",nodes),assetId:["A1","frame","2.0",root,post,selection["slot.wheelset"]??defaultSelection["slot.wheelset"],detail,head?"H1":"solo",
+  const asset={...builtIn("bike",nodes),assetId:["A1",road?"road-frame":"frame","2.0",root,post,selection["slot.wheelset"]??defaultSelection["slot.wheelset"],detail,head?"H1":"solo",
     d.DROPOUT_R[2],head?.datums.seat??0].join("/"),source};
   let live=true;
   return { detail,frame,anchors,asset,units,nodes,labels,datums:d,tracks,views,

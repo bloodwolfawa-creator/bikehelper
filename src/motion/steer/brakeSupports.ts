@@ -1,10 +1,11 @@
 import { Matrix4, Vector3 } from "three";
+import { roadControls } from "../../assets/head/geometry/roadControls";
 import { AXLE_Y, FRONT_X, HEAD, REAR_X } from "../../engine/frameDatums";
 import type { Part } from "../../v4/foundation/contracts";
 import { tolerance } from "../../v4/foundation/head";
 import { rearSupport } from "../brake/bind";
 
-type Anchor = Part & { role?: string; existingPartId?: string; side?: string; wheel?: string };
+type Anchor = Part & { integrated?:boolean; role?: string; existingPartId?: string; side?: string; wheel?: string };
 type Parts = ReadonlyMap<string, Anchor>;
 export const leverIds = ["brake_levers_hoses", "brake_levers_mechanical"] as const;
 const calipers = ["brake_caliper_front", "brake_caliper_mechanical_front"];
@@ -99,9 +100,11 @@ export function brakeSupports(parts: Parts, fork: Part, mount: Part | null) {
       const parent = parts.get(parentId);
       return !!parent && attached(p, parent);
     }
-    const tangent = new Vector3(-.025, .008, sign * .063).normalize().toArray();
+    const road = !cable && parts.get(handle)?.integrated ? roadControls(sign) : null;
+    const tangent = road?.tangent ?? new Vector3(-.025, .008, sign * .063).normalize().toArray();
+    const [hx,hy,hz] = road?.band ?? [.84,HEAD[1]+.236,sign*.425];
     if (!matches(handle, "lever", "handlebar_grips") ||
-        !at(parts.get(handle)!, .84, HEAD[1] + .236, sign * .425, tangent) ||
+        !at(parts.get(handle)!,hx,hy,hz,tangent) ||
         !matches(base + "/start", "start", handle) ||
         !matches(base + "/blade", "blade", handle) ||
         !matches(base + "/out", cable ? "barrel" : "master", handle) ||

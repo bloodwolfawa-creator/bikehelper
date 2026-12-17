@@ -40,7 +40,7 @@ function release(parts: Surface[]) {
 // valve (opposite the affected sector) all retain their original bindings.
 function shapeWheel(body: Body, field: TruingField, broken: boolean): Surface[] {
   const qr = body.selection["slot.wheelset"] === "wheelset_275_qr_tube";
-  const radius = body.wheels.dimensions.find(d => d.wheel === "rear")!.r;
+  const radius = body.wheels.dimensions.find(d => d.wheel === "rear")!.spokeRadius;
   // Same visual gain as the truing stand. Limit it on stacked faults.
   const gain = mm(Math.min(TRUING_LIMITS.exaggeration,
     15 / Math.max(Math.abs(field.lateralMm(bottom)), Math.abs(field.radialMm(bottom)))));
@@ -95,13 +95,13 @@ function shapeWheel(body: Body, field: TruingField, broken: boolean): Surface[] 
   return result;
 }
 
-// The 1x asset bakes both arms and the chainring into one mesh. A single
+// The crank asset bakes both arms and the chainring into one mesh. A single
 // morph weight lets the loose left arm and pedal rock together, keeping
 // every drive-side vertex seated on the original chain path.
 function looseArm(body: Body): Surface[] {
   const result: Surface[] = [];
   for (const { id, mesh } of body.drivetrain.units) {
-    if ((id !== "crankset_1x" && id !== "pedals") || !(mesh instanceof Mesh)) continue;
+    if ((id !== "crankset_1x" && id !== "crankset_2x" && id !== "pedals") || !(mesh instanceof Mesh)) continue;
     const original = mesh.geometry, tuned = original.clone();
     const target = tuned.getAttribute("position").clone();
     const pivot = new Vector3(...BB).setZ(-.15), axis = new Vector3(1, 0, 0), p = new Vector3();
@@ -199,7 +199,7 @@ export class RollingTune {
     if (active && !this.arm.length) this.arm = looseArm(body);
     show(this.arm, active);
     if (!active) return;
-    const pedal = offsets.get("crankset_1x");
+    const pedal = offsets.get("crankset_1x")??offsets.get("crankset_2x");
     const load = .5 + .5 * (pedal?.elements[1] ?? 0);
     const weight = load * this.gap / maxGap;
     for (const { mesh } of this.arm) mesh.morphTargetInfluences![0] = weight;

@@ -1,3 +1,5 @@
+import { ROAD_RINGS, ROAD_COGS } from "../../data/road";
+import { ROAD_CLAMP_RISE, ROAD_GUIDE, ROAD_TENSION } from "../../engine/variants/drivetrainRoad";
 import { InstancedMesh, Matrix4, Vector3 } from "three";
 import { BB, CHAIN_Z, SEAT, controlSeat, REAR_X, AXLE_Y, CHAIN_PITCH, pitchRadius } from "../../engine/frameDatums";
 import { GUIDE, TENSION, RD_B, RD_B_AXIS, RD_P, RD_PIN_AXIS, rdAlong } from "../../engine/bike";
@@ -18,6 +20,7 @@ export interface Joint {
 export interface DriveGeometry {
   config: string;
   quick?: boolean;
+  road?: boolean;
   frame: Interaction;
   joints: readonly Joint[];
   mounts: Readonly<Record<string, XYZ>>;
@@ -76,10 +79,14 @@ function verifyInstances(units: readonly Unit[], id: string, pins: XY[], z: numb
 export function inspect(g: DriveGeometry) {
   const fail = (reason: string) => ({ ok: false, reason } as const);
   if (!Object.hasOwn(profiles, g.config)) return fail("unknown-kit");
-  const [ring, speeds] = profiles[g.config as keyof typeof profiles];
+  const [defaultRing, speeds] = profiles[g.config as keyof typeof profiles];
+  const road = !!g.road;
+  if (road && (g.config !== "front_2x_rear_12s" || g.quick)) return fail("road-kit");
+  const ring = road ? ROAD_RINGS[0] : defaultRing;
+  const guide = road ? ROAD_GUIDE : GUIDE, tension = road ? ROAD_TENSION : TENSION;
   const single = speeds === 1;
-  const crank = ring === 36 ? "crankset_2x" : "crankset_1x";
-  const front = ring === 36 ? "crankset_2x_36_26t" : FRONT;
+  const crank = defaultRing === 36 ? "crankset_2x" : "crankset_1x";
+  const front = defaultRing === 36 ? "crankset_2x_36_26t" : FRONT;
   const rear = single ? "single_speed_kit" : speeds === 12 ? "cassette_12s_10_51t_rd" : REAR;
   const cog = single ? "single_speed_cog" : speeds === 12 ? "cassette_12s" : "cassette";
   const chain = speeds === 12 ? "chain_12s" : "chain_1x";
@@ -110,7 +117,7 @@ export function inspect(g: DriveGeometry) {
       || !match("parallelogram_group", rd, rd, rdAlong(.5, 0), RD_PIN_AXIS.toArray())
       || !match("p_knuckle_clutch_group", rd, rd, RD_P)
       || !match(cage, rd, rd, RD_P) || !eq(support.origin,
-        [(GUIDE[0] + TENSION[0]) / 2, (GUIDE[1] + TENSION[1]) / 2, plane]))
+        [(guide[0] + tension[0]) / 2, (guide[1] + tension[1]) / 2, plane]))
       return fail("linkage-datum");
     for (const id of ["b_knuckle_group", "p_knuckle_clutch_group", "parallelogram_group"]) {
       const j = joints.get(id)!;
@@ -119,14 +126,14 @@ export function inspect(g: DriveGeometry) {
     const clamp = controlSeat("shifter_cable");
     if (!eq(g.mounts.shifter_cable, clamp) || !eq(joints.get("shifter_clamp_group")?.pivot, clamp))
       return fail("right-mount");
-    if (ring === 36) {
-      const fd = new Vector3(...BB).addScaledVector(new Vector3(...SEAT).sub(new Vector3(...BB)).normalize(), .254);
+    if (defaultRing === 36) {
+      const fd = new Vector3(...BB).addScaledVector(new Vector3(...SEAT).sub(new Vector3(...BB)).normalize(), .254+(road?ROAD_CLAMP_RISE:0));
       if (!eq(g.mounts.front_derailleur, fd.toArray()) ||
         !eq(g.mounts.shifter_left_cable, controlSeat("shifter_left_cable"))) return fail("front-mount");
     }
   }
   for (const id of wheels) {
-    const xy = single ? [-1.22, .64] : id === upper ? GUIDE : TENSION;
+    const xy = single ? [-1.22, .64] : id === upper ? guide : tension;
     const p = [...xy, plane], sign = single ? -1 : 1;
     if (!match(id, carrier, parent, p) || !match(id + ".hub", carrier, parent, p)
       || !match(id + ".bolt", carrier, parent, [...xy, plane + sign * .0175], [0, 0, sign]))
@@ -140,8 +147,8 @@ export function inspect(g: DriveGeometry) {
     .map(j => ({ teeth: Number(j.id.slice(10)), centre: j.pivot, id: j.id }))
     .sort((a, b) => a.centre[2] - b.centre[2]);
   const station = (i:number) => !g.quick && speeds===11 && ring===32 && i===1 ? .011 : i * (g.quick ? .007 : .0085);
-  if (cogs.length !== speeds || cogs[0].teeth !== (single ? 18 : 51) ||
-    cogs.some(({ id, centre, teeth }, i) => !Number.isInteger(teeth) || teeth <= 0
+  if (cogs.length !== speeds || cogs[0].teeth !== (single ? 18 : road ? ROAD_COGS[0] : 51) ||
+    cogs.some(({ id, centre, teeth }, i) => !Number.isInteger(teeth) || teeth <= 0 || (road && ROAD_COGS[i]!==teeth)
       || !match(id, cog, cog, [REAR_X, AXLE_Y, plane + station(i)])
       || !eq(joints.get(id)!.origin, centre))) return fail("cog-centres");
   const xy = (id: string) => joints.get(id)!.pivot.slice(0, 2) as XY;
@@ -179,7 +186,7 @@ export function inspect(g: DriveGeometry) {
         eq(p.world, new Matrix4().fromArray(host.world).multiply(new Matrix4().fromArray(p.rest)).elements);
     });
   }
-  return { ok: true, ring, speeds, crank, front, rear, cog, chain, carrier, plane,
+  return { ok: true, road, guide, tension, ring, speeds, crank, front, rear, cog, chain, carrier, plane,
     pins, cogs, joints, ids, accepts, single } as const;
 }
 export type Profile = Extract<ReturnType<typeof inspect>, { ok: true }>;

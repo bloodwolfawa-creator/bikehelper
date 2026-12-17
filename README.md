@@ -1,8 +1,14 @@
 # BikeHelper V4 · 了解自行车
 
-在浏览器中观察山地车的装配与运动。可在踩踏时切换齿位，展开整车、局部或单件，随后从实物位置进入部件知识、故障指南和调校台。
+在浏览器中切换山地车和弯把公路车，观察装配与运动。可在踩踏时切换齿位，展开整车、局部或单件，随后从实物位置进入部件知识、故障指南和调校台。
 
 [运行与验收记录](V4.md) · [交接说明](HANDOFF-V4.md) · [原始基线](V4-BASELINE.md) · [资料与许可](CREDITS.md)
+
+## 试骑公路车
+
+整车页顶部选「公路车」，点「踩踏与换挡 → 演示踩踏」。在「看弯把」下换一次前盘、一次后挡，看看左右手变拨片分别怎样动作。后齿固定在 17T，踏频调到 90 rpm，换到 34T 小盘后理论车速约为 23.1 km/h。换到 50T 大盘，比较每踩一圈的前进距离。
+
+公路车使用固定的 2×12 套件和 700×30C 轮胎。后拨、碟刹、碗组、调圈、花鼓和中轴都能调坏、试骑和修复。两种车型的调校独立保存。切回山地车可继续换件和试压气叉。
 
 ## 调坏后拨，再试骑
 
@@ -39,6 +45,7 @@ npm run dev
 | 单文件离线试用 | `npm run build:preview`，直接打开 `dist-preview/BikeHelper-V4.html` |
 | 可安装站点 | 先按托管路径设置 `VITE_BASE_PATH`，再运行 `npm run build`，产物在 `dist/` |
 | 类型与资料绑定 | `npm run typecheck` 和 `node scripts/asset-check.mjs` |
+| 公路车 | `npm run test:road`，含车架、弯把、传动、后拨台、离线试骑与车型切换 |
 | 整车调校 | `npm run test:ride`，含传动、转向与制动、轮组与曲柄、七台试骑和修复 |
 | 调校手势与联动 | `npm run test:tuning`，含单文件构建、模型与离线手势测试 |
 | 机械检查 | `npm run test:matrix`、`npm run test:head`、`npm run test:shift -- --full --sweep`、`npm run test:chain -- --full` |

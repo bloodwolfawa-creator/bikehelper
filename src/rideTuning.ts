@@ -1,3 +1,4 @@
+import { isRoad } from "./data/road";
 import { mechanical } from "./data/assembly";
 import { L2SubsystemRegistry, type L2Params, type L2SubsystemDefinition } from "./engine/subsystems";
 import { readComponent, saveComponent } from "./utils/garageStorage";
@@ -18,10 +19,10 @@ const schemas:Record<string,{slots:string[];keys:string[]}> = {
 };
 
 function component(id:string,slots:Slots){
-  return [id,...schemas[id].slots.map(k=>slots["slot."+k])].join("/");
+  return (isRoad(slots)?"road/":"")+[id,...schemas[id].slots.map(k=>slots["slot."+k])].join("/");
 }
 const limits:Record<string,[number,number]>={
-  highLimit:[-1.5,11.5],lowLimit:[-1.5,11.5],barrelTurns:[-2,2],bGapMm:[0,16],shiftInput:[0,100],
+  highLimit:[-1.5,12.5],lowLimit:[-1.5,12.5],barrelTurns:[-2,2],bGapMm:[0,16],shiftInput:[0,100],
   caliperOffset:[-.6,.6],fixedPadTurns:[-1,2],movingPadTurns:[-1,2],
   spacerHeightMm:[5,15],lockedPreload:[-1,1],leftNippleTurns:[-2,2],rightNippleTurns:[-2,2],
 };
@@ -42,6 +43,7 @@ export function matchesBike(id:string,p:L2Params,slots:Slots){
 export function neutral(d:L2SubsystemDefinition,slots:Slots):L2Params{
   const defaults=Object.fromEntries(d.controls.map(c=>[c.key,c.initial]));
   switch(d.id){
+    case "drivetrain_shift":return isRoad(slots)?{...defaults,_road:1,gearIndex:11,lowLimit:11}:defaults;
     case "hydraulic_disc":return {...defaults,brakeType:brakeType(slots),caliperOffset:0};
     case "headset_threadless":return {...defaults,topCapPreload:.5,stemClampLeft:1,stemClampRight:1,spacerHeightMm:15};
     case "wheel_truing":return {...defaults,lateralRunout:0,radialRunout:0};
@@ -57,7 +59,10 @@ export function readTuning(slots:Slots){
   for(const d of L2SubsystemRegistry){
     if(!schemas[d.id]||!d.availableWhen(slots))continue;
     const p=savedBench(d.id,slots);
-    if(p && matchesBike(d.id,p,slots))result[d.id]=p;
+    if(!p || !matchesBike(d.id,p,slots))continue;
+    // Mounted drive measures the L stop relative to the 11-speed teaching scale.
+    if(d.id==="drivetrain_shift"&&isRoad(slots))p.lowLimit=(p.lowLimit??11)-1;
+    result[d.id]=p;
   }
   return result;
 }

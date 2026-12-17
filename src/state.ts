@@ -130,7 +130,7 @@ export function openBench(id: string, preset?: L2Params) {
   );
   if (!def) return;
   const {guide,slotSelection}=useView.getState();
-  const params=guide||preset?Object.fromEntries(def.controls.map(c=>[c.key,c.initial])):
+  const params=(guide||preset)&&slotSelection["bike.type"]!=="road"?Object.fromEntries(def.controls.map(c=>[c.key,c.initial])):
     {...neutral(def,slotSelection),...savedBench(id,slotSelection)};
   patch({
     bench: id,

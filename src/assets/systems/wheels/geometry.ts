@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { ROAD_WIDTH } from '../../../data/road'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RIM, TIRE, REAR_HALF_WIDTH, QR_REAR_HALF_WIDTH, CHAIN_Z, mm } from '../../../engine/frameDatums'
 
@@ -34,23 +35,27 @@ function along(g:Geo, a:T.Vector3, b:T.Vector3) {
 // Inner band with a radial opening. Build on an unwrapped cylinder and map
 // tangential arc / axial depth / band height to the wheel XY plane.
 // Use short quads away from the valve to avoid long chords across the wheel.
-function band(r:number, hole:number, n:number) {
-  const ri=r-.034, ro=r, w=.03, d=.024
+const roadDepth=mm(45)
+function band(r:number, hole:number, n:number, road:boolean) {
+  const ri=r-(road?roadDepth:.034), ro=r, w=.03, d=.024
+  const steps=road?6:1
+  const width=(t:number)=>road?.021+.013*Math.sin(t*Math.PI*.6):w
   const patch = new T.Shape()
   patch.moveTo(-d,-w); patch.lineTo(d,-w); patch.lineTo(d,w); patch.lineTo(-d,w); patch.closePath()
   const cut=new T.Path()
   cut.absarc(0,0,hole,0,tau,true)
   patch.holes.push(cut)
-  const near = new T.ExtrudeGeometry(patch,{depth:ro-ri,bevelEnabled:false,curveSegments:n/8})
+  const near = new T.ExtrudeGeometry(patch,{depth:ro-ri,steps,bevelEnabled:false,curveSegments:n/8})
   const pos=near.getAttribute('position')
   for(let i=0;i<pos.count;i++){
     const angle=Math.PI/2+pos.getX(i)/r, radius=ri+pos.getZ(i)
-    pos.setXYZ(i,radius*Math.cos(angle),radius*Math.sin(angle),pos.getY(i))
+    pos.setXYZ(i,radius*Math.cos(angle),radius*Math.sin(angle),pos.getY(i)*width(pos.getZ(i)/(ro-ri))/w)
   }
   // Positive tangent cross +Z points outward.
   near.computeVertexNormals()
   const a=d/r
-  const profile=[[ri,-w],[ro,-w],[ro,w],[ri,w],[ri,-w]].map(([x,y])=>new T.Vector2(x,y))
+  const side=Array.from({length:steps+1},(_,i)=>new T.Vector2(ri+(ro-ri)*i/steps,-width(i/steps)))
+  const profile=[...side,...side.slice().reverse().map(p=>new T.Vector2(p.x,-p.y)),side[0]]
   const far=new T.LatheGeometry(profile,n,a,tau-2*a).rotateX(Math.PI/2).rotateZ(Math.PI)
   return batch([far,near])
 }
@@ -93,13 +98,13 @@ export function lace(qr:boolean,r:number,side:number,drive=false) {
   })
 }
 
-function spokes(r:number,qr:boolean,high:boolean,emit:Emit,drive:boolean) {
+function spokes(r:number,qr:boolean,high:boolean,emit:Emit,drive:boolean,road:boolean) {
   for(const side of [-1,1]){
     const wires:Geo[]=[], nipples:Geo[]=[], heads:Geo[]=[]
     for(const s of lace(qr,r,side,drive)){
       const {point}=s
       const path=new T.CatmullRomCurve3([0,...s.hits,.56,.9,1].sort((a,b)=>a-b).map(point))
-      const wire=new T.TubeGeometry(path,high?48:24,.0028,high?8:5,false)
+      const wire=new T.TubeGeometry(path,high?48:24,road?.0021:.0028,high?8:5,false)
       wires.push(wire)
       const end=point(1), start=point(0), foot=point(.96)
       const len=foot.distanceTo(end)
@@ -138,8 +143,9 @@ function tyre(qr:boolean,tubeless:boolean,high:boolean,emit:Emit,rear:boolean){
   emit('tyre','tread','knob',batch(knobs))
 }
 
-function valve(r:number,tubeless:boolean,n:number,emit:Emit){
-  const tip=r-(tubeless? .078:.068)
+function valve(r:number,tubeless:boolean,n:number,emit:Emit,road:boolean){
+  const bed=r-(road?roadDepth-.034:0)
+  const tip=bed-(tubeless? .078:.068)
   if(!tubeless){
     emit('body','tube-valve','alloy',new T.CylinderGeometry(.009,.009,.06,n).translate(0,tip+.03,0))
     return
@@ -148,9 +154,9 @@ function valve(r:number,tubeless:boolean,n:number,emit:Emit){
   emit('body','valve-base','rubber',sleeve(r,r+.003,.015,.008,n))
   emit('body','valve','oxide',sleeve(tip,r+.003,.008,.004,n))
   emit('body','valve-tip','wire',sleeve(tip-.009,tip,.005,.003,n))
-  const grip:Geo[]=[sleeve(r-.054,r-.034,.019,.0085,n)]
+  const grip:Geo[]=[sleeve(bed-.054,bed-.034,.019,.0085,n)]
   for(let i=0;i<n;i++)
-    grip.push(new T.BoxGeometry(.0016,.016,.0014).translate(.019,r-.044,0).rotateY(i*tau/n))
+    grip.push(new T.BoxGeometry(.0016,.016,.0014).translate(.019,bed-.044,0).rotateY(i*tau/n))
   emit('body','locknut','alloy',batch(grip))
   // Relief on the stem is distinct from the press-on cap.
   const relief=Array.from({length:6},(_,i)=>new T.TorusGeometry(.008,.0007,6,n)
@@ -215,24 +221,65 @@ function rearHub(half:number,bore:number,high:boolean,emit:Emit){
   ))
 }
 
-export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,emit:Emit){
+// A narrow road casing returns to the bead under a continuous slick crown.
+// The two profiles meet on the same edge, with no overlaid torus or lugs.
+function roadTyre(r:number,high:boolean,emit:Emit){
+  const n=high?192:96, tube=mm(ROAD_WIDTH/2)
+  const profile=(a:number)=>new T.Vector2(r+tube*(1+Math.cos(a)),tube*Math.sin(a))
+  const crown=Array.from({length:13},(_,i)=>profile((i-6)*.155))
+  const wall=[crown[12],profile(1.16),profile(1.37),profile(Math.PI/2),
+    new T.Vector2(r+.019,.035),new T.Vector2(r+.004,.032),new T.Vector2(r,.029)]
+  const sides=[...wall,...wall.slice().reverse().map(p=>new T.Vector2(p.x,-p.y))]
+  emit('tyre','casing','rubber',new T.LatheGeometry(sides,n).rotateX(Math.PI/2))
+  emit('tyre','tread','knob',new T.LatheGeometry(crown,n).rotateX(Math.PI/2))
+}
+
+// Short slanted race stripes move with the rim and its truing deformation.
+// Keep them in the same batch as the protective outer lip on each side.
+function roadLip(r:number,n:number){
+  const ink=(g:Geo,color:string)=>{
+    const rgb=new T.Color(color),data=new Float32Array(g.attributes.position.count*3)
+    for(let i=0;i<data.length;i+=3)rgb.toArray(data,i)
+    g.setAttribute('color',new T.BufferAttribute(data,3))
+    return g
+  }
+  const parts=[ink(lathe([[r-.009,.032],[r,.032],[r,.035],[r-.003,.036],[r-.009,.035]],n)
+    .rotateX(Math.PI/2),'#151c23')]
+  for(const angle of [.39,.39+Math.PI])for(const [start,arc] of [[0,.087],[.103,.019],[.137,.011]]){
+    const profile=[5,4,3,2].map(i=>new T.Vector2(r-roadDepth*(1-i/6),.022+.013*Math.sin(i*Math.PI*.1)))
+    const stripe=new T.LatheGeometry(profile,7,angle+start,arc).rotateX(Math.PI/2)
+    const pts=stripe.attributes.position
+    for(let i=0;i<pts.count;i++){
+      const shift=(3-i%4)*.013
+      const p=polar(Math.hypot(pts.getX(i),pts.getY(i)),Math.atan2(pts.getY(i),pts.getX(i))+shift,pts.getZ(i))
+      pts.setXYZ(i,p.x,p.y,p.z)
+    }
+    stripe.computeVertexNormals()
+    parts.push(ink(stripe,'#dadedd'))
+  }
+  return batch(parts)
+}
+
+export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,emit:Emit,road=false){
   const n=high?48:16
   const r=RIM*(qr?584/622:1)
   const half=qr?(front? .163:QR_REAR_HALF_WIDTH+.012):(front? .14:REAR_HALF_WIDTH)
   const shaft=qr? .011:front?mm(15/2):.038/2
   const drive=!front
   const z=(g:Geo)=>g.rotateX(Math.PI/2)
-  emit('body','rim','dark',band(r,.011,high?192:96))
+  emit('body','rim','dark',band(r,.011,high?192:96,road))
   for(const side of [-1,1]){
-    const lip=lathe([[r-.021,.03],[r,.03],[r,.031],[r-.004,.034],[r-.018,.034]],high?192:96)
-    emit('body',side<0?'left-lip':'right-lip','oxide',z(lip).rotateY(side<0?Math.PI:0))
+    const lip=road?roadLip(r,high?192:96):z(lathe([[r-.021,.03],[r,.03],[r,.031],[r-.004,.034],[r-.018,.034]],high?192:96))
+    emit('body',side<0?'left-lip':'right-lip',road?'rimAccent':'oxide',lip.rotateY(side<0?Math.PI:0))
     const face=flangeZ(drive,side)
     emit('body',side<0?'left-flange':'right-flange','dark',
       z(sleeve(face-.01,face,.075,.038,n)).rotateY(side<0?Math.PI:0))
   }
-  spokes(r,qr,high,emit,drive)
-  tyre(qr,tubeless,high,emit,drive)
-  valve(r,tubeless,n,emit)
+  const spokeRadius=road?r-roadDepth+.034:r
+  spokes(spokeRadius,qr,high,emit,drive,road)
+  if(road)roadTyre(r,high,emit)
+  else tyre(qr,tubeless,high,emit,drive)
+  valve(r,tubeless,n,emit,road)
   const bore=shaft+.0015
   if(drive && qr){
     // QR cone springs and the fixed sleeve retain their axial stations.
@@ -280,5 +327,5 @@ export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,
     emit('axle','axis-pin','wire',z(sleeve(-span,span,shaft,.0001,n)))
     emit('axle','pull-head','alloy',z(sleeve(-span-.008,-span,.024,.009,n)))
   }
-  return {half,shaft,bore,r}
+  return {half,shaft,bore,r,spokeRadius}
 }

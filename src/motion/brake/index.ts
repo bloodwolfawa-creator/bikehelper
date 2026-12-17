@@ -81,9 +81,10 @@ export function sampleBrake(previous: BrakeState, frame: Interaction,
     }
     if (angle !== 0) put(chain.body, new Matrix4().makeRotationZ(angle));
     if (pull !== 0) {
-      // V3 LEVER_SWING as a display bound. D2 mirrors blade pivots about
-      // the frame. Both tips move toward the grips, not around the clamp.
-      put(chain.blade, new Matrix4().makeRotationY((side === "front" ? -0.3 : 0.3) * pull));
+      // Both drop-bar blades pivot back about Z. Flat bars use mirrored Y pivots.
+      put(chain.blade, input.selection["bike.type"]==="road" && !chain.mechanical
+        ? new Matrix4().makeRotationZ(-.30 * pull)
+        : new Matrix4().makeRotationY((side === "front" ? -0.3 : 0.3) * pull));
     }
     if (pull || tune) {
       // The mount and its children share a local Z axis. Subtract inherited

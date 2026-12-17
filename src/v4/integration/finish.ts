@@ -24,7 +24,10 @@ export type FinishZone = "frame" | "fork" | "rim";
 type Selection = Record<FinishZone, FinishScheme>;
 // Per-tab preference survives leaving and re-opening the 3D view. Never persist
 // confidential garage data or keep a reference to a scene in the shared state.
-let preference: Selection = { frame: "lagoon", fork: "lagoon", rim: "lagoon" };
+const preferences:Record<"mtb"|"road",Selection>={
+  mtb:{frame:"lagoon",fork:"lagoon",rim:"lagoon"},
+  road:{frame:"pearl",fork:"pearl",rim:"carbon"},
+};
 
 /** One small, analytically shaded contact patch per tyre. Reuse the environment
  * and directional rig mounted by Stage, without rendering another depth pass. */
@@ -139,15 +142,17 @@ export class BikeFinish {
   private shadow?: ReturnType<typeof contact>;
   private label?: ReturnType<typeof wordmark>;
 
-  get current(): Readonly<Selection> { return preference; }
+  private model:"mtb"|"road"="mtb";
+  get current(): Readonly<Selection> { return preferences[this.model]; }
   set(id: FinishScheme, zone?: FinishZone) {
     if (!finishSchemes.some(s => s.id === id)) return;
-    preference = zone ? { ...preference, [zone]: id } : { frame: id, fork: id, rim: id };
+    preferences[this.model] = zone ? { ...this.current, [zone]: id } : { frame: id, fork: id, rim: id };
     this.compare = false;
   }
 
   mount(scene: Scene, body: Body, model: Model) {
     this.release();
+    this.model=body.selection["bike.type"]==="road"?"road":"mtb";
     // Stage already owns a PMREM studio. Lift the aluminium edges and keep the
     // key neutral against the blue backdrop. Restore the exact previous rig.
     const intensity = scene.environmentIntensity;
@@ -193,7 +198,7 @@ export class BikeFinish {
       for (const b of this.bindings) {
         if (!b.mesh.visible) continue;
         const source = b.mesh.material;
-        const id = b.zone === "hardware" || this.compare ? "original" : preference[b.zone];
+        const id = b.zone === "hardware" || this.compare ? "original" : this.current[b.zone];
         if ((id === "original" && b.zone !== "hardware") || !(source instanceof MeshStandardMaterial)) continue;
         // A new selection may replace the material itself. Keep at most one
         // private copy per surface, never a cache keyed by temporary highlights.
@@ -201,7 +206,8 @@ export class BikeFinish {
           b.copy?.dispose();
           const copy = source.clone();
           if (b.zone === "hardware") {
-            hardware(copy, b.surface as FixedFinish);
+            if(!(b.mesh.userData.roadTyre && b.surface==="casing"))
+              hardware(copy, b.surface as FixedFinish);
           } else {
             const palette = finishSchemes.find(s => s.id === id)!;
             const color = new Color(palette[b.zone]);
@@ -212,7 +218,7 @@ export class BikeFinish {
               copy.clearcoat = b.zone === "rim" ? .22 : .59;
               copy.clearcoatRoughness = carbon ? .29 : .19;
             }
-            decorate(source, copy, b.surface as Surface, color, carbon, b.origin, this.label);
+            decorate(source, copy, b.surface as Surface, color, carbon, b.origin, this.label, this.model==="road");
           }
           b.source = source;
           b.copy = copy;

@@ -20,12 +20,12 @@ function Menu({p}:{p:U3Props}){
  const guide=nav.panel==="guide";
  function item(to:Panel,hint:string,icon:ReactNode){
    return <button className="u3-link" data-to={to} onClick={()=>nav.open(to)} disabled={to==="rear"&&!!nav.reason}>
-     {icon}<span><b>{destinations[to]}</b><small>{hint}</small></span><ChevronRight/>
+     {icon}<span><b>{p.road&&to==="slots"?"公路车配置":destinations[to]}</b><small>{hint}</small></span><ChevronRight/>
    </button>
  }
  return guide?<>{item("rear",nav.reason||nav.resume||"六步调校 · 可定位到整车",<Settings2/>)}
     {item("repair","故障排查、维修与保养指南",<Wrench/>)}</>:<>
-    {item("slots","查看配置与更换配件",<Settings2/>)}
+    {item("slots",p.road?"查看公路套件与部件位置":"查看配置与更换配件",<Settings2/>)}
     {nav.tune&&<button className="u3-link" data-to="tuning" onClick={nav.tune}><Wrench/><span><b>调校台</b><small>拖动零件，试刹车、换挡与调圈</small></span><ChevronRight/></button>}
     {item("explore","零件知识、英文术语与调校台",<Box/>)}
     {item("inspect","按清单检查车辆",<Bike/>)}
@@ -123,7 +123,10 @@ export function U3Shell(p:U3Props){
     <div className="u2-meta">
       <div><div className="u2-path">{context?context.name+" · 第 "+context.step+" / "+context.total+" 步":"三维整车"}
         {local&&"  /  "+(level==="part"?"单件":"局部")}</div>
-        <h1 aria-live="polite">{part?.nameZh||(p.selected?"零件已不可用":local?"局部结构":"山地车")}</h1>{!local&&p.profile&&<span className="iv-model">{p.profile}</span>}
+        {!local&&p.switchBike?<div role="group" className="iv-bikes" aria-label="车型">
+          {["山地车","公路车"].map((name,i)=><button key={name} aria-pressed={!!p.road===!!i}
+            disabled={!!p.loading} onClick={()=>{if(!!p.road!==!!i)p.switchBike?.()}}>{name}</button>)}
+        </div>:<h1 aria-live="polite">{part?.nameZh||(p.selected?"零件已不可用":local?"局部结构":p.road?"公路车":"山地车")}</h1>}{!local&&p.profile&&<span className="iv-model">{p.profile}</span>}
       </div>
       <div className="u2-notice" role="status">{p.notice}</div>
     </div>
@@ -151,7 +154,7 @@ export function U3Shell(p:U3Props){
           {context&&local&&<button onClick={()=>send({type:"whole"})}>返回整车</button>}
         </div>}
         <div className="u2-tip">{p.unavailable?<span role="alert">{p.unavailable}</span>:local?p.explanation:
-          (p.shifting||playing||progress>0)?p.explanation:"点零件看局部，拖动旋转。打开「工具」可踩踏、配色和换件。"}</div>
+          (p.road||p.shifting||playing||progress>0)?p.explanation:"点零件看局部，拖动旋转。打开「工具」可踩踏、配色和换件。"}</div>
         <div className="u2-controls">
           <button disabled={p.shifting} className="u2-primary" ref={primary} onClick={()=>send(playing?{type:"pause"}:{type:"play",backwards:reverse})}>
             {playing?<Pause/>:reverse?<RotateCcw/>:progress?<Play/>:<Layers/>}{label}</button>

@@ -94,7 +94,7 @@ export function buildBench(
       if (bound.has(p.id)) continue;
       if (!p.build) throw new Error("Missing L2 part builder: " + p.id);
       const f = new Fabricator();
-      p.build(f);
+      p.build(f,selection);
       const mesh = f.finish(p.id);
       units.push({
         mesh,

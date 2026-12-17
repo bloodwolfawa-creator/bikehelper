@@ -1,11 +1,12 @@
 import { CylinderGeometry, LatheGeometry, Mesh, MeshStandardMaterial,
   TubeGeometry, CatmullRomCurve3, Vector2, Vector3 } from "three";
 import { CROWN, FRONT_AXLE, HEAD, forkLeg } from "../../../engine/frameDatums";
+import { compactDrop } from "./roadCockpit";
 import type { Vec3 } from "../../../data/schema";
 
 // Independent emergency geometry. Requires neither the implicit surface
 // generator nor any fine-detail fastener, cockpit or fork mesh.
-export function compactCockpit(fork:string) {
+export function compactCockpit(fork:string,road=false) {
   const v=(p:Vec3)=>new Vector3(...p);
   const y=new Vector3(0,1,0), z=new Vector3(0,0,1), x=new Vector3(1,0,0);
   const axis=v(HEAD).sub(v(CROWN)).normalize();
@@ -52,9 +53,15 @@ export function compactCockpit(fork:string) {
   rod("face",mid,cross(mid,-.052),cross(mid,.052),.051,paint,z);
   rod("bar",mid,cross(mid,-.18),cross(mid,.18),.036,paint,z);
   for(const sign of [-1,1]){
-    const tip:Vec3=[.84,HEAD[1]+.238,sign*.45];
-    rod("bar",mid,cross(mid,.18*sign),tip,.024,paint,z);
-    rod("bar",mid,tip,[.78,HEAD[1]+.24,sign*.64],.036,rubber,z);
+    if(road){
+      const {top,grip}=compactDrop(sign);
+      put("bar",mid,new Mesh(top,paint),z);
+      put("bar",mid,new Mesh(grip,rubber),z);
+    }else{
+      const tip:Vec3=[.84,HEAD[1]+.238,sign*.45];
+      rod("bar",mid,cross(mid,.18*sign),tip,.024,paint,z);
+      rod("bar",mid,tip,[.78,HEAD[1]+.24,sign*.64],.036,rubber,z);
+    }
     for(const side of [-1,1]){
       const p:Vec3=[mid[0]+.032,mid[1]+sign*.0555,side*.034];
       rod("faceBolt"+(sign<0?"0":"2")+(side<0?"L":"R"),p,p,v(p).addScaledVector(x,.014).toArray(),.011,silver,x);

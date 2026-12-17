@@ -1,3 +1,4 @@
+import { roadShiftPaddles } from "./controlLines";
 import { frontTune } from "./frontTune";
 import { RollingTune } from "./rollingTune";
 import type { RideTune } from "../../rideTuning";
@@ -50,7 +51,8 @@ export class Motion {
     if(this.hold || this.probe || this.trial)body.drive.canFeed=false;
     this.revision=String(Number(previous?.revision??0)+1);
     if(previous)previous.generation++; // retire any uncommitted preview of the old body
-    if(previous && previous.body.selection["slot.wheelset"]===body.selection["slot.wheelset"] &&
+    if(previous && previous.body.selection["bike.type"]===body.selection["bike.type"] &&
+      previous.body.selection["slot.wheelset"]===body.selection["slot.wheelset"] &&
       previous.body.selection["slot.brakes"]===body.selection["slot.brakes"]){
       for(const side of sides){
         const {axis}=previous.previous[side];
@@ -179,6 +181,7 @@ export class Motion {
       if(delta)explode.set(id,m.clone().invert().multiply(delta).multiply(m));
     }
     this.rolling.crank(this.body,offsets,paused);
+    if(!paused&&selection["bike.type"]==="road")roadShiftPaddles(this.body,offsets);
     // F1 suppresses motion for a moving root AND its descendants.
     // Preserve their frozen angles under X on frame-local rest copies.
     const presented=held.size?{...frame,anchors:frame.anchors.map(a=>{

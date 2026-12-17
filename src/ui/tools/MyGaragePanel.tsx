@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { isRoad } from "../../data/road";
 import { useView } from "../../state";
 import { parseNumericInput } from "../../utils/calculators";
 import {
@@ -135,7 +136,7 @@ export function MyGaragePanel({onActivate}: GarageActions) {
             >
               保存为新车
             </button>
-            <span className="bh-tools__hint">连同当前槽位配置一起存入本机</span>
+            <span className="bh-tools__hint">保存当前{isRoad(selection)?"公路车":"山地车"}配置，下次打开时加载</span>
           </div>
         </div>
 
@@ -147,8 +148,8 @@ export function MyGaragePanel({onActivate}: GarageActions) {
               <div className="bh-garage-card__head">
                 <span className="bh-garage-card__name">{bike.nameZh}</span>
                 <span className="bh-garage-card__meta">
-                  累计 {bike.odometerKm.toFixed(1)} km
-                  {bike.id === state.activeBikeId ? " · 当前" : ""}
+                  {isRoad(bike.slotSelection)?"公路车":"山地车"} · 累计 {bike.odometerKm.toFixed(1)} km
+                  {bike.id === state.activeBikeId ? (isRoad(bike.slotSelection)===isRoad(selection)?" · 当前":" · 下次加载") : ""}
                 </span>
               </div>
               <MaintenanceBar bike={bike} />
@@ -188,7 +189,10 @@ export function MyGaragePanel({onActivate}: GarageActions) {
                 >
                   已量尺查链
                 </button>
-                {bike.id === state.activeBikeId ? null : (
+                {bike.id === state.activeBikeId ? (isRoad(bike.slotSelection)!==isRoad(selection)&&onActivate&&
+                  <button type="button" className="bh-btn bh-btn--ghost bh-touch"
+                    onClick={()=>setInvalid(!onActivate(bike.slotSelection))}>恢复车型</button>
+                ) : (
                   <button
                     type="button"
                     className="bh-btn bh-btn--ghost bh-touch"

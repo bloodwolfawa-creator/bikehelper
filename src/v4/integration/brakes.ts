@@ -11,14 +11,14 @@ export const lever=(p:Binding)=>p.existingPartId.startsWith("brake_levers");
 export function brakeSet(selection:Record<string,string>,detail:"high"|"low",hosts:AssemblyPart[]){
   const variant=variants.find(v=>v===selection["slot.brakes"]);
   if(!variant)throw Error("Unknown brake variant");
-  const brakes=createBrakes(variant,detail);
+  const brakes=createBrakes(variant,detail,selection["bike.type"]==="road");
   const anchors=brakes.anchors;
   const parts:AssemblyPart[]=[],items:Item[]=[];
   const map=new Map(anchors.map(p=>[p.partId,p]));
   for(const [i,b] of anchors.entries()){
     if(b.role==="guide")continue;
     const host=hosts.find(h=>h.partId===b.existingPartId)!;
-    const name=(b.side==="front"?"前":"后")+labels[b.role]+(b.role==="bolt"?Number(b.partId.at(-1))+1:"");
+    const name=(b.side==="front"?"前":"后")+(b.integrated?"刹手变座":labels[b.role])+(b.role==="bolt"?Number(b.partId.at(-1))+1:"");
     const part={...host,partId:b.partId,nameZh:name,nameEn:host.nameEn+" "+b.partId};
     if(b.partId!==host.partId)parts.push(part);
     items.push({part:b.partId===host.partId?host:part,anchor:b,unit:brakes.units[i]});

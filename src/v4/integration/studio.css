@@ -109,3 +109,21 @@
 .iv-ride .iv-event{font-size:14px;font-weight:600}
 .iv-ride .iv-event[data-active=true]{color:#ffba66}
 .u3 button.iv-ride-alert{color:#ffd29a}
+
+.u3 .u2-meta:has(.iv-bikes)>div:first-child{align-items:center}
+.iv-bikes{display:inline-flex;align-items:center;background:#09161e;border:1px solid #334852;padding:3px;border-radius:12px}
+.u3 .iv-bikes button{border:0;border-radius:9px;padding:5px 15px;min-height:34px;background:transparent;color:#b7c7d3;font-size:15px;font-weight:650}
+.u3 .iv-bikes button[aria-pressed=true]{color:#0d2931;background:#67e3cf}
+.u3 .iv-bikes button:hover:not([aria-pressed=true]){color:white;background:#233744}
+.iv-panel .iv-road-kit{display:grid;gap:8px}
+.iv-panel .iv-road-kit button{display:flex;align-items:center;justify-content:space-between;text-align:right;gap:8px}
+.iv-road-kit button span{color:var(--muted);white-space:nowrap}
+.iv-road-kit button strong{font-weight:550}
+.iv-road-speed{display:flex;align-items:center;justify-content:space-between;color:#b9cbd3;font-size:13px;font-variant-numeric:tabular-nums}
+.iv-road-speed output{color:var(--blue);font-weight:650;font-size:16px}
+@media(max-width:760px){
+ .u3 .u2-meta:has(.iv-bikes) .u2-path{display:none}
+ .u3 .u2-meta:has(.iv-bikes)>div:first-child{gap:8px}
+ .u3 .iv-bikes button{font-size:14px;padding:5px 11px}
+ .u3 .u2-meta:has(.iv-bikes) .u2-notice{min-height:0}
+}

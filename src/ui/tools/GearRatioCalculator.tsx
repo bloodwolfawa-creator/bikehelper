@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isRoad,ROAD_RINGS,ROAD_COGS,ROAD_WIDTH } from "../../data/road";
 import { useView } from "../../state";
 import {
   BSD_MM,
@@ -27,8 +28,9 @@ const REAR_TEETH: Record<string, number[]> = {
  */
 export function GearRatioCalculator() {
   const selection = useView((s) => s.slotSelection);
-  const frontOptions = FRONT_TEETH[selection["slot.drivetrain_front"] ?? ""] ?? [];
-  const rearOptions = REAR_TEETH[selection["slot.drivetrain_rear"] ?? ""] ?? [];
+  const road=isRoad(selection);
+  const frontOptions = road?ROAD_RINGS:FRONT_TEETH[selection["slot.drivetrain_front"] ?? ""] ?? [];
+  const rearOptions = road?ROAD_COGS:REAR_TEETH[selection["slot.drivetrain_rear"] ?? ""] ?? [];
   const wheelVariant = selection["slot.wheelset"] ?? "";
   const wheelLabel: WheelLabel = wheelVariant.includes("275") ? "27.5" : "29";
 
@@ -36,7 +38,7 @@ export function GearRatioCalculator() {
   const [rearIndex, setRearIndex] = useState(5);
   const [cadence, setCadence] = useState("90");
   const [rollout, setRollout] = useState("");
-  const [tyreWidth, setTyreWidth] = useState("");
+  const [tyreWidth, setTyreWidth] = useState(road?String(ROAD_WIDTH):"");
 
   const frontSlot = Math.min(frontIndex, Math.max(0, frontOptions.length - 1));
   const rearSlot = Math.min(rearIndex, Math.max(0, rearOptions.length - 1));
@@ -45,9 +47,9 @@ export function GearRatioCalculator() {
 
   const crossChain: CrossChain =
     frontOptions.length > 1 && rearOptions.length > 1
-      ? frontSlot === 0 && rearSlot === rearOptions.length - 1
+      ? frontSlot === 0 && rearSlot === 0
         ? "big-big"
-        : frontSlot === frontOptions.length - 1 && rearSlot === 0
+        : frontSlot === frontOptions.length - 1 && rearSlot === rearOptions.length-1
           ? "small-small"
           : "none"
       : "none";
@@ -80,7 +82,7 @@ export function GearRatioCalculator() {
     <div className="bh-tools__section">
       <h3 className="bh-tools__title">齿比 · 行程 · 速度</h3>
       <p className="bh-tools__lead">
-        当前传动：{frontLabel} · {rearLabel} · {wheelLabel} 英寸轮组（随装配选择自动读取）
+        当前传动：{frontLabel} · {rearLabel} · {road?"700C":wheelLabel+" 英寸"}轮组（随装配选择自动读取）
       </p>
       <div className="bh-calc">
         <div className="bh-calc__grid">
@@ -188,7 +190,7 @@ export function GearRatioCalculator() {
         {outcome.crossChainNoteZh ? (
           <div className="bh-tools__note">
             <strong className="bh-tools__note-title">
-              {outcome.crossChain === "big-big" ? "大牙盘 + 最小飞轮" : "小牙盘 + 最大飞轮"}
+              {outcome.crossChain === "big-big" ? "大牙盘 + 最大飞轮" : "小牙盘 + 最小飞轮"}
             </strong>
             <p>{outcome.crossChainNoteZh}</p>
           </div>

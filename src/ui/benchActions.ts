@@ -3,7 +3,7 @@ import { feedback } from "./benchFeedback";
 import type { L2Params, L2SubsystemDefinition } from "../engine/subsystems";
 import { patch, useView } from "../state";
 import { discBrakeBench } from "../engine/simulators/discBrakeTuner";
-import { GEARS } from "../engine/simulators/drivetrainTuner";
+import { gearsFor } from "../engine/simulators/drivetrainTuner";
 
 export const benchNames: Record<string,string> = {
   hydraulic_disc:"碟刹", drivetrain_shift:"后拨", headset_threadless:"碗组",
@@ -29,7 +29,10 @@ export const actions:Record<string, Action>={
   leverTravel:control("捏刹把","levers_blade levers_body brake_pad_left brake_pad_right piston_left piston_right mech_arm_outer mech_arm_inner hybrid_arm",0,1,.01,pct,"down"),
   fixedPadTurns:control("内侧微调","pad_adjuster_inner",-1,2,.25,turns),
   movingPadTurns:control("外侧微调","pad_adjuster_outer",-1,2,.25,turns),
-  gearIndex:control("换挡","cassette chain parallelogram_group shifter_body_group shifter_thumb_lever_group shifter_release_lever_group",0,GEARS.length-1,1,n=>GEARS[n]+"T"),
+  get gearIndex(){
+    const gears=gearsFor(useView.getState().l2Params);
+    return control("换挡","cassette chain parallelogram_group shifter_body_group shifter_thumb_lever_group shifter_release_lever_group",0,gears.length-1,1,n=>gears[n]+"T");
+  },
   bGapMm:control("调 B 间距","guide_pulley_group b_knuckle_group cage_and_pulleys_group tension_pulley_group",0,16,.5,mm),
   barrelTurns:control("微调拉线","rig",-2,2,.25,turns),
   highLimit:control("H 限位","rig",-1.5,11.5,.25,n=>String(n)),

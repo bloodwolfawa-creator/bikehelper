@@ -21,6 +21,7 @@ const roles:Record<string,string>={body:"轮圈与花鼓",tyre:"轮胎",cap:"气
 export function systems(model:Model, selection:Record<string,string>, hosts:AssemblyPart[], detail:Detail) {
   const variant=variants.find(v=>v===selection["slot.wheelset"]);
   if(!variant)throw Error("Unknown wheelset");
+  const road=selection["bike.type"]==="road";
   const a=createFrame(detail,selection,model);
   if(!a)throw Error("Missing V4 frame");
   const brake=brakeSet(selection,detail,hosts);
@@ -28,7 +29,7 @@ export function systems(model:Model, selection:Record<string,string>, hosts:Asse
   const controls:Item[]=[];
   const release=()=>{a.release();w?.release();brake.brakes.release();dispose(controls.map(i=>i.unit))};
   try{
-    const wheels=w=createWheels(variant,detail);
+    const wheels=w=createWheels(variant,detail,road);
     const items:Item[]=[],parts:AssemblyPart[]=[];
     const byId=new Map(hosts.map(p=>[p.partId,p]));
     const knowledge=new Map<string,string>();
@@ -58,7 +59,8 @@ export function systems(model:Model, selection:Record<string,string>, hosts:Asse
       const unit=wheels.units.find(u=>u.mesh.name===partId)!;
       let part=byId.get(existingPartId)!;
       if(role!=="mount"){
-        const label=role==="axle" && variant===variants[1]?"快拆杆":roles[role];
+        const label=road && role==="body"?"深框轮圈与花鼓":road && role==="tyre"?"700×30C 光胎":
+          role==="axle" && variant===variants[1]?"快拆杆":roles[role];
         part=child(partId,(wheel==="front"?"前轮":"后轮")+label,existingPartId);
       }
       if(role==="body"){
@@ -77,7 +79,7 @@ export function systems(model:Model, selection:Record<string,string>, hosts:Asse
       items.push({anchor,part,unit});
     }
     for(const part of hosts.filter(p=>cable(p.partId))) {
-      const control=controlItem(part);
+      const control=controlItem(part,road);
       controls.push(control);
       knowledge.set(control.anchor.partId,part.partId);
     }

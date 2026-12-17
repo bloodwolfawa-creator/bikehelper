@@ -137,7 +137,7 @@ const ROD=14*12; // open surface and two end caps of a fourteen-sector stay
 // obstruct the withdrawing axle. Replace the overlapping legacy stadiums
 // with a single web joining both pivots around a real opening. Distances
 // are diagram units. Keep the original pin axes and hub end faces.
-function dropout(side:number, H:number, quick:boolean, hard=false) {
+export function dropout(side:number, H:number, quick:boolean, hard=false) {
   const web=new Shape();
   // Convex hull of the axle boss and two pivot lands, in local XY.
   const centres=hard ? [[.044,-.006,.018],[.031,.031,.016],[0,0,.026]]

@@ -1,9 +1,10 @@
 import { Matrix4, Vector3 } from "three";
-import { GUIDE, RD_P, TENSION } from "../../engine/bike";
+import { ROAD_RINGS } from "../../data/road";
+import { RD_P } from "../../engine/bike";
 import { nominalLinks, pinPositions, type Sprocket } from "../../engine/chain";
 import { RING_SPACING } from "../../engine/variants/drivetrainFront";
 import { BB, CHAIN_PITCH as pitch, pitchRadius } from "../../engine/frameDatums";
-import { toothSeats } from "../../engine/sprockets";
+import { routeSeats } from "../../engine/sprockets";
 import { about } from "./anchors";
 import { circles, lower, upper, type Profile } from "./geometry";
 import { linkage } from "./linkage";
@@ -35,15 +36,23 @@ function contact(w:Sprocket, k:number, teeth:number, pins:[number,number][]) {
 export function stationSolver(p:Profile,guideOffset=0,bAngle=0) {
   const n=p.pins.length, base=p.cogs[0];
   const [x,y]=base.centre;
-  const zero=circles(p.ring,base.teeth,[x,y],TENSION,GUIDE);
+  const {guide:upperSeat,tension:lowerSeat}=p;
+  const zero=circles(p.ring,base.teeth,[x,y],lowerSeat,upperSeat);
   const slack=nominalLinks(zero,pitch)-n;
   const origin=zero.map((w,k)=>contact(w,k,[base.teeth,p.ring,PULLEY,PULLEY][k],p.pins).mark);
-  const cogPhase=toothSeats(p.ring)[0];
+  const cogPhase=routeSeats(zero)[0];
   function solve(ring:number,teeth:number,rearZ:number,frontZ:number,closure:number,lift?:Sprocket['lift'],front=false) {
     // A misindexed guide can sit off the cog centreline. Both cage wheels
     // follow the parallelogram while a separate rotation at P takes up slack.
     const guideZ=rearZ+guideOffset;
-    const lateral = (swing:number) => linkage({bAngle,swing},p.plane);
+    const lateral = (swing:number) => {
+      const pose=linkage({bAngle,swing},p.plane);
+      if(p.road){
+        pose.guide.set(...upperSeat,p.plane).applyMatrix4(pose.lower);
+        pose.tension.set(...lowerSeat,p.plane).applyMatrix4(pose.lower);
+      }
+      return pose;
+    };
     let swing=0;
     for(let i=0;i<5;i++) {
       const z=lateral(swing).guide.z;
@@ -56,8 +65,8 @@ export function stationSolver(p:Profile,guideOffset=0,bAngle=0) {
     const cageAt=(angle:number)=>{
       const turn=about(new Vector3(...RD_P),new Matrix4().makeRotationZ(angle));
       const matrix=joint.lower.clone().multiply(turn);
-      const guide=new Vector3(...GUIDE,p.plane).applyMatrix4(matrix);
-      const tension=new Vector3(...TENSION,p.plane).applyMatrix4(matrix);
+      const guide=new Vector3(...upperSeat,p.plane).applyMatrix4(matrix);
+      const tension=new Vector3(...lowerSeat,p.plane).applyMatrix4(matrix);
       const wheels=circles(ring,teeth,[x,y],[tension.x,tension.y],[guide.x,guide.y]);
       if(lift)wheels[front?1:0].lift=lift;
       return {wheels,error:nominalLinks(wheels,pitch)-n-closure};
@@ -65,13 +74,13 @@ export function stationSolver(p:Profile,guideOffset=0,bAngle=0) {
     let a=-2.30, b=.41;
     // The first 11T guide can lose its contact when the cage folds too
     // far forward on small cogs. Search only on the loaded branch.
-    b=Math.min(b,(teeth-38)*.021);
+    b=p.road?.37:Math.min(b,(teeth-38)*.021);
     if(cageAt(a).error<0 || cageAt(b).error>0)return;
     for(let i=0;i<26;i++){
       const mid=(a+b)/2;
       if(cageAt(mid).error>0)a=mid; else b=mid;
     }
-    const angle=!lift && !guideOffset && !bAngle && closure===slack && teeth===51 && ring===p.ring ? 0 : (a+b)/2;
+    const angle=!lift && !guideOffset && !bAngle && closure===slack && teeth===base.teeth && ring===p.ring ? 0 : (a+b)/2;
     const {wheels,error}=cageAt(angle);
     if(Math.abs(error)>1e-5)return;
     const spans:[number,number][]=[];
@@ -96,13 +105,21 @@ export function stationSolver(p:Profile,guideOffset=0,bAngle=0) {
     const plane=(i:number)=>{
       const t=i<marks[1].first ? (i-marks[0].last)/(marks[1].first-marks[0].last)
         : (marks[2].first-i)/(marks[2].first-marks[1].last);
-      const exit=smooth(clamp((BB[0]-path[i][0]-.07)/.19));
+      const setback=BB[0]-path[i][0];
+      const exit=smooth(clamp((setback-.07)/.19));
       // Ease the small-ring span out toward the common plane after it
       // clears the large ring and before it reaches the side of the tyre.
-      const lane=frontZ+.0078*small*exit;
+      const lane=p.road?frontZ:frontZ+.0078*small*exit;
       const back=i<=marks[1].last || !guideOffset?rearZ:
         blend(guideZ,rearZ,smooth(clamp((i-marks[3].last)/(n-marks[3].last))));
-      return blend(back,lane,smooth(clamp((t-.13)/.74)));
+      const lateral=smooth(clamp((t-.13)/.74));
+      // The larger ring overhangs the return strand on the 34T. Keep
+      // both runs inboard until the plates clear the full 50T outline.
+      if(p.road){
+        const clear=smooth(clamp((setback-.235)/.32));
+        return blend(lane,back,(1-lateral)*clear);
+      }
+      return blend(back,lane,lateral);
     };
     const points=path.map(([x,y],i)=>new Vector3(x,y,plane(i)));
     // A coplanar chain has no lateral bend. It can use the exact planar
@@ -116,12 +133,12 @@ export function stationSolver(p:Profile,guideOffset=0,bAngle=0) {
   }
   type Row=NonNullable<ReturnType<typeof solve>>;
   const gears=new Map<number,Row[]>();
-  for(const ring of p.ring===36?[36,26]:[32]){
+  for(const ring of p.road?ROAD_RINGS:p.ring===36?[36,26]:[32]){
     const rows:Row[]=[];
     for(const c of p.cogs){
       // On this cage the small/small combinations cannot tension 132 links.
       if(ring===26 && c.teeth<24)break;
-      const row=solve(ring,c.teeth,c.centre[2],p.plane-(ring===26?RING_SPACING:0),
+      const row=solve(ring,c.teeth,c.centre[2],p.plane-(ring!==p.ring?RING_SPACING:0),
         ring===p.ring && c===base ? slack : 0);
       if(!row)break;
       rows.push(row);
@@ -138,7 +155,7 @@ export function stationSolver(p:Profile,guideOffset=0,bAngle=0) {
     const up=smooth(clamp(t/.26)), down=smooth(clamp((t-.74)/.26));
     function over(m:number,n:number){
       if(m===n)return m;
-      const r=a.ring!==b.ring?pitchRadius(36)*1.05+.010:pitchRadius(Math.max(m,n))+.013;
+      const r=a.ring!==b.ring?pitchRadius(p.ring)*1.05+.010:pitchRadius(Math.max(m,n))+.013;
       const crest=Math.PI/Math.asin(pitch/(2*r));
       return blend(blend(m,crest,up),n,down);
     }
@@ -147,9 +164,11 @@ export function stationSolver(p:Profile,guideOffset=0,bAngle=0) {
     // Longer wraps support a narrower moving hand-off zone. Once clear,
     // the whole free arc can cross the cassette before it seats in reverse.
     const n=front?(t<.5?a.ring:b.ring):(t<.5?a.teeth:b.teeth);
-    const r=pitchRadius(n), crest=front?pitchRadius(36)*1.05+.010:pitchRadius(Math.max(a.teeth,b.teeth))+.013;
+    const r=pitchRadius(n), crest=front?pitchRadius(p.ring)*1.05+.010:pitchRadius(Math.max(a.teeth,b.teeth))+.013;
     const u=clamp(Math.min(t,1-t)/.26);
-    const lead=front?(n===26?.46:.72):n>=48?.77:n>=30?.69:n>=20?.55:.38;
+    // Road cogs retain more wrap at the upper pulley. Let the free rollers
+    // lead the lift on the small road sprockets as on a mid-size MTB cog.
+    const lead=front?(n!==p.ring?.46:.72):n>=48?.77:n>=30?.69:(n>=20 || p.road)?.55:.38;
     const lift=(f:number)=>blend(r,crest,smooth(clamp((u-lead*(front?1-f:f))/(1-lead))));
     // Same cog on both ends describes a missed tooth. The cage swings
     // sideways only while the chain is above the tips, then comes back.

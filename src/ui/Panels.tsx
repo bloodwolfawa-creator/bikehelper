@@ -137,7 +137,9 @@ function benchBlocked(
     (d) => !d.availableWhen(selection) && owns(d, part),
   );
 }
+import {isRoad,roadPart,roadEquipment} from "../data/road";
 function variantNameZh(slotId: string, selection: Record<string, string>) {
+  if(isRoad(selection))return roadEquipment[slotId]??"公路车";
   const slot = SwappableSlotRegistry.find((s) => s.slotId === slotId);
   const id = selection[slotId];
   return slot?.variants.find((v) => v.variantId === id)?.nameZh ?? id;
@@ -161,7 +163,7 @@ export function Explorer({
       <div className="eyeline">{systemNames[p.systemId]} / 部件百科</div>
       <h2>{p.nameZh}</h2>
       {terms && <small>{p.nameEn}</small>}
-      {info && <KnowledgeCard info={info} />}
+      {isRoad(s.slotSelection)&&roadPart(p.partId)?<p>{p.spec}</p>:info && <KnowledgeCard info={info} />}
       {detail && (
         <button className="primary" onClick={() => openBench(detail.id)}>
           <ScanLine />

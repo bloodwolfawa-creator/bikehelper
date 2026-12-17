@@ -3,14 +3,14 @@ import type { Body } from "./body";
 import { controlLines } from "./controlLines";
 
 type Port = Body["brake"]["brakes"]["endpoints"][number] | ReturnType<typeof controlLines>[number];
-const segments=48, sides=6;
+const sides=6;
 const ring=Array.from({length:sides+1}, (_,j)=>[-Math.cos(j*Math.PI*2/sides),Math.sin(j*Math.PI*2/sides)]);
 const unchanged=(a:Matrix4,b:Matrix4)=>a.elements.every((v,j)=>Math.abs(v-b.elements[j])<1e-8);
 
 // Keep the same WebGL buffers while steering. Transport each circular section
 // along the new centreline so neither thickness nor endpoint attachment drifts.
 function reshape(tube:TubeGeometry) {
-  const {path,radius}=tube.parameters;
+  const {path,radius,tubularSegments:segments}=tube.parameters;
   path.updateArcLengths();
   const {position,normal}=tube.attributes;
   const center=new Vector3(), radial=new Vector3();
@@ -35,13 +35,18 @@ function reshape(tube:TubeGeometry) {
   if(tube.boundingBox)tube.computeBoundingBox();
 }
 
-function route(e:Port,rubber:MeshStandardMaterial){
+function route(e:Port,rubber:MeshStandardMaterial,road:boolean){
   const a=new Matrix4(),b=new Matrix4(),far=new Vector3();
   const from=new Matrix4().makeTranslation(-e.start[0],-e.start[1],-e.start[2]);
   const to=new Matrix4().makeTranslation(-e.end[0],-e.end[1],-e.end[2]);
   const brake=e.side==="front" || e.side==="rear";
   const curve=new CatmullRomCurve3(e.points.map(point=>new Vector3(...point)));
-  const mesh=new Mesh(new TubeGeometry(curve,segments,brake ? .0069 : .0055,sides,false),rubber);
+  // Give the tight turns beneath a drop bar enough samples without changing
+  // the existing frame budget on the flat-bar models.
+  const count=road?Math.max(88,Math.round(curve.getLength()*42)):48;
+  const width=road ? (brake ? .005 : .004) : (brake ? .0069 : .0055);
+  const blendSteps=brake && !(road && e.side==="rear") ? e.points.length-3 : 3;
+  const mesh=new Mesh(new TubeGeometry(curve,count,width,sides,false),rubber);
   mesh.name=(brake?"brake-hose-":"control-line-")+e.side;
   const seed=mesh.geometry.normals[0].clone();
   let initialized=false;
@@ -55,7 +60,7 @@ function route(e:Port,rubber:MeshStandardMaterial){
       for(let i=0;i<e.points.length;i++){
         // Controls enter the frame at the head tube. From there their
         // housing follows the frame, even at maximum steering angle.
-        const w=Math.max(0,Math.min(1,brake?(i-1)/(e.points.length-3):(i-1)/3));
+        const w=Math.max(0,Math.min(1,(i-1)/blendSteps));
         far.fromArray(e.points[i]).applyMatrix4(right);
         curve.points[i].fromArray(e.points[i]).applyMatrix4(left).lerp(far,w*w*(3-2*w));
       }
@@ -79,7 +84,7 @@ export class Hoses {
       this.clear();
       this.body=body;
       for(const port of [...body.brake.brakes.endpoints,...controlLines(body)]){
-        const line=route(port,this.rubber);
+        const line=route(port,this.rubber,body.selection["bike.type"]==="road");
         this.routes.push(line);
         scene.add(line.mesh);
       }

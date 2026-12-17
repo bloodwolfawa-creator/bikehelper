@@ -68,6 +68,31 @@ function rigidBlade(low,sign) {
   return g;
 }
 
+// Keep the steering race and hub interfaces, turning the long upper section
+// into a tapered shoulder. The short, oval legs flare around the slick tyre
+// and finish on the original through-axle eyes. Local units match rigidBlade.
+function roadColumn(low,sign=0) {
+  const sections=sign ? [
+    [-264,38,37,52,26],[-292,39,50,51,28],[-327,40,67,48,26],
+    [-380,42,80,45,23],[-460,45,91,42,22],[-600,45,108,38,20],
+    [-820,36,131,34,18],[-980,28,148,31,15],[-1100,15,151,26,13],
+    [60-FORK_LENGTH*1000,0,151,21,11]
+  ] : [
+    [54.6,0,0,75,72],[46,0,0,76,71],[20,0,0,77,68],
+    [-48,0,0,78,62],[-166,0,0,76,57],[-242,0,0,70,63],
+    [-278,0,0,66,74],[-311,0,0,56,78],[-332,0,0,45,70],[-345,0,0,33,52],
+    [-350,0,0,20,27]
+  ]
+  const g=new T.CylinderGeometry(1,1,1,low?20:48,sections.length-1)
+  const pos=g.attributes.position
+  for(let i=0;i<pos.count;i++){
+    const [y,x,z,rx,rz]=sections[Math.round((.5-pos.getY(i))*(sections.length-1))]
+    pos.setXYZ(i,x+rx*pos.getX(i),y,(z-140)*sign+rz*pos.getZ(i))
+  }
+  g.computeVertexNormals()
+  return g
+}
+
 // One real through-bore at each tip, shared by both fork types. The
 // carrier occupies the space between the hub and QR cone/skewer head.
 function axleEnd(low) {
@@ -79,7 +104,7 @@ function axleEnd(low) {
   return new T.ExtrudeGeometry(outline,{depth:14,bevelEnabled:true,bevelSize:1,
     bevelThickness:1,bevelSegments:2,curveSegments:low?12:28}).translate(0,0,-7);
 }
-export function makeFork(low=false,variant='air_suspension_120mm_boost'){
+export function makeFork(low=false,variant='air_suspension_120mm_boost',road=false){
   const rigid=variant==='rigid_carbon_fork', coil=variant==='coil_fork_100mm'
   if(!rigid && !coil && variant!=='air_suspension_120mm_boost')throw Error('Unknown fork')
   const root=new T.Group()
@@ -104,14 +129,17 @@ export function makeFork(low=false,variant='air_suspension_120mm_boost'){
     parent.add(obj);return obj
   }
   const lathe=(id,parent,m,path,shade)=>put(id,parent,new T.LatheGeometry(path.map(p=>new T.Vector2(...p)),low?36:128),m,0,0,0,shade)
-  put('crown',root,surface(crown,low?52:124,94,92,214),paint,0,0,0,(x,y,z)=>{
+  const localU=U.clone().applyQuaternion(root.quaternion.clone().invert())
+  if(road && rigid){
+    const shoulder=put('crown',root,roadColumn(low),paint,0,0,0,()=>1)
+    shoulder.quaternion.copy(aim(Y,localU))
+  }else put('crown',root,surface(crown,low?52:124,94,92,214),paint,0,0,0,(x,y,z)=>{
     const edge=hypot(x,abs(z)-140)
     return 1-.66*exp(-abs(edge-39)/4-abs(y-20)/6)-.60*exp(-abs(y-53)/7-abs(hypot(x,z)-68)/12)
   })
   if(!rigid)put('arch',root,surface(bridge,low?52:124,112,98,194),enamel,0,-292)
   // Start at the central seating plane. Keep L1 upper datum.
   const length=v(HEAD).distanceTo(v(CROWN))+.186-.0546
-  const localU=U.clone().applyQuaternion(root.quaternion.clone().invert())
   const steerer=put('steerer',root,new T.CylinderGeometry(33.5,33.5,length*1000,48),satin)
   steerer.quaternion.copy(aim(Y,localU))
   steerer.position.copy(localU).multiplyScalar(54.6+length*500)
@@ -119,7 +147,7 @@ export function makeFork(low=false,variant='air_suspension_120mm_boost'){
     const leg=new T.Group();leg.position.z=sign*140;root.add(leg)
     put('axle end',leg,axleEnd(low),satin,0,-FORK_LENGTH*1000,sign*11)
     if(rigid){
-      put('blade',leg,rigidBlade(low,sign),enamel)
+      put('blade',leg,road&&rigid?roadColumn(low,sign):rigidBlade(low,sign),enamel)
       continue
     }
     const profile=[[0,-296],[35,-296],[35,-275],[35,-271],[35,-268],[35,-265],[35,-259],[35,-247],[35,-218],[35,-130],[35,-103],[35,-90],[35,-82],[35,-77],[35,-72],[0,-72]]

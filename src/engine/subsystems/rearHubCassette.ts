@@ -1,3 +1,4 @@
+import { isRoad,ROAD_COGS } from "../../data/road";
 import * as T from "three";
 import type { Vec3 } from "../../data/schema";
 import { slotVariantIds } from "../../data/v2-ids";
@@ -357,8 +358,8 @@ detail(
   "飞轮组",
   "11 速 11–51T：最大齿片朝向辐条一侧，最小齿片与锁环在外侧。",
   [0, 0, -1.55],
-  (f) => {
-    const teeth = [51, 45, 38, 32, 28, 24, 21, 18, 15, 13, 11];
+  (f,selection) => {
+    const teeth = isRoad(selection)?ROAD_COGS:[51, 45, 38, 32, 28, 24, 21, 18, 15, 13, 11];
     teeth.forEach((count, i) => {
       const radius = count * 0.0202,
         shape = new T.Shape(),
@@ -405,7 +406,7 @@ detail(
           shape.holes.push(window);
         }
       }
-      disc(f, shape, 0.018, 0.32 + i * 0.026, i % 2 ? steel : alloy);
+      disc(f, shape, 0.018, 0.32 + i * .26/(teeth.length-1), i % 2 ? steel : alloy);
     });
   },
 );
@@ -536,6 +537,7 @@ export const hubBench: L2SubsystemDefinition = {
     const [wideRange] = slotVariantIds["slot.drivetrain_rear"],
       [boostTube, , tubeless] = slotVariantIds["slot.wheelset"];
     return (
+      selection["bike.type"]==="road" ||
       selection["slot.drivetrain_rear"] === wideRange &&
       [boostTube, tubeless].includes(selection["slot.wheelset"])
     );

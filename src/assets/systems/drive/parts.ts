@@ -1,3 +1,5 @@
+import { ROAD_RINGS } from "../../../data/road";
+import { roadLoop } from "../../../engine/variants/drivetrainRoad";
 import { Box3, Mesh, MeshStandardMaterial, type Object3D } from "three";
 import type { AssemblyPart } from "../../../data/assembly";
 import type { Vec3 } from "../../../data/schema";
@@ -51,14 +53,14 @@ function hardware(id:string,single:boolean){
 
 // The drive owns only its installed pieces. Build the selected cassette,
 // links and derailleur directly, once, in the same coordinate system.
-export function buildParts(parts:AssemblyPart[],width:number,s:Solids,bind:(u:Unit)=>void){
+export function buildParts(parts:AssemblyPart[],width:number,s:Solids,bind:(u:Unit)=>void,road=false){
   const units:Unit[]=[];
-  const ring=chainringTeeth(parts),single=parts.some(p=>p.partId==="single_speed_cog");
+  const ring=road?ROAD_RINGS[0]:chainringTeeth(parts),single=parts.some(p=>p.partId==="single_speed_cog");
   for(const part of parts){
     const id=part.partId;
     // Visible controls and their lines are owned by the steering assembly.
     if(id==="shifter_cable" || id==="shifter_left_cable")continue;
-    const double=crankset2xBuilder(part,parts);
+    const double=crankset2xBuilder(part,parts,road);
     if(double){units.push(...double);continue}
     const add=(mesh:Object3D,major:Vec3,minor:Vec3,articulated=false)=>{
       mesh.name=id;
@@ -71,16 +73,16 @@ export function buildParts(parts:AssemblyPart[],width:number,s:Solids,bind:(u:Un
     };
     switch(id){
       case "cassette":case "cassette_12s":case "single_speed_cog":
-        add(stack(s,id,ring,width===QR_REAR_HALF_WIDTH),[-.64,-.3,0],[0,0,.49],true);
+        add(stack(s,id,ring,width===QR_REAR_HALF_WIDTH,road),[-.64,-.3,0],[0,0,.49],true);
         break;
       case "rear_derailleur":{
         const major:Vec3=[-.22,-.27,.34],minor:Vec3=[0,0,0];
-        add(derailleur(s,{id,major,minor},width,ring),major,minor,true);
+        add(derailleur(s,{id,major,minor},width,ring,road),major,minor,true);
         break;
       }
       case "chain_tensioner":add(tensioner(s,width),[-.22,-.27,.34],[0,0,0],true);break;
       case "chain_1x":case "chain_12s":
-        for(const mesh of buildChain({id,z:CHAIN_Z,pitch:CHAIN_PITCH,circles:mountedLoop(ring,single)}))
+        for(const mesh of buildChain({id,z:CHAIN_Z,pitch:CHAIN_PITCH,circles:road?roadLoop():mountedLoop(ring,single)}))
           add(mesh,[0,0,.46],[0,0,0]);
         break;
       default:{

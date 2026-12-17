@@ -9,9 +9,7 @@ import {
   BARREL_RANGE,
   B_GAP_GREEN,
   B_GAP_RANGE,
-  GEARS,
-  LAST_GEAR,
-  LIMIT_MAX,
+  gearsFor,
   LIMIT_MIN,
   PRESS_RANGE,
   drivetrainTunerBench,
@@ -148,10 +146,11 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
     changeParam(key, value);
   };
   const r = state.readings;
-  const gear = params.gearIndex ?? LAST_GEAR;
+  const gears=gearsFor(params),last=gears.length-1,limitMax=last+1.5;
+  const gear = params.gearIndex ?? last;
   const barrel = params.barrelTurns ?? 0;
   const high = params.highLimit ?? 0;
-  const low = params.lowLimit ?? LAST_GEAR;
+  const low = params.lowLimit ?? last;
   const clamped = (params.cableClamped ?? 1) >= 0.5;
   const presses = params.shiftInput ?? 0;
   const gap = r.bGapMm ?? params.bGapMm ?? 9;
@@ -212,14 +211,14 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
             : "小飞轮在外，大飞轮在内。"}
         >
           <div className="bh-dt-gears" role="group" aria-label="档位">
-            {GEARS.map((teeth, index) => (
+            {gears.map((teeth, index) => (
               <button
                 key={teeth}
                 type="button"
                 className="bh-touch"
                 aria-label={`${index + 1} · ${teeth}T`}
                 aria-pressed={index === gear}
-                onClick={() => set("gearIndex", index, 0, LAST_GEAR)}
+                onClick={() => set("gearIndex", index, 0, last)}
               >
                 <small>{index + 1} 档</small>
                 <strong>{teeth}T</strong>
@@ -230,8 +229,8 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
             <button
               type="button"
               className="bh-touch"
-              disabled={!clamped || gear >= LAST_GEAR}
-              onClick={() => set("gearIndex", gear + 1, 0, LAST_GEAR)}
+              disabled={!clamped || gear >= last}
+              onClick={() => set("gearIndex", gear + 1, 0, last)}
             >
               推杆 · 上大飞轮
             </button>
@@ -239,7 +238,7 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
               type="button"
               className="bh-touch"
               disabled={!clamped || gear <= 0}
-              onClick={() => set("gearIndex", gear - 1, 0, LAST_GEAR)}
+              onClick={() => set("gearIndex", gear - 1, 0, last)}
             >
               释线拨杆 · 下小飞轮
             </button>
@@ -261,16 +260,16 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
             label="H 限位螺钉"
             inLabel="旋入 · 收紧"
             outLabel="旋出 · 放松"
-            onIn={() => set("highLimit", high + LIMIT_STEP, LIMIT_MIN, LIMIT_MAX)}
-            onOut={() => set("highLimit", high - LIMIT_STEP, LIMIT_MIN, LIMIT_MAX)}
+            onIn={() => set("highLimit", high + LIMIT_STEP, LIMIT_MIN, limitMax)}
+            onOut={() => set("highLimit", high - LIMIT_STEP, LIMIT_MIN, limitMax)}
           />
           <Range
             label="H 限位档位"
             value={high}
             min={LIMIT_MIN}
-            max={LIMIT_MAX}
+            max={limitMax}
             step={LIMIT_STEP}
-            onChange={(n) => set("highLimit", n, LIMIT_MIN, LIMIT_MAX)}
+            onChange={(n) => set("highLimit", n, LIMIT_MIN, limitMax)}
           />
         </Control>
 
@@ -289,16 +288,16 @@ export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
             label="L 限位螺钉"
             inLabel="旋入 · 收紧"
             outLabel="旋出 · 放松"
-            onIn={() => set("lowLimit", low - LIMIT_STEP, LIMIT_MIN, LIMIT_MAX)}
-            onOut={() => set("lowLimit", low + LIMIT_STEP, LIMIT_MIN, LIMIT_MAX)}
+            onIn={() => set("lowLimit", low - LIMIT_STEP, LIMIT_MIN, limitMax)}
+            onOut={() => set("lowLimit", low + LIMIT_STEP, LIMIT_MIN, limitMax)}
           />
           <Range
             label="L 限位档位"
             value={low}
             min={LIMIT_MIN}
-            max={LIMIT_MAX}
+            max={limitMax}
             step={LIMIT_STEP}
-            onChange={(n) => set("lowLimit", n, LIMIT_MIN, LIMIT_MAX)}
+            onChange={(n) => set("lowLimit", n, LIMIT_MIN, limitMax)}
           />
         </Control>
 

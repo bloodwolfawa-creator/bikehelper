@@ -1,6 +1,6 @@
 import { MeshStandardMaterial, Texture } from "three";
 import { defaultSelection, SwappableSlotRegistry } from "../../data/assembly";
-import { B_GAP_GREEN, LAST_GEAR, drivetrainTunerBench, readDrivetrain } from "../../engine/simulators/drivetrainTuner";
+import { B_GAP_GREEN, gearsFor, drivetrainTunerBench, readDrivetrain } from "../../engine/simulators/drivetrainTuner";
 import { release, type Unit } from "../../engine/sceneTypes";
 import type { L2Params } from "../../engine/subsystems/types";
 import type { Adapters, Asset, AssetUse, Lease, Link, Space, Surface, Tuning } from "./contracts";
@@ -87,12 +87,12 @@ export function ownBuiltin(units: Unit[]): Lease {
 
 export function readTuning(params: L2Params, selection = defaultSelection,
   step: number | null = null, event: Tuning["event"] = "adjust",
-  targetGear = (params.gearIndex ?? LAST_GEAR) + 1): Tuning {
+  targetGear = (params.gearIndex ?? gearsFor(params).length-1) + 1): Tuning {
   if (!drivetrainTunerBench.availableWhen(selection)) throw new Error("Unavailable drivetrain bench");
   const { readings, warnings } = readDrivetrain(params);
   return {
-    configId: SwappableSlotRegistry.map(s => selection[s.slotId] ?? s.defaultVariantId).join("/"),
-    targetGear, selectedGear: (params.gearIndex ?? LAST_GEAR) + 1,
+    configId: (selection["bike.type"]==="road"?"road/":"")+SwappableSlotRegistry.map(s => selection[s.slotId] ?? s.defaultVariantId).join("/"),
+    targetGear, selectedGear: (params.gearIndex ?? gearsFor(params).length-1) + 1,
     actualGear: readings.seated + 1, teeth: readings.cogTeeth, gapMm: readings.bGapMm,
     simulationBandMm: B_GAP_GREEN, modelReference: null,
     limits: warnings.map(w => w.code).filter(c => c.includes("limit") || c === "cable_unclamped"),

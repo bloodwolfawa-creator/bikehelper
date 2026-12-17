@@ -1,7 +1,7 @@
 import { AssemblyResolver, SwappableSlotRegistry } from "../../data/assembly";
 import { baseParts } from "../../data/catalog";
 import { mechanicalGuides } from "../../data/knowledge";
-import { drivetrainTunerBench, GEARS } from "../../engine/simulators/drivetrainTuner";
+import { drivetrainTunerBench, GEARS, gearsFor } from "../../engine/simulators/drivetrainTuner";
 import type { L2Params } from "../../engine/subsystems/types";
 import { readTuning } from "../../v4/foundation/bridge";
 import type { Link, Tuning } from "../../v4/foundation/contracts";
@@ -30,7 +30,7 @@ export function unavailable(message: string) {
 export type Failure = ReturnType<typeof unavailable>;
 
 export function configId(slots: Selection) {
-  return SwappableSlotRegistry.map(s => slots[s.slotId]).join("/");
+  return (slots["bike.type"]==="road"?"road/":"")+SwappableSlotRegistry.map(s => slots[s.slotId]).join("/");
 }
 
 // Reject incomplete selections before AssemblyResolver can fill defaults.
@@ -119,5 +119,5 @@ export function readings(slots: Selection, params: L2Params, step: number | null
   const target = step === null ? undefined : rearGuide?.steps[step - 1]?.l2ParamsPreset?.gearIndex;
   // readTuning delegates to the live solver. A manual gear click is not a new guide target.
   const value = readTuning(params, slots, step, event, target === undefined ? undefined : target + 1);
-  return { ...value, targetTeeth: GEARS[value.targetGear - 1], params: { ...params } };
+  return { ...value, targetTeeth: gearsFor(params)[value.targetGear - 1], params: { ...params } };
 }

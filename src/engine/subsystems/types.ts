@@ -25,7 +25,7 @@ export interface DetailPart {
   axis: Vec3;
   // For an existing subassembly, bind its pivoted Object3D instead of baking it.
   subPartId?: string;
-  build?: (fabricator: Fabricator) => void;
+  build?: (fabricator: Fabricator, selection?:Record<string,string>) => void;
   availableWhen?: (selection: Record<string, string>) => boolean;
 }
 export interface L2SubsystemDefinition {

@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState,type ReactNode,type CSSProperties} from "react";
 import { ArrowLeft,Check,Focus,Layers3,Minus,Plus,RotateCcw,Volume2,VolumeX,Vibrate,Pointer,Maximize2,Minimize2 } from "lucide-react";
 import { L2SubsystemRegistry, type L2Params, type L2SubsystemDefinition } from "../engine/subsystems";
-import {GEARS} from "../engine/simulators/drivetrainTuner";
+import {gearsFor} from "../engine/simulators/drivetrainTuner";
 import { matchesBike,saveBench } from "../rideTuning";
 import {home,openBench,patch,useView} from "../state";
 import { actions,adjust,benchNames,cancelReturn,coastWheel,releaseStroke,resetBench,setAction } from "./benchActions";
@@ -72,10 +72,11 @@ export function BenchTools({bench:d,big,enlarge,pins,showPins,ride}:{
     cancelReturn();
     const s=useView.getState();
     saveBench(s.bench,s.slotSelection,s.l2Params);
-    ride(s.bench,s.bench==="drivetrain_shift"?GEARS[s.l2Params.gearIndex]:undefined);
+    ride(s.bench,s.bench==="drivetrain_shift"?gearsFor(s.l2Params)[s.l2Params.gearIndex]:undefined);
   };
   const part=useView(s=>s.detail);
   const [sound,audio]=useState(false), [vibrate,haptic]=useState(false);
+  const road=useView(s=>s.slotSelection["bike.type"]==="road");
   const hz=useView(s=>s.bench==="rear_hub_freehub"&&!s.l2Params.drive_mode?s.l2Params.hub_speed*12:0);
   useEffect(()=>()=>{stopFeedback();cancelReturn()},[]);
   useEffect(()=>{
@@ -85,7 +86,7 @@ export function BenchTools({bench:d,big,enlarge,pins,showPins,ride}:{
   },[hz,sound,vibrate]);
   return <>
     <div className="tb-view">
-      <h1>{d.parts.find(p=>p.id===part)?.label||d.title}</h1><span className="tb-tip">拖动零件或标记 · 拖空白处旋转</span>
+      <h1>{d.parts.find(p=>p.id===part)?.label||(road?"公路车 · ":"")+d.title}</h1><span className="tb-tip">拖动零件或标记 · 拖空白处旋转</span>
       <button title="显示操作点" aria-label="显示操作点" aria-pressed={pins} onClick={showPins}><Pointer/></button>
       {canSound&&<button title="机械音效" aria-label="机械音效" aria-pressed={sound}
         onClick={()=>{audio(!sound);setFeedback(!sound,vibrate);if(!sound)feedback("click")}}>{sound?<Volume2/>:<VolumeX/>}</button>}
@@ -142,7 +143,7 @@ function exercise(id:string,p:L2Params,r:L2Params):Trial{
       values:[["内侧间隙",p.rotorInstalled?mm(r.clearanceInner):"—"],["外侧间隙",p.rotorInstalled?mm(r.clearanceOuter):"—"],["刹把",!p.rotorInstalled?"无碟片":r.clamped?"已夹紧":r.contact?"已接触":"未接触"]]};
     case "drivetrain_shift":return {goal:"换到 24T，把导轮间距调到 9 mm。",seed:{gearIndex:2,bGapMm:4},
       pass:r.cogTeeth===24&&Math.abs(r.bGapMm-9)<.05,
-      values:[["指拨目标",GEARS[p.gearIndex]+"T"],["实落",r.cogTeeth+"T"],["B 间距",r.bGapMm.toFixed(1)+" mm"]]};
+      values:[["指拨目标",gearsFor(p)[p.gearIndex]+"T"],["实落",r.cogTeeth+"T"],["B 间距",r.bGapMm.toFixed(1)+" mm"]]};
     case "headset_threadless":return {goal:"调预压消除旷量，再试转向，避免发涩。",seed:{topCapPreload:.15,stemClampLeft:0,stemClampRight:0,rockTest:1},
       pass:!r.playMm&&!r.bindingPct&&!!p.steerTest,
       values:[["旷量",mm(r.playMm)],["预压",Math.round(r.forcePct)+"%"],["发涩",Math.round(r.bindingPct)+"%"]]};
@@ -173,7 +174,7 @@ function Quick({bench:d,p,r}:{bench:Def;p:L2Params;r:L2Params}){
       <Trim name="caliperOffset" label="卡钳偏移"/><Trim name="leverTravel" label="保持闸程"/>
     </>;
     case "drivetrain_shift":return <>
-      <div className="tb-gears" role="group" aria-label="档位">{GEARS.map((teeth,i)=>
+      <div className="tb-gears" role="group" aria-label="档位">{gearsFor(p).map((teeth,i)=>
         <button key={teeth} disabled={!p.cableClamped} aria-pressed={p.gearIndex===i} onClick={()=>setAction("gearIndex",i)}>{teeth}T</button>)}</div>
       <div className="tb-buttons">{toggle("chainPlay",p.chainPlay===0?"继续踩踏":"暂停踩踏",1)}
         {!p.cableClamped?<button onClick={()=>adjust({cableClamped:1})}>锁紧夹线座</button>:
@@ -221,7 +222,7 @@ export function BenchTabs({bench:d,tab,choose,guide}:{bench:Def;tab:Tab;choose:(
   // closures, retained headset preload and measured wheel runout.
   const ratios:Record<string,number[]>={
     hydraulic_disc:p.rotorInstalled?[r.clearanceInner/.6,r.clearanceOuter/.6,p.leverTravel]:[0,0,p.leverTravel],
-    drivetrain_shift:[(p.gearIndex+1)/11,(r.seated+1)/11,r.bGapMm/16],
+    drivetrain_shift:[(p.gearIndex+1)/gearsFor(p).length,(r.seated+1)/gearsFor(p).length,r.bGapMm/16],
     headset_threadless:[r.playMm/.6,r.forcePct/100,r.bindingPct/100],
     wheel_truing:[r.lateralPeakMm/2,r.radialPeakMm/2,Math.abs(r.lateralMm)/2],
     rear_hub_freehub:[r.hubRpm/30,r.cassetteRpm/30,r.toothHz/12],

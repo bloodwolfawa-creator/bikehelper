@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {insideDownTube,insideStay,roadSurface} from '../../head/geometry/roadCockpit'
+import {roadControls} from '../../head/geometry/roadControls'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type {Vec3} from '../../../data/schema'
 import {HEAD, AXLE_Y, FRONT_X, REAR_X} from '../../../engine/frameDatums'
@@ -13,7 +15,7 @@ type Emit=(id:string,parent:string|null,point:Vec3,axis:Vec3,role:string)=>
   (name:string,slot:string,geometry:Geo)=>void
 
 // Only model-space proportions. No physical hole spacing, thread pitch or travel.
-export function build(side:Side,mechanical:boolean,high:boolean,emit:Emit){
+export function build(side:Side,mechanical:boolean,high:boolean,emit:Emit,road=false){
   const front=side==='front', sign=front?1:-1
   const n=high?48:24
   const round=(x:number,y:number,z:number,r:number)=>new RoundedBoxGeometry(x,y,z,high?3:1,r)
@@ -151,6 +153,59 @@ export function build(side:Side,mechanical:boolean,high:boolean,emit:Emit){
   port('terminal','rubber',disk(.007,.03).rotateX(Math.PI/2).translate(0,.015,0))
 
   const H=HEAD[1]
+  if(road && !mechanical){
+    const {band,tangent,blade:pivot,hose:start}=roadControls(sign)
+    const housing=emit(lever,null,band,tangent,'lever')
+    housing('band','graphite',sleeve(.040,.035,.037).applyQuaternion(
+      new T.Quaternion().setFromUnitVectors(Z,v(tangent))))
+    // Rounded elastomer hood with a rising pommel ahead of the hand.
+    // The lower lip wraps the clamp, keeping the blade free below its pivot.
+    const hood=roadSurface([
+      [-.029,.031,.014,.011],[-.024,.050,-.017,.024],[-.014,.065,-.034,.036],
+      [.009,.075,-.049,.042],[.029,.077,-.046,.041],[.048,.076,-.027,.038],
+      [.076,.075,-.014,.035],[.112,.081,-.016,.035],[.132,.101,-.018,.037],
+      [.148,.121,-.020,.041],[.170,.128,-.016,.043],[.187,.117,.002,.039],
+      [.197,.093,.024,.030],[.202,.073,.042,.016],[.203,.063,.055,.004]
+    ],high,(x,y,z)=>[x,y,z-sign*.082*x])
+    housing('hood','rubber',hood.mesh)
+    const contour=(n:number,f:(u:number)=>Vec3)=>Array.from({length:n+1},(_,i)=>f(i/n))
+    const marks=contour(16,u=>hood.at(.38+.36*u,sign*(1.55-.27*u)))
+    housing('hood-trim','alloy',pipe(marks,.0015,high?26:16))
+    housing('seal','oxide',pipe(contour(42,u=>hood.at(.304+.008*Math.cos(u*tau),u*tau)),.0018,48))
+    for(let i=0;i<7;i++){
+      const groove=contour(9,t=>hood.at(.36+i*.033+.008*Math.sin(t*Math.PI),t*1.62-.81))
+      housing('grip-'+i,'oxide',pipe(groove,.0018,12))
+    }
+    const blade=emit(lever+'/blade',lever,pivot,axis,'blade')
+    blade('pivot','titanium',disk(.012,.087))
+    blade('pivot-socket','oxide',disk(.007,.089,6))
+    const forged=roadSurface([
+      [-.009,.012,-.009,.012],[.002,.022,-.014,.020],[.02,.036,-.004,.022],
+      [.048,.053,.012,.022],[.077,.061,.021,.020],[.099,.058,.019,.017],
+      [.127,.046,.009,.016],[.156,.029,-.003,.016],[.179,.020,-.009,.017],
+      [.197,.020,-.009,.019],[.207,.021,-.007,.019],[.213,.017,-.002,.016],
+      [.216,.013,.004,.011],[.217,.010,.006,.004]
+    ],high,(d,x,z)=>[x,-d,z+sign*.075*d])
+    blade('brake-spoon','graphite',forged.mesh)
+    blade('blade-inlay','alloy',pipe(contour(22,u=>forged.at(.18+.54*u,sign*1.18)),.0016,24))
+    const master=emit(lever+'/out',lever,at(band,[.059,.006,0]),[1,0,0],'master')
+    master('barrel','graphite',disk(.022,.092).rotateY(Math.PI/2))
+    master('ferrule','alloy',disk(.017,.011,6).rotateY(Math.PI/2).translate(-.047,0,0))
+    // Hose hidden below the tape, emerging underneath the bar top.
+    const lead=emit(lever+'/start',lever,start,[0,0,-sign],'start')
+    lead('terminal','rubber',disk(.009,.026).translate(0,0,-sign*.013))
+    const a=at(start,[0,0,-sign*.026]),b=at(end,[0,.03,0])
+    const points:Vec3[]=[a,at(a,front?[.03,-.034,-.04]:[.023,-.049,.017]),...(
+      front?[[1.016,H+.02,.062],[1.04,H-.072,-.068],[1.035,H-.215,-.123],
+        [1.06,1.87,-.135],[1.14,1.53,-.153]]:
+        [[.925,H+.034,-.105],[.895,H-.051,-.073],[.842,H-.105,-.027],
+         ...insideDownTube(0),...insideStay(-1),[-1.286,.895,-.173],[-1.385,1.014,-.159]]
+    ) as Vec3[],at(b,[0,.067,0]),b]
+    const route=emit(lever+'/guide',null,[0,0,0],axis,'guide')
+    route('static-only','rubber',pipe(points,.0069,high?144:80))
+    return {side,rotor,cal,lever,centre,radial,R,points,start,end,guide:lever+'/guide',
+      from:lever+'/start',to:cal+'/end',mode:'static-diagram' as const}
+  }
   const origin:Vec3=[.84,H+.236,sign*.425]
   const clamp:Vec3=[.859,H+.232,sign*.403]
   const dir=v([-.025,.008,sign*.063]).normalize()

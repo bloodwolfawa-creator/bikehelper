@@ -1,4 +1,5 @@
 import { Matrix4, Vector3 } from "three";
+import { roadControls } from "../../assets/head/geometry/roadControls";
 import { AXLE_Y, FRONT_X, HEAD, REAR_X } from "../../engine/frameDatums";
 import type { Part } from "../../v4/foundation/contracts";
 import type { Side } from "./state";
@@ -31,7 +32,7 @@ export interface Chain {
   outerGap: number;
 }
 
-type Anchor = Part & { rearFit?: string; role?: string; existingPartId?: string; wheel?: string; side?: string };
+type Anchor = Part & { integrated?:boolean; rearFit?: string; role?: string; existingPartId?: string; wheel?: string; side?: string };
 type Parts = ReadonlyMap<string, Anchor>;
 
 /** The cockpit datum remains present on the Horst bike. Only the installed
@@ -110,11 +111,13 @@ export function bindSide(parts: Parts, selection: Readonly<Record<string, string
   if (supportId === "g1.legL" && parts.get(supportId)?.parentId !== host) return { gap: supportId };
   if (!matches(caliper, supportId, [x - 0.115, AXLE_Y + 0.14, -0.116], "caliper", z)) return { gap: caliper };
   const sign = front ? 1 : -1;
-  const tangent = new Vector3(-0.025, 0.008, sign * 0.063).normalize().toArray();
-  if (!matches(lever, "handlebar_grips", [0.84, HEAD[1] + 0.236, sign * 0.425], "lever", tangent))
+  const road = selection["bike.type"]==="road" && !mechanical ? roadControls(sign) : null;
+  const tangent = road?.tangent ?? new Vector3(-0.025, 0.008, sign * 0.063).normalize().toArray();
+  if (!!parts.get(lever)?.integrated !== !!road ||
+      !matches(lever,"handlebar_grips",road?.band ?? [0.84, HEAD[1] + 0.236, sign * 0.425],"lever",tangent))
     return { gap: lever };
   const blade = lever + "/blade";
-  if (!matches(blade, lever, [0.933, HEAD[1] + 0.232, sign * 0.415], "blade", [0, 1, 0]))
+  if (!matches(blade,lever,road?.blade ?? [0.933, HEAD[1] + 0.232, sign * 0.415],"blade",road?z:[0, 1, 0]))
     return { gap: blade };
 
   // The logical caliper mount is not the contact point. Use D2's annular

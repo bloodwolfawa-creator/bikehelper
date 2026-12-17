@@ -15,7 +15,7 @@ import { seatedShape, toothSeats, toothWidth } from "../sprockets";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
 import type { Unit } from "../sceneTypes";
-import type { VariantBuilder } from "./types";
+import { ROAD_CLAMP_RISE, roadRings } from "./drivetrainRoad";
 
 const { alloy, steel, graphite, rubber, brass, bright } = palette;
 
@@ -65,9 +65,24 @@ function bake(
 }
 
 /* --- 36/26T double crankset ------------------------------------------------- */
-function crankset2x(id: string): Unit {
+function crankset2x(id: string,road:boolean): Unit {
   const f = new Fabricator();
   const ringZ = CHAIN_Z, smallZ = ringZ - RING_SPACING, boltR = .079;
+  if(road)roadRings(f,RING_SPACING);
+  else mountainRings(f,ringZ,smallZ,boltR);
+  // Spindle boss that carries the drive-side crank arm out to its own plane.
+  f.rod([BB[0], BB[1], smallZ - 0.006], [BB[0], BB[1], 0.15], 0.032, graphite);
+  for (const s of [-1, 1])
+    f.rod(
+      [BB[0], BB[1], s * 0.15],
+      [BB[0] + s * 0.23, BB[1] - s * 0.23, s * 0.18],
+      0.04,
+      graphite,
+      0.026,
+    );
+  return bake(id, f, partMaterial("anodizedAluminumGraphite"));
+}
+function mountainRings(f:Fabricator,ringZ:number,smallZ:number,boltR:number){
   f.gear(
     [BB[0], BB[1], CHAIN_Z - toothWidth / 2],
     pitchRadius(BIG_RING) * 1.05,
@@ -100,17 +115,6 @@ function crankset2x(id: string): Unit {
       6,
     );
   }
-  // Spindle boss that carries the drive-side crank arm out to its own plane.
-  f.rod([BB[0], BB[1], smallZ - 0.006], [BB[0], BB[1], 0.15], 0.032, graphite);
-  for (const s of [-1, 1])
-    f.rod(
-      [BB[0], BB[1], s * 0.15],
-      [BB[0] + s * 0.23, BB[1] - s * 0.23, s * 0.18],
-      0.04,
-      graphite,
-      0.026,
-    );
-  return bake(id, f, partMaterial("anodizedAluminumGraphite"));
 }
 /* --- Clamp-band front derailleur -------------------------------------------- */
 const seatAxis = v(SEAT).sub(v(BB)).normalize();
@@ -154,16 +158,30 @@ export const FD_CABLE_END = FD_STOP.clone()
   .addScaledVector(seatFwd, 0.042)
   .setZ(0.072);
 
+// The 50T drive run would foul the lower edge of the stock clamp band.
+const roadRaise=seatAxis.clone().multiplyScalar(ROAD_CLAMP_RISE);
+export const ROAD_FD_CABLE_END=FD_CABLE_END.clone().add(roadRaise);
+
 const midPlane=CHAIN_Z - RING_SPACING/2;
-const linkXY=FD_TAIL.clone().setZ(0).sub(FD_BODY_B.clone().setZ(0));
-const hingeAxis=new T.Vector3(linkXY.y,-linkXY.x,0).normalize();
-const linkLength=Math.hypot(linkXY.length(),RING_SPACING/2);
-const atOuter=Math.asin(RING_SPACING/(2*linkLength));
+function frontGeometry(road:boolean){
+  // The compact double has a longer radial sweep than the 36/26. Raise
+  // both bridges over the 50T teeth while keeping the same cable stop.
+  const center=FD_CAGE.clone().addScaledVector(FD_CAGE_V,road?.032:0);
+  const tail=FD_TAIL.clone().addScaledVector(FD_CAGE_V,road?.063:0);
+  const mount=road?FD_BODY_B.clone().add(roadRaise):FD_BODY_B;
+  const linkXY=tail.clone().setZ(0).sub(mount.clone().setZ(0));
+  const hingeAxis=new T.Vector3(linkXY.y,-linkXY.x,0).normalize();
+  const linkLength=Math.hypot(linkXY.length(),RING_SPACING/2);
+  const atOuter=Math.asin(RING_SPACING/(2*linkLength));
+  return {center,tail,mount,linkXY,hingeAxis,linkLength,atOuter,height:road?.140:.074};
+}
+const compact=frontGeometry(true),mountain=frontGeometry(false);
 
 /** A four-bar, evaluated absolutely so reversing the animation cannot drift. */
 export function poseFrontDerailleur(root:T.Object3D, travel:number){
   const cage=root.getObjectByName("drive.front.cage");
   if(!cage)return;
+  const {linkXY,linkLength,atOuter,hingeAxis}=root.userData.compact?compact:mountain;
   const z=RING_SPACING*(.5-Math.max(0,Math.min(1,travel)));
   const angle=Math.asin(z/linkLength);
   cage.position.copy(linkXY).multiplyScalar(Math.cos(angle)/Math.cos(atOuter)-1);
@@ -172,7 +190,8 @@ export function poseFrontDerailleur(root:T.Object3D, travel:number){
     link.quaternion.setFromAxisAngle(hingeAxis,angle-atOuter);
 }
 
-function frontDerailleur(id: string): Unit {
+function frontDerailleur(id: string,road:boolean): Unit {
+  const {center,tail,height,hingeAxis,mount}=road?compact:mountain;
   const f = new Fabricator();
   const point = (p: T.Vector3): Vec3 => [p.x, p.y, p.z];
   // Band clamp, split at the back of the seat tube.
@@ -213,40 +232,41 @@ function frontDerailleur(id: string): Unit {
   const jaw=new Fabricator();
   const across = new T.Vector3(-FD_BODY_DIR.y, FD_BODY_DIR.x, 0);
   for(const s of [-1,1]){
-    const a=FD_BODY_B.clone().addScaledVector(across,s*.012).setZ(midPlane);
-    const b=FD_TAIL.clone().addScaledVector(across,s*.012).setZ(FD_Z_MID);
+    const a=mount.clone().addScaledVector(across,s*.012).setZ(midPlane);
+    const b=tail.clone().addScaledVector(across,s*.012).setZ(FD_Z_MID);
     const link=new Fabricator();
     link.bar([0,0,0],point(b.clone().sub(a)),.010,.007,steel);
     const mesh=link.finish("drive.front.link"+s,partMaterial("derailleurBody"));
     mesh.position.copy(a);
     moving.push(mesh);
-    for(const [unit,pivot] of [[f,a],[jaw,b]] as const)
+    const fixedPivot=road?a.clone().sub(roadRaise):a;
+    for(const [unit,pivot] of [[f,fixedPivot],[jaw,b]] as const)
       unit.rod(point(pivot.clone().addScaledVector(hingeAxis,-.007)),
         point(pivot.clone().addScaledVector(hingeAxis,.007)),.0045,bright,.0045,12);
   }
 
   // Cage: a skeletonised outer plate, a plain inner plate and the tail bridge.
   const cageAngle = FD_CAGE_ANGLE - Math.PI / 2,
-    outer = roundedRect(0.1, 0.074, 0.014);
+    outer = roundedRect(0.1, height, 0.014);
   outer.holes.push(slotPath(0.052, 0.009));
-  jaw.plate(outer, 0.003, [FD_CAGE.x, FD_CAGE.y, FD_Z_OUT], bright, cageAngle, 0.001);
+  jaw.plate(outer, 0.003, [center.x, center.y, FD_Z_OUT], bright, cageAngle, 0.001);
   jaw.plate(
-    roundedRect(0.1, 0.074, 0.014),
+    roundedRect(0.1, height, 0.014),
     0.003,
-    [FD_CAGE.x, FD_CAGE.y, FD_Z_IN],
+    [center.x, center.y, FD_Z_IN],
     alloy,
     cageAngle,
     0.001,
   );
   jaw.bar(
-    [FD_TAIL.x, FD_TAIL.y, FD_Z_IN],
-    [FD_TAIL.x, FD_TAIL.y, FD_Z_OUT],
+    [tail.x, tail.y, FD_Z_IN],
+    [tail.x, tail.y, FD_Z_OUT],
     0.026,
     0.012,
     alloy,
   );
   // Chain guide tab on the cage's leading edge.
-  const tab = FD_CAGE.clone().addScaledVector(FD_CAGE_U, 0.05).addScaledVector(FD_CAGE_V,.022);
+  const tab = center.clone().addScaledVector(FD_CAGE_U, 0.05).addScaledVector(FD_CAGE_V,road?.068:.022);
   jaw.bar(
     [tab.x, tab.y, FD_Z_IN],
     [tab.x, tab.y, FD_Z_OUT],
@@ -294,6 +314,10 @@ function frontDerailleur(id: string): Unit {
     6,
   );
   const fixed=bake(id,f,partMaterial("derailleurBody"));
+  if(road && fixed.mesh instanceof T.Mesh){
+    fixed.mesh.userData.compact=true;
+    fixed.mesh.geometry.translate(roadRaise.x,roadRaise.y,roadRaise.z);
+  }
   moving.push(jaw.finish("drive.front.cage",partMaterial("derailleurBody")));
   for(const piece of moving){
     fixed.mesh.add(piece);
@@ -487,9 +511,9 @@ function shifterLeft(id: string): Unit {
   return bake(id, f, partMaterial("derailleurBody"));
 }
 
-export const crankset2xBuilder: VariantBuilder = (part) => {
-  if (part.partId === "crankset_2x") return [crankset2x(part.partId)];
-  if (part.partId === "front_derailleur") return [frontDerailleur(part.partId)];
+export function crankset2xBuilder(part:AssemblyPart,_assembly:readonly AssemblyPart[],road=false){
+  if (part.partId === "crankset_2x") return [crankset2x(part.partId,road)];
+  if (part.partId === "front_derailleur") return [frontDerailleur(part.partId,road)];
   if (part.partId === "shifter_left_cable") return [shifterLeft(part.partId)];
   // The bottom bracket and the pedals come from the base recipe unchanged.
   return undefined;

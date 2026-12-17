@@ -1,3 +1,4 @@
+import { isRoad,ROAD_RINGS } from "../../data/road";
 import * as T from "three";
 import type { Vec3 } from "../../data/schema";
 import { Fabricator, palette, radial, tau, toothedShape } from "../geometry";
@@ -168,7 +169,17 @@ detail(
   "32T 正负齿盘片",
   "单盘正负齿：宽齿与窄齿交替，链条在窄齿处被两侧宽齿夹住而不易掉链。4 颗 M8 盘片螺钉固定在曲柄蜘蛛臂上。",
   [0, 0, 0.6],
-  (f) => {
+  (f,selection) => {
+    if(isRoad(selection)){
+      const [large,small]=ROAD_RINGS;
+      f.plate(toothedShape(101*S,large,.51,.2),2*S,[0,0,58*S],bright);
+      f.plate(toothedShape(68.8*S,small,.67,.2),2*S,[0,0,52*S],steel);
+      for(let i=0;i<4;i++){
+        const angle=Math.PI/4+i*tau/4;
+        f.bolt(radial(0,0,55*S,54*S,angle),4*S,6*S,steel);
+      }
+      return;
+    }
     f.plate(toothedShape(64.7 * S, 32, 0.68, 0.2), 3 * S, [0, 0, 58 * S], bright);
     for (let i = 0; i < 32; i += 2) {
       const angle = (i * tau) / 32;
@@ -257,7 +268,7 @@ export const bbBench: L2SubsystemDefinition = {
   title: "中轴与牙盘",
   subtitle: "BSA 73 mm 外挂杯 · 两片式曲柄",
   availableWhen: (selection) =>
-    selection["slot.drivetrain_front"] === "crankset_1x_32t_narrow_wide",
+    selection["bike.type"]==="road" || selection["slot.drivetrain_front"] === "crankset_1x_32t_narrow_wide",
   resolveParent(id, parts) {
     if (!this.parts.some((p) => p.id === id)) return;
     const base = crankParts.has(id.split(".").at(-1) ?? "")
