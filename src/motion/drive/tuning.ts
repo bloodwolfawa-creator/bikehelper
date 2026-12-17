@@ -3,7 +3,7 @@ import { BARREL_RANGE, BARREL_TRIM, B_GAP_GREEN, B_GAP_RANGE, LAST_GEAR, WIND_FA
 // Workbench indices start at the smallest cog. Mounted rows run from the
 // largest down and stop early on the 26T ring. Measure each limit from
 // its own end so that a stock L screw also permits all twelve sprockets.
-export function rearResponse(params:Record<string,number>, speeds:number, row:number, road=false) {
+export function rearResponse(params:Record<string,number>, speeds:number, row:number, roadCassette?:number) {
   const read=(key:string,defaultValue:number)=>Number.isFinite(params[key])?params[key]:defaultValue;
   const last=speeds-1, selected=last-row;
   const high=read("highLimit",0), low=last+(read("lowLimit",LAST_GEAR)-LAST_GEAR);
@@ -33,7 +33,7 @@ export function rearResponse(params:Record<string,number>, speeds:number, row:nu
   // The road cage closes its loop through the entire bench screw travel.
   // The MTB cage would run out of travel on a 36T/51T shift. Apply a
   // fraction of its excess angle while keeping the full timing penalty.
-  const angle=road ? (gap===9 ? 0 : viewOf({_road:1,bGapMm:gap}).bAngle)
+  const angle=roadCassette ? (gap===9 ? 0 : viewOf({_road:1,_roadCassette:roadCassette,bGapMm:gap}).bAngle)
     : gapError ? .2*(viewOf({bGapMm:gap}).bAngle-viewOf({bGapMm:gap-gapError}).bAngle) : 0;
   return {row:crossed?undefined:last-seat,fault,delay,skip,angle,trim:off?trim:0,
     side:overrun?(reachedH ? .004 : -.004):-trim*.008,

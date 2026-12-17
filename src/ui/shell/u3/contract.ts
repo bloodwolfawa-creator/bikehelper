@@ -25,4 +25,4 @@ export interface Navigation {
  resume?:string;
  reason?:string;
 }
-export interface U3Props extends Omit<ShellProps,"initialSheet"> {shifting?:boolean;nav:Navigation;quick?:ReactNode;profile?:string;road?:boolean;switchBike?:()=>void;returnLabel?:string}
+export interface U3Props extends Omit<ShellProps,"initialSheet"> {shifting?:boolean;nav:Navigation;quick?:ReactNode;profile?:string;road?:boolean;switchBike?:()=>void;switchLocked?:boolean;returnLabel?:string}

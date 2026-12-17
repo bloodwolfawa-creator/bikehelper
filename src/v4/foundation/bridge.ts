@@ -1,3 +1,4 @@
+import { roadIdentity } from "../../data/road";
 import { MeshStandardMaterial, Texture } from "three";
 import { defaultSelection, SwappableSlotRegistry } from "../../data/assembly";
 import { B_GAP_GREEN, gearsFor, drivetrainTunerBench, readDrivetrain } from "../../engine/simulators/drivetrainTuner";
@@ -91,7 +92,7 @@ export function readTuning(params: L2Params, selection = defaultSelection,
   if (!drivetrainTunerBench.availableWhen(selection)) throw new Error("Unavailable drivetrain bench");
   const { readings, warnings } = readDrivetrain(params);
   return {
-    configId: (selection["bike.type"]==="road"?"road/":"")+SwappableSlotRegistry.map(s => selection[s.slotId] ?? s.defaultVariantId).join("/"),
+    configId: roadIdentity(selection)+SwappableSlotRegistry.map(s => selection[s.slotId] ?? s.defaultVariantId).join("/"),
     targetGear, selectedGear: (params.gearIndex ?? gearsFor(params).length-1) + 1,
     actualGear: readings.seated + 1, teeth: readings.cogTeeth, gapMm: readings.bGapMm,
     simulationBandMm: B_GAP_GREEN, modelReference: null,

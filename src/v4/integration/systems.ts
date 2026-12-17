@@ -1,4 +1,5 @@
 import { brakeSet } from "./brakes";
+import { roadBar, roadRim, roadWidth } from "../../data/road";
 import { cable, controlItem } from "./controlLines";
 import { release as dispose } from "../../engine/sceneTypes";
 import { registerDrive } from "./drive";
@@ -29,7 +30,7 @@ export function systems(model:Model, selection:Record<string,string>, hosts:Asse
   const controls:Item[]=[];
   const release=()=>{a.release();w?.release();brake.brakes.release();dispose(controls.map(i=>i.unit))};
   try{
-    const wheels=w=createWheels(variant,detail,road);
+    const wheels=w=createWheels(variant,detail,road,selection);
     const items:Item[]=[],parts:AssemblyPart[]=[];
     const byId=new Map(hosts.map(p=>[p.partId,p]));
     const knowledge=new Map<string,string>();
@@ -59,7 +60,8 @@ export function systems(model:Model, selection:Record<string,string>, hosts:Asse
       const unit=wheels.units.find(u=>u.mesh.name===partId)!;
       let part=byId.get(existingPartId)!;
       if(role!=="mount"){
-        const label=road && role==="body"?"深框轮圈与花鼓":road && role==="tyre"?"700×30C 光胎":
+        const label=road && role==="body"?roadRim(selection)+" mm 轮圈与花鼓":
+          road && role==="tyre"?"700×"+roadWidth(selection)+"C 光胎":
           role==="axle" && variant===variants[1]?"快拆杆":roles[role];
         part=child(partId,(wheel==="front"?"前轮":"后轮")+label,existingPartId);
       }
@@ -79,7 +81,7 @@ export function systems(model:Model, selection:Record<string,string>, hosts:Asse
       items.push({anchor,part,unit});
     }
     for(const part of hosts.filter(p=>cable(p.partId))) {
-      const control=controlItem(part,road);
+      const control=controlItem(part,road,roadBar(selection));
       controls.push(control);
       knowledge.set(control.anchor.partId,part.partId);
     }

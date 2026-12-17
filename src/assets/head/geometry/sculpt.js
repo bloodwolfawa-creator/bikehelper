@@ -7,7 +7,7 @@ import { FRONT_AXLE, forkLeg } from '../../../engine/frameDatums'
 
 // One educational part can own several render surfaces. Keep provenance separate
 // from ownership: a crown race follows the fork but remains a schematic ring.
-export function sculpt(low, variant, road=false) {
+export function sculpt(low, variant, road=false, barWidth=400) {
   const pieces = new Map()
   const put = (id, mesh, pivot, axis = U) => {
     if (!pieces.has(id)) pieces.set(id, { meshes: [], pivot, axis: axis.toArray() })
@@ -25,7 +25,7 @@ export function sculpt(low, variant, road=false) {
   const layer = adapter(sink, low)
   stem(layer, tag, low)
   tag('bar')
-  bars(layer,road,low)
+  bars(layer,road,low,barWidth)
   tag('cap')
   support(sink)
 

@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { Vector3 } from "three";
 import { bike, load, pitch, z, pitchRadius, REAR_X, AXLE_Y, checkGeometry, distance, vite } from "./v4-chain-fixture.mjs";
 
-const {roadSelection, ROAD_RINGS, ROAD_COGS}=await load("data/road");
+const {roadSelection, ROAD_RINGS, ROAD_COGS, roadCogs, roadOptions}=await load("data/road");
 const {releaseEnd}=await load("motion/drive/feed");
 const {BB}=await load("engine/frameDatums");
 const {RING_SPACING}=await load("engine/variants/drivetrainFront");
 const near=(a,b,eps=1e-7)=>assert.ok(Math.abs(a-b)<eps,a+" != "+b);
 const full=process.argv.includes("--full");
 
-async function exercise(detail) {
-  const b=await bike(roadSelection,detail);
+async function exercise(detail,selection) {
+  const cogs=roadCogs(selection), max=cogs[0];
+  const b=await bike(selection,detail);
   const {body,draw,centers,meshes}=b, drive=body.drive, g=drive.gearing;
   const guide=body.drivetrain.units.find(u=>u.id==="rear_derailleur").mesh.getObjectByName("guide_pulley_group");
   const pulley=()=>guide.getWorldPosition(new Vector3());
@@ -25,7 +26,7 @@ async function exercise(detail) {
     assert.equal(drive.sample.chainStatus,"active");
     assert.equal(drive.fault,"");
     assert.equal(drive.symptom,"");
-    assert.deepEqual(g.options,ROAD_COGS);
+    assert.deepEqual(g.options,cogs);
     near(g.ratio,ring/cog);
     const axle=body.drivetrain.joints.find(j=>j.id==="drive.cog."+cog).pivot;
     near(pulley().z,axle[2]);
@@ -72,14 +73,16 @@ async function exercise(detail) {
     tick();
     assert.ok(drive.supported);
     assert.deepEqual(g.rings,[50,34]);
-    assert.deepEqual(ROAD_COGS,[34,30,27,24,21,19,17,15,14,13,12,11]);
+    assert.equal(g.teeth,max);
+    assert.equal(cogs.length,12);
+    assert.equal(cogs.at(-1),11);
     assert.equal(drive.restoreGear(36,51),false);
     for(const ring of ROAD_RINGS){
       if(g.ring!==ring) {
         assert.ok(drive.shiftRingTo(ring));
         finish();
       }
-      const row=ring===50?ROAD_COGS:[...ROAD_COGS].reverse();
+      const row=ring===50?cogs:[...cogs].reverse();
       for(const cog of row){
         if(cog!==g.teeth){
           assert.ok(drive.shiftTo(cog));
@@ -95,9 +98,9 @@ async function exercise(detail) {
     verify(34,11);
     assert.ok(drive.shiftRingTo(50));
     finish();
-    assert.ok(drive.shiftTo(34));
+    assert.ok(drive.shiftTo(max));
     assert.equal(finish(),11);
-    verify(50,34);
+    verify(50,max);
     assert.ok(maxError<.0015 && maxJump<.12,JSON.stringify({maxError,maxJump}));
     const saved=pins();
     draw(releaseEnd);
@@ -113,7 +116,7 @@ async function exercise(detail) {
     assert.match(drive.symptom,/打齿/);
     tune();
     near(pulley().distanceTo(original),0);
-    verify(50,34);
+    verify(50,max);
     for(const ring of ROAD_RINGS){
       assert.ok(drive.restoreGear(ring,17));
       tune({barrelTurns:-1.5});
@@ -133,7 +136,7 @@ async function exercise(detail) {
     if(full && detail==="low"){
       // At mid-shift the strand rises above the larger ring. Check the
       // clamp, both links, both cage bridges and the rest of the bike.
-      for(const from of ROAD_RINGS)for(const cog of [34,21,11]){
+      for(const from of ROAD_RINGS)for(const cog of [max,cogs[4],11]){
         assert.ok(drive.restoreGear(from,cog));
         draw();
         const to=from===50?34:50;
@@ -147,17 +150,18 @@ async function exercise(detail) {
         assert.equal(g.ring,to);
       }
     }
-    console.log({detail,steps,frames,maxError,maxJump,frontSamples});
+    console.log({detail,max,steps,frames,maxError,maxJump,frontSamples});
   } finally { b.close(); }
 }
 // Optional slow pass checks entry and exit at each tooth count. The middle
 // of the hand-off runs above both sprockets and is covered by the pitch test.
-async function sweepRear() {
-  const b=await bike(roadSelection), drive=b.body.drive;
+async function sweepRear(selection) {
+  const cogs=roadCogs(selection);
+  const b=await bike(selection), drive=b.body.drive;
   let rearSamples=0;
   try {
     for(const ring of ROAD_RINGS){
-      for(const row of [ROAD_COGS,[...ROAD_COGS].reverse()]){
+      for(const row of [cogs,[...cogs].reverse()]){
         for(const [i,from] of row.slice(0,-1).entries()){
           const to=row[i+1];
           assert.ok(drive.restoreGear(ring,from));
@@ -182,7 +186,12 @@ async function sweepRear() {
 }
 
 try {
-  await exercise("low");
-  if(process.argv.includes("--sweep"))await sweepRear();
-  if(full)await exercise("high");
+  assert.deepEqual(roadCogs(roadSelection),ROAD_COGS);
+  for(const max of roadOptions["road.cassette"]){
+    const selection={...roadSelection,"road.cassette":String(max)};
+    assert.equal(roadCogs(selection)[0],max);
+    await exercise("low",selection);
+    if(process.argv.includes("--sweep"))await sweepRear(selection);
+    if(full)await exercise("high",selection);
+  }
 } finally { await vite.close(); }

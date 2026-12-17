@@ -127,3 +127,48 @@
  .u3 .iv-bikes button{font-size:14px;padding:5px 11px}
  .u3 .u2-meta:has(.iv-bikes) .u2-notice{min-height:0}
 }
+.iv-road-build{display:grid;gap:9px;min-width:0;font-variant-numeric:tabular-nums}
+.iv-build-title,.iv-kit-presets,.iv-kit-options,.iv-build-actions,.iv-build-stats{
+ display:flex;align-items:center;gap:5px;min-width:0
+}
+.iv-build-title{justify-content:space-between}
+.iv-build-title span,.iv-build-stats output{color:var(--blue);font-weight:650;font-size:14px}
+.iv-panel .iv-road-build :is(.iv-kit-presets,.iv-kit-options,.iv-build-actions) button{
+ flex:1 1 0;min-width:0;padding:6px 1px;min-height:40px;justify-content:center;white-space:nowrap
+}
+.iv-panel .iv-kit-presets button{background:#152831;font-size:13px}
+.iv-panel .iv-road-build .iv-kit-options .iv-kit-inspect{
+ flex:0 0 85px;justify-content:flex-start;gap:4px;background:none;border-color:transparent;font-size:13px
+}
+.iv-panel .iv-kit-inspect svg{color:var(--blue)}
+.iv-panel .iv-kit-inspect small{font-size:11px}
+.iv-build-stats{border-top:1px solid var(--edge);padding-top:8px;justify-content:space-between}
+.iv-build-stats div{display:grid}
+.iv-build-stats button{padding-inline:12px}
+.iv-build-actions{position:sticky;bottom:0;background:#111d27;padding-block:4px;z-index:1}
+.iv-panel .iv-road-build .iv-build-actions .u2-primary{flex-grow:1.4}
+.iv-panel .iv-road-build .iv-road-kit{border-top:1px solid var(--edge);padding-top:10px}
+@media(max-width:380px){
+ .iv-panel .iv-road-build .iv-kit-options .iv-kit-inspect{flex-basis:68px;gap:2px}
+ .iv-kit-inspect svg{display:none}
+ .iv-panel .iv-road-build button{font-size:12px}
+}
+@media(max-width:760px){
+ .u3:not([data-full=true]) .u2-space:has(.iv-road-build){
+   grid-template-rows:minmax(190px,1fr) clamp(285px,48dvh,455px)
+ }
+ .u3:not([data-full=true]):has(.iv-road-build){
+   grid-template-rows:auto auto minmax(calc(190px + clamp(285px,48dvh,455px)),1fr)
+ }
+ .u3 .u2-sheet:has(.iv-road-build){scroll-padding-bottom:62px;padding-bottom:0}
+ .iv-build-actions{padding-bottom:calc(7px + env(safe-area-inset-bottom));background:#171e28}
+ .u3 .u2-sheet:has(.iv-road-build)>.u3-heading{margin:0}
+ .iv-panel:has(.iv-road-build),.iv-road-build{gap:5px}
+ .iv-panel:has(.iv-road-build) .iv-tabs{padding-bottom:4px}
+ .iv-panel:has(.iv-road-build) .iv-tabs button{flex-direction:row;min-height:38px;padding:4px 0;gap:3px}
+ .iv-panel:has(.iv-road-build) .iv-tabs svg{width:15px;height:15px}
+ .iv-build-title h3{font-size:14px}
+ .iv-build-title span{font-size:12px}
+ .iv-panel .iv-road-build .iv-kit-presets button{min-height:36px}
+ .iv-panel .iv-road-build .iv-kit-options button{min-height:38px}
+}

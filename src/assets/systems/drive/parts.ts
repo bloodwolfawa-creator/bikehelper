@@ -1,5 +1,5 @@
 import { ROAD_RINGS } from "../../../data/road";
-import { roadLoop } from "../../../engine/variants/drivetrainRoad";
+import type { RoadKit } from "../../../engine/variants/drivetrainRoad";
 import { Box3, Mesh, MeshStandardMaterial, type Object3D } from "three";
 import type { AssemblyPart } from "../../../data/assembly";
 import type { Vec3 } from "../../../data/schema";
@@ -53,7 +53,7 @@ function hardware(id:string,single:boolean){
 
 // The drive owns only its installed pieces. Build the selected cassette,
 // links and derailleur directly, once, in the same coordinate system.
-export function buildParts(parts:AssemblyPart[],width:number,s:Solids,bind:(u:Unit)=>void,road=false){
+export function buildParts(parts:AssemblyPart[],width:number,s:Solids,bind:(u:Unit)=>void,road?:RoadKit){
   const units:Unit[]=[];
   const ring=road?ROAD_RINGS[0]:chainringTeeth(parts),single=parts.some(p=>p.partId==="single_speed_cog");
   for(const part of parts){
@@ -82,7 +82,7 @@ export function buildParts(parts:AssemblyPart[],width:number,s:Solids,bind:(u:Un
       }
       case "chain_tensioner":add(tensioner(s,width),[-.22,-.27,.34],[0,0,0],true);break;
       case "chain_1x":case "chain_12s":
-        for(const mesh of buildChain({id,z:CHAIN_Z,pitch:CHAIN_PITCH,circles:road?roadLoop():mountedLoop(ring,single)}))
+        for(const mesh of buildChain({id,z:CHAIN_Z,pitch:CHAIN_PITCH,circles:road?.path??mountedLoop(ring,single)}))
           add(mesh,[0,0,.46],[0,0,0]);
         break;
       default:{

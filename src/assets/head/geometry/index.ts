@@ -1,4 +1,5 @@
 import { Box3, Group, Matrix4, Mesh, MeshStandardMaterial, type Object3D } from 'three'
+import { roadBar } from '../../../data/road'
 import { AssemblyResolver, defaultSelection } from '../../../data/assembly'
 import { HEAD, CROWN, FRONT_AXLE } from '../../../engine/frameDatums'
 import { release, type Unit } from '../../../engine/sceneTypes'
@@ -55,7 +56,8 @@ export async function createHead(detail:Detail|'builtin'='high', selection=defau
   }
   const fork = resolve(hosts.fork)
   const road=selection["bike.type"]==="road"
-  const {pieces,seat} = compact ? compactCockpit(fork.variantId!,road) : sculpt(detail==='low',fork.variantId,road)
+  const barWidth=roadBar(selection)
+  const {pieces,seat} = compact ? compactCockpit(fork.variantId!,road,barWidth) : sculpt(detail==='low',fork.variantId,road,barWidth)
   const rigid = fork.variantId==='rigid_carbon_fork'
   const id = (key:string) => hosts[key]?resolve(hosts[key]).partId:'g1.'+key
   const nodes:NodeBinding[] = [], units:Unit[] = [], anchors:Part[] = []
@@ -101,6 +103,7 @@ export async function createHead(detail:Detail|'builtin'='high', selection=defau
     labels[partId]=road && key==='bar'?'公路弯把与把带':key==='fork'?fork.nameZh:rigid && key.startsWith('leg')?(key==='legL'?'左叉腿':'右叉腿'):names[key]
     keys[key]=partId
     anchors.push({partId,parentId,assembly:host.systemId,slotId:host.slotId,variantId:host.variantId??null,
+      ...(road && key==='bar' && {barWidth}),
       space:'bike',local:local.toArray(),rest:local.toArray(),world:world.toArray(),pivotLocal:[0,0,0],
       axisLocal:axis,mates:[],dependsOn:parentId?[parentId]:[],
       visibleBox:{min:box.min.toArray(),max:box.max.toArray()},

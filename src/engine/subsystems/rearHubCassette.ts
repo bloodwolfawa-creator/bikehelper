@@ -1,4 +1,4 @@
-import { isRoad,ROAD_COGS } from "../../data/road";
+import { isRoad,roadCogs } from "../../data/road";
 import * as T from "three";
 import type { Vec3 } from "../../data/schema";
 import { slotVariantIds } from "../../data/v2-ids";
@@ -359,7 +359,7 @@ detail(
   "11 速 11–51T：最大齿片朝向辐条一侧，最小齿片与锁环在外侧。",
   [0, 0, -1.55],
   (f,selection) => {
-    const teeth = isRoad(selection)?ROAD_COGS:[51, 45, 38, 32, 28, 24, 21, 18, 15, 13, 11];
+    const teeth = isRoad(selection)?roadCogs(selection):[51, 45, 38, 32, 28, 24, 21, 18, 15, 13, 11];
     teeth.forEach((count, i) => {
       const radius = count * 0.0202,
         shape = new T.Shape(),

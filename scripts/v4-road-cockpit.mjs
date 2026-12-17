@@ -6,7 +6,7 @@ const vite=await createServer({server:{middlewareMode:true,ws:false,watch:null},
   optimizeDeps:{noDiscovery:true,include:[]}});
 const load=id=>vite.ssrLoadModule("/src/"+id+".ts");
 try {
-  const {roadSelection:selection}=await load("data/road");
+  const {roadSelection,roadOptions,roadBar}=await load("data/road");
   const {openSlot}=await load("v4/head/model");
   const {loadBody}=await load("v4/integration/body");
   const {planBike}=await load("v4/integration/plan");
@@ -17,14 +17,19 @@ try {
   const {AXLE_Y,FRONT_X,RIM,mm}=await load("engine/frameDatums");
   const {roadShiftPaddles}=await load("v4/integration/controlLines");
   const p=new Vector3();
-  for(const detail of ["low","high","builtin"]){
-    const slot=openSlot(selection["slot.fork"],{x:0,y:0,width:1200,height:750},detail==="builtin"?"both":"",true);
+  const spans=new Map();
+  for(const detail of ["low","high","builtin"])for(const width of roadOptions["road.bar"]){
+    const selection={...roadSelection,"road.bar":String(width)};
+    const slot=openSlot(selection["slot.fork"],{x:0,y:0,width:1200,height:750},detail==="builtin"?"both":"",true,roadBar(selection));
     const choice=await slot.select(detail==="builtin"?"low":detail);
     assert.equal(choice.detail,detail,choice.failures.join());
     const head=choice.model;
     const bar=head.units.find(u=>u.id==="handlebar_grips");
     const size=bar.box.getSize(p);
-    assert.ok(size.z>=1 && size.z<1.2 && size.y>.34 && size.x>(detail==="builtin"?.35:.36),"drop-bar envelope "+size.toArray());
+    const extra=mm(width-400);
+    assert.ok(size.z-extra>=1 && size.z-extra<1.2 && size.y>.34 && size.x>(detail==="builtin"?.35:.36),"drop-bar envelope "+size.toArray());
+    if(!spans.has(detail))spans.set(detail,size.z-extra);
+    assert.ok(Math.abs(size.z-extra-spans.get(detail))<.001,"drop ends move with nominal width");
     for(const mesh of bar.mesh.children)assert.equal(head.pick(mesh),bar.id);
     const w=mm(15),centre=RIM+w;
     let clearance=Infinity;
@@ -39,7 +44,7 @@ try {
       }
     }
     if(detail!=="builtin")assert.ok(clearance>.01,"tyre clearance "+clearance);
-    console.log("road head",detail,detail==="builtin"?"fallback":"tyre clearance "+clearance);
+    console.log("road head",width,detail,detail==="builtin"?"fallback":"tyre clearance "+clearance);
     const body=await loadBody({...selection},new AbortController().signal,head,detail==="high"?"high":"low");
     const hoses=new Hoses(),scene=new Scene();
     try{
@@ -47,8 +52,12 @@ try {
       const lever="brake_levers_hoses", sides=[lever,lever+"/left"];
       const controls=["control/shifter_cable","control/shifter_left_cable"];
       const byId=k=>body.items.find(i=>i.anchor.partId===k);
-      for(const id of controls){
-        const item=byId(id);
+      for(const [i,id] of controls.entries()){
+        const item=byId(id),sign=i===0?1:-1;
+        for(const [part,z] of [[id,.438],[sides[i],.479],[sides[i]+"/blade",.466]]){
+          const actual=byId(part).unit.origin[2];
+          assert.ok(Math.abs(sign*actual-z-extra/2)<1e-7,part+" offset "+actual);
+        }
         assert.equal(body.pick(item.unit.mesh),item.unit.id);
         assert.ok(item.unit.origin[0]>1.15,"paddle on road hood");
         const zoom=planBike({...head.frame,level:"local",progress:.7},body,item.unit.id);
@@ -77,6 +86,9 @@ try {
             const id=key+"/blade";
             const blade=byId(id).unit.mesh.children[0];
             assert.equal(body.pick(blade),id);
+            const onBar=world.get("handlebar_grips").clone().invert().multiply(world.get(key));
+            const expected=(key===lever?1:-1)*(.479+extra/2);
+            assert.ok(Math.abs(onBar.elements[14]-expected)<1e-6,"lever attached during steering");
             const relative=world.get(key).clone().invert().multiply(world.get(id));
             const back=relative.elements[4];
             assert.ok(Math.abs(back-Math.sin(.3*pull))<1e-6,"blade swing "+back);

@@ -50,11 +50,11 @@ export function roadSurface(sections:number[][],high:boolean,point:(t:number,u:n
   return {mesh,at}
 }
 
-function pathFor(sign:number) {
-  const p=(x:number,y:number,z:number)=>vector([x,HEAD[1]+y,sign*z]);
-  const { band }=roadControls(sign);
+function pathFor(sign:number,barWidth:number) {
+  const { band,offset }=roadControls(sign,barWidth);
+  const p=(x:number,y:number,z:number)=>vector([x,HEAD[1]+y,sign*(z+offset)]);
   return new T.CatmullRomCurve3([
-    p(.89,.19,.248),p(.892,.19,.337),p(.905,.187,.409),
+    vector([.89,HEAD[1]+.19,sign*.248]),p(.892,.19,.337),p(.905,.187,.409),
     p(.946,.178,.451),p(1.004,.171,.468),p(1.042,.154,.476),
     vector(band),p(1.068,.080,.482),p(1.070,.025,.487),
     p(1.047,-.024,.494),p(.991,-.072,.5),p(.912,-.097,.506),
@@ -74,8 +74,8 @@ function top(sign:number,z0:number,z1:number,sections:number[][]){
   return align(g,new T.Vector3(.89,HEAD[1]+.19,sign*(z0+z1)/2),new T.Vector3(0,0,-sign));
 }
 
-export function drops(sign:number,low:boolean){
-  const path=pathFor(sign);
+export function drops(sign:number,low:boolean,barWidth:number){
+  const path=pathFor(sign,barWidth);
   const sides=low?18:28;
   const core=new T.TubeGeometry(path,low?70:112,.034,sides);
   const end=path.getPoint(1),d=path.getTangent(1);
@@ -103,10 +103,10 @@ export function drops(sign:number,low:boolean){
   };
 }
 
-export function compactDrop(sign:number) {
+export function compactDrop(sign:number,barWidth:number) {
   return {
     top:align(new T.CylinderGeometry(.028,.036,.074,12),
       new T.Vector3(.89,HEAD[1]+.19,sign*.215),new T.Vector3(0,0,sign)),
-    grip:new T.TubeGeometry(pathFor(sign),28,.034,10)
+    grip:new T.TubeGeometry(pathFor(sign,barWidth),28,.034,10)
   };
 }

@@ -5,7 +5,7 @@ import type { Part } from "../../v4/foundation/contracts";
 import { tolerance } from "../../v4/foundation/head";
 import { rearSupport } from "../brake/bind";
 
-type Anchor = Part & { integrated?:boolean; role?: string; existingPartId?: string; side?: string; wheel?: string };
+type Anchor = Part & { barWidth?:number; integrated?:boolean; role?: string; existingPartId?: string; side?: string; wheel?: string };
 type Parts = ReadonlyMap<string, Anchor>;
 export const leverIds = ["brake_levers_hoses", "brake_levers_mechanical"] as const;
 const calipers = ["brake_caliper_front", "brake_caliper_mechanical_front"];
@@ -100,7 +100,7 @@ export function brakeSupports(parts: Parts, fork: Part, mount: Part | null) {
       const parent = parts.get(parentId);
       return !!parent && attached(p, parent);
     }
-    const road = !cable && parts.get(handle)?.integrated ? roadControls(sign) : null;
+    const road = !cable && parts.get(handle)?.integrated ? roadControls(sign,parts.get("handlebar_grips")?.barWidth) : null;
     const tangent = road?.tangent ?? new Vector3(-.025, .008, sign * .063).normalize().toArray();
     const [hx,hy,hz] = road?.band ?? [.84,HEAD[1]+.236,sign*.425];
     if (!matches(handle, "lever", "handlebar_grips") ||

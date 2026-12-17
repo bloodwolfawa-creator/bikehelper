@@ -1,4 +1,4 @@
-import { isRoad, roadPart } from "../../data/road";
+import { isRoad, roadPart, roadBar } from "../../data/road";
 import { readTuning } from "../../rideTuning";
 import { AXLE_Y, BB, CHAIN_Z, REAR_X, CROWN, HEAD, FRONT_X } from "../../engine/frameDatums";
 import type { FrontPose } from "../../motion/steer";
@@ -74,6 +74,11 @@ export class Bike extends Stage {
     const next=garageSelection(slots??useView.getState().slotSelection);
     if(!next || this.disposed || this.shifting)return;
     if(!this.original)this.original=this.snapshot();
+    else if(isRoad(next)){
+      // Preserve the inspection angle while comparing different road parts.
+      Object.assign(this.original,{facing:this.facing,camera:this.frame.camera,
+        eye:this.camera.position.toArray(),target:this.target.toArray()});
+    }
     this.preview=slots?next:undefined;
     const saved=this.original;
     this.initial=slots?{...saved,pressure:undefined,inspection:undefined}:saved;
@@ -106,6 +111,7 @@ export class Bike extends Stage {
   front:FrontPose={angleDeg:0,compressionMm:0};
   motion?:Motion;
   private flight=new ScopeFlight();
+  private overview?:{key:string;pose:ReturnType<ReturnType<typeof createRideFit>>};
   get actual(){return this.motion?.actual??this.front}
   // Built-in fallback has no separate steering stack. Never queue a target
   // that would be applied unexpectedly on a later switch to a full model.
@@ -215,7 +221,7 @@ export class Bike extends Stage {
     this.pending?.clear();
     const query=new URLSearchParams(location.search);
     const selection:Record<string,string>={...(this.preview??useView.getState().slotSelection),"slot.fork":fork,"slot.wheelset":wheelset};
-    const slot=this.pending=openSlot(fork,this.layout.safeArea,query.has("test")?query.get("fail")||"":"",isRoad(selection));
+    const slot=this.pending=openSlot(fork,this.layout.safeArea,query.has("test")?query.get("fail")||"":"",isRoad(selection),roadBar(selection));
     try{
       const level=this.frame?.level??this.initial?.level??"assembly";
       const choice=await slot.select(level==="assembly"?"low":"high");
@@ -253,15 +259,18 @@ export class Bike extends Stage {
       this.detail=choice.detail;
       this.failures=choice.failures;
       this.parts=[...parts.filter(p=>p.partId!=="frame_main" && !p.partId.startsWith("brake_levers")),...this.body.parts];
-      if(isRoad(selection))this.parts=this.parts.map(p=>({...p,...roadPart(p.partId)}));
+      if(isRoad(selection))this.parts=this.parts.map(p=>({...p,...roadPart(p.partId,selection)}));
       this.attach(choice.model,next.frame);
       this.paint.mount(this.scene,this.body,this.model);
       this.inspect.mount(this,this.body);
       if(retained?.inspection)this.inspect.restore(retained.inspection);
       if(retained?.cadence)body.drive.setCadence(retained.cadence);
       if(retained?.teeth && body.drive.gearing){
-        if(!body.drive.restoreGear(retained.ring??body.drive.gearing.ring,retained.teeth))
-          body.drive.setTeeth(retained.teeth);
+        const wanted=retained.teeth;
+        const nearest=isRoad(selection)?body.drive.gearing.options.reduce((a,b)=>
+          Math.abs(a-wanted)<=Math.abs(b-wanted)?a:b):wanted;
+        if(!body.drive.restoreGear(retained.ring??body.drive.gearing.ring,nearest))
+          body.drive.setTeeth(nearest);
       }
       if(tune.drivetrain_shift)body.drive.setTuning(tune.drivetrain_shift);
       const initial=this.initial;
@@ -307,8 +316,10 @@ export class Bike extends Stage {
     this.layoutChanged(report);
     this.mounting=false;
     this.render();
+    this.change();
   }
   override detach(){
+    this.overview=undefined;
     this.inspect.dispose();
     this.paint.release();
     this.hoses.release();
@@ -324,24 +335,52 @@ export class Bike extends Stage {
     this.openingPanel=true;
     try{open()}finally{this.openingPanel=false}
   }
+  private fitView(plan:ReturnType<typeof planBike>,frame:Interaction,world:ReadonlyMap<string,Matrix4>){
+    if(frame.camera!=="auto")return;
+    const {canvas,safeArea,occlusions}=this.layout;
+    const {fov,near,far}=this.camera;
+    const direction=this.facing==="auto"?undefined:views[this.facing];
+    const lens={...canvas,fov,near,far,direction,margin:14};
+    // Fit the installed bike once, independent of wheel phase, pedalling,
+    // shifting or brake chatter. A new model invalidates this in detach().
+    if(frame.level==="assembly"&&!frame.progress&&!this.inspect.detached){
+      const key=JSON.stringify([canvas.width,canvas.height,safeArea,occlusions,this.facing,fov,near,far]);
+      if(this.overview?.key===key)return this.overview.pose;
+      const rest=new Map(frame.anchors.map(a=>[a.partId,new Matrix4().fromArray(a.world)]));
+      const pose=createRideFit(lens,plan,this.selected)(frame,rest);
+      this.overview={key,pose};
+      return pose;
+    }
+    // During disassembly the tyre travels with its axle. Its square
+    // bounding box must not inherit the wheel's frozen spin angle.
+    let fitWorld=world;
+    if(frame.level==="assembly"){
+      const wheels=this.body!.wheels.anchors;
+      const stable=new Map(world);
+      for(const a of wheels){
+        if(a.role!=="body"&&a.role!=="tyre")continue;
+        const mount=wheels.find(p=>p.wheel===a.wheel&&p.role==="mount")!;
+        stable.set(a.partId,world.get(mount.partId)!.clone().copyPosition(world.get(a.partId)!));
+      }
+      fitWorld=stable;
+    }
+    return createRideFit(lens,plan,this.selected,this.chainBounds(world))(frame,fitWorld);
+  }
   override draw(){
     if(!this.body || !this.layout || !this.studio || !this.motion || this.disposed)return;
-    const {safeArea,occlusions,canvas}=this.layout;
+    const {safeArea,occlusions}=this.layout;
     if(safeArea.width<=32 || safeArea.height<=32)return;
     const f=this.frame;
     Object.assign(f,{safeArea,occlusions});
     const plan=planBike(f,this.body,this.selected);
     const {frame,visible,focus,offsets,muted}=plan;
     this.focus=focus;
-    const {fov,near,far}=this.camera;
-    const direction=this.facing==="auto"?undefined:views[this.facing];
     const symptom=this.motion.symptom;
     const sample=this.motion.sample(frame,offsets,this.elapsed,this.riding,this.front,this.parking || !!this.pending,this.parking || this.returning ? .25 : 1,this.coasting);
     this.elapsed=0;
     const {world,paused}=compose(sample.presented,{explode:()=>sample.explode,motion:sample.motion});
     if(!f.progress)this.inspect.shift(world);
-    const camera=sample.presented.camera==="auto" ?
-      createRideFit({...canvas,fov,near,far,direction,margin:14},plan,this.selected,this.chainBounds(world))(sample.presented,world) : undefined;
+    const camera=this.fitView(plan,sample.presented,world);
     this.hoses.update(this.scene,this.body,world,!f.progress && f.level==="assembly" &&
       !this.inspect.detached && !this.inspect.ids.some(key=>this.inspect.get(key).hidden));
     this.paused=paused;
@@ -398,7 +437,7 @@ export class Bike extends Stage {
     const drive=this.body?.drive;
     const options=drive?.gearing?.options;
     if(teeth&&options?.length){
-      // The bench has 11 sprockets. Pick the closest available tooth count on a 12s kit.
+      // A mountain training cassette can have fewer sprockets than its installed kit.
       drive!.setTeeth(options.reduce((a,b)=>Math.abs(a-teeth)<=Math.abs(b-teeth)?a:b));
     }
     if(!this.riding)this.toggleDrive();

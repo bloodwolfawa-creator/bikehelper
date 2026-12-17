@@ -1,3 +1,4 @@
+import { roadIdentity } from "../../data/road";
 import { AssemblyResolver, SwappableSlotRegistry } from "../../data/assembly";
 import { baseParts } from "../../data/catalog";
 import { mechanicalGuides } from "../../data/knowledge";
@@ -30,7 +31,7 @@ export function unavailable(message: string) {
 export type Failure = ReturnType<typeof unavailable>;
 
 export function configId(slots: Selection) {
-  return (slots["bike.type"]==="road"?"road/":"")+SwappableSlotRegistry.map(s => slots[s.slotId]).join("/");
+  return roadIdentity(slots)+SwappableSlotRegistry.map(s => slots[s.slotId]).join("/");
 }
 
 // Reject incomplete selections before AssemblyResolver can fill defaults.

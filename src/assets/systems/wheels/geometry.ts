@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { ROAD_WIDTH } from '../../../data/road'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RIM, TIRE, REAR_HALF_WIDTH, QR_REAR_HALF_WIDTH, CHAIN_Z, mm } from '../../../engine/frameDatums'
 
@@ -35,9 +34,8 @@ function along(g:Geo, a:T.Vector3, b:T.Vector3) {
 // Inner band with a radial opening. Build on an unwrapped cylinder and map
 // tangential arc / axial depth / band height to the wheel XY plane.
 // Use short quads away from the valve to avoid long chords across the wheel.
-const roadDepth=mm(45)
-function band(r:number, hole:number, n:number, road:boolean) {
-  const ri=r-(road?roadDepth:.034), ro=r, w=.03, d=.024
+function band(r:number, hole:number, n:number, road:boolean, depth:number) {
+  const ri=r-depth, ro=r, w=.03, d=.024
   const steps=road?6:1
   const width=(t:number)=>road?.021+.013*Math.sin(t*Math.PI*.6):w
   const patch = new T.Shape()
@@ -143,8 +141,7 @@ function tyre(qr:boolean,tubeless:boolean,high:boolean,emit:Emit,rear:boolean){
   emit('tyre','tread','knob',batch(knobs))
 }
 
-function valve(r:number,tubeless:boolean,n:number,emit:Emit,road:boolean){
-  const bed=r-(road?roadDepth-.034:0)
+function valve(r:number,tubeless:boolean,n:number,emit:Emit,bed:number){
   const tip=bed-(tubeless? .078:.068)
   if(!tubeless){
     emit('body','tube-valve','alloy',new T.CylinderGeometry(.009,.009,.06,n).translate(0,tip+.03,0))
@@ -223,12 +220,14 @@ function rearHub(half:number,bore:number,high:boolean,emit:Emit){
 
 // A narrow road casing returns to the bead under a continuous slick crown.
 // The two profiles meet on the same edge, with no overlaid torus or lugs.
-function roadTyre(r:number,high:boolean,emit:Emit){
-  const n=high?192:96, tube=mm(ROAD_WIDTH/2)
+function roadTyre(r:number,high:boolean,emit:Emit,width:number){
+  const n=high?192:96, tube=mm(width/2)
+  // The same bead seats all widths. Taper a narrow sidewall before the rim.
+  const flank=Math.min(.035,tube*.98), heel=(flank+.029)/2
   const profile=(a:number)=>new T.Vector2(r+tube*(1+Math.cos(a)),tube*Math.sin(a))
   const crown=Array.from({length:13},(_,i)=>profile((i-6)*.155))
   const wall=[crown[12],profile(1.16),profile(1.37),profile(Math.PI/2),
-    new T.Vector2(r+.019,.035),new T.Vector2(r+.004,.032),new T.Vector2(r,.029)]
+    new T.Vector2(r+.019,flank),new T.Vector2(r+.004,heel),new T.Vector2(r,.029)]
   const sides=[...wall,...wall.slice().reverse().map(p=>new T.Vector2(p.x,-p.y))]
   emit('tyre','casing','rubber',new T.LatheGeometry(sides,n).rotateX(Math.PI/2))
   emit('tyre','tread','knob',new T.LatheGeometry(crown,n).rotateX(Math.PI/2))
@@ -236,7 +235,7 @@ function roadTyre(r:number,high:boolean,emit:Emit){
 
 // Short slanted race stripes move with the rim and its truing deformation.
 // Keep them in the same batch as the protective outer lip on each side.
-function roadLip(r:number,n:number){
+function roadLip(r:number,n:number,roadDepth:number){
   const ink=(g:Geo,color:string)=>{
     const rgb=new T.Color(color),data=new Float32Array(g.attributes.position.count*3)
     for(let i=0;i<data.length;i+=3)rgb.toArray(data,i)
@@ -260,26 +259,29 @@ function roadLip(r:number,n:number){
   return batch(parts)
 }
 
-export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,emit:Emit,road=false){
+export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,emit:Emit,road?:{rim:number,width:number}){
   const n=high?48:16
+  const depth=road?mm(road.rim):.034
   const r=RIM*(qr?584/622:1)
   const half=qr?(front? .163:QR_REAR_HALF_WIDTH+.012):(front? .14:REAR_HALF_WIDTH)
   const shaft=qr? .011:front?mm(15/2):.038/2
   const drive=!front
   const z=(g:Geo)=>g.rotateX(Math.PI/2)
-  emit('body','rim','dark',band(r,.011,high?192:96,road))
+  emit('body','rim','dark',band(r,.011,high?192:96,!!road,depth))
   for(const side of [-1,1]){
-    const lip=road?roadLip(r,high?192:96):z(lathe([[r-.021,.03],[r,.03],[r,.031],[r-.004,.034],[r-.018,.034]],high?192:96))
+    const lip=road?roadLip(r,high?192:96,depth):z(lathe([[r-.021,.03],[r,.03],[r,.031],[r-.004,.034],[r-.018,.034]],high?192:96))
     emit('body',side<0?'left-lip':'right-lip',road?'rimAccent':'oxide',lip.rotateY(side<0?Math.PI:0))
     const face=flangeZ(drive,side)
     emit('body',side<0?'left-flange':'right-flange','dark',
       z(sleeve(face-.01,face,.075,.038,n)).rotateY(side<0?Math.PI:0))
   }
-  const spokeRadius=road?r-roadDepth+.034:r
-  spokes(spokeRadius,qr,high,emit,drive,road)
-  if(road)roadTyre(r,high,emit)
+  // Translate the nipple and valve assembly together with the inner rim
+  // wall. The truing solver uses the same lacing reference as the mesh.
+  const spokeRadius=road?r-depth+.034:r
+  spokes(spokeRadius,qr,high,emit,drive,!!road)
+  if(road)roadTyre(r,high,emit,road.width)
   else tyre(qr,tubeless,high,emit,drive)
-  valve(r,tubeless,n,emit,road)
+  valve(r,tubeless,n,emit,spokeRadius)
   const bore=shaft+.0015
   if(drive && qr){
     // QR cone springs and the fixed sleeve retain their axial stations.

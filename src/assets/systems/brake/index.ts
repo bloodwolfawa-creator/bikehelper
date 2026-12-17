@@ -19,7 +19,7 @@ const palette:Record<string,[string,number,number]>={
   copper:['#b27543',.56,.42],friction:['#554943',.18,.74],rubber:['#222932',.04,.66]
 }
 const matrix=(p:Vec3)=>new T.Matrix4().makeTranslation(...p).toArray()
-export function createBrakes(variantId:Variant=variants[0],quality:'high'|'low'='high',road=false){
+export function createBrakes(variantId:Variant=variants[0],quality:'high'|'low'='high',road=false,barWidth=400){
   if(!variants.includes(variantId)||!['high','low'].includes(quality))throw Error('Unknown brake configuration')
   const root=new T.Group(),anchors:Binding[]=[],units:Unit[]=[],nodes:Asset['nodes']=[]
   const hosts:{id:string,host:string,role:string}[]=[]
@@ -56,7 +56,7 @@ export function createBrakes(variantId:Variant=variants[0],quality:'high'|'low'=
         mesh.add(m)
         nodes.push({path:partId+'/'+name,partId,slots:[slot]})
       }
-    },road)
+    },road,barWidth)
     const mate=(a:string,b:string)=>{
       anchors.find(x=>x.partId===a)!.mates.push(b)
       anchors.find(x=>x.partId===b)!.mates.push(a)

@@ -15,7 +15,7 @@ import { seatedShape, toothSeats, toothWidth } from "../sprockets";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
 import type { Unit } from "../sceneTypes";
-import { ROAD_CLAMP_RISE, roadRings } from "./drivetrainRoad";
+import { ROAD_CLAMP_RISE, roadRings, type RoadKit } from "./drivetrainRoad";
 
 const { alloy, steel, graphite, rubber, brass, bright } = palette;
 
@@ -65,10 +65,10 @@ function bake(
 }
 
 /* --- 36/26T double crankset ------------------------------------------------- */
-function crankset2x(id: string,road:boolean): Unit {
+function crankset2x(id: string,road?:RoadKit): Unit {
   const f = new Fabricator();
   const ringZ = CHAIN_Z, smallZ = ringZ - RING_SPACING, boltR = .079;
-  if(road)roadRings(f,RING_SPACING);
+  if(road)roadRings(f,RING_SPACING,road);
   else mountainRings(f,ringZ,smallZ,boltR);
   // Spindle boss that carries the drive-side crank arm out to its own plane.
   f.rod([BB[0], BB[1], smallZ - 0.006], [BB[0], BB[1], 0.15], 0.032, graphite);
@@ -511,9 +511,9 @@ function shifterLeft(id: string): Unit {
   return bake(id, f, partMaterial("derailleurBody"));
 }
 
-export function crankset2xBuilder(part:AssemblyPart,_assembly:readonly AssemblyPart[],road=false){
+export function crankset2xBuilder(part:AssemblyPart,_assembly:readonly AssemblyPart[],road?:RoadKit){
   if (part.partId === "crankset_2x") return [crankset2x(part.partId,road)];
-  if (part.partId === "front_derailleur") return [frontDerailleur(part.partId,road)];
+  if (part.partId === "front_derailleur") return [frontDerailleur(part.partId,!!road)];
   if (part.partId === "shifter_left_cable") return [shifterLeft(part.partId)];
   // The bottom bracket and the pedals come from the base recipe unchanged.
   return undefined;

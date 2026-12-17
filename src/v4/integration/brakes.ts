@@ -1,4 +1,5 @@
 import { createBrakes, variants, type Binding } from "../../assets/systems/brake";
+import { roadBar } from "../../data/road";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Item } from "./systems";
 
@@ -11,7 +12,7 @@ export const lever=(p:Binding)=>p.existingPartId.startsWith("brake_levers");
 export function brakeSet(selection:Record<string,string>,detail:"high"|"low",hosts:AssemblyPart[]){
   const variant=variants.find(v=>v===selection["slot.brakes"]);
   if(!variant)throw Error("Unknown brake variant");
-  const brakes=createBrakes(variant,detail,selection["bike.type"]==="road");
+  const brakes=createBrakes(variant,detail,selection["bike.type"]==="road",roadBar(selection));
   const anchors=brakes.anchors;
   const parts:AssemblyPart[]=[],items:Item[]=[];
   const map=new Map(anchors.map(p=>[p.partId,p]));

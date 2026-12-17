@@ -6,7 +6,7 @@ import type { Vec3 } from "../../../data/schema";
 
 // Independent emergency geometry. Requires neither the implicit surface
 // generator nor any fine-detail fastener, cockpit or fork mesh.
-export function compactCockpit(fork:string,road=false) {
+export function compactCockpit(fork:string,road=false,barWidth=400) {
   const v=(p:Vec3)=>new Vector3(...p);
   const y=new Vector3(0,1,0), z=new Vector3(0,0,1), x=new Vector3(1,0,0);
   const axis=v(HEAD).sub(v(CROWN)).normalize();
@@ -54,7 +54,7 @@ export function compactCockpit(fork:string,road=false) {
   rod("bar",mid,cross(mid,-.18),cross(mid,.18),.036,paint,z);
   for(const sign of [-1,1]){
     if(road){
-      const {top,grip}=compactDrop(sign);
+      const {top,grip}=compactDrop(sign,barWidth);
       put("bar",mid,new Mesh(top,paint),z);
       put("bar",mid,new Mesh(grip,rubber),z);
     }else{

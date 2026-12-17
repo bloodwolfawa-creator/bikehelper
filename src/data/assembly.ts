@@ -154,7 +154,7 @@ export function AssemblyResolver(
     ),
   );
   if(isRoad(selection))for(const part of resolved){
-    const spec=roadPart(part.partId);
+    const spec=roadPart(part.partId,selection);
     if(spec)Object.assign(part,spec);
   }
   return resolved;

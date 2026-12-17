@@ -1,6 +1,6 @@
 import * as T from "three";
-import { isRoad, ROAD_COGS, ROAD_RINGS } from "../../data/road";
-import { ROAD_GUIDE, ROAD_TENSION } from "../variants/drivetrainRoad";
+import { isRoad, roadCogs, ROAD_RINGS } from "../../data/road";
+import { roadKit, type RoadKit } from "../variants/drivetrainRoad";
 import { cage as buildCage, stack } from "../../assets/systems/drive/rear";
 import { Solids } from "../../assets/systems/drive/solids";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -58,9 +58,9 @@ const CHAIN = PREFIX + "chain";
    从外向内编号，0 = 最小飞轮。整车模型的飞轮数组则从最大飞轮开始。 */
 export const GEARS = [11, 13, 15, 18, 21, 24, 28, 32, 38, 45, 51] as const;
 export const LAST_GEAR = GEARS.length - 1;
-const roadGears = [...ROAD_COGS].reverse();
+const kitFor = (params:L2Params) => params._road ? roadKit(params._roadCassette) : undefined;
 export function gearsFor(params: L2Params): readonly number[] {
-  return params._road ? roadGears : GEARS;
+  return kitFor(params)?.gears ?? GEARS;
 }
 const RING_TEETH = 32;
 const PULLEY_TEETH = 11;
@@ -99,9 +99,6 @@ export const WIND_FAULT = 3;
    供物理读数与场景动画共用，保证数字与画面同源。 */
 const B_AXLE = new T.Vector3(...RD_B);
 const P_PIVOT = new T.Vector3(...RD_P);
-const ROAD_UPPER = new T.Vector3(...ROAD_GUIDE, CHAIN_Z);
-const ROAD_LOWER = new T.Vector3(...ROAD_TENSION, CHAIN_Z);
-const ROAD_TIP = pitchRadius(ROAD_COGS[0]) + 0.0035;
 const GUIDE = new T.Vector3(RD_GUIDE[0], RD_GUIDE[1], RD_CHAIN_PLANE_Z);
 const TENSION = new T.Vector3(RD_TENSION[0], RD_TENSION[1], RD_CHAIN_PLANE_Z);
 const LINK = RD_LINK_UP.clone().multiplyScalar(RD_LINK_LEN);
@@ -162,7 +159,7 @@ const acrossB = new T.Vector3();
  * 后拨姿态：B 螺钉把整个本体绕 B 销轴推开 bAngle，拉线再让平行四边形绕
  * across 轴摆过 swing，把 P 关节连同导板整体平移 travel。
  */
-function poseInto(out: Pose, bAngle: number, swing: number, road: boolean) {
+function poseInto(out: Pose, bAngle: number, swing: number, road?: RoadKit) {
   out.bAngle = bAngle;
   out.swing = swing;
   out.bQ.setFromAxisAngle(B_AXIS, bAngle);
@@ -171,13 +168,20 @@ function poseInto(out: Pose, bAngle: number, swing: number, road: boolean) {
   out.sQ.setFromAxisAngle(acrossB, swing);
   out.travel.copy(linkB).applyQuaternion(out.sQ).sub(linkB);
   out.pivot.copy(P_PIVOT).sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
-  out.guide.copy(road ? ROAD_UPPER : GUIDE).sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
-  out.tension.copy(road ? ROAD_LOWER : TENSION).sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
+  if (road) {
+    out.guide.set(...road.guide, CHAIN_Z);
+    out.tension.set(...road.tension, CHAIN_Z);
+  } else {
+    out.guide.copy(GUIDE);
+    out.tension.copy(TENSION);
+  }
+  out.guide.sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
+  out.tension.sub(B_AXLE).applyQuaternion(out.bQ).add(B_AXLE).add(out.travel);
   return out;
 }
 
 /** 求摆角，使导轮落在给定飞轮平面 z 上。guide.z 随 swing 单调递减。 */
-function solveSwing(targetZ: number, bAngle: number, road: boolean) {
+function solveSwing(targetZ: number, bAngle: number, road?: RoadKit) {
   let lo = -0.9,
     hi = 0.35;
   for (let i = 0; i < 30; i++) {
@@ -189,15 +193,15 @@ function solveSwing(targetZ: number, bAngle: number, road: boolean) {
 }
 
 /** 导轮在最大飞轮位时，与最大飞轮齿尖圆之间的间隙（mm）。 */
-function gapAt(bAngle: number, road = false) {
+function gapAt(bAngle: number, road?: RoadKit) {
   const target = road ? CHAIN_Z : RD_CHAIN_PLANE_Z;
   poseInto(scratchB, bAngle, solveSwing(target, bAngle, road), road);
   const reach = Math.hypot(scratchB.guide.x - rear, scratchB.guide.y - axle);
-  return (reach - (road ? ROAD_TIP : RD_COG_TIP) - RD_PULLEY_TIP) * TO_MM;
+  return (reach - (road?.tip ?? RD_COG_TIP) - RD_PULLEY_TIP) * TO_MM;
 }
 
 /** 反解给定间隙的 B 转角。间隙随 bAngle 单调递增（B 螺钉锁入 → 间隙增大）。 */
-function angleForGap(gapMm: number, lo: number, hi: number, road = false) {
+function angleForGap(gapMm: number, lo: number, hi: number, road?: RoadKit) {
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
     if (gapAt(mid, road) < gapMm) lo = mid;
@@ -215,8 +219,14 @@ const B_ANGLE_MIN = angleForGap(0, -0.3, B_ANGLE_MAX);
 
 /** 当前后拨模型能撑到的最大 B 间距（mm）。 */
 const B_GAP_MODEL_MAX = gapAt(B_ANGLE_MAX);
-const ROAD_ANGLE_MIN = angleForGap(0, -0.3, B_ANGLE_MAX, true);
-const ROAD_GAP_MAX = gapAt(B_ANGLE_MAX, true);
+const roadRanges = new Map<RoadKit,{angleMin:number,gapMax:number}>();
+function bRange(road:RoadKit) {
+  const range = roadRanges.get(road);
+  if (range) return range;
+  const limits = {angleMin:angleForGap(0,-0.3,B_ANGLE_MAX,road), gapMax:gapAt(B_ANGLE_MAX,road)};
+  roadRanges.set(road,limits);
+  return limits;
+}
 
 /* --- 物理读数 --------------------------------------------------------------- */
 export interface DrivetrainView {
@@ -232,7 +242,7 @@ export interface DrivetrainView {
 }
 
 function solve(params: L2Params): DrivetrainView {
-  const road = !!params._road, last = gearsFor(params).length - 1;
+  const road = kitFor(params), last = gearsFor(params).length - 1;
   const high = params.highLimit ?? 0;
   const low = params.lowLimit ?? last;
   const barrel = params.barrelTurns ?? 0;
@@ -251,7 +261,7 @@ function solve(params: L2Params): DrivetrainView {
       : pull;
   const index = Math.min(Math.max(reach, high), low);
   const seated = Math.min(last, Math.max(0, Math.round(index)));
-  const bAngle = angleForGap(params.bGapMm ?? 9, road ? ROAD_ANGLE_MIN : B_ANGLE_MIN, B_ANGLE_MAX, road);
+  const bAngle = angleForGap(params.bGapMm ?? 9, road ? bRange(road).angleMin : B_ANGLE_MIN, B_ANGLE_MAX, road);
   return {
     index,
     seated,
@@ -271,6 +281,7 @@ let cacheView: DrivetrainView | null = null;
 export function viewOf(params: L2Params): DrivetrainView {
   const key = [
     params._road,
+    params._roadCassette,
     params.highLimit,
     params.lowLimit,
     params.barrelTurns,
@@ -290,7 +301,8 @@ export function viewOf(params: L2Params): DrivetrainView {
 export function readDrivetrain(params: L2Params): SimulationState {
   const v = viewOf(params);
   const gears = gearsFor(params), last = gears.length - 1;
-  const maxGap = params._road ? ROAD_GAP_MAX : B_GAP_MODEL_MAX;
+  const road = kitFor(params);
+  const maxGap = road ? bRange(road).gapMax : B_GAP_MODEL_MAX;
   const high = params.highLimit ?? 0;
   const low = params.lowLimit ?? last;
   const warnings: { code: string; messageZh: string; stop: boolean }[] = [];
@@ -550,7 +562,7 @@ const smooth = { bAngle: 0, swing: 0, gear: 0, started: false };
 const pulse = { thumb: 0, release: 0, cover: 0, lastGear: 0, lastPresses: 0, clock: 0 };
 
 function buildGroups(selection?: Record<string, string>): Unit[] {
-  const road = isRoad(selection);
+  const road = isRoad(selection) ? roadKit(roadCogs(selection)[0]) : undefined;
   const [rd] = rearDerailleur(RD, [0, 0, 0], [0, 0, 0]);
   const [sh] = shifterCable(SHIFTER, [0, 0, 0], [0, 0, 0]);
   const named = (unit: Unit, id: string) => {
@@ -564,7 +576,7 @@ function buildGroups(selection?: Record<string, string>): Unit[] {
     const cage = named(rd, "cage_and_pulleys_group");
     cage.removeFromParent();
     cage.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); });
-    buildCage(new Solids("low"), rd.mesh, ROAD_RINGS[0], true);
+    buildCage(new Solids("low"), rd.mesh, ROAD_RINGS[0], road);
     rd.box = localBox(rd.mesh);
   }
   const cableGroup = named(sh, "shifter_barrel_cable_group") as T.Group;
@@ -600,7 +612,7 @@ function buildGroups(selection?: Record<string, string>): Unit[] {
   const barDir = new T.Vector3(-0.05, 0.04, 0.26).normalize();
 
   const cassette = road
-    ? stack(new Solids("low"), "cassette_12s", ROAD_RINGS[0], false, true)
+    ? stack(new Solids("low"), "cassette_12s", ROAD_RINGS[0], false, road)
     : buildCassette();
   const spokes = buildSpokes();
   const chain = new T.Group();
@@ -824,7 +836,7 @@ function animate(unit: Unit, params: L2Params, dt: number) {
   const r = rig;
   if (!r) return;
   const view = viewOf(params);
-  const road = !!params._road, gears = gearsFor(params), last = gears.length - 1;
+  const road = kitFor(params), gears = gearsFor(params), last = gears.length - 1;
   const step = 1 - Math.exp(-Math.min(dt, 0.1) * 14);
   // RD is the first unit. Advance once per frame so chain, jockey wheels,
   // guide and screws all render the same rig pose.
@@ -998,7 +1010,7 @@ function animate(unit: Unit, params: L2Params, dt: number) {
   r.gauge.visible = onBig;
   if (onBig) {
     vB.set(pose.guide.x - rear, pose.guide.y - axle, 0).normalize();
-    vA.set(rear, axle, pose.guide.z).addScaledVector(vB, road ? ROAD_TIP : RD_COG_TIP);
+    vA.set(rear, axle, pose.guide.z).addScaledVector(vB, road?.tip ?? RD_COG_TIP);
     vC.copy(pose.guide).addScaledVector(vB, -RD_PULLEY_TIP);
     aim(r.gauge, vA, vC, 0.0022);
   }

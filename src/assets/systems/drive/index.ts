@@ -1,4 +1,4 @@
-import { ROAD_CLAMP_RISE } from "../../../engine/variants/drivetrainRoad";
+import { ROAD_CLAMP_RISE, roadKit } from "../../../engine/variants/drivetrainRoad";
 import * as T from "three";
 import { AssemblyResolver, defaultSelection } from "../../../data/assembly";
 import type { Vec3 } from "../../../data/schema";
@@ -50,11 +50,12 @@ function bind(u:Unit) {
   });
 }
 
-export async function buildDrive(config:Config="default_11s_1x", detail:Detail="high", quick=false, road=false) {
+export async function buildDrive(config:Config="default_11s_1x", detail:Detail="high", quick=false, road=false, roadCassette?:number) {
   if(road && (quick || config!=="front_2x_rear_12s"))throw Error("Incompatible road mounting");
   const parts = driveParts(config,quick);
   const width=rearHalfWidthFor(parts[0]?.geometryHints);
-  const units=buildParts(parts,width,new Solids(detail),bind,road);
+  const kit=road?roadKit(roadCassette):undefined;
+  const units=buildParts(parts,width,new Solids(detail),bind,kit);
   const nodes:{path:string;partId:string;mesh:T.Mesh}[]=[];
   const boxes=new Map<string,T.Box3>();
   const joints:{partId:string;parent:string;id:string;origin:Vec3;pivot:Vec3;axis:Vec3}[]=[];
@@ -100,7 +101,7 @@ export async function buildDrive(config:Config="default_11s_1x", detail:Detail="
   const frame:Interaction={anchors,order,safeArea:{x:0,y:0,width:1280,height:800},
     occlusions:[],progress:0,level:"assembly",selectedId:null,camera:"auto"};
   const asset=builtIn("bike",nodes);
-  asset.assetId=assetKey(config,detail)+(road?"/road":quick?"/qr135":"");
+  asset.assetId=assetKey(config,detail)+(kit?"/road/"+kit.cogs[0]:quick?"/qr135":"");
   asset.source=source;
   const surfaces=asset.surfaces.map((surface,i)=>{
     const j=asset.nodes.findIndex(n=>n.slots.includes(surface.slot));
@@ -115,7 +116,7 @@ export async function buildDrive(config:Config="default_11s_1x", detail:Detail="
     shifter_cable:controlSeat("shifter_cable"),
   };
   const mounts=Object.fromEntries(Object.entries(clamps).filter(([id])=>boxes.has(id)));
-  return {...ownBuiltin(units),frame,asset,surfaces,detail,config,joints,mounts,chainPlane,quick,road};
+  return {...ownBuiltin(units),frame,asset,surfaces,detail,config,joints,mounts,chainPlane,quick,road,roadCassette:kit?.cogs[0]};
 }
 
 // IF02 also supports a pinned procedural recipe. It contains no executable

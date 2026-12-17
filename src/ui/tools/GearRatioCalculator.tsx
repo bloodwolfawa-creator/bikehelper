@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { isRoad,ROAD_RINGS,ROAD_COGS,ROAD_WIDTH } from "../../data/road";
+import { isRoad,ROAD_RINGS,roadCogs,roadWidth } from "../../data/road";
 import { useView } from "../../state";
 import {
   BSD_MM,
@@ -30,7 +30,7 @@ export function GearRatioCalculator() {
   const selection = useView((s) => s.slotSelection);
   const road=isRoad(selection);
   const frontOptions = road?ROAD_RINGS:FRONT_TEETH[selection["slot.drivetrain_front"] ?? ""] ?? [];
-  const rearOptions = road?ROAD_COGS:REAR_TEETH[selection["slot.drivetrain_rear"] ?? ""] ?? [];
+  const rearOptions = road?roadCogs(selection):REAR_TEETH[selection["slot.drivetrain_rear"] ?? ""] ?? [];
   const wheelVariant = selection["slot.wheelset"] ?? "";
   const wheelLabel: WheelLabel = wheelVariant.includes("275") ? "27.5" : "29";
 
@@ -38,7 +38,7 @@ export function GearRatioCalculator() {
   const [rearIndex, setRearIndex] = useState(5);
   const [cadence, setCadence] = useState("90");
   const [rollout, setRollout] = useState("");
-  const [tyreWidth, setTyreWidth] = useState(road?String(ROAD_WIDTH):"");
+  const [tyreWidth, setTyreWidth] = useState(road?String(roadWidth(selection)):"");
 
   const frontSlot = Math.min(frontIndex, Math.max(0, frontOptions.length - 1));
   const rearSlot = Math.min(rearIndex, Math.max(0, rearOptions.length - 1));

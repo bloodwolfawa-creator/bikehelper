@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { insideDownTube, insideStay, roadSurface } from "../../assets/head/geometry/roadCockpit";
 import { roadControls } from "../../assets/head/geometry/roadControls";
+import { roadBar } from "../../data/road";
 import type { AssemblyPart } from "../../data/assembly";
 import type { Vec3 } from "../../data/schema";
 import { RD_STOP_DIR } from "../../engine/bike";
@@ -25,9 +26,9 @@ function cockpit(id:string) {
   const outlet:Vec3=[at[0]+.062,at[1]-.057,at[2]-s*.044];
   return {remote,right,s,at,outlet};
 }
-function roadPaddle(part:AssemblyPart){
+function roadPaddle(part:AssemblyPart,barWidth:number){
   const s=part.partId==="shifter_cable"?1:-1;
-  const at=roadControls(s).paddle;
+  const at=roadControls(s,barWidth).paddle;
   const f=new Fabricator();
   const p=(x:number,y:number,z:number):Vec3=>[at[0]+x,at[1]+y,at[2]+s*z];
   f.rod(p(-.014,0,0),p(.020,0,0),.011,steel,.011,12);
@@ -56,9 +57,9 @@ export function roadShiftPaddles(body:Body,offsets:Map<string,Matrix4>){
     (left?-.36:.36)*Math.sin(Math.PI*phase)**2));
 }
 
-export function controlItem(part:AssemblyPart,road=false):Item {
+export function controlItem(part:AssemblyPart,road=false,barWidth=400):Item {
   const id=part.partId;
-  if(road&&id!=="dropper_remote")return roadPaddle(part);
+  if(road&&id!=="dropper_remote")return roadPaddle(part,barWidth);
   const {remote,right,at,s,outlet}=cockpit(id);
   const f=new Fabricator();
   const z=new Vector3(-.19,.15,s).normalize();
@@ -110,7 +111,7 @@ export function controlLines(body:Body) {
   return body.items.filter(i=>cable(i.unit.id)).map(({unit,anchor})=>{
     const {remote,right,s,outlet:barrel}=cockpit(unit.id);
     const road=body.selection["bike.type"]==="road"&&!remote;
-    const outlet=road?roadControls(s).outlet:barrel;
+    const outlet=road?roadControls(s,roadBar(body.selection)).outlet:barrel;
     const endId=remote?body.rearHost:right?"rear_derailleur":"front_derailleur";
     const endpoint=body.anchors.find(a=>a.partId===endId);
     if(!endpoint)throw Error("Missing cable stop "+endId);

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { isRoad } from "../../data/road";
+import { isRoad, roadIdentity, roadRim, roadWidth, roadBar, roadCogs } from "../../data/road";
 import { useView } from "../../state";
 import { parseNumericInput } from "../../utils/calculators";
 import {
@@ -76,6 +76,7 @@ export interface GarageActions {
 }
 export function MyGaragePanel({onActivate}: GarageActions) {
   const selection = useView((s) => s.slotSelection);
+  const sameSetup=(bike:BikeProfile)=>roadIdentity(bike.slotSelection)===roadIdentity(selection);
   const [state, setState] = useState<GarageState>(() => loadGarage());
   const [status, setStatus] = useState<StorageStatus>(() => storageStatus());
   const [name, setName] = useState("");
@@ -149,9 +150,12 @@ export function MyGaragePanel({onActivate}: GarageActions) {
                 <span className="bh-garage-card__name">{bike.nameZh}</span>
                 <span className="bh-garage-card__meta">
                   {isRoad(bike.slotSelection)?"公路车":"山地车"} · 累计 {bike.odometerKm.toFixed(1)} km
-                  {bike.id === state.activeBikeId ? (isRoad(bike.slotSelection)===isRoad(selection)?" · 当前":" · 下次加载") : ""}
+                  {bike.id === state.activeBikeId ? (sameSetup(bike)?" · 当前":" · 下次加载") : ""}
                 </span>
               </div>
+              {isRoad(bike.slotSelection)&&<p className="bh-tools__hint">
+                11–{roadCogs(bike.slotSelection)[0]}T · 框高 {roadRim(bike.slotSelection)} mm · 700×{roadWidth(bike.slotSelection)}C · 把宽 {roadBar(bike.slotSelection)} mm
+              </p>}
               <MaintenanceBar bike={bike} />
               <div className="bh-tools__row">
                 <label className="bh-calc-input bh-tools__inline">
@@ -189,9 +193,11 @@ export function MyGaragePanel({onActivate}: GarageActions) {
                 >
                   已量尺查链
                 </button>
-                {bike.id === state.activeBikeId ? (isRoad(bike.slotSelection)!==isRoad(selection)&&onActivate&&
+                {bike.id === state.activeBikeId ? (!sameSetup(bike)&&onActivate&&
                   <button type="button" className="bh-btn bh-btn--ghost bh-touch"
-                    onClick={()=>setInvalid(!onActivate(bike.slotSelection))}>恢复车型</button>
+                    onClick={()=>setInvalid(!onActivate(bike.slotSelection))}>
+                    {isRoad(bike.slotSelection)===isRoad(selection)?"恢复已存配置":"恢复车型"}
+                  </button>
                 ) : (
                   <button
                     type="button"

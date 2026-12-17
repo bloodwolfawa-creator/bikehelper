@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { FORK_TRAVEL_MM } from "../../engine/overlays/fittingOverlay";
-import { isRoad,ROAD_WIDTH } from "../../data/road";
+import { isRoad,roadWidth } from "../../data/road";
 import { patch, useView } from "../../state";
 import {
   parseNumericInput,
@@ -38,8 +38,8 @@ export function TireSagCalculator() {
   const [rider, setRider] = useState("");
   const [bike, setBike] = useState("");
   const [carried, setCarried] = useState("");
-  const [frontWidth, setFrontWidth] = useState(road?String(ROAD_WIDTH):"");
-  const [rearWidth, setRearWidth] = useState(road?String(ROAD_WIDTH):"");
+  const [frontWidth, setFrontWidth] = useState(road?String(roadWidth(selection)):"");
+  const [rearWidth, setRearWidth] = useState(road?String(roadWidth(selection)):"");
   const [surface, setSurface] = useState<Surface>("dry");
 
   const [endChoice, setEndChoice] = useState<SagEnd>("fork");

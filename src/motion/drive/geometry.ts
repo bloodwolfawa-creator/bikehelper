@@ -1,5 +1,5 @@
-import { ROAD_RINGS, ROAD_COGS } from "../../data/road";
-import { ROAD_CLAMP_RISE, ROAD_GUIDE, ROAD_TENSION } from "../../engine/variants/drivetrainRoad";
+import { ROAD_RINGS } from "../../data/road";
+import { ROAD_CLAMP_RISE, roadKit } from "../../engine/variants/drivetrainRoad";
 import { InstancedMesh, Matrix4, Vector3 } from "three";
 import { BB, CHAIN_Z, SEAT, controlSeat, REAR_X, AXLE_Y, CHAIN_PITCH, pitchRadius } from "../../engine/frameDatums";
 import { GUIDE, TENSION, RD_B, RD_B_AXIS, RD_P, RD_PIN_AXIS, rdAlong } from "../../engine/bike";
@@ -21,6 +21,7 @@ export interface DriveGeometry {
   config: string;
   quick?: boolean;
   road?: boolean;
+  roadCassette?: number;
   frame: Interaction;
   joints: readonly Joint[];
   mounts: Readonly<Record<string, XYZ>>;
@@ -83,7 +84,8 @@ export function inspect(g: DriveGeometry) {
   const road = !!g.road;
   if (road && (g.config !== "front_2x_rear_12s" || g.quick)) return fail("road-kit");
   const ring = road ? ROAD_RINGS[0] : defaultRing;
-  const guide = road ? ROAD_GUIDE : GUIDE, tension = road ? ROAD_TENSION : TENSION;
+  const kit = road ? roadKit(g.roadCassette) : undefined;
+  const guide = kit?.guide ?? GUIDE, tension = kit?.tension ?? TENSION;
   const single = speeds === 1;
   const crank = defaultRing === 36 ? "crankset_2x" : "crankset_1x";
   const front = defaultRing === 36 ? "crankset_2x_36_26t" : FRONT;
@@ -147,8 +149,8 @@ export function inspect(g: DriveGeometry) {
     .map(j => ({ teeth: Number(j.id.slice(10)), centre: j.pivot, id: j.id }))
     .sort((a, b) => a.centre[2] - b.centre[2]);
   const station = (i:number) => !g.quick && speeds===11 && ring===32 && i===1 ? .011 : i * (g.quick ? .007 : .0085);
-  if (cogs.length !== speeds || cogs[0].teeth !== (single ? 18 : road ? ROAD_COGS[0] : 51) ||
-    cogs.some(({ id, centre, teeth }, i) => !Number.isInteger(teeth) || teeth <= 0 || (road && ROAD_COGS[i]!==teeth)
+  if (cogs.length !== speeds || cogs[0].teeth !== (single ? 18 : kit ? kit.cogs[0] : 51) ||
+    cogs.some(({ id, centre, teeth }, i) => !Number.isInteger(teeth) || teeth <= 0 || (kit && kit.cogs[i]!==teeth)
       || !match(id, cog, cog, [REAR_X, AXLE_Y, plane + station(i)])
       || !eq(joints.get(id)!.origin, centre))) return fail("cog-centres");
   const xy = (id: string) => joints.get(id)!.pivot.slice(0, 2) as XY;

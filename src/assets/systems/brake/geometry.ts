@@ -15,7 +15,7 @@ type Emit=(id:string,parent:string|null,point:Vec3,axis:Vec3,role:string)=>
   (name:string,slot:string,geometry:Geo)=>void
 
 // Only model-space proportions. No physical hole spacing, thread pitch or travel.
-export function build(side:Side,mechanical:boolean,high:boolean,emit:Emit,road=false){
+export function build(side:Side,mechanical:boolean,high:boolean,emit:Emit,road=false,barWidth=400){
   const front=side==='front', sign=front?1:-1
   const n=high?48:24
   const round=(x:number,y:number,z:number,r:number)=>new RoundedBoxGeometry(x,y,z,high?3:1,r)
@@ -154,7 +154,7 @@ export function build(side:Side,mechanical:boolean,high:boolean,emit:Emit,road=f
 
   const H=HEAD[1]
   if(road && !mechanical){
-    const {band,tangent,blade:pivot,hose:start}=roadControls(sign)
+    const {band,tangent,blade:pivot,hose:start}=roadControls(sign,barWidth)
     const housing=emit(lever,null,band,tangent,'lever')
     housing('band','graphite',sleeve(.040,.035,.037).applyQuaternion(
       new T.Quaternion().setFromUnitVectors(Z,v(tangent))))

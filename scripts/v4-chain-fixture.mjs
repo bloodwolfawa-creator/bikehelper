@@ -24,7 +24,7 @@ const position = matrix => new Vector3().setFromMatrixPosition(matrix);
 const distance = (a,b) => Math.max(...a.map((v,i) => v.distanceTo(b[i])));
 
 async function bike(selection, detail = "low") {
-  const head = await createHead(detail, { ...defaultSelection, "slot.fork": selection["slot.fork"] });
+  const head = await createHead(detail, { ...defaultSelection, ...selection });
   const body = await loadBody(selection, new AbortController().signal, head, detail);
   const motion = new Motion(body);
   const meshes = body.items.filter(i => chainIds.has(i.unit.id)).map(i => i.unit.mesh);

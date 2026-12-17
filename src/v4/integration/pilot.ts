@@ -1,3 +1,4 @@
+import { roadIdentity } from "../../data/road";
 import {AssemblyResolver, SwappableSlotRegistry} from "../../data/assembly";
 import {mechanicalGuides} from "../../data/knowledge";
 import {useView} from "../../state";
@@ -12,7 +13,7 @@ export const rear="rear_derailleur";
 export const guide=mechanicalGuides.find(g=>g.guideId===tuning.guideId)!;
 export type Desk=ReturnType<typeof useView.getState>;
 export function config(selection:Desk["slotSelection"]){
-  return (selection["bike.type"]==="road"?"road/":"")+SwappableSlotRegistry.map(s=>selection[s.slotId]).join("/");
+  return roadIdentity(selection)+SwappableSlotRegistry.map(s=>selection[s.slotId]).join("/");
 }
 
 // Verify the business anchor before leaving the desk. The renderer also

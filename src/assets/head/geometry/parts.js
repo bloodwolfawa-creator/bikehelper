@@ -127,14 +127,14 @@ function headset(layer,tag,seat) {
   const height=v(HEAD).distanceTo(v(CROWN))-seat-.0284-.003
   collar(layer('tube'),at(CROWN,U,seat+.0284),U,.076,.034,height,'#394956',.0014,96)
 }
-function bars(layer,road,low) {
+function bars(layer,road,low,barWidth) {
   const f=layer('body'),r=layer('rubber')
   f.rod(at(clamp,Z,-.073),at(clamp,Z,.073),.037,dark,undefined,36)
   for(const s of [-1,1]) {
     for(const z of [.056,.062,.068]) f.rod(at(clamp,Z,s*z),at(clamp,Z,s*(z+.0014)),.0374,chamfer,undefined,32)
     if(road){
       // Match the validated G1 slots for shoulders, rubber and end fittings.
-      const bar=drops(s,low),zero=[0,0,0]
+      const bar=drops(s,low,barWidth),zero=[0,0,0]
       f.add(bar.clamp,zero,body)
       f.add(bar.shoulder,zero,body)
       r.add(bar.core,zero,'#414a55')

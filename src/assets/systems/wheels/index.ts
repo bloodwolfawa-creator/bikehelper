@@ -6,6 +6,7 @@ import { MATERIALS } from '../../../engine/materials'
 import { palette } from '../../../engine/geometry'
 import { FRONT_AXLE, REAR_X, AXLE_Y, CROWN, HEAD } from '../../../engine/frameDatums'
 import { geometry } from './geometry'
+import { roadRim, roadWidth } from '../../../data/road'
 
 export const variants=['wheelset_29_boost_ta_tube','wheelset_275_qr_tube','wheelset_29_boost_ta_tubeless'] as const
 export type Variant=typeof variants[number]
@@ -55,13 +56,16 @@ export interface Travel {
 
 // Return an isolated, fully owned wheel pair. I can reparent each mount to its
 // active fork or frame using the inverse parent world matrix; never spin the mount.
-export function createWheels(variantId:Variant, quality:'low'|'high'='high', road=false){
+export function createWheels(variantId:Variant, quality:'low'|'high'='high', road=false,
+  selection:Readonly<Record<string,string>>={}){
   if(!variants.includes(variantId)||!['high','low'].includes(quality)) throw Error('Unknown wheel configuration')
   const qr=variantId===variants[1], sealed=variantId===variants[2]
   const slots=materials(road), units:Unit[]=[], anchors:Binding[]=[], travel:Travel[]=[]
   const nodes:Asset['nodes']=[]
   const hosts=[], dimensions=[]
-  const assetId=(road?'A1/road/':'A1/')+variantId+'/'+quality
+  const spec=road?{rim:roadRim(selection),width:roadWidth(selection)}:undefined
+  const prefix=(spec?'A1/road/'+spec.rim+'-'+spec.width+'/':'A1/')+variantId+'/'
+  const assetId=prefix+quality
   const root=new T.Group()
   for(const wheel of ['front','rear'] as const){
     const front=wheel==='front'
@@ -82,7 +86,7 @@ export function createWheels(variantId:Variant, quality:'low'|'high'='high', roa
       if(road && name==='casing')mesh.userData.roadTyre=true
       groups.get(role)!.add(mesh)
       nodes.push({partId:id(role),path:id(role)+'/'+name,slots:[slot]})
-    },road)
+    },spec)
     dimensions.push({wheel,...dims})
     hosts.push({mount:id('mount'),parent:front?'active fork':'active frame',datum:front?'CROWN':'HEAD',
       restAtDatum:translation(axlePosition.clone().sub(new T.Vector3(...(front?CROWN:HEAD))).toArray())})
@@ -128,7 +132,7 @@ export function createWheels(variantId:Variant, quality:'low'|'high'='high', roa
   }
   const asset:Asset={assetId,lod:'builtin',payload:null,nodes,source,
     surfaces:Object.entries(slots).map(([slot,m])=>({slot,colorLinear:m.color.toArray() as Vec,metalness:m.metalness,roughness:m.roughness,maps:[]})),
-    fallbackId:quality==='high'?(road?'A1/road/':'A1/')+variantId+'/low':'B0/bike'}
+    fallbackId:quality==='high'?prefix+'low':'B0/bike'}
   let live=true
   return {asset,root,quality,anchors,travel,hosts,dimensions,units,
     release(){

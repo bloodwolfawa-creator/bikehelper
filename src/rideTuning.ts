@@ -1,4 +1,4 @@
-import { isRoad } from "./data/road";
+import { isRoad,roadCogs,roadRim } from "./data/road";
 import { mechanical } from "./data/assembly";
 import { L2SubsystemRegistry, type L2Params, type L2SubsystemDefinition } from "./engine/subsystems";
 import { readComponent, saveComponent } from "./utils/garageStorage";
@@ -19,7 +19,13 @@ const schemas:Record<string,{slots:string[];keys:string[]}> = {
 };
 
 function component(id:string,slots:Slots){
-  return (isRoad(slots)?"road/":"")+[id,...schemas[id].slots.map(k=>slots["slot."+k])].join("/");
+  const parts=[id,...schemas[id].slots.map(k=>slots["slot."+k])];
+  if(!isRoad(slots))return parts.join("/");
+  // Default equipment keeps its original storage keys. Tyre and bar width
+  // do not replace a trued wheel, freehub, headset or indexed cassette.
+  if(id==="drivetrain_shift"&&roadCogs(slots)[0]!==34)parts.push("11-"+roadCogs(slots)[0]);
+  if((id==="wheel_truing"||id==="rear_hub_freehub")&&roadRim(slots)!==45)parts.push("rim-"+roadRim(slots));
+  return "road/"+parts.join("/");
 }
 const limits:Record<string,[number,number]>={
   highLimit:[-1.5,12.5],lowLimit:[-1.5,12.5],barrelTurns:[-2,2],bGapMm:[0,16],shiftInput:[0,100],
@@ -43,7 +49,7 @@ export function matchesBike(id:string,p:L2Params,slots:Slots){
 export function neutral(d:L2SubsystemDefinition,slots:Slots):L2Params{
   const defaults=Object.fromEntries(d.controls.map(c=>[c.key,c.initial]));
   switch(d.id){
-    case "drivetrain_shift":return isRoad(slots)?{...defaults,_road:1,gearIndex:11,lowLimit:11}:defaults;
+    case "drivetrain_shift":return isRoad(slots)?{...defaults,_road:1,_roadCassette:roadCogs(slots)[0],gearIndex:11,lowLimit:11}:defaults;
     case "hydraulic_disc":return {...defaults,brakeType:brakeType(slots),caliperOffset:0};
     case "headset_threadless":return {...defaults,topCapPreload:.5,stemClampLeft:1,stemClampRight:1,spacerHeightMm:15};
     case "wheel_truing":return {...defaults,lateralRunout:0,radialRunout:0};

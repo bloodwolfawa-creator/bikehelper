@@ -25,7 +25,7 @@ function Menu({p}:{p:U3Props}){
  }
  return guide?<>{item("rear",nav.reason||nav.resume||"六步调校 · 可定位到整车",<Settings2/>)}
     {item("repair","故障排查、维修与保养指南",<Wrench/>)}</>:<>
-    {item("slots",p.road?"查看公路套件与部件位置":"查看配置与更换配件",<Settings2/>)}
+    {item("slots",p.road?"换飞轮、轮圈、轮胎和弯把":"查看配置与更换配件",<Settings2/>)}
     {nav.tune&&<button className="u3-link" data-to="tuning" onClick={nav.tune}><Wrench/><span><b>调校台</b><small>拖动零件，试刹车、换挡与调圈</small></span><ChevronRight/></button>}
     {item("explore","零件知识、英文术语与调校台",<Box/>)}
     {item("inspect","按清单检查车辆",<Bike/>)}
@@ -125,7 +125,7 @@ export function U3Shell(p:U3Props){
         {local&&"  /  "+(level==="part"?"单件":"局部")}</div>
         {!local&&p.switchBike?<div role="group" className="iv-bikes" aria-label="车型">
           {["山地车","公路车"].map((name,i)=><button key={name} aria-pressed={!!p.road===!!i}
-            disabled={!!p.loading} onClick={()=>{if(!!p.road!==!!i)p.switchBike?.()}}>{name}</button>)}
+            disabled={!!p.loading||p.switchLocked} onClick={()=>{if(!!p.road!==!!i)p.switchBike?.()}}>{name}</button>)}
         </div>:<h1 aria-live="polite">{part?.nameZh||(p.selected?"零件已不可用":local?"局部结构":p.road?"公路车":"山地车")}</h1>}{!local&&p.profile&&<span className="iv-model">{p.profile}</span>}
       </div>
       <div className="u2-notice" role="status">{p.notice}</div>

@@ -1,5 +1,4 @@
-import { ROAD_COGS } from "../../../data/road";
-import { ROAD_GUIDE, ROAD_TENSION, roadSeats } from "../../../engine/variants/drivetrainRoad";
+import type { RoadKit } from "../../../engine/variants/drivetrainRoad";
 import * as T from "three";
 import { GUIDE, TENSION, RD_B, RD_P, RD_B_SCREW, RD_BT_DIR, RD_PIN_AXIS,
   RD_STOP, RD_STOP_DIR, RD_B_AXIS, RD_PULLEY_TIP, rearDerailleur } from "../../../engine/bike";
@@ -23,8 +22,8 @@ const outlines = {
 };
 
 // The mounted sprocket is clocked to the installed ring and roller route.
-export function stack(s: Solids, id: keyof typeof outlines, ring = 32, quick = false, road = false) {
-  const root = new T.Group(), teeth = road ? ROAD_COGS : outlines[id];
+export function stack(s: Solids, id: keyof typeof outlines, ring = 32, quick = false, road?:RoadKit) {
+  const root = new T.Group(), teeth = road?.cogs ?? outlines[id];
   const single = teeth.length === 1, depth = toothWidth;
   const seat = .0195;
   // The Horst QR seat ends at H-.008. The last of twelve sprockets
@@ -38,7 +37,7 @@ export function stack(s: Solids, id: keyof typeof outlines, ring = 32, quick = f
   const last = station(teeth.length-1);
   teeth.forEach((n,i) => {
     const r = single ? pitchRadius(n)*1.05 : pitchRadius(n)+.0035;
-    const shape = seatedShape(n,r,i ? 0 : road ? roadSeats[0] : toothSeats(ring,single)[0]);
+    const shape = seatedShape(n,r,i ? 0 : road ? road.seats[0] : toothSeats(ring,single)[0]);
     hole(shape,seat);
     // In-plane cutouts leave five flat webs in place of the intersecting rods.
     const inner = seat+.006, outer = .45*r;
@@ -93,9 +92,9 @@ function wheel(s: Solids, parent: T.Group, name: string, p: T.Vector3, phase:num
     v(0,0,sign),.0052,single?.0034:undefined);
 }
 
-export function cage(s: Solids, root:T.Object3D, ring: number, road:boolean) {
-  const seats = road?roadSeats:toothSeats(ring);
-  const a=v(...(road?ROAD_GUIDE:GUIDE),Z), b=v(...(road?ROAD_TENSION:TENSION),Z), mid=a.clone().lerp(b,.5);
+export function cage(s: Solids, root:T.Object3D, ring: number, road?:RoadKit) {
+  const seats = road?.seats??toothSeats(ring);
+  const a=v(...(road?.guide??GUIDE),Z), b=v(...(road?.tension??TENSION),Z), mid=a.clone().lerp(b,.5);
   const g=joint(root,"cage_and_pulleys_group",mid);
   const span=a.distanceTo(b), theta=Math.atan2(b.y-a.y,b.x-a.x);
   g.userData.swingPivot=v(...RD_P).toArray();
@@ -182,7 +181,7 @@ function knuckle(s:Solids,root:T.Object3D,width:number) {
   }
 }
 
-export function derailleur(s:Solids,u:Pick<Unit,"id"|"major"|"minor">,width:number,ring=32,road=false) {
+export function derailleur(s:Solids,u:Pick<Unit,"id"|"major"|"minor">,width:number,ring=32,road?:RoadKit) {
   const old=rearDerailleur(u.id,u.major,u.minor,width)[0];
   const root=old.mesh;
   for(const obj of [...root.children]) {

@@ -8,7 +8,8 @@ import knowledge from "../../data/parts-knowledge.json";
 import mapping from "../k0/knowledge/h1-part-knowledge-map.json";
 import { L2SubsystemRegistry } from "../../engine/subsystems";
 import { canSound,canVibrate,feedback,setFeedback,stopFeedback } from "../../ui/benchFeedback";
-import { isRoad,roadPart,roadEquipment,ROAD_RINGS,ROAD_ROLLOUT } from "../../data/road";
+import { isRoad,roadPart,ROAD_RINGS,roadRollout } from "../../data/road";
+import { RoadSetup } from "./RoadSetup";
 import { benchNames } from "../../ui/benchActions";
 import { useView, patch } from "../../state";
 import { garageSelection } from "./garage";
@@ -36,7 +37,7 @@ function Learn({bike:b,open}:Pick<Props,"bike"|"open">){
   const selection=b.body!.selection;
   const parts=AssemblyResolver(selection);
   const ids=[host,part?.baseId,entry?.partId].filter(Boolean);
-  const spec=isRoad(selection)?roadPart(host)??roadPart(part?.partId??""):undefined;
+  const spec=isRoad(selection)?roadPart(host,selection)??roadPart(part?.partId??"",selection):undefined;
   const matches=(keys:string[])=>resolvePartIds(keys,parts).some(id=>ids.includes(id));
   const related=mechanicalGuides.filter(g=>entry?.relatedGuideIds.includes(g.guideId)||
     g.steps.some(step=>matches(step.highlightPartIds)));
@@ -86,17 +87,6 @@ function Paint({bike:b}:{bike:Bike}){
       <span>{[s.frame,s.fork,s.rim].map((c,i)=><i key={i} style={{background:c}}/>)}</span>{s.name}</button>)}</div>
     <button aria-pressed={paint.compare} onClick={()=>{paint.compare=!paint.compare;update()}}>{paint.compare?"返回自选配色":"对照原始材质"}</button>
     <p>只改变外观。选色在本次浏览中保留，不影响车库配置。</p></>;
-}
-function RoadEquipment({bike:b}:{bike:Bike}){
-  const ids=["frame_main","fork_rigid_carbon","crankset_2x","cassette_12s","brake_caliper_front","wheel_rear_rim_hub","seatpost_clamp"];
-  return <div className="iv-road-kit">
-    <h3>公路车配置</h3>
-    <p>这辆车使用固定的弯把双盘套件。点部件查看安装位置。</p>
-    {slots.map((s,i)=><button key={s.slotId} data-u3-pick="" disabled={b.busy||b.shifting}
-      onClick={()=>{b.stop();b.select(ids[i]);b.level("local");b.view()}}>
-      <span>{i===0?"车架":s.nameZh}</span><strong>{roadEquipment[s.slotId]}</strong>
-    </button>)}
-  </div>;
 }
 function Compare({bike:b}:{bike:Bike}){
   const baseline=useView(s=>s.slotSelection);
@@ -183,6 +173,7 @@ function Transmission({bike:b,locked}:Pick<Props,"bike"|"locked">){
   const gears=g?.options??[],index=gears.indexOf(requested??0);
   const road=isRoad(b.body?.selection);
   const rings=road?ROAD_RINGS:[36,26];
+  const rollout=roadRollout(b.body?.selection);
   const double=g&&rings.includes(g.ring);
   const change=(n:number,ring=false)=>{
     const ok=b.riding ? (ring?d.shiftRingTo(n):d.shiftTo(n)) : (ring?d.setRing(n):d.setTeeth(n));
@@ -223,8 +214,8 @@ function Transmission({bike:b,locked}:Pick<Props,"bike"|"locked">){
           b.riding?"选定目标后逐挡切换，可中途改选。":"踩踏时逐挡过渡，停踏时可直接选挡。"}</small>
       </div>
       {road&&<div className="iv-road-speed">
-        <span>每圈 {(g.ratio*ROAD_ROLLOUT).toFixed(2)} m</span>
-        <output aria-label="理论车速">{(g.ratio*ROAD_ROLLOUT*d.cadenceRpm*.06).toFixed(1)} km/h</output>
+        <span>每圈 {(g.ratio*rollout).toFixed(2)} m</span>
+        <output aria-label="理论车速">{(g.ratio*rollout*d.cadenceRpm*.06).toFixed(1)} km/h</output>
       </div>}
       {!road&&double && (g.ring===26||g.rings.length<2)&&<small>按当前链长，小盘仅支持 24T 及以上后齿。</small>}
     </>:<small>{d.label} · 单一传动比</small>}
@@ -303,7 +294,7 @@ export function Studio(p:Props){
       {p.children}
     </>}
     {tab==="paint"&&<Paint bike={b}/>}
-    {tab==="compare"&&!locked&&(road?<RoadEquipment bike={b}/>:<Compare bike={b}/>)}
+    {tab==="compare"&&!locked&&(road?<RoadSetup bike={b} ride={()=>choose("action")}/>:<Compare bike={b}/>)}
     {tab==="look"&&<Look bike={b}/>}
     {tab==="learn"&&!locked&&<Learn bike={b} open={p.open}/>}
   </div>;
@@ -332,6 +323,7 @@ export function Quick({bike:b,go,locked}:{bike:Bike;go:(k:Tool)=>void;locked:boo
   }
   return <div className="iv-quick" data-fullscreen={full}>
     {!full&&<>{!locked&&b.body?.drive.supported&&<button aria-label="踩踏与换挡" title="踩踏与换挡" onClick={()=>go("action")}><Gauge/></button>}
+    {!locked&&isRoad(b.body?.selection)&&<button aria-label="公路车配置" title="公路车配置" disabled={b.shifting} onClick={()=>go("compare")}><ArrowLeftRight/></button>}
     <button aria-label="自由观察" title="自由观察" onClick={()=>go("look")}><Focus/></button>
     <button aria-label="切换标注" aria-pressed={b.inspect.labelled} title="切换标注" onClick={()=>{b.inspect.labelled=!b.inspect.labelled;b.render();b.change()}}><Tags/></button>
     {!locked&&<button aria-label={b.selected?"零件知识":"整车配色"} title={b.selected?"零件知识":"整车配色"} onClick={()=>go(b.selected?"learn":"paint")}>

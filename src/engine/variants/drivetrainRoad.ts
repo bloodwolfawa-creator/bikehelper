@@ -1,35 +1,55 @@
 import { Path } from "three";
-import { ROAD_COGS, ROAD_RINGS } from "../../data/road";
+import { roadCogs, ROAD_RINGS } from "../../data/road";
 import { mountedLoop, routeSeats, seatedShape, toothWidth } from "../sprockets";
-import { BB, CHAIN_Z, pitchRadius } from "../frameDatums";
+import { BB, CHAIN_Z, CHAIN_PITCH, REAR_X, AXLE_Y, mm, pitchRadius } from "../frameDatums";
+import { nominalLinks } from "../chain";
 import { type Fabricator, radial, palette, tau } from "../geometry";
 
-// Mounted 50/34, 11–34. The 34T cassette permits a higher upper pulley.
-// Keep the P pivot and both pulley axes on the shared four-bar. The lower
-// seat closes the initial loop on 134 equal pitches, including polygon wrap.
-export const ROAD_GUIDE: [number,number] = [-1.36, .651];
-export const ROAD_TENSION: [number,number] = [-1.31, .42640486];
 export const ROAD_LINKS = 134;
 export const ROAD_CLAMP_RISE = .068;
 
-export function roadLoop(){
+// Set the upper pulley to the same 9 mm neutral gap for each cassette.
+// Rotate the lower pulley around the guide until the polygonal chain
+// closes on a whole number of link pairs. The mounted solver starts from
+// this exact pose, so the phase of all four toothed wheels must match it.
+function setup(cogs:number[]){
   const path=mountedLoop(ROAD_RINGS[0]);
-  path[0].r=pitchRadius(ROAD_COGS[0]);
-  path[2].c=ROAD_TENSION;
-  path[3].c=ROAD_GUIDE;
-  return path;
+  path[0].r=pitchRadius(cogs[0]);
+  const tip=path[0].r+.0035;
+  const reach=tip+path[3].r*1.06+mm(9);
+  const dx=-.01;
+  const guide=path[3].c=[REAR_X+dx,AXLE_Y-Math.sqrt(reach*reach-dx*dx)] as [number,number];
+  const tension=path[2].c=[...path[2].c] as [number,number];
+  let lo=-1.85,hi=-1;
+  for(let k=0;k<32;k++){
+    const a=(lo+hi)/2;
+    tension[0]=guide[0]+.23*Math.cos(a);
+    tension[1]=guide[1]+.23*Math.sin(a);
+    if(nominalLinks(path,CHAIN_PITCH)>ROAD_LINKS)lo=a;else hi=a;
+  }
+  if(Math.abs(nominalLinks(path,CHAIN_PITCH)-ROAD_LINKS)>1e-5)throw Error("Road chain length");
+  return {cogs,gears:[...cogs].reverse(),path,guide,tension,tip,seats:routeSeats(path)};
 }
-export const roadSeats=routeSeats(roadLoop());
+export type RoadKit = ReturnType<typeof setup>;
+const kits=new Map<number,RoadKit>();
+export function roadKit(max?:number){
+  const cached=kits.get(max??0);
+  if(cached)return cached;
+  const cogs=roadCogs({"road.cassette":String(max)});
+  const kit=kits.get(cogs[0])??setup(cogs);
+  kits.set(cogs[0],kit);
+  return kit;
+}
 
 // One continuous four-arm spider. Cut windows out of the blank to leave
 // the material beneath each bolt. Both rings rotate on the same spindle.
-export function roadRings(f:Fabricator,spacing:number){
+export function roadRings(f:Fabricator,spacing:number,kit:RoadKit){
   const [x,y]=BB;
   const {steel,graphite,bright,alloy}=palette;
   for(const [k,teeth] of ROAD_RINGS.entries()){
     const z=CHAIN_Z-k*spacing;
     const outer=pitchRadius(teeth)*1.05;
-    const blank=seatedShape(teeth,outer,k?0:roadSeats[1]);
+    const blank=seatedShape(teeth,outer,k?0:kit.seats[1]);
     const bore=new Path();
     bore.absarc(0,0,k?.091:.026,0,tau,true);
     blank.holes.push(bore);

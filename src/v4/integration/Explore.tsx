@@ -1,4 +1,4 @@
-import { isRoad,roadPart } from "../../data/road";
+import { isRoad,roadPart,roadWidth } from "../../data/road";
 import { releaseEnd } from "../../motion/drive/feed";
 import { previewMm } from "../../motion/fork";
 import { Studio,Quick,type Destination,type Tool } from "./Studio";
@@ -83,7 +83,7 @@ export default function Explore({switchBike,showCompare,openDesk,nav,active,atta
   const wheel=id && group?.findWheel(id);
   const host=id && group?.knowledge.get(id);
   const frame=group?.a && body && !wheel && (seat(body)||body.baseId==="frame_main");
-  const specific=road?roadPart(host||id||"")??roadPart(target?.knowledge.primaryContentId??""):undefined;
+  const specific=road?roadPart(host||id||"",group?.selection)??roadPart(target?.knowledge.primaryContentId??"",group?.selection):undefined;
   const summary=specific?.spec??knowledge.find(k=>k.partId===(target?.knowledge.primaryContentId??(host||id)))?.summaryZh;
   const bolt=id && /faceBolt|rearBolt|preload/.test(id);
   const gears=body?.systemId==="drivetrain" && !!group?.drivetrain;
@@ -222,7 +222,7 @@ export default function Explore({switchBike,showCompare,openDesk,nav,active,atta
     }
   }
   const configuration=group?.selection;
-  const profile=road?"弯把 · 2×12 · 700C":configuration&&[
+  const profile=road?"弯把 · 2×12 · 700×"+roadWidth(configuration)+"C":configuration&&[
     configuration["slot.rear_frame"]==="full_sus_horst_29"?"软尾":"硬尾",
     configuration["slot.drivetrain_rear"]==="single_speed_kit"?"单速":
       (configuration["slot.drivetrain_front"].includes("2x")?"2×":"1×")+(configuration["slot.drivetrain_rear"].includes("12s")?"12":"11"),
@@ -232,7 +232,7 @@ export default function Explore({switchBike,showCompare,openDesk,nav,active,atta
   const free=context && context.step===null;
   // Keep the floating controls stable while only the scrub position changes.
   const quick=useMemo(()=>bike&&group&&<Quick bike={bike} locked={isVisit} go={t=>{choose(t);bike.stop();nav.open("tools")}}/>,
-    [bike,group,id,isVisit,nav,bike?.inspect.labelled,group?.drive.supported]);
+    [bike,group,id,isVisit,nav,bike?.inspect.labelled,group?.drive.supported,bike?.shifting]);
   return <div id="i1">
     <U3Shell shifting={bike?.shifting} nav={nav} parts={bike?.parts??empty} selected={id??""} level={f?.level??"assembly"}
       progress={f?.progress??0} playing={!!bike?.playing} backwards={!!bike?.backwards}
@@ -242,7 +242,8 @@ export default function Explore({switchBike,showCompare,openDesk,nav,active,atta
       context={context?.step?{name:"后拨指南",step:context.step,total:context.total}:undefined}
       unavailable={message || (stale?"配置已变化，旧参数已失效。":(visit||id===rear)?reason || (missing?"当前整车没有可用的后拨锚点。":""):"")}
       profile={profile} road={road}
-      switchBike={active&&!isVisit&&!scene.overview&&!scene.aid&&!bike?.comparing?switchBike:undefined}
+      switchBike={active&&!isVisit&&!scene.overview&&!scene.aid?switchBike:undefined}
+      switchLocked={bike?.comparing||bike?.busy}
       returnLabel={scene.returnLabel}
       quick={quick}
       tools={bike&&f&&group?<Studio bike={bike} tab={tab} choose={choose} open={openDesk} close={nav.close} locked={isVisit}>{tools}</Studio>:tools} canvas={active?<canvas ref={canvas} aria-label="整车拆看"/>:null}

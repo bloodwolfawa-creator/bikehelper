@@ -1,4 +1,5 @@
 import { Matrix4, Vector3 } from "three";
+import { roadBar } from "../../data/road";
 import { roadControls } from "../../assets/head/geometry/roadControls";
 import { AXLE_Y, FRONT_X, HEAD, REAR_X } from "../../engine/frameDatums";
 import type { Part } from "../../v4/foundation/contracts";
@@ -111,7 +112,7 @@ export function bindSide(parts: Parts, selection: Readonly<Record<string, string
   if (supportId === "g1.legL" && parts.get(supportId)?.parentId !== host) return { gap: supportId };
   if (!matches(caliper, supportId, [x - 0.115, AXLE_Y + 0.14, -0.116], "caliper", z)) return { gap: caliper };
   const sign = front ? 1 : -1;
-  const road = selection["bike.type"]==="road" && !mechanical ? roadControls(sign) : null;
+  const road = selection["bike.type"]==="road" && !mechanical ? roadControls(sign,roadBar(selection)) : null;
   const tangent = road?.tangent ?? new Vector3(-0.025, 0.008, sign * 0.063).normalize().toArray();
   if (!!parts.get(lever)?.integrated !== !!road ||
       !matches(lever,"handlebar_grips",road?.band ?? [0.84, HEAD[1] + 0.236, sign * 0.425],"lever",tangent))
