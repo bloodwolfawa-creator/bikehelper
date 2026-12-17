@@ -7,11 +7,27 @@
     "dev": "vite",
     "build": "vite build && node scripts/generate-sw-manifest.mjs",
     "typecheck": "tsc --noEmit",
-    "test:browser": "node scripts/browser-check.mjs"
+    "test:render": "node scripts/v4-render-check.mjs",
+    "test:tuning": "node scripts/v4-bench-link.mjs && node scripts/v4-bench-motion.mjs && node scripts/build-preview.mjs && node scripts/v4-bench-gestures.mjs",
+    "test:road:matrix": "node scripts/v4-road-matrix.mjs",
+    "test:road": "node scripts/v4-road-chassis.mjs && node scripts/v4-road-cockpit.mjs && node scripts/v4-road-drive.mjs --full && node scripts/v4-road-tuner.mjs && node scripts/build-preview.mjs && node scripts/v4-road-check.mjs && node scripts/v4-road-setup.mjs",
+    "test:ride": "node scripts/v4-tuned-drive.mjs && node scripts/v4-tuned-front.mjs && node scripts/v4-tuned-rolling.mjs && node scripts/build-preview.mjs && node scripts/v4-tuned-ride.mjs",
+    "test:benches": "node scripts/browser-check.mjs",
+    "test:browser": "npm run test:browser:v4 && npm run test:studio && npm run test:panels && npm run test:benches",
+    "test:shift": "node scripts/v4-shift-check.mjs",
+    "test:head": "node scripts/v4-head-check.mjs",
+    "test:browser:v4": "node scripts/browser-check-v4.mjs",
+    "test:studio": "node scripts/v4-studio-check.mjs",
+    "test:matrix": "node scripts/v4-matrix.mjs",
+    "test:chain": "node scripts/v4-chain-check.mjs",
+    "test:panels": "node scripts/v4-panels-check.mjs",
+    "test:offline": "node scripts/v4-offline-check.mjs",
+    "test:finish": "node scripts/v4-finish-fork.mjs",
+    "test:perf": "node scripts/v4-perf.mjs",
+    "test:rear": "node scripts/v4-rear-check.mjs",
+    "build:preview": "node scripts/build-preview.mjs"
   },
   "dependencies": {
-    "@react-three/drei": "10.1.2",
-    "@react-three/fiber": "9.1.2",
     "lucide-react": "0.511.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -26,6 +42,7 @@
     "playwright-core": "1.55.0",
     "postcss": "8.5.34",
     "tailwindcss": "3.4.17",
+    "three-mesh-bvh": "0.8.3",
     "typescript": "5.8.3",
     "vite": "6.4.6"
   }

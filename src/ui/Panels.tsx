@@ -137,7 +137,9 @@ function benchBlocked(
     (d) => !d.availableWhen(selection) && owns(d, part),
   );
 }
+import {isRoad,roadPart,roadLabel} from "../data/road";
 function variantNameZh(slotId: string, selection: Record<string, string>) {
+  if(isRoad(selection))return roadLabel(selection,slotId)??"公路车";
   const slot = SwappableSlotRegistry.find((s) => s.slotId === slotId);
   const id = selection[slotId];
   return slot?.variants.find((v) => v.variantId === id)?.nameZh ?? id;
@@ -161,7 +163,7 @@ export function Explorer({
       <div className="eyeline">{systemNames[p.systemId]} / 部件百科</div>
       <h2>{p.nameZh}</h2>
       {terms && <small>{p.nameEn}</small>}
-      {info && <KnowledgeCard info={info} />}
+      {isRoad(s.slotSelection)&&roadPart(p.partId,s.slotSelection)?<p>{p.spec}</p>:info && <KnowledgeCard info={info} />}
       {detail && (
         <button className="primary" onClick={() => openBench(detail.id)}>
           <ScanLine />
@@ -315,7 +317,7 @@ export function RepairPanel({
   const requestedId = useView((s) => s.guide);
   const [query, setQuery] = useState(""),
     [category, setCategory] = useState<SystemId | "">(""),
-    [active, setActive] = useState("");
+    [active, setActive] = useState(requestedId);
   const categories = (id: string) =>
     symptoms
       .filter((s) => s.possibleCauses.some((c) => c.recommendedGuideId === id))
@@ -345,6 +347,10 @@ export function RepairPanel({
     const g = guides.find((x) => x.guideId === requestedId);
     if (g && g.guideId !== active) open(g);
   }, [requestedId]);
+  if(guide?.guideId==="repair.rear_derailleur_indexing" && selection["slot.drivetrain_rear"]!=="cassette_11s_11_51t_rd"){
+    return <><p role="status">当前配置不适用这份 11 速后拨指南，已保留原配置。</p>
+      <button onClick={()=>{setActive("");patch({guide:""})}}>全部指南</button></>;
+  }
   if (guide) {
     return (
       <>

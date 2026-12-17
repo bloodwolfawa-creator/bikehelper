@@ -8,6 +8,7 @@ export interface Sprocket {
   c: [number, number];
   r: number;
   dir: 1 | -1;
+  lift?: (fraction:number)=>number;
 }
 
 type Piece =
@@ -22,6 +23,7 @@ type Piece =
       line: false;
       c: [number, number];
       r: number;
+      end?: number;
       a0: number;
       sweep: number;
       l0: number;
@@ -34,25 +36,26 @@ type Piece =
  * way, crossing when they turn opposite ways — that crossing is exactly what
  * produces the derailleur's S-path through the cage.
  */
-function solveLoop(circles: Sprocket[], pitch: number) {
+function solveLoop(circles: Sprocket[], pitch: number, arcs?: [number,number][]) {
   const n = circles.length;
   const runs = circles.map((A, i) => {
     const B = circles[(i + 1) % n];
+    const from=A.lift?.(1)??A.r, to=B.lift?.(0)??B.r;
     const dx = B.c[0] - A.c[0],
       dy = B.c[1] - A.c[1],
       L = Math.hypot(dx, dy),
-      k = A.dir * A.r - B.dir * B.r,
+      k = A.dir * from - B.dir * to,
       t = Math.sqrt(Math.max(1e-9, L * L - k * k)),
       a = Math.atan2(dy, dx) + Math.atan2(k, t),
       nx = -Math.sin(a),
       ny = Math.cos(a);
     return {
       length: t,
-      from: [A.c[0] - A.dir * A.r * nx, A.c[1] - A.dir * A.r * ny] as [
+      from: [A.c[0] - A.dir * from * nx, A.c[1] - A.dir * from * ny] as [
         number,
         number,
       ],
-      to: [B.c[0] - B.dir * B.r * nx, B.c[1] - B.dir * B.r * ny] as [
+      to: [B.c[0] - B.dir * to * nx, B.c[1] - B.dir * to * ny] as [
         number,
         number,
       ],
@@ -61,6 +64,7 @@ function solveLoop(circles: Sprocket[], pitch: number) {
   const pieces: Piece[] = [];
   let links = 0;
   for (let i = 0; i < n; i++) {
+    const begin=links;
     const S = circles[i],
       arrive = runs[(i + n - 1) % n].to,
       leave = runs[i].from;
@@ -70,16 +74,33 @@ function solveLoop(circles: Sprocket[], pitch: number) {
       sweep = ((raw % TAU) + TAU) % TAU,
       teeth = Math.PI / Math.asin(Math.min(1, pitch / (2 * S.r))),
       arcLinks = (sweep * teeth) / TAU;
-    pieces.push({
-      line: false,
-      c: S.c,
-      r: S.r,
-      a0,
-      sweep: S.dir * sweep,
-      l0: links,
-      l1: links + arcLinks,
-    });
-    links += arcLinks;
+    if(S.lift) {
+      // Integrate the guided strand in pitches, retaining the polygon
+      // correction of the normal wrap. The two tangent radii can differ.
+      const parts=64;
+      let prior=S.lift(0);
+      for(let j=1;j<=parts;j++){
+        const next=S.lift(j/parts), theta=sweep/parts;
+        const da=theta/(2*Math.asin(pitch/(prior+next)));
+        const count=Math.hypot(da,(next-prior)/pitch);
+        pieces.push({line:false,c:S.c,r:prior,end:next,
+          a0:a0+S.dir*theta*(j-1),sweep:S.dir*theta,l0:links,l1:links+count});
+        links+=count;
+        prior=next;
+      }
+    } else {
+      pieces.push({
+        line: false,
+        c: S.c,
+        r: S.r,
+        a0,
+        sweep: S.dir * sweep,
+        l0: links,
+        l1: links + arcLinks,
+      });
+      links += arcLinks;
+    }
+    arcs?.push([begin,links]);
     const R = runs[i];
     pieces.push({
       line: true,
@@ -93,14 +114,20 @@ function solveLoop(circles: Sprocket[], pitch: number) {
   return { pieces, links };
 }
 
+export function nominalLinks(circles: Sprocket[], pitch: number) {
+  return solveLoop(circles, pitch).links;
+}
+
 /** Pin centres for one full loop, rescaled so the chain closes on an even link count. */
 export function pinPositions(
   circles: Sprocket[],
   pitch: number,
+  arcs?: [number,number][],
 ): [number, number][] {
-  const { pieces, links } = solveLoop(circles, pitch);
+  const { pieces, links } = solveLoop(circles, pitch, arcs);
   const count = 2 * Math.round(links / 2),
     scale = count / links;
+  if (arcs) for(const span of arcs){span[0]*=scale;span[1]*=scale}
   const pins: [number, number][] = [];
   for (let i = 0; i < count; i++) {
     const target = i / scale;
@@ -115,8 +142,8 @@ export function pinPositions(
       p.line
         ? [p.a[0] + (p.b[0] - p.a[0]) * f, p.a[1] + (p.b[1] - p.a[1]) * f]
         : [
-            p.c[0] + p.r * Math.cos(p.a0 + p.sweep * f),
-            p.c[1] + p.r * Math.sin(p.a0 + p.sweep * f),
+            p.c[0] + (p.r+((p.end??p.r)-p.r)*f) * Math.cos(p.a0 + p.sweep * f),
+            p.c[1] + (p.r+((p.end??p.r)-p.r)*f) * Math.sin(p.a0 + p.sweep * f),
           ],
     );
   }
@@ -166,11 +193,27 @@ export function stadiumShape(
   return s;
 }
 
-const PLATE_T = 0.075; // plate thickness, in pitches
-const ROLLER_W = 0.172; // inner width between the inner plates, in pitches
-const Z_INNER = ROLLER_W / 2 + PLATE_T / 2;
-const Z_OUTER = ROLLER_W / 2 + PLATE_T * 1.5;
-const PIN_LEN = ROLLER_W + PLATE_T * 2 + 0.04;
+const PLATE_T = 0.037; // plate thickness, in pitches
+const ROLLER_W = 0.135; // inner width between the inner plates, in pitches
+// The pin passes through the two inner and two outer plates. All dimensions
+// are fractions of the pitch, including the axial running clearance.
+const PLAY = 0.010;
+const Z_INNER = ROLLER_W / 2 + PLAY + PLATE_T / 2;
+const Z_OUTER = Z_INNER + PLATE_T + PLAY;
+const PIN_LEN = 2 * (Z_OUTER + PLATE_T / 2 + 0.006);
+
+function bore(shape: T.Shape, radius: number, x = 0) {
+  const hole = new T.Path();
+  hole.absarc(x, 0, radius, 0, TAU, true);
+  shape.holes.push(hole);
+}
+
+function plateShape(p: number, end: number, waist: number) {
+  const plate = boneShape(p, end * p, waist * p);
+  // Accommodate the slight chord error from closing to an even pin count.
+  for (const side of [-1, 1]) bore(plate, 0.17 * p, side * p / 2);
+  return plate;
+}
 
 function extruded(shape: T.Shape, depth: number) {
   const geo = new T.ExtrudeGeometry(shape, {
@@ -229,16 +272,19 @@ export function buildChain(
   // Each plate mesh takes one link in two, two plates per link, so n is exactly
   // the instance count each of them needs.
   const outer = make(
-    extruded(boneShape(p, 0.335 * p, 0.228 * p), PLATE_T * p),
+    extruded(plateShape(p, 0.335, 0.228), PLATE_T * p),
     "chainPlateBright",
     n,
   );
   const inner = make(
-    extruded(boneShape(p, 0.315 * p, 0.205 * p), PLATE_T * p),
+    extruded(plateShape(p, 0.315, 0.205), PLATE_T * p),
     "chainPlateDark",
     n,
   );
-  const rollers = make(cylZ(0.3 * p, ROLLER_W * p, 12), "chainRoller", n);
+  const roller = new T.Shape();
+  roller.absarc(0, 0, 0.3 * p, 0, TAU, false);
+  bore(roller, 0.154 * p);
+  const rollers = make(extruded(roller, ROLLER_W * p), "chainRoller", n);
   const pinMesh = make(cylZ(0.145 * p, PIN_LEN * p, 10), "chainPin", n);
 
   let o = 0,
@@ -257,10 +303,11 @@ export function buildChain(
     if (i % 2) o += 2;
     else k += 2;
     q.setFromAxisAngle(zAxis, angle);
-    pos.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z + Z_OUTER * p);
+    const offset = (i % 2 ? Z_OUTER : Z_INNER) * p;
+    pos.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z + offset);
     m.compose(pos, q, one);
     target.setMatrixAt(slot, m);
-    pos.z = z - Z_OUTER * p;
+    pos.z = z - offset;
     m.compose(pos, q, one);
     target.setMatrixAt(slot + 1, m);
     pos.set(A[0], A[1], z);

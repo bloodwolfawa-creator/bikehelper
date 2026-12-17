@@ -1,20 +1,20 @@
 /// <reference types="vite/client" />
+import "../../styles/sim-controls.css";
 import "../../styles/sim-drivetrain.css";
-import { useView } from "../../state";
+import { patch } from "../../state";
+import { useRearGuide } from "../../tuning/guideAdapter";
 import type { L2Params, SimulationState } from "../../engine/subsystems/types";
 import {
   BARREL_PITCH_MM,
   BARREL_RANGE,
   B_GAP_GREEN,
   B_GAP_RANGE,
-  GEARS,
-  LAST_GEAR,
-  LIMIT_MAX,
+  gearsFor,
   LIMIT_MIN,
   PRESS_RANGE,
   drivetrainTunerBench,
 } from "../../engine/simulators/drivetrainTuner";
-import type { SimulatorModule, SimulatorParam } from "../v3Slots";
+import type { SimulatorModule, SimulatorParam } from "../contracts";
 
 type Key = SimulatorParam<"drivetrain_shift">;
 type ReadoutState = "warn" | "danger" | undefined;
@@ -22,6 +22,7 @@ type ReadoutState = "warn" | "danger" | undefined;
 const LIMIT_STEP = 0.25;
 const BARREL_STEP = 0.25;
 const GAP_STEP = 0.5;
+const GAP_BAND = `模拟区间 ${B_GAP_GREEN[0]}–${B_GAP_GREEN[1]} mm`;
 
 /** 告警优先级：越靠前越先占用告警条，避免常驻的模型上限提示盖住真实违规。 */
 const PRIORITY = [
@@ -68,7 +69,7 @@ function Dial({
         data-dir="in"
         onClick={onIn}
       >
-        ↺ {inLabel}
+        {inLabel}
       </button>
       <button
         type="button"
@@ -76,7 +77,7 @@ function Dial({
         data-dir="out"
         onClick={onOut}
       >
-        ↻ {outLabel}
+        {outLabel}
       </button>
     </div>
   );
@@ -119,7 +120,7 @@ function Control({
 }: {
   label: string;
   readout: React.ReactNode;
-  hint: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -129,26 +130,31 @@ function Control({
         {readout}
       </div>
       {children}
-      <p className="bh-tuner-ctrl__hint bh-dt-hint">{hint}</p>
+      {hint && <p className="bh-tuner-ctrl__hint bh-dt-hint">{hint}</p>}
     </section>
   );
 }
 
-export function DrivetrainTunerHud({ params, onChange, state }: {
+export function DrivetrainTunerHud({ params, onChange: changeParam, state }: {
   params: L2Params;
   onChange: (key: Key, value: number) => void;
   state: SimulationState;
 }) {
-  const preset = useView((s) => s.l2ParamsPreset);
+  const preset = useRearGuide(params);
+  const onChange = (key: Key, value: number) => {
+    if (preset) patch({ l2ParamsPreset: undefined });
+    changeParam(key, value);
+  };
   const r = state.readings;
-  const gear = params.gearIndex ?? LAST_GEAR;
+  const gears=gearsFor(params),last=gears.length-1,limitMax=last+1.5;
+  const gear = params.gearIndex ?? last;
   const barrel = params.barrelTurns ?? 0;
   const high = params.highLimit ?? 0;
-  const low = params.lowLimit ?? LAST_GEAR;
+  const low = params.lowLimit ?? last;
   const clamped = (params.cableClamped ?? 1) >= 0.5;
   const presses = params.shiftInput ?? 0;
   const gap = r.bGapMm ?? params.bGapMm ?? 9;
-  const seated = Math.round(r.seated ?? clamp(gear, 0, LAST_GEAR));
+  const hasGear = Number.isInteger(r.seated) && Number.isFinite(r.cogTeeth);
   const housingMm = r.housingMm ?? barrel * BARREL_PITCH_MM;
 
   const stateOf = (...codes: string[]): ReadoutState =>
@@ -176,17 +182,11 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
     onChange(key, clamp(value, lo, hi));
 
   return (
-    <div className="bh-tuner bh-dt">
-      {/* 用 div 而非 header：workshop.css 的元素选择器 header 会把本标题区变成 64px 的 flex 行。 */}
-      <div className="bh-tuner__head">
-        <h2 className="bh-tuner__title">{drivetrainTunerBench.title}</h2>
-        <p className="bh-tuner__subtitle">{drivetrainTunerBench.subtitle}</p>
-      </div>
-
+    <div className="bh-tuner bh-fine bh-dt">
       <div className="bh-tuner__body bh-dt__body">
         {preset && (
           <p className="bh-tuner-preset bh-dt-preset">
-            指南分步联播正在驱动本调校台：参数由步骤预设给出，手动调节即接管。
+            已载入指南参数，手动调节即接管。
           </p>
         )}
 
@@ -203,21 +203,25 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
           label="档位"
           readout={
             <span className="bh-tuner-ctrl__readout bh-dt-readout">
-              第 {seated + 1} 档 · {GEARS[seated]}T
+              {hasGear ? `第 ${r.seated + 1} 档 · ${r.cogTeeth}T` : "等待读数"}
             </span>
           }
-          hint="档位 1 = 最小飞轮（最外侧），档位 11 = 最大飞轮（最内侧）。上档即上大飞轮、爬坡更省力。"
+          hint={hasGear && r.seated !== gear
+            ? `已选第 ${gear + 1} 档，实落第 ${r.seated + 1} 档。`
+            : "小飞轮在外，大飞轮在内。"}
         >
           <div className="bh-dt-gears" role="group" aria-label="档位">
-            {GEARS.map((teeth, index) => (
+            {gears.map((teeth, index) => (
               <button
                 key={teeth}
                 type="button"
                 className="bh-touch"
+                aria-label={`${index + 1} · ${teeth}T`}
                 aria-pressed={index === gear}
-                onClick={() => set("gearIndex", index, 0, LAST_GEAR)}
+                onClick={() => set("gearIndex", index, 0, last)}
               >
-                {index + 1} · {teeth}T
+                <small>{index + 1} 档</small>
+                <strong>{teeth}T</strong>
               </button>
             ))}
           </div>
@@ -225,8 +229,8 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
             <button
               type="button"
               className="bh-touch"
-              disabled={!clamped || gear >= LAST_GEAR}
-              onClick={() => set("gearIndex", gear + 1, 0, LAST_GEAR)}
+              disabled={!clamped || gear >= last}
+              onClick={() => set("gearIndex", gear + 1, 0, last)}
             >
               推杆 · 上大飞轮
             </button>
@@ -234,7 +238,7 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
               type="button"
               className="bh-touch"
               disabled={!clamped || gear <= 0}
-              onClick={() => set("gearIndex", gear - 1, 0, LAST_GEAR)}
+              onClick={() => set("gearIndex", gear - 1, 0, last)}
             >
               释线拨杆 · 下小飞轮
             </button>
@@ -242,7 +246,7 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
         </Control>
 
         <Control
-          label="H 限位螺钉"
+          label="H 限位螺钉 · 小飞轮"
           readout={
             <span
               className="bh-tuner-ctrl__readout bh-dt-readout"
@@ -251,27 +255,26 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
               限位 {high.toFixed(2)} 档位
             </span>
           }
-          hint="H 管最小飞轮一侧。旋入（↺）把限位向内收，过紧会到不了最小飞轮；旋出（↻）向外放，过松链条会向外掉链。"
         >
           <Dial
             label="H 限位螺钉"
             inLabel="旋入 · 收紧"
             outLabel="旋出 · 放松"
-            onIn={() => set("highLimit", high + LIMIT_STEP, LIMIT_MIN, LIMIT_MAX)}
-            onOut={() => set("highLimit", high - LIMIT_STEP, LIMIT_MIN, LIMIT_MAX)}
+            onIn={() => set("highLimit", high + LIMIT_STEP, LIMIT_MIN, limitMax)}
+            onOut={() => set("highLimit", high - LIMIT_STEP, LIMIT_MIN, limitMax)}
           />
           <Range
             label="H 限位档位"
             value={high}
             min={LIMIT_MIN}
-            max={LIMIT_MAX}
+            max={limitMax}
             step={LIMIT_STEP}
-            onChange={(n) => set("highLimit", n, LIMIT_MIN, LIMIT_MAX)}
+            onChange={(n) => set("highLimit", n, LIMIT_MIN, limitMax)}
           />
         </Control>
 
         <Control
-          label="L 限位螺钉"
+          label="L 限位螺钉 · 大飞轮"
           readout={
             <span
               className="bh-tuner-ctrl__readout bh-dt-readout"
@@ -280,27 +283,26 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
               限位 {low.toFixed(2)} 档位
             </span>
           }
-          hint="L 管最大飞轮一侧。旋入（↺）把限位向内收，过紧会到不了最大飞轮；旋出（↻）向外放，过松链条会向内打辐条。"
         >
           <Dial
             label="L 限位螺钉"
             inLabel="旋入 · 收紧"
             outLabel="旋出 · 放松"
-            onIn={() => set("lowLimit", low - LIMIT_STEP, LIMIT_MIN, LIMIT_MAX)}
-            onOut={() => set("lowLimit", low + LIMIT_STEP, LIMIT_MIN, LIMIT_MAX)}
+            onIn={() => set("lowLimit", low - LIMIT_STEP, LIMIT_MIN, limitMax)}
+            onOut={() => set("lowLimit", low + LIMIT_STEP, LIMIT_MIN, limitMax)}
           />
           <Range
             label="L 限位档位"
             value={low}
             min={LIMIT_MIN}
-            max={LIMIT_MAX}
+            max={limitMax}
             step={LIMIT_STEP}
-            onChange={(n) => set("lowLimit", n, LIMIT_MIN, LIMIT_MAX)}
+            onChange={(n) => set("lowLimit", n, LIMIT_MIN, limitMax)}
           />
         </Control>
 
         <Control
-          label="微调旋钮（线管有效长度）"
+          label="微调旋钮"
           readout={
             <span
               className="bh-tuner-ctrl__readout bh-dt-readout"
@@ -309,7 +311,6 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
               线管 {signed(housingMm, 1)} mm
             </span>
           }
-          hint="旋出（↻）= 线管变长 = 拉线收紧 = 上大飞轮；旋入（↺）= 线管变短 = 拉线放松 = 下小飞轮。上紧下松。"
         >
           <Dial
             label="微调旋钮"
@@ -336,7 +337,7 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
         </Control>
 
         <Control
-          label="B 张力螺钉（导轮 ↔ 最大飞轮齿尖）"
+          label="B 张力螺钉"
           readout={
             <span
               className="bh-tuner-ctrl__readout bh-dt-readout"
@@ -345,12 +346,12 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
               B 间距 {gap.toFixed(1)} mm
             </span>
           }
-          hint="锁入（↺）把后拨本体推离吊耳凸台，间隙增大；旋出（↻）间隙减小。绿色区间 6–12 mm。"
+          hint="绿色为模拟范围，实际间距需查车型说明。"
         >
           <div
             className="bh-tuner-gauge bh-dt-gauge"
             role="img"
-            aria-label={`B 间距 ${gap.toFixed(1)} 毫米，绿色区间 ${B_GAP_GREEN[0]}–${B_GAP_GREEN[1]} 毫米`}
+            aria-label={`B 间距 ${gap.toFixed(1)} 毫米，${GAP_BAND}`}
           >
             <span
               className="bh-tuner-gauge__band bh-tuner-gauge__band--danger"
@@ -376,7 +377,7 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
             />
           </div>
           <span className="bh-tuner-gauge__scale bh-dt-scale">
-            {B_GAP_RANGE[0]} mm · 绿色 {B_GAP_GREEN[0]}–{B_GAP_GREEN[1]} mm · {B_GAP_RANGE[1]} mm
+            {B_GAP_RANGE[0]} mm · {GAP_BAND} · {B_GAP_RANGE[1]} mm
           </span>
           <Dial
             label="B 张力螺钉"
@@ -406,7 +407,7 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
               {clamped ? "已锁紧" : "未锁紧"}
             </span>
           }
-          hint="线头未在后拨夹线座锁紧时，拉线只会空滑：导轮停在 H 限位不动，指拨按得越多，线芯越容易卷进指拨。"
+          hint={clamped ? undefined : "未锁紧时拉线会空滑，继续按动可能造成卷线。"}
         >
           <div className="bh-dt-actions">
             <button
@@ -420,7 +421,7 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
             <button
               type="button"
               className="bh-touch"
-              disabled={clamped}
+              disabled={clamped || presses >= PRESS_RANGE[1]}
               onClick={() => set("shiftInput", presses + 1, PRESS_RANGE[0], PRESS_RANGE[1])}
             >
               按动指拨（{presses} 次）
@@ -435,6 +436,12 @@ export function DrivetrainTunerHud({ params, onChange, state }: {
             重新走线 · 清零按动次数
           </button>
         </Control>
+        <details>
+          <summary>限位、线张力和导轮间距</summary>
+          <p>H 限制小飞轮端，L 限制大飞轮端。旋入过多会使链条到不了端档。H 过松会向外掉链，L 过松可能打到辐条。</p>
+          <p>旋出微调旋钮，线管有效长度增加，拉线更紧，导轮偏向大飞轮。旋入时相反。</p>
+          <p>B 间距表示导轮与最大飞轮齿尖的距离。锁入螺钉时后拨本体远离吊耳凸台，间距增大。</p>
+        </details>
       </div>
     </div>
   );

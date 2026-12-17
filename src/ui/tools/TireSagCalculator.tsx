@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { FORK_TRAVEL_MM } from "../../engine/overlays/fittingOverlay";
+import { isRoad,roadWidth } from "../../data/road";
 import { patch, useView } from "../../state";
 import {
   parseNumericInput,
@@ -24,14 +25,10 @@ const CATEGORY_LABEL: Record<RideCategory, string> = {
   enduro: "Enduro（25–30%）",
 };
 
-/**
- * Tyre pressure and sag. Pressure never returns a number — IF-V3-06 v1.0 has
- * no verified public closed form — so this shows the load, the size mapping
- * and what has to be looked up. The sag fraction is pushed into the shared
- * view state, which `Viewport` feeds to `applySag` every frame.
- */
+/** Display the measured sag on the selected suspension component. */
 export function TireSagCalculator() {
   const selection = useView((s) => s.slotSelection);
+  const road=isRoad(selection),size=road?"700C":"";
   const wheelVariant = selection["slot.wheelset"] ?? "";
   const wheelLabel: WheelLabel = wheelVariant.includes("275") ? "27.5" : "29";
   const setup: TyreSetup = wheelVariant.includes("tubeless") ? "tubeless" : "tube";
@@ -41,8 +38,8 @@ export function TireSagCalculator() {
   const [rider, setRider] = useState("");
   const [bike, setBike] = useState("");
   const [carried, setCarried] = useState("");
-  const [frontWidth, setFrontWidth] = useState("");
-  const [rearWidth, setRearWidth] = useState("");
+  const [frontWidth, setFrontWidth] = useState(road?String(roadWidth(selection)):"");
+  const [rearWidth, setRearWidth] = useState(road?String(roadWidth(selection)):"");
   const [surface, setSurface] = useState<Surface>("dry");
 
   const [endChoice, setEndChoice] = useState<SagEnd>("fork");
@@ -74,8 +71,9 @@ export function TireSagCalculator() {
   );
 
   useEffect(() => {
-    patch({ sagCompression: sagOutcome.fraction ?? 0 });
-  }, [sagOutcome.fraction]);
+    patch({ sagEnd: end, sagCompression: sagOutcome.fraction ?? 0 });
+    return () => patch({ sagCompression: 0 });
+  }, [end, sagOutcome.fraction]);
 
   const pressureInvalid = pressure.status === "invalid";
   const sagInvalid = sagOutcome.status === "invalid";
@@ -84,7 +82,7 @@ export function TireSagCalculator() {
     <div className="bh-tools__section">
       <h3 className="bh-tools__title">胎压参考</h3>
       <p className="bh-tools__lead">
-        当前轮组：{wheelLabel} 英寸 · {setup === "tubeless" ? "真空" : "内胎"} ·{" "}
+        当前轮组：{size||wheelLabel+" 英寸"} · {setup === "tubeless" ? "真空" : "内胎"} ·{" "}
         {surface === "wet" ? "湿滑路面" : "干燥路面"}（随装配选择自动读取）
       </p>
       <div className="bh-calc">
@@ -159,7 +157,7 @@ export function TireSagCalculator() {
             labelZh="胎圈座直径 BSD"
             value={String(pressure.bsdMm ?? "—")}
             unitZh="mm"
-            noteZh={`${wheelLabel} 英寸是规格标签，映射到 ETRTO 胎圈座直径，不是精确滚动外径。`}
+            noteZh={`${size||wheelLabel+" 英寸"}是规格标签，映射到 ETRTO 胎圈座直径，不是精确滚动外径。`}
           />
         </div>
 
@@ -258,7 +256,7 @@ export function TireSagCalculator() {
           <ValueCard
             labelZh="3D 联动"
             value={sagOutcome.fraction === null ? "—" : "已驱动"}
-            noteZh="同一比例实时作用于 3D 前叉与后胆，仅为示意，不代表实测姿态。"
+            noteZh={end==="fork"?"合拢后演示前叉预沉，画面最多显示行程的 35%。":"合拢后用后胆 O 圈标出预沉量，最多显示 35%。摇臂和后轮保持原位。"}
           />
         </div>
       </div>

@@ -1,0 +1,569 @@
+{
+  "schemaKind": "k0-independent-data-slice",
+  "version": "k0.1.0",
+  "sources": {
+    "b0": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc",
+    "h1": "src/assets/head/geometry",
+    "h1ArtifactPrefix": "",
+    "d01": "src/engine/simulators/drivetrainTuner.ts",
+    "inventory": "src/data/v3-ids.ts"
+  },
+  "integration": {
+    "status": "not_run",
+    "runtimeCodeModified": false
+  },
+  "schemaVersion": "k0.if05-links/v1",
+  "links": [
+    {
+      "partId": "chain_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.1",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "chain_1x",
+        "camera": "guide",
+        "progress": 0.35
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.1",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.35
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.1",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "cassette",
+        "camera": "guide",
+        "progress": 0.35
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "crankset_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 1,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.1",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "crankset_1x",
+        "camera": "guide",
+        "progress": 0.35
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "shifter_cable",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 2,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.2",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "shifter_cable",
+        "camera": "guide",
+        "progress": 0.5
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 2,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.2",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.5
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "frame_main",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 2,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.2",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "frame_main",
+        "camera": "guide",
+        "progress": 0.5
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 3,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.3",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.65
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 3,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.3",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "cassette",
+        "camera": "guide",
+        "progress": 0.65
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "chain_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 3,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.3",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "chain_1x",
+        "camera": "guide",
+        "progress": 0.65
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "shifter_cable",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 4,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.4",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "shifter_cable",
+        "camera": "guide",
+        "progress": 0.45
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 4,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.4",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.45
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 4,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.4",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "cassette",
+        "camera": "guide",
+        "progress": 0.45
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 5,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.5",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.55
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 5,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.5",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "cassette",
+        "camera": "guide",
+        "progress": 0.55
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "chain_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 5,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.5",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "chain_1x",
+        "camera": "guide",
+        "progress": 0.55
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "rear_derailleur",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 6,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.6",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "rear_derailleur",
+        "camera": "guide",
+        "progress": 0.1
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "cassette",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 6,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.6",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "cassette",
+        "camera": "guide",
+        "progress": 0.1
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    },
+    {
+      "partId": "chain_1x",
+      "kind": "tuning",
+      "contentId": "repair.rear_derailleur_indexing",
+      "step": 6,
+      "anchorId": "camera.mechanical.repair.rear_derailleur_indexing.step.6",
+      "variants": {
+        "slot.drivetrain_rear": [
+          "cassette_11s_11_51t_rd"
+        ]
+      },
+      "returnTo": {
+        "route": "guide/repair.rear_derailleur_indexing",
+        "selectedId": "chain_1x",
+        "camera": "guide",
+        "progress": 0.1
+      },
+      "compatibility": {
+        "status": "allowed",
+        "basis": "D-01 default 11-speed configuration and unchanged guide step"
+      },
+      "metadata": {
+        "review": "checked",
+        "sources": [
+          "后拨调校台",
+          "B0 22ad1e3f"
+        ]
+      }
+    }
+  ]
+}

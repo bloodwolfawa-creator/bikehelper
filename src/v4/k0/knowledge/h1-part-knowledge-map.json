@@ -1,0 +1,1109 @@
+{
+  "schemaKind": "k0-independent-data-slice",
+  "version": "k0.1.0",
+  "sources": {
+    "b0": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc",
+    "h1": "src/assets/head/geometry",
+    "h1ArtifactPrefix": "",
+    "d01": "src/engine/simulators/drivetrainTuner.ts",
+    "inventory": "src/data/v3-ids.ts"
+  },
+  "integration": {
+    "status": "not_run",
+    "runtimeCodeModified": false
+  },
+  "schemaVersion": "k0.h1-part-knowledge-map/v1",
+  "variants": [
+    {
+      "variantId": "air_suspension_120mm_boost",
+      "sourceFile": "suspension_fork-high.json",
+      "partIds": [
+        "g1.back",
+        "stem",
+        "g1.face",
+        "g1.faceBolt0L",
+        "g1.faceBolt0R",
+        "g1.faceBolt2L",
+        "g1.faceBolt2R",
+        "g1.rearBolt1",
+        "g1.rearBolt2",
+        "g1.preload",
+        "handlebar_grips",
+        "g1.cap",
+        "suspension_fork",
+        "g1.arch",
+        "g1.steerer",
+        "g1.upperTubeL",
+        "g1.legL",
+        "g1.wiperL",
+        "g1.seatL",
+        "g1.airL",
+        "g1.upperTubeR",
+        "g1.legR",
+        "g1.wiperR",
+        "g1.seatR",
+        "g1.dialR",
+        "g1.retainerR",
+        "headset_assembly",
+        "g1.bottom",
+        "g1.middle",
+        "g1.top",
+        "g1.race",
+        "g1.lower",
+        "frame_main",
+        "brake_levers_hoses"
+      ]
+    },
+    {
+      "variantId": "coil_fork_100mm",
+      "sourceFile": "fork_coil-high.json",
+      "partIds": [
+        "g1.back",
+        "stem",
+        "g1.face",
+        "g1.faceBolt0L",
+        "g1.faceBolt0R",
+        "g1.faceBolt2L",
+        "g1.faceBolt2R",
+        "g1.rearBolt1",
+        "g1.rearBolt2",
+        "g1.preload",
+        "handlebar_grips",
+        "g1.cap",
+        "fork_coil",
+        "g1.steerer",
+        "headset_assembly",
+        "g1.bottom",
+        "g1.middle",
+        "g1.top",
+        "g1.race",
+        "g1.lower",
+        "frame_main",
+        "brake_levers_hoses"
+      ]
+    },
+    {
+      "variantId": "rigid_carbon_fork",
+      "sourceFile": "fork_rigid_carbon-high.json",
+      "partIds": [
+        "g1.back",
+        "stem",
+        "g1.face",
+        "g1.faceBolt0L",
+        "g1.faceBolt0R",
+        "g1.faceBolt2L",
+        "g1.faceBolt2R",
+        "g1.rearBolt1",
+        "g1.rearBolt2",
+        "g1.preload",
+        "handlebar_grips",
+        "g1.cap",
+        "fork_rigid_carbon",
+        "g1.steerer",
+        "headset_assembly",
+        "g1.bottom",
+        "g1.middle",
+        "g1.top",
+        "g1.race",
+        "g1.lower",
+        "frame_main",
+        "brake_levers_hoses"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "partId": "brake_levers_hoses",
+      "displayNameZh": "刹把与走线",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "frame_main",
+        "coil_fork_100mm": "frame_main",
+        "rigid_carbon_fork": "frame_main"
+      },
+      "selectable": false,
+      "anchorId": "h1.head.brake_levers_hoses",
+      "knowledge": {
+        "primaryContentId": "brake_levers_hoses",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "H1 隐藏走线只保留知识映射，不参与点选和自动取景。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "fork_coil",
+      "displayNameZh": "弹簧前叉",
+      "applicableVariantIds": [
+        "coil_fork_100mm"
+      ],
+      "parentIdByVariant": {
+        "coil_fork_100mm": "frame_main"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.fork_coil",
+      "knowledge": {
+        "primaryContentId": "fork_coil",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "fork_rigid_carbon",
+      "displayNameZh": "碳纤维硬叉",
+      "applicableVariantIds": [
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "rigid_carbon_fork": "frame_main"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.fork_rigid_carbon",
+      "knowledge": {
+        "primaryContentId": "fork_rigid_carbon",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "frame_main",
+      "displayNameZh": "头管参照",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": null,
+        "coil_fork_100mm": null,
+        "rigid_carbon_fork": null
+      },
+      "selectable": true,
+      "anchorId": "h1.head.frame_main",
+      "knowledge": {
+        "primaryContentId": "frame_main",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "H1 仅显示头管参照，不代表完整车架主三角。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.airL",
+      "displayNameZh": "气盖",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.seatL"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.airL",
+      "knowledge": {
+        "primaryContentId": "l2.fork.air_top_cap",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.arch",
+      "displayNameZh": "叉桥",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "suspension_fork"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.arch",
+      "knowledge": {
+        "primaryContentId": "l2.fork.lowers_arch",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.back",
+      "displayNameZh": "把立后夹",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "stem",
+        "coil_fork_100mm": "stem",
+        "rigid_carbon_fork": "stem"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.back",
+      "knowledge": {
+        "primaryContentId": "l2.headset.stem_clamp",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.bottom",
+      "displayNameZh": "下垫圈",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "headset_assembly",
+        "coil_fork_100mm": "headset_assembly",
+        "rigid_carbon_fork": "headset_assembly"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.bottom",
+      "knowledge": {
+        "primaryContentId": "l2.headset.spacer",
+        "relatedContentIds": [],
+        "matchType": "generic"
+      },
+      "metadata": {
+        "mappingNote": "三片 H1 垫圈均位于把立下方，只链接通用垫圈知识。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.cap",
+      "displayNameZh": "顶盖",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "stem",
+        "coil_fork_100mm": "stem",
+        "rigid_carbon_fork": "stem"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.cap",
+      "knowledge": {
+        "primaryContentId": "l2.headset.top_cap",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.dialR",
+      "displayNameZh": "肩控拨片",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.seatR"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.dialR",
+      "knowledge": {
+        "primaryContentId": "suspension_fork",
+        "relatedContentIds": [],
+        "matchType": "parent"
+      },
+      "metadata": {
+        "mappingNote": "H1 只标示通用前叉调节入口，未据此断言为锁死旋钮。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.face",
+      "displayNameZh": "面盖",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "stem",
+        "coil_fork_100mm": "stem",
+        "rigid_carbon_fork": "stem"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.face",
+      "knowledge": {
+        "primaryContentId": "stem",
+        "relatedContentIds": [],
+        "matchType": "parent"
+      },
+      "metadata": {
+        "mappingNote": "面盖只链接把立父级知识，不新增独立面盖事实。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.faceBolt0L",
+      "displayNameZh": "面盖左下螺栓",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.face",
+        "coil_fork_100mm": "g1.face",
+        "rigid_carbon_fork": "g1.face"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.faceBolt0L",
+      "knowledge": {
+        "primaryContentId": "stem",
+        "relatedContentIds": [],
+        "matchType": "parent"
+      },
+      "metadata": {
+        "mappingNote": "面盖螺栓只链接把立父级知识，不套用舵管夹螺栓扭矩。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.faceBolt0R",
+      "displayNameZh": "面盖右下螺栓",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.face",
+        "coil_fork_100mm": "g1.face",
+        "rigid_carbon_fork": "g1.face"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.faceBolt0R",
+      "knowledge": {
+        "primaryContentId": "stem",
+        "relatedContentIds": [],
+        "matchType": "parent"
+      },
+      "metadata": {
+        "mappingNote": "面盖螺栓只链接把立父级知识，不套用舵管夹螺栓扭矩。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.faceBolt2L",
+      "displayNameZh": "面盖左上螺栓",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.face",
+        "coil_fork_100mm": "g1.face",
+        "rigid_carbon_fork": "g1.face"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.faceBolt2L",
+      "knowledge": {
+        "primaryContentId": "stem",
+        "relatedContentIds": [],
+        "matchType": "parent"
+      },
+      "metadata": {
+        "mappingNote": "面盖螺栓只链接把立父级知识，不套用舵管夹螺栓扭矩。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.faceBolt2R",
+      "displayNameZh": "面盖右上螺栓",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.face",
+        "coil_fork_100mm": "g1.face",
+        "rigid_carbon_fork": "g1.face"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.faceBolt2R",
+      "knowledge": {
+        "primaryContentId": "stem",
+        "relatedContentIds": [],
+        "matchType": "parent"
+      },
+      "metadata": {
+        "mappingNote": "面盖螺栓只链接把立父级知识，不套用舵管夹螺栓扭矩。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.legL",
+      "displayNameZh": "左底筒",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "suspension_fork"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.legL",
+      "knowledge": {
+        "primaryContentId": "l2.fork.lowers_arch",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.legR",
+      "displayNameZh": "右底筒",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "suspension_fork"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.legR",
+      "knowledge": {
+        "primaryContentId": "l2.fork.lowers_arch",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.lower",
+      "displayNameZh": "下轴承与外圈",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "frame_main",
+        "coil_fork_100mm": "frame_main",
+        "rigid_carbon_fork": "frame_main"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.lower",
+      "knowledge": {
+        "primaryContentId": "l2.headset.lower_bearing",
+        "relatedContentIds": [
+          "l2.headset.lower_cup"
+        ],
+        "matchType": "aggregate"
+      },
+      "metadata": {
+        "mappingNote": "H1 将下轴承与外圈合并显示，分别保留下轴承主知识与下碗相关知识。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.middle",
+      "displayNameZh": "中垫圈",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.bottom",
+        "coil_fork_100mm": "g1.bottom",
+        "rigid_carbon_fork": "g1.bottom"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.middle",
+      "knowledge": {
+        "primaryContentId": "l2.headset.spacer",
+        "relatedContentIds": [],
+        "matchType": "generic"
+      },
+      "metadata": {
+        "mappingNote": "三片 H1 垫圈均位于把立下方，只链接通用垫圈知识。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.preload",
+      "displayNameZh": "预压螺栓",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.cap",
+        "coil_fork_100mm": "g1.cap",
+        "rigid_carbon_fork": "g1.cap"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.preload",
+      "knowledge": {
+        "primaryContentId": "l2.headset.preload_bolt",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.race",
+      "displayNameZh": "底档",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "suspension_fork",
+        "coil_fork_100mm": "fork_coil",
+        "rigid_carbon_fork": "fork_rigid_carbon"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.race",
+      "knowledge": {
+        "primaryContentId": "l2.headset.crown_race_steerer",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.rearBolt1",
+      "displayNameZh": "后夹下螺栓",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.back",
+        "coil_fork_100mm": "g1.back",
+        "rigid_carbon_fork": "g1.back"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.rearBolt1",
+      "knowledge": {
+        "primaryContentId": "l2.headset.stem_bolt_right",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.rearBolt2",
+      "displayNameZh": "后夹上螺栓",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.back",
+        "coil_fork_100mm": "g1.back",
+        "rigid_carbon_fork": "g1.back"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.rearBolt2",
+      "knowledge": {
+        "primaryContentId": "l2.headset.stem_bolt_left",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.retainerR",
+      "displayNameZh": "拨片固定件",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.dialR"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.retainerR",
+      "knowledge": {
+        "primaryContentId": "suspension_fork",
+        "relatedContentIds": [],
+        "matchType": "parent"
+      },
+      "metadata": {
+        "mappingNote": "固定件没有独立 V3 知识，只链接前叉父级知识。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.seatL",
+      "displayNameZh": "左肩座",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "suspension_fork"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.seatL",
+      "knowledge": {
+        "primaryContentId": "suspension_fork",
+        "relatedContentIds": [],
+        "matchType": "parent"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.seatR",
+      "displayNameZh": "右肩座",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "suspension_fork"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.seatR",
+      "knowledge": {
+        "primaryContentId": "suspension_fork",
+        "relatedContentIds": [],
+        "matchType": "parent"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.steerer",
+      "displayNameZh": "舵管",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "suspension_fork",
+        "coil_fork_100mm": "fork_coil",
+        "rigid_carbon_fork": "fork_rigid_carbon"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.steerer",
+      "knowledge": {
+        "primaryContentId": "l2.headset.crown_race_steerer",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.top",
+      "displayNameZh": "上垫圈",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.middle",
+        "coil_fork_100mm": "g1.middle",
+        "rigid_carbon_fork": "g1.middle"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.top",
+      "knowledge": {
+        "primaryContentId": "l2.headset.spacer",
+        "relatedContentIds": [],
+        "matchType": "generic"
+      },
+      "metadata": {
+        "mappingNote": "不得映射为 l2.headset.spacer_above；H1 上垫圈仍在把立下方。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.upperTubeL",
+      "displayNameZh": "左上管",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "suspension_fork"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.upperTubeL",
+      "knowledge": {
+        "primaryContentId": "l2.fork.stanchions_crown_steerer",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.upperTubeR",
+      "displayNameZh": "右上管",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "suspension_fork"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.upperTubeR",
+      "knowledge": {
+        "primaryContentId": "l2.fork.stanchions_crown_steerer",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.wiperL",
+      "displayNameZh": "左防尘唇与外簧",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.legL"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.wiperL",
+      "knowledge": {
+        "primaryContentId": "l2.fork.dust_seals",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "g1.wiperR",
+      "displayNameZh": "右防尘唇与外簧",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.legR"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.g1.wiperR",
+      "knowledge": {
+        "primaryContentId": "l2.fork.dust_seals",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "handlebar_grips",
+      "displayNameZh": "车把与握把",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "stem",
+        "coil_fork_100mm": "stem",
+        "rigid_carbon_fork": "stem"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.handlebar_grips",
+      "knowledge": {
+        "primaryContentId": "handlebar_grips",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "headset_assembly",
+      "displayNameZh": "上碗组",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "frame_main",
+        "coil_fork_100mm": "frame_main",
+        "rigid_carbon_fork": "frame_main"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.headset_assembly",
+      "knowledge": {
+        "primaryContentId": "headset_assembly",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "H1 标签为上碗组，V3 条目覆盖整个碗组，属于部分对整体。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "stem",
+      "displayNameZh": "把立连接梁",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "g1.top",
+        "coil_fork_100mm": "g1.top",
+        "rigid_carbon_fork": "g1.top"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.stem",
+      "knowledge": {
+        "primaryContentId": "stem",
+        "relatedContentIds": [],
+        "matchType": "component"
+      },
+      "metadata": {
+        "mappingNote": "按 H1 标签、装配父级和现有 V3 知识范围建立映射。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    },
+    {
+      "partId": "suspension_fork",
+      "displayNameZh": "叉肩",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "parentIdByVariant": {
+        "air_suspension_120mm_boost": "frame_main"
+      },
+      "selectable": true,
+      "anchorId": "h1.head.suspension_fork",
+      "knowledge": {
+        "primaryContentId": "l2.fork.stanchions_crown_steerer",
+        "relatedContentIds": [],
+        "matchType": "partial_aggregate"
+      },
+      "metadata": {
+        "mappingNote": "H1 此节点仅显示叉肩，链接内管、叉肩与舵管的聚合知识。",
+        "integrationStatus": "not_run",
+        "sources": [
+          "BikeHelper head G1 frame.anchors",
+          "B0 22ad1e3f parts-knowledge.json"
+        ]
+      }
+    }
+  ],
+  "upstreamDiff": {
+    "baseline": "B0 plus H1 only",
+    "status": "awaiting_A_delivery",
+    "addedPartIds": [],
+    "removedPartIds": [],
+    "note": "空数组表示未记录差异，不能据此判断整车零件是否有增删。"
+  }
+}

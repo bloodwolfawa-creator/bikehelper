@@ -1,0 +1,365 @@
+{
+  "schemaKind": "k0-independent-data-slice",
+  "schemaVersion": "k0.r6-prompt-condition-matrix/v1",
+  "version": "k0.1.4-r6",
+  "baseDeltaVersion": "k0.1.3-r6",
+  "integration": {
+    "status": "not_run",
+    "legacyLinksEnabled": false,
+    "runtimeCodeModified": false
+  },
+  "affectedStepKeys": [
+    "repair.suspension_sag_care#1",
+    "repair.suspension_sag_care#2",
+    "repair.suspension_sag_care#7"
+  ],
+  "rowCount": 18,
+  "defaultContext": {
+    "slot.rear_frame": "hardtail_alloy_29",
+    "slot.fork": "air_suspension_120mm_boost"
+  },
+  "rows": [
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#1",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#1",
+      "rearFrameVariantId": "hardtail_alloy_29",
+      "rearFrameLabelZh": "硬尾",
+      "forkVariantId": "air_suspension_120mm_boost",
+      "forkLabelZh": "气压前叉",
+      "targetMissing": true,
+      "benchUnavailable": false,
+      "matchedRuleIds": [
+        "rearFrameTargetMissing"
+      ],
+      "visible": {
+        "messageZh": "当前硬尾配置没有后胆及对应的全避震车架，只能定位本步骤的其他现有零件。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": true,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#1",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#1",
+      "rearFrameVariantId": "hardtail_alloy_29",
+      "rearFrameLabelZh": "硬尾",
+      "forkVariantId": "coil_fork_100mm",
+      "forkLabelZh": "弹簧前叉",
+      "targetMissing": true,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "rearFrameTargetMissing",
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前硬尾配置没有后胆及对应的全避震车架，只能定位本步骤的其他现有零件。当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#1",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#1",
+      "rearFrameVariantId": "hardtail_alloy_29",
+      "rearFrameLabelZh": "硬尾",
+      "forkVariantId": "rigid_carbon_fork",
+      "forkLabelZh": "硬叉",
+      "targetMissing": true,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "rearFrameTargetMissing",
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前硬尾配置没有后胆及对应的全避震车架，只能定位本步骤的其他现有零件。当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#1",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#1",
+      "rearFrameVariantId": "full_sus_horst_29",
+      "rearFrameLabelZh": "全避震",
+      "forkVariantId": "air_suspension_120mm_boost",
+      "forkLabelZh": "气压前叉",
+      "targetMissing": false,
+      "benchUnavailable": false,
+      "matchedRuleIds": [],
+      "visible": {
+        "messageZh": null,
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#1",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#1",
+      "rearFrameVariantId": "full_sus_horst_29",
+      "rearFrameLabelZh": "全避震",
+      "forkVariantId": "coil_fork_100mm",
+      "forkLabelZh": "弹簧前叉",
+      "targetMissing": false,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#1",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#1",
+      "rearFrameVariantId": "full_sus_horst_29",
+      "rearFrameLabelZh": "全避震",
+      "forkVariantId": "rigid_carbon_fork",
+      "forkLabelZh": "硬叉",
+      "targetMissing": false,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#2",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#2",
+      "rearFrameVariantId": "hardtail_alloy_29",
+      "rearFrameLabelZh": "硬尾",
+      "forkVariantId": "air_suspension_120mm_boost",
+      "forkLabelZh": "气压前叉",
+      "targetMissing": true,
+      "benchUnavailable": false,
+      "matchedRuleIds": [
+        "rearFrameTargetMissing"
+      ],
+      "visible": {
+        "messageZh": "当前硬尾配置没有后胆及对应的全避震车架，只能定位本步骤的其他现有零件。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": true,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#2",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#2",
+      "rearFrameVariantId": "hardtail_alloy_29",
+      "rearFrameLabelZh": "硬尾",
+      "forkVariantId": "coil_fork_100mm",
+      "forkLabelZh": "弹簧前叉",
+      "targetMissing": true,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "rearFrameTargetMissing",
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前硬尾配置没有后胆及对应的全避震车架，只能定位本步骤的其他现有零件。当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#2",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#2",
+      "rearFrameVariantId": "hardtail_alloy_29",
+      "rearFrameLabelZh": "硬尾",
+      "forkVariantId": "rigid_carbon_fork",
+      "forkLabelZh": "硬叉",
+      "targetMissing": true,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "rearFrameTargetMissing",
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前硬尾配置没有后胆及对应的全避震车架，只能定位本步骤的其他现有零件。当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#2",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#2",
+      "rearFrameVariantId": "full_sus_horst_29",
+      "rearFrameLabelZh": "全避震",
+      "forkVariantId": "air_suspension_120mm_boost",
+      "forkLabelZh": "气压前叉",
+      "targetMissing": false,
+      "benchUnavailable": false,
+      "matchedRuleIds": [],
+      "visible": {
+        "messageZh": null,
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#2",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#2",
+      "rearFrameVariantId": "full_sus_horst_29",
+      "rearFrameLabelZh": "全避震",
+      "forkVariantId": "coil_fork_100mm",
+      "forkLabelZh": "弹簧前叉",
+      "targetMissing": false,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#2",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#2",
+      "rearFrameVariantId": "full_sus_horst_29",
+      "rearFrameLabelZh": "全避震",
+      "forkVariantId": "rigid_carbon_fork",
+      "forkLabelZh": "硬叉",
+      "targetMissing": false,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#7",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#7",
+      "rearFrameVariantId": "hardtail_alloy_29",
+      "rearFrameLabelZh": "硬尾",
+      "forkVariantId": "air_suspension_120mm_boost",
+      "forkLabelZh": "气压前叉",
+      "targetMissing": true,
+      "benchUnavailable": false,
+      "matchedRuleIds": [
+        "rearFrameTargetMissing"
+      ],
+      "visible": {
+        "messageZh": "当前硬尾配置没有后胆及对应的全避震车架，只能定位本步骤的其他现有零件。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": true,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#7",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#7",
+      "rearFrameVariantId": "hardtail_alloy_29",
+      "rearFrameLabelZh": "硬尾",
+      "forkVariantId": "coil_fork_100mm",
+      "forkLabelZh": "弹簧前叉",
+      "targetMissing": true,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "rearFrameTargetMissing",
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前硬尾配置没有后胆及对应的全避震车架，只能定位本步骤的其他现有零件。当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#7",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#7",
+      "rearFrameVariantId": "hardtail_alloy_29",
+      "rearFrameLabelZh": "硬尾",
+      "forkVariantId": "rigid_carbon_fork",
+      "forkLabelZh": "硬叉",
+      "targetMissing": true,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "rearFrameTargetMissing",
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前硬尾配置没有后胆及对应的全避震车架，只能定位本步骤的其他现有零件。当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#7",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#7",
+      "rearFrameVariantId": "full_sus_horst_29",
+      "rearFrameLabelZh": "全避震",
+      "forkVariantId": "air_suspension_120mm_boost",
+      "forkLabelZh": "气压前叉",
+      "targetMissing": false,
+      "benchUnavailable": false,
+      "matchedRuleIds": [],
+      "visible": {
+        "messageZh": null,
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#7",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#7",
+      "rearFrameVariantId": "full_sus_horst_29",
+      "rearFrameLabelZh": "全避震",
+      "forkVariantId": "coil_fork_100mm",
+      "forkLabelZh": "弹簧前叉",
+      "targetMissing": false,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    },
+    {
+      "runtimeStepKey": "repair.suspension_sag_care#7",
+      "sourceStepKey": "mechanical:repair.suspension_sag_care#7",
+      "rearFrameVariantId": "full_sus_horst_29",
+      "rearFrameLabelZh": "全避震",
+      "forkVariantId": "rigid_carbon_fork",
+      "forkLabelZh": "硬叉",
+      "targetMissing": false,
+      "benchUnavailable": true,
+      "matchedRuleIds": [
+        "forkBenchUnavailable"
+      ],
+      "visible": {
+        "messageZh": "当前前叉不支持本步骤使用的气压前叉细节工位。可返回原步骤，保留当前配置和指南原文。",
+        "returnActionZh": "返回原步骤"
+      },
+      "isDefaultFrameAndFork": false,
+      "testMethod": "static_selection_rule_evaluation_not_browser_or_webgl"
+    }
+  ]
+}

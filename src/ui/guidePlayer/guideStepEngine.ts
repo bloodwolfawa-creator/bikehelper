@@ -1,3 +1,5 @@
+import { stepFallback } from "../../features/link/stepFallback";
+import conditions from "../../v4/k0/guides/condition-matrix.json";
 import {
   AssemblyResolver,
   legacyGuideRequirements,
@@ -54,6 +56,17 @@ export function availableBench(
   );
 }
 
+// Only a missing target cancels the step. A partial configuration can still
+// highlight its available parts and open a compatible bench.
+export function stepNotice(guide: RepairGuideFlow, step: RepairStep, selection: Record<string,string>) {
+  const missing = stepFallback(guide.guideId, step.stepIndex, selection);
+  if (missing) return missing;
+  const key = guide.guideId + "#" + step.stepIndex;
+  const row = conditions.rows.find(r => r.runtimeStepKey === key &&
+    r.rearFrameVariantId === selection["slot.rear_frame"] && r.forkVariantId === selection["slot.fork"]);
+  return row?.visible.messageZh ?? "";
+}
+
 export function cancelReplay() {
   if (pendingReplay === undefined) return;
   window.clearTimeout(pendingReplay);
@@ -70,10 +83,15 @@ export function applyStep(guide: RepairGuideFlow, step: RepairStep): void {
   for (const [slotId, variantId] of Object.entries(guideRequirements(guide)))
     if (useView.getState().slotSelection[slotId] !== variantId)
       changeSlot(slotId, variantId);
-  const ids = resolvePartIds(
-    step.highlightPartIds,
-    AssemblyResolver(useView.getState().slotSelection),
-  );
+  const selection = useView.getState().slotSelection;
+  if (stepFallback(guide.guideId, step.stepIndex, selection)) {
+    // Do not reuse the preceding selection or apply a camera for an absent part.
+    patch({ bench: "", selected: "", detail: "", highlight: [], workTarget: false,
+      filter: "", explosion: 0 });
+    home();
+    return;
+  }
+  const ids = resolvePartIds(step.highlightPartIds, AssemblyResolver(selection));
   if (ids.length) locate(ids, step.targetExplodeLevel, true);
   else {
     // A long-tail step can name parts no current variant carries: keep the

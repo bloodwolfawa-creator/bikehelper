@@ -133,7 +133,7 @@ export function runBoundaryChecks(): BoundaryCheck[] {
 
   const crossChain = gear({
     chainringTeeth: 36,
-    sprocketTeeth: 11,
+    sprocketTeeth: 51,
     cadenceRpm: 90,
     rolloutM: 2.305,
     bsdMm: null,
@@ -144,8 +144,8 @@ export function runBoundaryChecks(): BoundaryCheck[] {
     "gear-cross-chain",
     "交叉链只给提示，不改数值",
     crossChain.status === "ok" &&
-      crossChain.crossChainNoteZh.includes("掉链") &&
-      crossChain.ratio === 3.273,
+      crossChain.crossChainNoteZh.includes("内侧大飞轮") &&
+      crossChain.ratio === 0.706,
     `big-big 提示已给出，R 仍为 ${crossChain.ratio}`,
   );
 

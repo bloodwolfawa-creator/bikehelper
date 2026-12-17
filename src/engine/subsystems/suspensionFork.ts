@@ -2,7 +2,7 @@ import * as T from "three";
 import type { Vec3 } from "../../data/schema";
 import { discShape, Fabricator, palette } from "../geometry";
 import { localBox, type Unit } from "../sceneTypes";
-import type { DetailPart, L2SubsystemDefinition } from "./types";
+import type { DetailPart, L2Params, L2SubsystemDefinition } from "./types";
 const { alloy, steel, rubber, graphite, brass, bright } = palette;
 // A dark metal only shows its reflections, so the castings and tubes carry
 // lighter vertex tints than the palette's graphite to stay readable.
@@ -259,6 +259,8 @@ function group(id: string, major: Vec3, ...meshes: T.Mesh[]): Unit {
 }
 // Everything that rides in the lower legs moves up the stanchions on a stroke.
 const lowering = new Set([LOWERS, SEALS, FOAM, PISTON]);
+const stroke = ({ compression = 0, lockout }: L2Params) => compression * (lockout ? LOCKED : 1) * TRAVEL;
+const peak = (params: L2Params) => Math.max(stroke(params), (params.fork_marker ?? 0) * TRAVEL);
 
 export const forkBench: L2SubsystemDefinition = {
   id: "air_suspension_fork",
@@ -285,13 +287,37 @@ export const forkBench: L2SubsystemDefinition = {
     { key: "compression", kind: "slider", label: "压缩行程", initial: 0 },
     { key: "lockout", kind: "toggle", label: "锁死", initial: 0 },
     { key: "lower_cutaway", kind: "toggle", label: "外管剖视", initial: 1 },
+    { key: "fork_marker", kind: "slider", label: "行程标记", initial: 0 },
   ],
+  evaluateState(params) {
+    const travel = stroke(params);
+    return {
+      readings: {
+        travelMm: travel / S,
+        peakMm: peak(params) / S,
+        positiveVolumePct: 100 * (1 - travel / POSITIVE_H),
+      },
+      warnings: [],
+    };
+  },
   buildGroups() {
     const tubes = new Fabricator();
     for (const z of [AIR_Z, DAMPER_Z])
       tube(tubes, z, 15, 13, STANCHION_BOTTOM, CROWN_BOTTOM + 2, bright);
+    // Short etched graduations every 10 mm on the front of the damper leg.
+    for (let i = 0; i <= 12; i++) {
+      const span = i % 3 ? 3 : 6;
+      tubes.rod(at(-15, 358 + i * 10, DAMPER_Z - span),
+        at(-15, 358 + i * 10, DAMPER_Z + span), 0.7 * S, graphite);
+    }
     const tubeMesh = tubes.finish(STANCHIONS);
     tubeMesh.userData.subPartId = "stanchions_crown_steerer";
+
+    const ring = new Fabricator();
+    ring.add(new T.TorusGeometry(17.4 * S, 2.4 * S, 10, 40), at(0, 360, DAMPER_Z),
+      "#f97234", new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2));
+    const marker = ring.finish(SEALS);
+    marker.name = "travel-marker";
 
     const body = new Fabricator();
     body.beam(at(0, 525, -92), at(0, 525, 92), 46 * S, 30 * S, crown, 3 * S);
@@ -315,13 +341,14 @@ export const forkBench: L2SubsystemDefinition = {
     rodMesh.userData.subPartId = "damper_cartridge";
 
     return [
-      group(STANCHIONS, [0, 0.2, 0], body.finish(STANCHIONS), tubeMesh),
+      group(STANCHIONS, [0, 0.2, 0], body.finish(STANCHIONS), tubeMesh, marker),
       group(DAMPER, [0, 0.2, DAMPER_OUT], cartridge.finish(DAMPER), rodMesh),
     ];
   },
-  animate(unit, { compression, lockout, lower_cutaway }) {
+  animate(unit, params) {
     const { mesh, materials, id } = unit;
-    const travel = compression * (lockout ? LOCKED : 1) * TRAVEL;
+    const { lockout, lower_cutaway = 1 } = params;
+    const travel = stroke(params);
     if (lowering.has(id)) mesh.position.y += travel;
     if (id === POSITIVE) {
       mesh.position.y += POSITIVE_TOP;
@@ -350,6 +377,7 @@ export const forkBench: L2SubsystemDefinition = {
       for (const material of materials) material.color.setScalar(lockout ? LOCK_GLOW : 1);
     if (id === LOWERS) for (const material of materials) ghost(material, lower_cutaway);
     if (id === STANCHIONS) {
+      mesh.getObjectByName("travel-marker")!.position.y = peak(params);
       const tubes = unit.subParts?.find((p) => p.id === STANCHIONS)?.object;
       if (tubes instanceof T.Mesh) ghost(tubes.material as T.MeshStandardMaterial, lower_cutaway);
     }

@@ -404,6 +404,8 @@ function buildNipples(side: -1 | 1): Unit {
     f = new Fabricator();
   f.add(new T.CylinderGeometry(0.0058, 0.0058, NIPPLE_HEAD, 8), [0, -NIPPLE_HEAD / 2, 0], palette.brass);
   f.add(new T.CylinderGeometry(0.0042, 0.0042, NIPPLE_BODY, 8), [0, NIPPLE_BODY / 2, 0], palette.brass);
+  // One painted flat makes quarter turns visible on the octagonal sleeve.
+  f.box([0.004, NIPPLE_BODY * 0.55, 0], [0.001, 0.019, 0.0028], palette.graphite);
   const mesh = new T.InstancedMesh(f.finish(NIPPLES_LEFT_ID, material).geometry, material, PER_FLANGE);
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   mesh.frustumCulled = false;
@@ -492,7 +494,8 @@ function buildRadialGauge(): Unit {
 let cachedKey = "";
 let cachedField: TruingField | null = null;
 function fieldFor(params: L2Params) {
-  const key = KEYS.map((k) => params[k] ?? 0).join("|");
+  // The deformation field is wheel-local. Angle only rotates the wheel.
+  const key = KEYS.slice(1).map((k) => params[k] ?? 0).join("|");
   if (!cachedField || key !== cachedKey) {
     cachedKey = key;
     cachedField = truingField(params);
@@ -585,11 +588,13 @@ function updateSpokes(unit: Unit, field: TruingField, params: L2Params) {
       mesh.setColorAt(i, spokeColor.copy(looseColor).lerp(tightColor, tension));
     });
     mesh.instanceMatrix.needsUpdate = true;
+    mesh.boundingBox = mesh.boundingSphere = null;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
 }
 
-function updateNipples(unit: Unit, field: TruingField) {
+const nippleSpin = new T.Matrix4();
+function updateNipples(unit: Unit, field: TruingField, params: L2Params) {
   const side = unit.id === NIPPLES_LEFT_ID ? -1 : 1,
     mesh = unit.mesh.children[0] as T.InstancedMesh;
   SPOKES.filter((s) => s.side === side).forEach((spoke, i) => {
@@ -598,10 +603,14 @@ function updateNipples(unit: Unit, field: TruingField) {
     rimEnd(spoke, field);
     basisY.copy(hubPoint).sub(rimPoint);
     frameAlong(basisY, side);
-    instance.makeBasis(basisX, basisY, basisZ).setPosition(rimPoint);
+    const turns = params[side < 0 ? KEYS[1] : KEYS[2]] ?? 0;
+    instance.makeBasis(basisX, basisY, basisZ)
+      .multiply(nippleSpin.makeRotationY(TAU * turns * spoke.weight))
+      .setPosition(rimPoint);
     mesh.setMatrixAt(i, instance);
   });
   mesh.instanceMatrix.needsUpdate = true;
+  mesh.boundingBox = mesh.boundingSphere = null;
 }
 
 function updateCaliper(unit: Unit, field: TruingField, phi: number) {
@@ -751,6 +760,8 @@ function evaluateState(params: L2Params): SimulationState {
   };
 }
 
+const drawnField = new WeakMap<Unit, TruingField>();
+
 export const wheelTruingBench: L2SubsystemDefinition & { id: "wheel_truing" } = {
   id: "wheel_truing",
   title: "辐条拿龙",
@@ -786,9 +797,16 @@ export const wheelTruingBench: L2SubsystemDefinition & { id: "wheel_truing" } = 
   animate(unit, params) {
     const field = fieldFor(params),
       phi = (params[KEYS[0]] ?? 0) * TAU;
+    const changed = drawnField.get(unit) !== field;
+    if (changed) drawnField.set(unit, field);
     switch (unit.id) {
       case RIM_ID:
-        updateRim(unit, field);
+        if (changed) {
+          updateRim(unit, field);
+          const geometry = (unit.mesh.children[0] as T.Mesh).geometry;
+          geometry.computeBoundingBox();
+          geometry.boundingSphere = null;
+        }
         unit.mesh.rotation.z = phi;
         break;
       case HUB_ID:
@@ -796,12 +814,12 @@ export const wheelTruingBench: L2SubsystemDefinition & { id: "wheel_truing" } = 
         break;
       case SPOKES_LEFT_ID:
       case SPOKES_RIGHT_ID:
-        updateSpokes(unit, field, params);
+        if (changed) updateSpokes(unit, field, params);
         unit.mesh.rotation.z = phi;
         break;
       case NIPPLES_LEFT_ID:
       case NIPPLES_RIGHT_ID:
-        updateNipples(unit, field);
+        if (changed) updateNipples(unit, field, params);
         unit.mesh.rotation.z = phi;
         break;
       case CALIPER_ID:

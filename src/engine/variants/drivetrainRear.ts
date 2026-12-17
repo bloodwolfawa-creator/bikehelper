@@ -22,6 +22,7 @@ import {
   pitchRadius,
 } from "../frameDatums";
 import { chainringTeeth } from "./drivetrainFront";
+import { mountedLoop, seatedShape, toothSeats, toothWidth } from "../sprockets";
 
 const { alloy, steel, graphite, bright } = palette;
 
@@ -87,51 +88,20 @@ function chainUnits(id: string, circles: Sprocket[]): Unit[] {
   }));
 }
 
-/* --- Chain routes ----------------------------------------------------------- */
-/**
- * The derailleur's cage is positioned by the largest cog, so the 12s stack
- * reuses the 11s route exactly: same 51T cog, same pulley centres.
- */
-function gearedLoop(assembly: readonly AssemblyPart[]): Sprocket[] {
-  const cog = pitchRadius(COGS_12S[0]),
-    pulley = pitchRadius(PULLEY_TEETH),
-    guide: [number, number] = [
-      REAR_X + Math.cos(-1.815) * (cog * 1.05 + 0.012 + pulley),
-      AXLE_Y + Math.sin(-1.815) * (cog * 1.05 + 0.012 + pulley),
-    ],
-    tension: [number, number] = [
-      guide[0] + 0.19 * Math.cos(-0.9076),
-      guide[1] + 0.19 * Math.sin(-0.9076),
-    ];
-  return [
-    { c: [REAR_X, AXLE_Y], r: cog, dir: -1 },
-    { c: [BB[0], BB[1]], r: pitchRadius(chainringTeeth(assembly)), dir: -1 },
-    { c: tension, r: pulley, dir: -1 },
-    { c: guide, r: pulley, dir: 1 },
-  ];
-}
-
-/** Cog → chainring → tensioner pulley → cog: no derailleur, so no S-bend. */
-function singleSpeedLoop(assembly: readonly AssemblyPart[]): Sprocket[] {
-  return [
-    { c: [REAR_X, AXLE_Y], r: pitchRadius(SINGLE_COG), dir: -1 },
-    { c: [BB[0], BB[1]], r: pitchRadius(chainringTeeth(assembly)), dir: -1 },
-    { c: TENSIONER_PULLEY, r: pitchRadius(PULLEY_TEETH), dir: -1 },
-  ];
-}
-
 /* --- 12-speed 10-51T cassette ----------------------------------------------- */
-function cassette12s(id: string): Unit {
+function cassette12s(id: string, ring: number): Unit {
   const f = new Fabricator();
   for (let i = 0; i < COGS_12S.length; i++) {
     const teeth = COGS_12S[i];
     f.gear(
-      [REAR_X, AXLE_Y, cogZ(i)],
+      [REAR_X, AXLE_Y, i ? cogZ(i) : CHAIN_Z - toothWidth/2],
       pitchRadius(teeth) * 1.05,
       teeth,
       i < CARRIER_COUNT ? steel : alloy,
-      0.006,
+      i ? 0.006 : toothWidth,
       0.45,
+      0.074,
+      i ? undefined : seatedShape(teeth, pitchRadius(teeth)*1.05, toothSeats(ring)[0]),
     );
   }
   // Carrier drum the seven largest cogs are riveted to.
@@ -171,12 +141,14 @@ function singleSpeedCog(id: string): Unit {
   f.rod([REAR_X, AXLE_Y, z - 0.008], [REAR_X, AXLE_Y, z + 0.022], 0.021, alloy, 0.021, 20);
   f.rod([REAR_X, AXLE_Y, z - 0.008], [REAR_X, AXLE_Y, z - 0.004], 0.03, graphite, 0.03, 20);
   f.gear(
-    [REAR_X, AXLE_Y, z - 0.0035],
+    [REAR_X, AXLE_Y, z - toothWidth / 2],
     pitchRadius(SINGLE_COG) * 1.05,
     SINGLE_COG,
     steel,
-    0.007,
+    toothWidth,
     0.45,
+    0.074,
+    seatedShape(SINGLE_COG, pitchRadius(SINGLE_COG)*1.05, toothSeats(32, true)[0]),
   );
   f.rod([REAR_X, AXLE_Y, z + 0.004], [REAR_X, AXLE_Y, z + 0.014], 0.03, graphite, 0.03, 20);
   f.rod([REAR_X, AXLE_Y, z + 0.014], [REAR_X, AXLE_Y, z + 0.022], 0.027, bright, 0.027, 12);
@@ -277,9 +249,9 @@ function chainTensioner(id: string, rearHalfWidth: number): Unit {
 }
 
 export const cassette12sBuilder: VariantBuilder = (part, assembly) => {
-  if (part.partId === "cassette_12s") return [cassette12s(part.partId)];
+  if (part.partId === "cassette_12s") return [cassette12s(part.partId, chainringTeeth(assembly))];
   if (part.partId === "chain_12s")
-    return chainUnits(part.partId, gearedLoop(assembly));
+    return chainUnits(part.partId, mountedLoop(chainringTeeth(assembly)));
   // The derailleur and the right shifter are unchanged by a wider cassette.
   return undefined;
 };
@@ -288,6 +260,6 @@ export const singleSpeedBuilder: VariantBuilder = (part, assembly) => {
   if (part.partId === "single_speed_cog") return [singleSpeedCog(part.partId)];
   if (part.partId === "chain_tensioner") return [chainTensioner(part.partId, rearHalfWidthFor(part.geometryHints))];
   if (part.partId === "chain_1x")
-    return chainUnits(part.partId, singleSpeedLoop(assembly));
+    return chainUnits(part.partId, mountedLoop(chainringTeeth(assembly), true));
   return undefined;
 };

@@ -1,6 +1,6 @@
 # 版权、许可与第三方资产台账
 
-本文件记录 BikeHelper（了解自行车）V3 的版权归属、第三方资产来源与开源依赖许可，是仓库的合规事实源。新增任何外部素材、模型或依赖前，请先在此登记。
+本文件记录 BikeHelper（了解自行车）V4 的版权归属、第三方资产来源与开源依赖许可，是仓库的合规事实源。新增任何外部素材、模型或依赖前，请先在此登记。
 
 ## 一、项目许可
 
@@ -12,19 +12,19 @@
 
 ## 二、第三方 3D 模型资产台账
 
-**V3 结论：仓库内第三方二进制 3D / 图片 / 字体资产 0 个。**
+**本次 V4 更新未引入第三方 3D 模型、图片或字体资产。**
 
-V3 采用「参数化程序化建模」，整车、17 个槽位变体与 7 个 L2 工作台的几何体全部由本仓库代码实时生成，仓库内不存在任何 `.glb` / `.gltf` / `.fbx` / `.obj` / `.blend` 等外部模型文件。仓库内的二进制资产只有 **7 个自绘应用图标**（`public/icons/` 下的 `icon.svg`、`icon-192.png`、`icon-512.png`、`icon-maskable-512.png`、`icon-maskable-512.svg`、`apple-touch-icon.png`、`apple-touch-icon.svg`），不含任何品牌标识、网图或截图。
+V4 采用「参数化程序化建模」，整车、17 个槽位变体与 7 个 L2 工作台的几何体全部由本仓库代码实时生成，仓库内不存在任何 `.glb` / `.gltf` / `.fbx` / `.obj` / `.blend` 等外部模型文件。仓库内的二进制资产只有 **7 个自绘应用图标**（`public/icons/` 下的 `icon.svg`、`icon-192.png`、`icon-512.png`、`icon-maskable-512.png`、`icon-maskable-512.svg`、`apple-touch-icon.png`、`apple-touch-icon.svg`），不含任何品牌标识、网图或截图。
 
 | 资产范围 | 生成代码 | 第三方资产数 |
 | --- | --- | --- |
-| 22 个 L1 整车基础部件 | `src/engine/bike.ts`（配方表 `build` 与两阶爆炸位移表 `travel`） | 0 |
-| 19 个槽位变体部件（17 个变体） | `src/engine/variants/*`（前传动 / 后传动 / 前叉 / 后三角 / 座管 / 轮组 6 个变体生成器） | 0 |
+| 22 个 L1 整车基础部件 | `src/assets/head/geometry`、`src/assets/systems`、`src/v4/integration` 与 `src/engine` 的程序化构件 | 0 |
+| 19 个槽位变体部件（17 个变体） | `src/assets/systems`、`src/assets/head/geometry`、`src/engine/variants` | 0 |
 | 实例化链条（属 L1 基础部件） | `src/engine/chain.ts`（4 组 `InstancedMesh` 共用 1 个部件 ID） | 0 |
-| 4 座 V3 互动调校台的 71 个零件 | `src/engine/simulators/*`（`detail()` 声明 + `Fabricator` 图元 + 逐帧 `animate`） | 0 |
+| 4 座互动调校台的 71 个零件 | `src/engine/simulators/*`（`detail()` 声明 + `Fabricator` 图元 + 逐帧 `animate`） | 0 |
 | 3 座既有 L2 工作台的 31 个零件 | `src/engine/subsystems/*`（`detail()` 声明 + `Fabricator` 图元；`subsystems.ts` 现仅为 1 行重导出入口） | 0 |
 | 座高与刹把标尺叠加 | `src/engine/overlays/fittingOverlay.ts` | 0 |
-| 材质与光照 | `src/engine/materials.ts` | 0 |
+| 材质与光照 | `src/engine/materials.ts`、`src/look/head` 与 `src/v4/integration/finish.ts` | 0 |
 | 基础几何原语 | `src/engine/geometry.ts`（`Fabricator`、`palette`） | 0 |
 
 合计 **143 个程序化原创部件绑定**（143 个活跃部件 ID，含 19 个变体部件与 102 个 L2 零件），与 `node scripts/asset-check.mjs --mode=full` 的 `143 active bindings, 152 frozen IDs` 实测一致。冻结 ID 总数是 **152**，比 143 个活跃绑定多出的 **9 个**全部是 V2 `drivetrain_shift` 工作台被 V3 后拨变速调校台取代后不再绑定的零件（`shifter_barrel_cable_group`、`linkage_return_spring`、`shifter_cover`、`takeup_ratchet`、`release_ratchet`、`cable_spool`、`release_pawl`、`front_guide_cage`、`front_cable_linkage`）；它们的 V2 冻结清单按约定保留不动。143 对应的是活跃绑定，不是冻结 ID 总数。
@@ -66,21 +66,19 @@ sha256sum model.glb
 
 ## 三、开源代码依赖许可表
 
-下表按仓库真实 `package.json` 核出，版本与协议均读取自已安装依赖的 `package.json`，未做推测。**copyleft 扫描**：遍历 `node_modules` 全部 **198** 个 `package.json`，按 `^(A?GPL|AGPL|LGPL|SSPL|EUPL|OSL|CC-BY-NC|CC-BY-SA|Commons-Clause)` 匹配许可字段，**命中 0 个**，与 MIT 无兼容性冲突。
+以下为 V4 的直接依赖，按 `package.json` 和本地安装的包清单核对。
 
-### 生产依赖（7 个）
+### 生产依赖（5 个）
 
 | 依赖 | 版本 | 协议 | 本项目用途 |
 | --- | --- | --- | --- |
 | `react` | 19.1.0 | MIT | UI 运行时 |
 | `react-dom` | 19.1.0 | MIT | DOM 渲染 |
 | `three` | 0.177.0 | MIT | WebGL 3D 引擎 |
-| `@react-three/fiber` | 9.1.2 | MIT | Three.js 的 React 渲染器 |
-| `@react-three/drei` | 10.1.2 | MIT | 环境光贴图（`Environment` / `Lightformer`）与 `OrbitControls` |
 | `zustand` | 5.0.5 | MIT | 轻量视图状态管理（`src/state.ts`） |
 | `lucide-react` | 0.511.0 | ISC | 界面线性图标 |
 
-### 开发依赖（9 个）
+### 开发依赖（10 个）
 
 | 依赖 | 版本 | 协议 | 本项目用途 |
 | --- | --- | --- | --- |
@@ -93,6 +91,7 @@ sha256sum model.glb
 | `@types/react` | 19.1.6 | MIT | React 类型定义 |
 | `@types/react-dom` | 19.1.5 | MIT | React DOM 类型定义 |
 | `@types/three` | 0.177.0 | MIT | Three.js 类型定义 |
+| `three-mesh-bvh` | 0.8.3 | MIT | 机械装配及换挡网格相交测试 |
 
 Service Worker（`public/sw.js`）为**原生实现、零第三方依赖**，不引入任何额外许可约束。
 

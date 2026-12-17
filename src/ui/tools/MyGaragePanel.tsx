@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { isRoad, roadIdentity, roadRim, roadWidth, roadBar, roadCogs } from "../../data/road";
 import { useView } from "../../state";
 import { parseNumericInput } from "../../utils/calculators";
 import {
@@ -70,8 +71,12 @@ function MaintenanceBar({ bike }: { bike: BikeProfile }) {
  * `bikehelper.v3.` prefix; nothing is uploaded. When storage is unavailable the
  * panel keeps an in-memory copy and says so.
  */
-export function MyGaragePanel() {
+export interface GarageActions {
+  onActivate?: (slots: BikeProfile["slotSelection"]) => boolean;
+}
+export function MyGaragePanel({onActivate}: GarageActions) {
   const selection = useView((s) => s.slotSelection);
+  const sameSetup=(bike:BikeProfile)=>roadIdentity(bike.slotSelection)===roadIdentity(selection);
   const [state, setState] = useState<GarageState>(() => loadGarage());
   const [status, setStatus] = useState<StorageStatus>(() => storageStatus());
   const [name, setName] = useState("");
@@ -80,8 +85,15 @@ export function MyGaragePanel() {
     null,
   );
   const [confirmClear, setConfirmClear] = useState(false);
+  const [invalid, setInvalid] = useState(false);
 
   const commit = (next: GarageState) => {
+    const active = next.bikes.find(b => b.id === next.activeBikeId);
+    if (active && next.activeBikeId !== state.activeBikeId && onActivate) {
+      const ok = onActivate(active.slotSelection);
+      setInvalid(!ok);
+      if (!ok && next.bikes.length === state.bikes.length) return;
+    }
     setState(next);
     setStatus(saveGarage(next));
   };
@@ -100,6 +112,7 @@ export function MyGaragePanel() {
     <div className="bh-tools__section">
       <h3 className="bh-tools__title">我的爱车</h3>
       {status.available ? null : <p className="bh-storage-note">{status.reasonZh}</p>}
+      {invalid && <p role="status" className="bh-storage-note">存档中的配件不兼容，保留原装配。</p>}
 
       <div className="bh-garage">
         <div className="bh-calc__grid">
@@ -124,7 +137,7 @@ export function MyGaragePanel() {
             >
               保存为新车
             </button>
-            <span className="bh-tools__hint">连同当前槽位配置一起存入本机</span>
+            <span className="bh-tools__hint">保存当前{isRoad(selection)?"公路车":"山地车"}配置，下次打开时加载</span>
           </div>
         </div>
 
@@ -136,10 +149,13 @@ export function MyGaragePanel() {
               <div className="bh-garage-card__head">
                 <span className="bh-garage-card__name">{bike.nameZh}</span>
                 <span className="bh-garage-card__meta">
-                  累计 {bike.odometerKm.toFixed(1)} km
-                  {bike.id === state.activeBikeId ? " · 当前" : ""}
+                  {isRoad(bike.slotSelection)?"公路车":"山地车"} · 累计 {bike.odometerKm.toFixed(1)} km
+                  {bike.id === state.activeBikeId ? (sameSetup(bike)?" · 当前":" · 下次加载") : ""}
                 </span>
               </div>
+              {isRoad(bike.slotSelection)&&<p className="bh-tools__hint">
+                11–{roadCogs(bike.slotSelection)[0]}T · 框高 {roadRim(bike.slotSelection)} mm · 700×{roadWidth(bike.slotSelection)}C · 把宽 {roadBar(bike.slotSelection)} mm
+              </p>}
               <MaintenanceBar bike={bike} />
               <div className="bh-tools__row">
                 <label className="bh-calc-input bh-tools__inline">
@@ -177,7 +193,12 @@ export function MyGaragePanel() {
                 >
                   已量尺查链
                 </button>
-                {bike.id === state.activeBikeId ? null : (
+                {bike.id === state.activeBikeId ? (!sameSetup(bike)&&onActivate&&
+                  <button type="button" className="bh-btn bh-btn--ghost bh-touch"
+                    onClick={()=>setInvalid(!onActivate(bike.slotSelection))}>
+                    {isRoad(bike.slotSelection)===isRoad(selection)?"恢复已存配置":"恢复车型"}
+                  </button>
+                ) : (
                   <button
                     type="button"
                     className="bh-btn bh-btn--ghost bh-touch"
@@ -241,8 +262,8 @@ export function MyGaragePanel() {
         <div className="bh-tools__note">
           <strong className="bh-tools__note-title">隐私边界</strong>
           <p>
-            车辆、里程与保养记录只写入本机浏览器的 localStorage（键前缀{" "}
-            <code>bikehelper.v3.</code>），没有任何网络上传；「一键清除」只删除该前缀下的键。
+            车辆、里程、保养和调校记录仅保存到本机浏览器。「一键清除」会删除{" "}
+            <code>bikehelper.v3.</code> 和 <code>bikehelper.v4.tuning.</code> 下的数据。
           </p>
         </div>
       </div>

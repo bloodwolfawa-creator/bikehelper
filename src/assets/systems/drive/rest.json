@@ -1,0 +1,4392 @@
+{
+ "default_11s_1x": [
+  {
+   "partId": "frame_main",
+   "parentId": null,
+   "assembly": "frame_cockpit",
+   "slotId": "core.frame",
+   "variantId": null,
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.44721359549995754,
+    0.894427190999916,
+    0
+   ],
+   "mates": [
+    "bottom_bracket",
+    "rear_derailleur"
+   ],
+   "dependsOn": [],
+   "visibleBox": {
+    "min": [
+     -1.3653810024261475,
+     0.625,
+     -0.2256045937538147
+    ],
+    "max": [
+     0.9588881731033325,
+     2.3167941570281982,
+     0.2256045937538147
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts",
+    "difference": "宿主参照，非本片所有，仅提供父级",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "crankset_1x",
+   "parentId": "bottom_bracket",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_1x_32t_narrow_wide",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "bottom_bracket",
+    "pedals",
+    "chain_1x"
+   ],
+   "dependsOn": [
+    "bottom_bracket"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.548193097114563,
+     0.461620569229126,
+     -0.2058713138103485
+    ],
+    "max": [
+     -0.051610056310892105,
+     0.9583794474601746,
+     0.2052588015794754
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "bottom_bracket",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_1x_32t_narrow_wide",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "frame_main",
+    "crankset_1x"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.3653201758861542,
+     0.6430000066757202,
+     -0.11999999731779099
+    ],
+    "max": [
+     -0.23467983305454254,
+     0.7770000100135803,
+     0.11999999731779099
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "pedals",
+   "parentId": "crankset_1x",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_1x_32t_narrow_wide",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_1x"
+   ],
+   "dependsOn": [
+    "crankset_1x"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.6184999942779541,
+     0.460999995470047,
+     -0.37049999833106995
+    ],
+    "max": [
+     0.01850000023841858,
+     0.9589999914169312,
+     0.37049999833106995
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "chain_1x",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_11s_11_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_1x",
+    "cassette"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5747558241623358,
+     0.3873903932792358,
+     0.05695600000000001
+    ],
+    "max": [
+     -0.15530979882227866,
+     1.0948737146046639,
+     0.075044
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "cassette",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_11s_11_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.35,
+    0.87,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "chain_1x",
+    "rear_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5768485069274902,
+     0.6431514620780945,
+     0.04621320962905884
+    ],
+    "max": [
+     -1.1232590675354004,
+     1.096740961074829,
+     0.164000004529953
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "rear_derailleur",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_11s_11_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.2300000000000004,
+    -1.458278249600212,
+    0.215,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.4500000000000002,
+    0.798,
+    0.215,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.2300000000000004,
+    -1.458278249600212,
+    0.215,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.1260647841215882,
+    0.41873129407201043,
+    -0.8993173931205585
+   ],
+   "mates": [
+    "cassette",
+    "frame_main",
+    "shifter_cable"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5338443517684937,
+     0.3928249776363373,
+     0.05009999871253967
+    ],
+    "max": [
+     -1.2522507905960083,
+     0.8950327634811401,
+     0.25508230924606323
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "shifter_cable",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_11s_11_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.09999999999999998,
+    0.21099999999999985,
+    0.28400000000000003,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.88,
+    2.467278249600212,
+    0.28400000000000003,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.09999999999999998,
+    0.21099999999999985,
+    0.28400000000000003,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "rear_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.3725357055664062,
+     0.759463906288147,
+     0.07028963416814804
+    ],
+    "max": [
+     1.0270400047302246,
+     2.508692502975464,
+     0.3733777403831482
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  }
+ ],
+ "front_2x": [
+  {
+   "partId": "frame_main",
+   "parentId": null,
+   "assembly": "frame_cockpit",
+   "slotId": "core.frame",
+   "variantId": null,
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.44721359549995754,
+    0.894427190999916,
+    0
+   ],
+   "mates": [
+    "bottom_bracket",
+    "rear_derailleur",
+    "front_derailleur"
+   ],
+   "dependsOn": [],
+   "visibleBox": {
+    "min": [
+     -1.3653810024261475,
+     0.625,
+     -0.2256045937538147
+    ],
+    "max": [
+     0.9588881731033325,
+     2.3167941570281982,
+     0.2256045937538147
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts",
+    "difference": "宿主参照，非本片所有，仅提供父级",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "crankset_2x",
+   "parentId": "bottom_bracket",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "bottom_bracket",
+    "pedals",
+    "chain_1x",
+    "front_derailleur"
+   ],
+   "dependsOn": [
+    "bottom_bracket"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.548193097114563,
+     0.461620569229126,
+     -0.2058713138103485
+    ],
+    "max": [
+     -0.051610056310892105,
+     0.9583794474601746,
+     0.2052588015794754
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "bottom_bracket",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "frame_main",
+    "crankset_2x"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.3653201758861542,
+     0.6430000066757202,
+     -0.11999999731779099
+    ],
+    "max": [
+     -0.23467983305454254,
+     0.7770000100135803,
+     0.11999999731779099
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "pedals",
+   "parentId": "crankset_2x",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_2x"
+   ],
+   "dependsOn": [
+    "crankset_2x"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.6184999942779541,
+     0.460999995470047,
+     -0.37049999833106995
+    ],
+    "max": [
+     0.01850000023841858,
+     0.9589999914169312,
+     0.37049999833106995
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "chain_1x",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_11s_11_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_2x",
+    "cassette"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5747558241623358,
+     0.3873903932792358,
+     0.05695600000000001
+    ],
+    "max": [
+     -0.15530979882227866,
+     1.0948737146046639,
+     0.075044
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "cassette",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_11s_11_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.35,
+    0.87,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "chain_1x",
+    "rear_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5768485069274902,
+     0.6431514620780945,
+     0.04621320962905884
+    ],
+    "max": [
+     -1.1232590675354004,
+     1.096740961074829,
+     0.164000004529953
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "rear_derailleur",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_11s_11_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.2300000000000004,
+    -1.458278249600212,
+    0.215,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.4500000000000002,
+    0.798,
+    0.215,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.2300000000000004,
+    -1.458278249600212,
+    0.215,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.1260647841215882,
+    0.41873129407201043,
+    -0.8993173931205585
+   ],
+   "mates": [
+    "cassette",
+    "frame_main",
+    "shifter_cable"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5338443517684937,
+     0.3928249776363373,
+     0.05009999871253967
+    ],
+    "max": [
+     -1.2522507905960083,
+     0.8950327634811401,
+     0.25508230924606323
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "shifter_cable",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_11s_11_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.09999999999999998,
+    0.21099999999999985,
+    0.28400000000000003,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.88,
+    2.467278249600212,
+    0.28400000000000003,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.09999999999999998,
+    0.21099999999999985,
+    0.28400000000000003,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "rear_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.3725357055664062,
+     0.759463906288147,
+     0.07028963416814804
+    ],
+    "max": [
+     1.0270400047302246,
+     2.508692502975464,
+     0.3733777403831482
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "front_derailleur",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.1428713872501057,
+    -1.3655230112561578,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3628713872501058,
+    0.8907552383440542,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.1428713872501057,
+    -1.3655230112561578,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.32852062494127277,
+    0.944496796706159,
+    0
+   ],
+   "mates": [
+    "shifter_left_cable",
+    "crankset_2x",
+    "frame_main"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.4598252773284912,
+     0.8261552453041077,
+     -0.07399333268404007
+    ],
+    "max": [
+     -0.1819576919078827,
+     0.984558641910553,
+     0.08299999684095383
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "shifter_left_cable",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.08972871422767636,
+    0.19309666456909946,
+    -0.3195827603340149,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.8697287142276764,
+    2.4493749141693115,
+    -0.3195827603340149,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.08972871422767636,
+    0.19309666456909946,
+    -0.3195827603340149,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "front_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.2430097460746765,
+     0.9444141983985901,
+     -0.3733777403831482
+    ],
+    "max": [
+     1.0281697511672974,
+     2.508692502975464,
+     0.07878650724887848
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  }
+ ],
+ "front_2x_rear_12s": [
+  {
+   "partId": "frame_main",
+   "parentId": null,
+   "assembly": "frame_cockpit",
+   "slotId": "core.frame",
+   "variantId": null,
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.44721359549995754,
+    0.894427190999916,
+    0
+   ],
+   "mates": [
+    "bottom_bracket",
+    "rear_derailleur",
+    "front_derailleur"
+   ],
+   "dependsOn": [],
+   "visibleBox": {
+    "min": [
+     -1.3653810024261475,
+     0.625,
+     -0.2256045937538147
+    ],
+    "max": [
+     0.9588881731033325,
+     2.3167941570281982,
+     0.2256045937538147
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts",
+    "difference": "宿主参照，非本片所有，仅提供父级",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "crankset_2x",
+   "parentId": "bottom_bracket",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "bottom_bracket",
+    "pedals",
+    "chain_12s",
+    "front_derailleur"
+   ],
+   "dependsOn": [
+    "bottom_bracket"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.548193097114563,
+     0.461620569229126,
+     -0.2058713138103485
+    ],
+    "max": [
+     -0.051610056310892105,
+     0.9583794474601746,
+     0.2052588015794754
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "bottom_bracket",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "frame_main",
+    "crankset_2x"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.3653201758861542,
+     0.6430000066757202,
+     -0.11999999731779099
+    ],
+    "max": [
+     -0.23467983305454254,
+     0.7770000100135803,
+     0.11999999731779099
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "pedals",
+   "parentId": "crankset_2x",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_2x"
+   ],
+   "dependsOn": [
+    "crankset_2x"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.6184999942779541,
+     0.460999995470047,
+     -0.37049999833106995
+    ],
+    "max": [
+     0.01850000023841858,
+     0.9589999914169312,
+     0.37049999833106995
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "chain_12s",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_12s_10_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_2x",
+    "cassette_12s"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5747765468717376,
+     0.38752811080223637,
+     0.05695600000000001
+    ],
+    "max": [
+     -0.13838944586196136,
+     1.0948292865236613,
+     0.075044
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "cassette_12s",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_12s_10_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.35,
+    0.87,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "chain_12s",
+    "rear_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5768485069274902,
+     0.6431514620780945,
+     0.04621320962905884
+    ],
+    "max": [
+     -1.1232590675354004,
+     1.096740961074829,
+     0.16949999332427979
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "rear_derailleur",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_12s_10_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.2300000000000004,
+    -1.458278249600212,
+    0.215,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.4500000000000002,
+    0.798,
+    0.215,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.2300000000000004,
+    -1.458278249600212,
+    0.215,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.1260647841215882,
+    0.41873129407201043,
+    -0.8993173931205585
+   ],
+   "mates": [
+    "cassette_12s",
+    "frame_main",
+    "shifter_cable"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5338443517684937,
+     0.3928249776363373,
+     0.05009999871253967
+    ],
+    "max": [
+     -1.2522507905960083,
+     0.8950327634811401,
+     0.25508230924606323
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "shifter_cable",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_12s_10_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.09999999999999998,
+    0.21099999999999985,
+    0.28400000000000003,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.88,
+    2.467278249600212,
+    0.28400000000000003,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.09999999999999998,
+    0.21099999999999985,
+    0.28400000000000003,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "rear_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.3725357055664062,
+     0.759463906288147,
+     0.07028963416814804
+    ],
+    "max": [
+     1.0270400047302246,
+     2.508692502975464,
+     0.3733777403831482
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "front_derailleur",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.1428713872501057,
+    -1.3655230112561578,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3628713872501058,
+    0.8907552383440542,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.1428713872501057,
+    -1.3655230112561578,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.32852062494127277,
+    0.944496796706159,
+    0
+   ],
+   "mates": [
+    "shifter_left_cable",
+    "crankset_2x",
+    "frame_main"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.4598252773284912,
+     0.8261552453041077,
+     -0.07399333268404007
+    ],
+    "max": [
+     -0.1819576919078827,
+     0.984558641910553,
+     0.08299999684095383
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "shifter_left_cable",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_2x_36_26t",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.08972871422767636,
+    0.19309666456909946,
+    -0.3195827603340149,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.8697287142276764,
+    2.4493749141693115,
+    -0.3195827603340149,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.08972871422767636,
+    0.19309666456909946,
+    -0.3195827603340149,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "front_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.2430097460746765,
+     0.9444141983985901,
+     -0.3733777403831482
+    ],
+    "max": [
+     1.0281697511672974,
+     2.508692502975464,
+     0.07878650724887848
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  }
+ ],
+ "rear_12s": [
+  {
+   "partId": "frame_main",
+   "parentId": null,
+   "assembly": "frame_cockpit",
+   "slotId": "core.frame",
+   "variantId": null,
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.44721359549995754,
+    0.894427190999916,
+    0
+   ],
+   "mates": [
+    "bottom_bracket",
+    "rear_derailleur"
+   ],
+   "dependsOn": [],
+   "visibleBox": {
+    "min": [
+     -1.3653810024261475,
+     0.625,
+     -0.2256045937538147
+    ],
+    "max": [
+     0.9588881731033325,
+     2.3167941570281982,
+     0.2256045937538147
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts",
+    "difference": "宿主参照，非本片所有，仅提供父级",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "crankset_1x",
+   "parentId": "bottom_bracket",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_1x_32t_narrow_wide",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "bottom_bracket",
+    "pedals",
+    "chain_12s"
+   ],
+   "dependsOn": [
+    "bottom_bracket"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.548193097114563,
+     0.461620569229126,
+     -0.2058713138103485
+    ],
+    "max": [
+     -0.051610056310892105,
+     0.9583794474601746,
+     0.2052588015794754
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "bottom_bracket",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_1x_32t_narrow_wide",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "frame_main",
+    "crankset_1x"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.3653201758861542,
+     0.6430000066757202,
+     -0.11999999731779099
+    ],
+    "max": [
+     -0.23467983305454254,
+     0.7770000100135803,
+     0.11999999731779099
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "pedals",
+   "parentId": "crankset_1x",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_1x_32t_narrow_wide",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_1x"
+   ],
+   "dependsOn": [
+    "crankset_1x"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.6184999942779541,
+     0.460999995470047,
+     -0.37049999833106995
+    ],
+    "max": [
+     0.01850000023841858,
+     0.9589999914169312,
+     0.37049999833106995
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "chain_12s",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_12s_10_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_1x",
+    "cassette_12s"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5747558241623358,
+     0.3873903932792358,
+     0.05695600000000001
+    ],
+    "max": [
+     -0.15530979882227866,
+     1.0948737146046639,
+     0.075044
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "cassette_12s",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_12s_10_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.35,
+    0.87,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "chain_12s",
+    "rear_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5768485069274902,
+     0.6431514620780945,
+     0.04621320962905884
+    ],
+    "max": [
+     -1.1232590675354004,
+     1.096740961074829,
+     0.16949999332427979
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "rear_derailleur",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_12s_10_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.2300000000000004,
+    -1.458278249600212,
+    0.215,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.4500000000000002,
+    0.798,
+    0.215,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.2300000000000004,
+    -1.458278249600212,
+    0.215,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.1260647841215882,
+    0.41873129407201043,
+    -0.8993173931205585
+   ],
+   "mates": [
+    "cassette_12s",
+    "frame_main",
+    "shifter_cable"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.5338443517684937,
+     0.3928249776363373,
+     0.05009999871253967
+    ],
+    "max": [
+     -1.2522507905960083,
+     0.8950327634811401,
+     0.25508230924606323
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "shifter_cable",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "cassette_12s_10_51t_rd",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.09999999999999998,
+    0.21099999999999985,
+    0.28400000000000003,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.88,
+    2.467278249600212,
+    0.28400000000000003,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.09999999999999998,
+    0.21099999999999985,
+    0.28400000000000003,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "rear_derailleur"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.3725357055664062,
+     0.759463906288147,
+     0.07028963416814804
+    ],
+    "max": [
+     1.0270400047302246,
+     2.508692502975464,
+     0.3733777403831482
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  }
+ ],
+ "single_speed": [
+  {
+   "partId": "frame_main",
+   "parentId": null,
+   "assembly": "frame_cockpit",
+   "slotId": "core.frame",
+   "variantId": null,
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0.78,
+    2.256278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    -0.44721359549995754,
+    0.894427190999916,
+    0
+   ],
+   "mates": [
+    "bottom_bracket",
+    "chain_tensioner"
+   ],
+   "dependsOn": [],
+   "visibleBox": {
+    "min": [
+     -1.3653810024261475,
+     0.625,
+     -0.2256045937538147
+    ],
+    "max": [
+     0.9588881731033325,
+     2.3167941570281982,
+     0.2256045937538147
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts",
+    "difference": "宿主参照，非本片所有，仅提供父级",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "crankset_1x",
+   "parentId": "bottom_bracket",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_1x_32t_narrow_wide",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "bottom_bracket",
+    "pedals",
+    "chain_1x"
+   ],
+   "dependsOn": [
+    "bottom_bracket"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.548193097114563,
+     0.461620569229126,
+     -0.2058713138103485
+    ],
+    "max": [
+     -0.051610056310892105,
+     0.9583794474601746,
+     0.2052588015794754
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "bottom_bracket",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_1x_32t_narrow_wide",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "frame_main",
+    "crankset_1x"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.3653201758861542,
+     0.6430000066757202,
+     -0.11999999731779099
+    ],
+    "max": [
+     -0.23467983305454254,
+     0.7770000100135803,
+     0.11999999731779099
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "pedals",
+   "parentId": "crankset_1x",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_front",
+   "variantId": "crankset_1x_32t_narrow_wide",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_1x"
+   ],
+   "dependsOn": [
+    "crankset_1x"
+   ],
+   "visibleBox": {
+    "min": [
+     -0.6184999942779541,
+     0.460999995470047,
+     -0.37049999833106995
+    ],
+    "max": [
+     0.01850000023841858,
+     0.9589999914169312,
+     0.37049999833106995
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "chain_1x",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "single_speed_kit",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -0.3,
+    0.71,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.08,
+    -1.546278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "crankset_1x",
+    "single_speed_cog",
+    "chain_tensioner"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.4354335603076258,
+     0.5652868090506056,
+     0.05695600000000001
+    ],
+    "max": [
+     -0.15528455183684983,
+     0.9552451895451296,
+     0.075044
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "single_speed_cog",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "single_speed_kit",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.35,
+    0.87,
+    0.066,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.13,
+    -1.386278249600212,
+    0.066,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "chain_1x"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.4301152229309082,
+     0.7895787954330444,
+     0.0565488301217556
+    ],
+    "max": [
+     -1.2698848247528076,
+     0.9504212141036987,
+     0.08799999952316284
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  },
+  {
+   "partId": "chain_tensioner",
+   "parentId": "frame_main",
+   "assembly": "drivetrain",
+   "slotId": "slot.drivetrain_rear",
+   "variantId": "single_speed_kit",
+   "space": "bike",
+   "local": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.1100000000000003,
+    -1.456278249600212,
+    0.139,
+    1
+   ],
+   "world": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1.33,
+    0.8,
+    0.139,
+    1
+   ],
+   "rest": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -2.1100000000000003,
+    -1.456278249600212,
+    0.139,
+    1
+   ],
+   "pivotLocal": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": [
+    0,
+    0,
+    1
+   ],
+   "mates": [
+    "frame_main",
+    "chain_1x"
+   ],
+   "dependsOn": [
+    "frame_main"
+   ],
+   "visibleBox": {
+    "min": [
+     -1.3666499853134155,
+     0.589056134223938,
+     0.05249999836087227
+    ],
+    "max": [
+     -1.1690583229064941,
+     0.8820000290870667,
+     0.19036012887954712
+    ]
+   },
+   "source": {
+    "ref": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc:src/engine/bike.ts + variants/ (F1R1 d6bcfeb6)",
+    "difference": "B0 程序化旧件，逻辑枢轴，无整车标定",
+    "accuracy": "fixture",
+    "license": "MIT-Original",
+    "rights": {
+     "view": "yes",
+     "adapt": "yes",
+     "redistribute": "yes"
+    }
+   }
+  }
+ ]
+}

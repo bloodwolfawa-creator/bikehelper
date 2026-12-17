@@ -1,0 +1,419 @@
+{
+  "schemaKind": "k0-independent-data-slice",
+  "version": "k0.1.0",
+  "sources": {
+    "b0": "22ad1e3f90c9add744cad96e0e6f5e7d3823583d16d033f11154a3588ebab3dc",
+    "h1": "src/assets/head/geometry",
+    "h1ArtifactPrefix": "",
+    "d01": "src/engine/simulators/drivetrainTuner.ts",
+    "inventory": "src/data/v3-ids.ts"
+  },
+  "integration": {
+    "status": "not_run",
+    "runtimeCodeModified": false
+  },
+  "schemaVersion": "k0.h1-camera-profile/v1",
+  "profileId": "h1.head",
+  "fovDeg": 25,
+  "fitMarginCssPx": 14,
+  "directions": {
+    "front": [
+      0.72,
+      0.29,
+      1
+    ],
+    "side": [
+      0,
+      0,
+      1
+    ],
+    "rear": [
+      -0.57,
+      0.36,
+      1
+    ],
+    "joint": [
+      -0.23,
+      -0.06,
+      1
+    ]
+  },
+  "initialView": "rear",
+  "levelView": {
+    "assembly": "front",
+    "local": "joint",
+    "part": "joint"
+  },
+  "anchors": [
+    {
+      "anchorId": "h1.head.brake_levers_hoses",
+      "partId": "brake_levers_hoses",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "excluded_hidden_routing",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.fork_coil",
+      "partId": "fork_coil",
+      "applicableVariantIds": [
+        "coil_fork_100mm"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.fork_rigid_carbon",
+      "partId": "fork_rigid_carbon",
+      "applicableVariantIds": [
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.frame_main",
+      "partId": "frame_main",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.airL",
+      "partId": "g1.airL",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.arch",
+      "partId": "g1.arch",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.back",
+      "partId": "g1.back",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.bottom",
+      "partId": "g1.bottom",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.cap",
+      "partId": "g1.cap",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.dialR",
+      "partId": "g1.dialR",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.face",
+      "partId": "g1.face",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.faceBolt0L",
+      "partId": "g1.faceBolt0L",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.faceBolt0R",
+      "partId": "g1.faceBolt0R",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.faceBolt2L",
+      "partId": "g1.faceBolt2L",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.faceBolt2R",
+      "partId": "g1.faceBolt2R",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.legL",
+      "partId": "g1.legL",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.legR",
+      "partId": "g1.legR",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.lower",
+      "partId": "g1.lower",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.middle",
+      "partId": "g1.middle",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.preload",
+      "partId": "g1.preload",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.race",
+      "partId": "g1.race",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.rearBolt1",
+      "partId": "g1.rearBolt1",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.rearBolt2",
+      "partId": "g1.rearBolt2",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.retainerR",
+      "partId": "g1.retainerR",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.seatL",
+      "partId": "g1.seatL",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.seatR",
+      "partId": "g1.seatR",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.steerer",
+      "partId": "g1.steerer",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.top",
+      "partId": "g1.top",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.upperTubeL",
+      "partId": "g1.upperTubeL",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.upperTubeR",
+      "partId": "g1.upperTubeR",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.wiperL",
+      "partId": "g1.wiperL",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.g1.wiperR",
+      "partId": "g1.wiperR",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.handlebar_grips",
+      "partId": "handlebar_grips",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.headset_assembly",
+      "partId": "headset_assembly",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.stem",
+      "partId": "stem",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost",
+        "coil_fork_100mm",
+        "rigid_carbon_fork"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    },
+    {
+      "anchorId": "h1.head.suspension_fork",
+      "partId": "suspension_fork",
+      "applicableVariantIds": [
+        "air_suspension_120mm_boost"
+      ],
+      "fit": "selected_visible_box_with_assembly_focus",
+      "source": "H1 frame.anchors visibleBox and world matrices"
+    }
+  ],
+  "x2Recheck": {
+    "status": "untested",
+    "reason": "H1 的旧间距截图不能证明 X2 加大间距后的取景；锚点保持逻辑 ID，运行时须用新世界矩阵重新自动取景。"
+  }
+}

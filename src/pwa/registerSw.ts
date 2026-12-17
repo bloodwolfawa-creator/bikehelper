@@ -5,21 +5,27 @@ const SKIP_WAITING = "SKIP_WAITING";
 let pending: Promise<void> | null = null;
 let updateRequested = false;
 
+function verifyStatic() {
+  navigator.serviceWorker.controller?.postMessage({ type: "VERIFY_STATIC", online: navigator.onLine });
+}
+
 function watch(worker: ServiceWorker | null): void {
   if (!worker) return;
   worker.addEventListener("statechange", () => {
     if (worker.state === "activated") {
-      patchSwStatus({ offlineReady: true, updateAvailable: false });
+      patchSwStatus({ updateAvailable: false });
+      verifyStatic();
       return;
     }
     if (worker.state !== "installed") return;
     if (navigator.serviceWorker.controller) patchSwStatus({ updateAvailable: true });
-    else patchSwStatus({ offlineReady: true });
+
   });
 }
 
 function syncOnline(): void {
   patchSwStatus({ online: navigator.onLine });
+  if (navigator.onLine) verifyStatic();
 }
 
 export async function registerSw(): Promise<void> {
@@ -35,6 +41,12 @@ export async function registerSw(): Promise<void> {
   pending = (async () => {
     window.addEventListener("online", syncOnline);
     window.addEventListener("offline", syncOnline);
+    navigator.serviceWorker.addEventListener("message", event => {
+      if (event.source === navigator.serviceWorker.controller && event.data?.type === "STATIC_STATUS") {
+        patchSwStatus({ offlineReady: event.data.ready === true });
+      }
+    });
+    navigator.serviceWorker.addEventListener("controllerchange", verifyStatic);
     syncOnline();
 
     const base = import.meta.env.BASE_URL;
@@ -43,7 +55,7 @@ export async function registerSw(): Promise<void> {
         scope: base,
       });
       patchSwStatus({ registered: true });
-      if (registration.active) patchSwStatus({ offlineReady: true });
+      if (registration.active && !navigator.onLine) verifyStatic();
       if (registration.waiting) patchSwStatus({ updateAvailable: true });
       watch(registration.installing);
       registration.addEventListener("updatefound", () =>

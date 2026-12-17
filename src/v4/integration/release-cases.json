@@ -1,0 +1,67 @@
+[
+  {
+    "detail": "high",
+    "selection": {
+      "slot.rear_frame": "hardtail_alloy_29",
+      "slot.fork": "air_suspension_120mm_boost",
+      "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+      "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+      "slot.brakes": "hydraulic_disc_2piston_pm",
+      "slot.wheelset": "wheelset_29_boost_ta_tube",
+      "slot.seatpost": "rigid_seatpost_alloy"
+    },
+    "heldSteps": 7
+  },
+  {
+    "detail": "high",
+    "selection": {
+      "slot.rear_frame": "full_sus_horst_29",
+      "slot.fork": "coil_fork_100mm",
+      "slot.drivetrain_front": "crankset_2x_36_26t",
+      "slot.drivetrain_rear": "cassette_12s_10_51t_rd",
+      "slot.brakes": "mechanical_disc_single_piston",
+      "slot.wheelset": "wheelset_29_boost_ta_tubeless",
+      "slot.seatpost": "dropper_post_internal"
+    },
+    "heldSteps": 8
+  },
+  {
+    "detail": "high",
+    "selection": {
+      "slot.rear_frame": "hardtail_alloy_29",
+      "slot.fork": "rigid_carbon_fork",
+      "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+      "slot.drivetrain_rear": "single_speed_kit",
+      "slot.brakes": "mechanical_disc_single_piston",
+      "slot.wheelset": "wheelset_275_qr_tube",
+      "slot.seatpost": "rigid_seatpost_alloy"
+    },
+    "heldSteps": 0
+  },
+  {
+    "detail": "low",
+    "selection": {
+      "slot.rear_frame": "hardtail_alloy_29",
+      "slot.fork": "coil_fork_100mm",
+      "slot.drivetrain_front": "crankset_2x_36_26t",
+      "slot.drivetrain_rear": "cassette_11s_11_51t_rd",
+      "slot.brakes": "hydraulic_disc_2piston_pm",
+      "slot.wheelset": "wheelset_275_qr_tube",
+      "slot.seatpost": "dropper_post_internal"
+    },
+    "heldSteps": 0
+  },
+  {
+    "detail": "high",
+    "selection": {
+      "slot.rear_frame": "hardtail_alloy_29",
+      "slot.fork": "rigid_carbon_fork",
+      "slot.drivetrain_front": "crankset_1x_32t_narrow_wide",
+      "slot.drivetrain_rear": "cassette_12s_10_51t_rd",
+      "slot.brakes": "hydraulic_disc_2piston_pm",
+      "slot.wheelset": "wheelset_29_boost_ta_tubeless",
+      "slot.seatpost": "rigid_seatpost_alloy"
+    },
+    "heldSteps": 11
+  }
+]

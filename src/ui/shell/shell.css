@@ -1,0 +1,452 @@
+/* U1 shell. Everything is scoped under .u1 so the V3 panels keep their own
+   rules; the shared tokens and components are consumed, never redefined. */
+
+.u1 {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bh-surface-solid-1);
+}
+
+.u1-top {
+  flex: none;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+}
+/* 顶栏里的入口不允许折行：急救被挤成两行就等于把入口挤出首屏。 */
+.u1-top > button {
+  flex: none;
+  white-space: nowrap;
+}
+.u1-top .bh-chip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u1-modes {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.u1-modes button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--bh-text-2);
+}
+.u1-modes button[aria-current="page"] {
+  background: var(--bh-surface-solid-3);
+  color: var(--bh-accent);
+}
+/* 急救: the T1 danger triple, kept in the top bar so it is never one menu deeper. */
+.u1-urgent {
+  border-color: #e5484d;
+  background: #401e2a;
+  color: #ffced2;
+}
+.u1-urgent[aria-pressed="true"] {
+  background: #e5484d;
+  color: #401e2a;
+  border-color: transparent;
+}
+
+.u1-notice {
+  flex: none;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 20px;
+  border-block: 1px solid var(--bh-hairline-strong);
+  font-size: 12px;
+  color: var(--bh-text-2);
+}
+.u1-notice svg {
+  width: 14px;
+}
+
+.u1-findband {
+  flex: none;
+  position: relative;
+  height: 52px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--bh-hairline-strong);
+}
+
+.u1-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+
+.u1-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bh-canvas);
+}
+.u1-canvas {
+  position: absolute;
+  inset: 0;
+}
+/* workshop.css 在窄屏给 .canvas-wrap 定死 42dvh，absolute + 显式 height 会让
+   inset 失效；这里必须把 height 交回 inset，画布才真正占满舞台。 */
+.u1-canvas .canvas-wrap {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+}
+
+.u1-head {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.u1-head > * {
+  pointer-events: auto;
+}
+.u1-head h1 {
+  font-size: 20px;
+  line-height: 1.2;
+  margin: 2px 0;
+  letter-spacing: -0.04em;
+}
+.u1-head p {
+  margin: 0;
+  font-size: 11px;
+  color: var(--bh-text-2);
+}
+.u1-head .config-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 80ch;
+}
+.u1-head .camera-tools {
+  flex: none;
+}
+
+.u1-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  width: min(700px, calc(100% - 32px));
+  padding: 8px 12px;
+  background: var(--bh-surface-2);
+  backdrop-filter: var(--bh-glass-blur);
+  border: 1px solid var(--bh-hairline-strong);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #0003;
+}
+.u1-dock[data-state="expanded"] {
+  max-height: 46%;
+  display: flex;
+  flex-direction: column;
+}
+.u1-dock__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--bh-text-2);
+}
+.u1-dock__stow {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.u1-dock__compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.u1-dock__compact button {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.u1-slider {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--bh-text-2);
+}
+.u1-slider span {
+  white-space: nowrap;
+}
+.u1-slider b {
+  color: var(--bh-text-1);
+  min-width: 3.5em;
+  text-align: right;
+}
+.u1-dock__full {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 8px;
+  overflow-y: auto;
+  /* 给吸顶的读数行留出位置，滚到控件时控件不会停在读数行下面。 */
+  scroll-padding-top: 48px;
+  scrollbar-color: var(--bh-hairline-strong) transparent;
+}
+/* The V3 HUD draws its own card; inside the dock it is the dock's content. */
+.u1-dock__full .hud {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  overflow: visible;
+}
+/* 11 档和 4 滑块都要有可见读数：控制区滚动时，卡片的标题读数行吸顶，
+   读数不会被自己的控件推出可视区。 */
+.u1-dock__full .bh-dt-ctrl__top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 4px;
+  background: var(--bh-surface-solid-2);
+}
+
+.u1-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 62%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bh-surface-solid-2);
+  border-top: 1px solid var(--bh-hairline-strong);
+  border-radius: 16px 16px 0 0;
+}
+.u1-sheet__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--bh-hairline-strong);
+}
+.u1-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+.u1-more {
+  display: grid;
+  gap: 8px;
+}
+
+.u1-rail {
+  border-left: 1px solid var(--bh-hairline-strong);
+  padding: 16px 20px;
+  overflow-y: auto;
+  background: var(--bh-surface-solid-2);
+  scrollbar-color: var(--bh-hairline-strong) transparent;
+}
+
+.u1-tabbar {
+  flex: none;
+  height: 52px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-top: 1px solid var(--bh-hairline-strong);
+  background: var(--bh-surface-solid-1);
+}
+.u1-tabbar button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  padding: 0 2px;
+}
+
+/* --- 找件 ------------------------------------------------------------- */
+.u1-find {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.u1-find__search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--bh-surface-solid-3);
+  border: 1px solid var(--bh-hairline-strong);
+  border-radius: 8px;
+}
+.u1-find__search input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.u1-find__clear {
+  padding: 2px;
+  border-color: transparent;
+  background: transparent;
+}
+.u1-find__scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.u1-find__scope button {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: var(--bh-radius-pill);
+}
+.u1-find__count {
+  margin: 0;
+  font-size: 11px;
+  color: var(--bh-text-2);
+}
+.u1-find__results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.u1-find__results[hidden] {
+  display: none;
+}
+.u1-find__results > button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+}
+.u1-find__results > button small {
+  flex: none;
+  font-size: 11px;
+}
+.u1-find[data-variant="band"] {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+}
+.u1-find[data-variant="band"] .u1-find__results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  max-height: 40dvh;
+  overflow-y: auto;
+  padding: 10px 12px;
+  background: var(--bh-surface-solid-2);
+  border-bottom: 1px solid var(--bh-hairline-strong);
+  box-shadow: 0 12px 32px #0006;
+}
+
+/* --- 窄屏：T1 的 52 / 76 / 52 / 画布 / 52 纵向分带 --------------------- */
+.u1[data-u1-breakpoint="narrow"] .u1-top {
+  height: 52px;
+  padding: 0 12px;
+  gap: 6px;
+}
+/* 窄屏只留品牌图标：字标一占位，离线徽标出现时急救就被挤出首屏。 */
+.u1[data-u1-breakpoint="narrow"] .brand b {
+  display: none;
+}
+.u1[data-u1-breakpoint="narrow"] .u1-top .bh-chip {
+  max-width: 128px;
+}
+.u1[data-u1-breakpoint="narrow"] .u1-notice {
+  min-height: 76px;
+  align-items: flex-start;
+  padding: 6px 12px;
+  font-size: 10px;
+}
+.u1[data-u1-breakpoint="narrow"] .u1-body {
+  display: block;
+}
+.u1[data-u1-breakpoint="narrow"] .u1-stage {
+  height: 100%;
+}
+.u1[data-u1-breakpoint="narrow"] .u1-dock {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: auto;
+  transform: none;
+}
+.u1[data-u1-breakpoint="narrow"] .u1-head {
+  top: 8px;
+  left: 12px;
+  right: 12px;
+}
+.u1[data-u1-breakpoint="narrow"] .u1-head .config-chip--default {
+  display: none;
+}
+/* 触控基线：急救、槽位、收纳、合拢、底栏与找件结果都不低于 44px。 */
+.u1[data-u1-breakpoint="narrow"] .u1-top button,
+.u1[data-u1-breakpoint="narrow"] .u1-tabbar button,
+.u1[data-u1-breakpoint="narrow"] .u1-dock__compact button,
+.u1[data-u1-breakpoint="narrow"] .u1-dock__stow,
+.u1[data-u1-breakpoint="narrow"] .u1-find__scope button,
+.u1[data-u1-breakpoint="narrow"] .u1-find__results > button,
+.u1[data-u1-breakpoint="narrow"] .u1-slider input[type="range"] {
+  min-height: var(--bh-touch-min);
+}
+.u1[data-u1-breakpoint="narrow"] .u1-find__search input {
+  height: var(--bh-touch-min);
+}
+
+/* --- 紧凑回退：控制区回到画布下方的文档流，不遮挡画布 ----------------- */
+.u1[data-u1-compact="true"] .u1-stage {
+  display: flex;
+  flex-direction: column;
+}
+.u1[data-u1-compact="true"] .u1-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 150px;
+}
+.u1[data-u1-compact="true"] .u1-canvas .canvas-wrap {
+  position: relative;
+  inset: auto;
+  height: 100%;
+}
+.u1[data-u1-compact="true"] .u1-dock {
+  position: static;
+  transform: none;
+  width: auto;
+  margin: 8px 12px;
+}
+.u1[data-u1-compact="true"] .u1-head {
+  position: static;
+  padding: 8px 12px 0;
+}

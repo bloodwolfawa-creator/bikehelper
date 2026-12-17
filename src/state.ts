@@ -7,13 +7,17 @@ import {
 } from "./data/assembly";
 import { L2SubsystemRegistry, type L2Params } from "./engine/subsystems";
 import type { RepairStep, SystemId, TopicDefinition } from "./data/schema";
+import { neutral, savedBench } from "./rideTuning";
 interface ViewState {
   mode: number;
   guide: string;
+  guideStep: number;
+  resumeGuide: boolean;
   topic: string;
   checklist: string;
   slotSelection: Record<string, string>;
   l2Params: L2Params;
+  sagEnd: "fork" | "shock";
   sagCompression: number;
   fittingOverlay: boolean;
   cameraPreset?: RepairStep["cameraPreset"];
@@ -34,10 +38,13 @@ interface ViewState {
 const initial: ViewState = {
   mode: 0,
   guide: "",
+  guideStep: 0,
+  resumeGuide: false,
   topic: "",
   checklist: "",
   slotSelection: defaultSelection,
   l2Params: {},
+  sagEnd: "fork",
   sagCompression: 0,
   fittingOverlay: false,
   workTarget: false,
@@ -56,6 +63,7 @@ const initial: ViewState = {
 export const useView = create<ViewState>(() => initial);
 export const patch = (v: Partial<ViewState>) => useView.setState(s => ({
   ...v,
+  ...(v.guide!==undefined && v.guide!==s.guide && {guideStep:0,resumeGuide:false}),
   ...(v.l2ParamsPreset && { l2Params: { ...(v.l2Params ?? s.l2Params), ...v.l2ParamsPreset } }),
   ...(v.cameraPreset && { focus: s.focus + 1 }),
 }));
@@ -99,6 +107,7 @@ export function changeSlot(slotId: string, variantId: string) {
   };
   patch({
     slotSelection: selection,
+    resumeGuide: false,
     l2ParamsPreset: undefined,
     cameraPreset: undefined,
     bench: "",
@@ -114,17 +123,21 @@ export function changeSlot(slotId: string, variantId: string) {
 export function selectDetail(id: string) {
   patch({ cameraPreset: undefined, detail: id, cameraId: id, focus: useView.getState().focus + 1 });
 }
+let benchVersion=0;
 export function openBench(id: string, preset?: L2Params) {
   const def = L2SubsystemRegistry.find(
     (d) => d.id === id && d.availableWhen(useView.getState().slotSelection),
   );
   if (!def) return;
+  const {guide,slotSelection}=useView.getState();
+  const params=(guide||preset)&&slotSelection["bike.type"]!=="road"?Object.fromEntries(def.controls.map(c=>[c.key,c.initial])):
+    {...neutral(def,slotSelection),...savedBench(id,slotSelection)};
   patch({
     bench: id,
     l2ParamsPreset: preset,
     detail: "",
     spread: 0,
-    l2Params: Object.fromEntries(def.controls.map((c) => [c.key, c.initial])),
+    l2Params: {...params,_reset:--benchVersion},
   });
   home();
 }
@@ -133,6 +146,7 @@ export function navigate(mode: number) {
   patch({
     mode,
     fittingOverlay: false,
+    sagEnd: "fork",
     sagCompression: 0,
     l2ParamsPreset: undefined,
     guide: "",
