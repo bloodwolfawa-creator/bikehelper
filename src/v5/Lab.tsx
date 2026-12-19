@@ -213,7 +213,7 @@ function Session({slots,active,structure,choose}:Props&{choose:(s:string)=>void}
             <small role="status">{saved||"骑手、悬架与路况"}</small></div>}
           <Readings b={b}/>
         </>)}
-        {location.protocol!=="file:"&&<OfflineStatusBadge/>}
+        {active&&location.protocol!=="file:"&&<OfflineStatusBadge/>}
       </aside>
     </div>
     {help&&<div className="v5-shade" onClick={()=>show(false)}><div role="dialog" aria-label="操作帮助" onClick={e=>e.stopPropagation()}>
