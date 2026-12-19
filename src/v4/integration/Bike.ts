@@ -366,6 +366,7 @@ export class Bike extends Stage {
     }
     return createRideFit(lens,plan,this.selected,this.chainBounds(world))(frame,fitWorld);
   }
+  roadPose?:(world:Map<string,Matrix4>,visible:Set<string>)=>void;
   override draw(){
     if(!this.body || !this.layout || !this.studio || !this.motion || this.disposed)return;
     const {safeArea,occlusions}=this.layout;
@@ -376,9 +377,13 @@ export class Bike extends Stage {
     const {frame,visible,focus,offsets,muted}=plan;
     this.focus=focus;
     const symptom=this.motion.symptom;
-    const sample=this.motion.sample(frame,offsets,this.elapsed,this.riding,this.front,this.parking || !!this.pending,this.parking || this.returning ? .25 : 1,this.coasting);
+    const tick=this.motion.roadFrame;
+    const sample=this.motion.sample(frame,offsets,tick?.seconds??this.elapsed,tick?tick.crankSeconds>0:this.riding,this.front,this.parking || !!this.pending,this.parking || this.returning ? .25 : 1,this.coasting);
+    if(tick)tick.crankSeconds=tick.seconds=0;
     this.elapsed=0;
     const {world,paused}=compose(sample.presented,{explode:()=>sample.explode,motion:sample.motion});
+    if(this.roadPose)this.roadPose(world,visible);
+    else this.body.ground.align(world,f.level==="assembly"&&!f.progress&&!this.inspect.detached);
     if(!f.progress)this.inspect.shift(world);
     const camera=this.fitView(plan,sample.presented,world);
     this.hoses.update(this.scene,this.body,world,!f.progress && f.level==="assembly" &&
@@ -413,7 +418,7 @@ export class Bike extends Stage {
     if(stopped)this.coasting=false;
     if(stopped || symptom!==this.motion.symptom || notice!==this.motion.rearNotice)this.change();
     if(this.returning && !f.progress && !this.parking)this.returning--;
-    this.schedule();
+    if(!tick)this.schedule();
   }
   override pick(x:number,y:number){
     if(!this.body || !this.model)return;

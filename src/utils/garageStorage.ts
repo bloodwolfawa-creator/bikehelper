@@ -2,12 +2,12 @@
  * Versioned local storage for 「我的爱车」.
  *
  * Everything stays on this device: this module only touches `localStorage`
- * under the `bikehelper.v3.` prefix and never opens a network connection.
+ * under the `bikehelper.v5.` prefix and never opens a network connection.
  * When storage is unavailable (private browsing, blocked cookies, quota) it
  * degrades to an in-memory copy and reports it, so no call ever throws.
  */
 
-const PREFIX = "bikehelper.v3.";
+const PREFIX = "bikehelper.v5.garage.";
 const STATE_KEY = PREFIX + "garage";
 const PROBE_KEY = PREFIX + "probe";
 export const GARAGE_SCHEMA_VERSION = 1;
@@ -159,7 +159,7 @@ export function saveGarage(state: GarageState): StorageStatus {
 
 // Tuning belongs to a profile and an installed component. Keep the older
 // garage export format intact and never serialize transient motion inputs.
-const tunePrefix = "bikehelper.v4.tuning.";
+const tunePrefix = "bikehelper.v5.tuning.";
 const volatileTunes = new Map<string,string | null>();
 function tuningKey(component:string){
   return tunePrefix+JSON.stringify([(memory??loadGarage()).activeBikeId,component]);
@@ -177,7 +177,8 @@ export function saveComponent(component:string,params?:Record<string,number>){
     if(data===null)globalThis.localStorage.removeItem(key);
     else globalThis.localStorage.setItem(key,data);
     volatileTunes.delete(key);
-  } catch { volatileTunes.set(key,data); }
+    return true;
+  } catch { volatileTunes.set(key,data);return false; }
 }
 
 /** Removes every key this module owns; other origins' data is untouched. */

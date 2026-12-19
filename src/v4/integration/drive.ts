@@ -185,6 +185,10 @@ export function driveFor(selection:Record<string,string>,items:Item[],lease:Equi
     return reseat;
   }
   return {supported,motion,gearing,canFeed,release,restoreGear,
+    checkpoint(){
+      const restore=drive.checkpoint();
+      return ()=>{restore();reseat=true};
+    },
     setTuning(params?:Record<string,number>){
       if(!transmission)return;
       if(feed)release(0);

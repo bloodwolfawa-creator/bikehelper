@@ -40,7 +40,7 @@ try {
       }
     };
     try {
-      await page.goto(url);
+      await page.goto(url+"?structure");
       await ready();
       await checkView("bike");
       await click("分解整车");

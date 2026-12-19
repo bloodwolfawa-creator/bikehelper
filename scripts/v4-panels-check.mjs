@@ -74,9 +74,9 @@ try {
     await click("保存为新车");
     await profile(name).getByText(/· 当前/).waitFor();
   };
-  const storage = () => page.evaluate(() => JSON.parse(localStorage.getItem("bikehelper.v3.garage")));
+  const storage = () => page.evaluate(() => JSON.parse(localStorage.getItem("bikehelper.v5.garage.garage")));
   try {
-    await page.goto(origin + "/?test");
+    await page.goto(origin + "/?test&structure");
     const hardtail = await bike();
     assert.equal(hardtail["slot.rear_frame"], "hardtail_alloy_29");
 
@@ -145,8 +145,13 @@ try {
       }
     }
     const sag=page.getByLabel(/实测下沉位移/);
+    const wheelHeights=()=>page.evaluate(()=>window.v4Desk.body.wheels.units
+      .filter(u=>u.mesh.userData.role==="tyre").map(u=>u.mesh.matrixWorld.elements[13]));
+    const unladen=await wheelHeights();
     await sag.fill("24");
     await page.waitForFunction(()=>window.v4Desk.actual.compressionMm===24);
+    assert.equal(unladen.length,2);
+    assert.ok((await wheelHeights()).every((y,i)=>Math.abs(y-unladen[i])<1e-7),"sag lifted a wheel");
     await click("运行边界自检");
     const checks = page.locator(".bh-tools__check");
     await checks.first().waitFor();

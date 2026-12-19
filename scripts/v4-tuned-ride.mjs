@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { mkdir } from "node:fs/promises";
 
-const url=pathToFileURL(resolve("dist-preview/BikeHelper-V4.html")).href+"?test";
+const url=pathToFileURL(resolve("dist-preview/BikeHelper-V5.html")).href+"?test&structure";
 const dir=process.env.V4_SCREENSHOTS;
 if(dir)await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true,
@@ -97,6 +97,10 @@ try{
       await snap(5);await repair(5);
       await tune(6);await click("锁死前叉");await ride(6);await slider("试压前叉",60);
       await page.waitForFunction(()=>Math.abs(window.i1.actual.compressionMm-2.4)<.01);
+      assert.ok(await page.evaluate(()=>{
+        const b=window.i1,tyres=b.body.wheels.units.filter(u=>u.mesh.userData.role==="tyre");
+        return tyres.length===2&&Math.abs(tyres[0].mesh.matrixWorld.elements[13]-tyres[1].mesh.matrixWorld.elements[13])<1e-7;
+      }),"locked fork lifted a wheel under test load");
       await snap(6);await repair(6);
 
       await tune(1);await click("开始练习");await close();await bike();

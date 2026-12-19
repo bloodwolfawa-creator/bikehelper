@@ -295,7 +295,7 @@ try {
     },
   ];
   try {
-    await page.goto(origin + "/?test");
+    await page.goto(origin + "/?test&structure");
     const original = await bike();
     await more("explore");
     const initial = await ready();

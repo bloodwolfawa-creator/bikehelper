@@ -1,0 +1,273 @@
+import { Matrix4, Vector3 } from "three";
+import { REAR_X } from "../engine/frameDatums";
+import { Bike } from "../v4/integration/Bike";
+import { Motion } from "../v4/integration/motion";
+import type { RideTune } from "../rideTuning";
+import { observeU3 } from "../ui/shell/u3";
+import { Road,scale } from "./road";
+import { advance,initial,slope,step,clamp,support,type Frame,type Setup } from "./physics";
+import { Sound } from "./experiments";
+import { RiderRig } from "./rider/Rig";
+import { riderCentre, type RiderFit } from "./rider/fit";
+import { applySuspension,restoreSuspension } from "./suspension/articulation";
+import { rearPose, type Design } from "./suspension/kinematics";
+import { applyWorkshop } from "./workshop";
+
+export const views=["侧面","跟随","第一视角","前叉","后轮","链路","后胆"] as const;
+export type Lens=typeof views[number]|"自由";
+export interface Config {s:Setup;fit:RiderFit;design:Design;tune:RideTune}
+type RecordPoint={frame:Frame;restore:()=>void;input:Setup;fit:RiderFit;design:Design};
+const vec=new Vector3(),pitch=new Matrix4();
+
+export class TestBike extends Bike {
+  road?:Road;
+  rig?:RiderRig;
+  metrics?:ReturnType<RiderRig["update"]>;
+  sound=new Sound();
+  f:Frame;
+  running=false;
+  forces=false;
+  speed=1;
+  lens:Lens="侧面";
+  private last=0;
+  private stamp=0;
+  private residual=0;
+  private raf=0;
+  private ready=false;
+  private first?:()=>void;
+  private release?:()=>void;
+  private abort=new AbortController();
+  history:RecordPoint[]=[];
+  cursor=0;
+  ghost?:Frame;
+  ghostRadius=0;
+  external=false;
+  get replay(){return this.cursor<this.history.length-1}
+  get s(){return this.config.s}
+  get gear(){return this.body?.drive.gearing}
+  constructor(canvas:HTMLCanvasElement,public config:Config,public shop:boolean,public publish:()=>void){
+    super(canvas,undefined,{},true,true);
+    this.f=initial(this.s);
+    this.change=()=>{
+      if(this.error){publish();return}
+      if(!this.body||this.ready)return;
+      this.ready=true;
+      if(this.shop){this.draw();publish();return}
+      this.road=new Road(this.scene);
+      this.rig=new RiderRig(this.scene);
+      this.frame.camera="manual";
+      this.roadPose=this.place;
+      const manual=()=>{
+        if(this.lens==="自由")return;
+        this.lens="自由";publish();
+      };
+      canvas.addEventListener("wheel",manual,{signal:this.abort.signal});
+      canvas.addEventListener("pointermove",e=>{if(e.buttons)manual()},{signal:this.abort.signal});
+      this.configure();
+    };
+    this.release=observeU3(canvas,this.layoutChanged);
+  }
+  override select(id?:string){
+    if(this.shop)return;
+    if(id){
+      if(/fork|leg|crown/.test(id))this.viewAt("前叉");
+      else if(/shock|horst|rocker/.test(id))this.viewAt("后胆");
+      else if(/rear|cassette/.test(id))this.viewAt("后轮");
+      else if(/crank|chain|pedal/.test(id))this.viewAt("链路");
+    }
+  }
+  override render(){if(this.shop&&this.body)applyWorkshop(this);super.render()}
+  configure(){
+    const b=this.body!;
+    this.pause();
+    this.first?.();
+    this.motion?.rolling.dispose();
+    const t=this.config.tune;
+    this.motion=new Motion(b,undefined,undefined,false,{...t,air_suspension_fork:undefined});
+    b.drive.setTuning(t.drivetrain_shift);
+    b.drive.setCadence(60);
+    if(this.gear){
+      const nearest=this.gear.options.reduce((a,c)=>Math.abs(a-this.s.cog)<Math.abs(c-this.s.cog)?a:c);
+      b.drive.restoreGear(this.gear.ring,nearest);
+      this.s.cog=this.gear.teeth;this.s.ring=this.gear.ring;
+    }
+    this.first=b.drive.checkpoint();
+    this.reset();
+  }
+  link=(mm:number)=>rearPose(mm,this.config.design,this.s.ring,this.s.cog,this.s.comY*1000);
+  adjustFit(){
+    const {fit,s}=this.config;
+    const centre=riderCentre(fit,s.road);
+    s.comX=centre.x;s.comY=centre.y;s.body=centre.mass;
+    s.area=(s.road?.34:.46)*({seated:1,drops:.81,stand:1.22,descent:.83}[fit.pose])*(fit.height/175)**1.6;
+  }
+  reset(){
+    this.pause();
+    this.external=false;
+    this.ghost=undefined;
+    this.first?.();
+    if(this.gear){
+      this.s.cog=this.gear.teeth;this.s.ring=this.gear.ring;
+    }
+    this.s.front=this.s.rear=this.s.shift=0;
+    this.adjustFit();
+    this.f=advance(initial(this.s),this.s,this.link,0);
+    this.residual=0;
+    this.history=[];
+    this.paintFrame(0,0);
+    this.save();
+    this.publish();
+  }
+  private save(){
+    const {fit,design}=this.config;
+    this.history.push({frame:{...this.f},input:{...this.s},fit,design,restore:this.body!.drive.checkpoint()});
+    if(this.history.length>1800)this.history.splice(0,120);
+    this.cursor=this.history.length-1;
+  }
+  get point(){return this.history[this.cursor]}
+  seek(index:number){
+    this.pause();
+    this.restore(Math.round(clamp(index,0,this.history.length-1)));
+    this.publish();
+  }
+  private restore(i:number){
+    this.cursor=i;
+    const p=this.point;
+    this.f={...p.frame};
+    p.restore();
+    Object.assign(this.s,p.input);
+    this.config.fit=p.fit;
+    this.config.design=p.design;
+    this.paintFrame(0,0);
+  }
+  takeControl(){
+    if(this.replay)this.history.length=this.cursor+1;
+  }
+  private tickRoad=(now:number)=>{
+    if(!this.running)return;
+    const delta=this.last?Math.min(.08,(now-this.last)*.001)*this.speed:0;
+    this.last=now;
+    this.residual+=delta;
+    if(this.replay){
+      let i=this.cursor;
+      while(i<this.history.length-1){
+        const elapsed=this.history[i+1].frame.t-this.history[i].frame.t;
+        if(elapsed>this.residual+1e-8)break;
+        this.residual-=elapsed;i++;
+      }
+      if(i!==this.cursor)this.restore(i);
+      if(!this.replay)this.pause();
+    }else if(this.residual>=step){
+      const s=this.s,f=this.f;
+      const turns=f.turns,t=f.t;
+      if(this.gear){s.ring=this.gear.ring;s.cog=this.gear.teeth}
+      s.shift=this.shifting?1:0;
+      while(this.residual>=step){
+        advance(f,s,this.link);this.residual-=step;
+      }
+      this.paintFrame(f.t-t,f.turns-turns);
+      this.sound.sample(f,s,this.camera);
+      if(f.t-this.point.frame.t>=.032)this.save();
+      if(s.route==="stop"&&f.stoppedFor>=.7&&f.t>1){this.pause()}
+    }
+    if(!this.running||now-this.stamp>65){this.publish();this.stamp=now}
+    if(this.running)this.raf=requestAnimationFrame(this.tickRoad);
+  };
+  pause(){
+    cancelAnimationFrame(this.raf);this.running=false;this.last=this.residual=0;
+    if(!this.replay&&this.point&&this.f.t>this.point.frame.t)this.save();
+  }
+  toggle(){
+    if(this.running)this.pause();
+    else{
+      if(this.s.route==="stop"&&!this.f.v&&!this.replay)this.reset();
+      this.running=true;this.raf=requestAnimationFrame(this.tickRoad);
+    }
+    this.publish();
+  }
+  refresh(){
+    this.takeControl();
+    this.adjustFit();
+    if(!this.running){
+      advance(this.f,this.s,this.link,0);
+      this.paintFrame(0,0);
+      this.save();
+    }
+    this.publish();
+  }
+  compareFrame(f:Frame,ghost?:Frame,radius=this.s.tyreRadius){
+    this.ghostRadius=radius;
+    this.external=true;this.ghost=ghost;this.f={...f};
+    this.first?.();
+    this.body!.drive.restoreGear(f.ring,f.cog);
+    this.paintFrame(0,f.turns);
+    this.publish();
+  }
+  viewAt(lens:Lens){
+    this.lens=lens;
+    this.draw();this.publish();
+  }
+  private paintFrame(seconds:number,turns:number){
+    const f=this.f,m=this.motion!;
+    m.roadFrame={seconds,crankSeconds:turns,frontAngle:f.frontAngle,rearAngle:f.rearAngle};
+    m.pressure.front=f.frontPull;m.pressure.rear=f.rearPull;
+    this.front.compressionMm=f.front;
+    if(this.running)this.moving();
+    this.draw();
+  }
+  private place=(world:Map<string,Matrix4>,visible:Set<string>)=>{
+    const b=this.body!,s=this.s,f=this.f;
+    if(s.soft)applySuspension(b,world,f.rear,this.config.design);
+    const rear=world.get(b.ground.rear.id)!.elements,front=world.get(b.ground.front.id)!.elements;
+    const rx=rear[12],ry=rear[13],dx=front[12]-rx,dy=front[13]-ry;
+    const r=b.ground.rear.radius+f.rearY*scale;
+    const length=Math.hypot(dx,dy);
+    let horizontal=dx;
+    for(let i=0;i<4;i++){
+      const y=b.ground.front.radius+(support(s,f.x+horizontal/scale)-f.frontFlat)*scale;
+      horizontal=Math.sqrt(Math.max(.1,length*length-(y-r)**2));
+      f.frontY=(y-b.ground.front.radius)/scale;
+    }
+    const angle=slope(s),a=angle+Math.atan2(b.ground.front.radius+f.frontY*scale-r,horizontal)-Math.atan2(dy,dx);
+    pitch.makeRotationZ(a);
+    pitch.setPosition(REAR_X-r*Math.sin(angle)-rx*Math.cos(a)+ry*Math.sin(a),
+      r*Math.cos(angle)-rx*Math.sin(a)-ry*Math.cos(a),0);
+    for(const m of world.values())m.premultiply(pitch);
+    this.metrics=this.rig!.update(world,b,this.config.fit,visible);
+    this.road!.update(s,f,this.forces,horizontal/scale,this.ghost,this.ghostRadius);
+    this.frameCamera();
+  };
+  private frameCamera(){
+    const {camera:c,lens:l,target:t,metrics}=this;
+    if(l==="自由")return;
+    const eye=l==="第一视角",follow=l==="跟随";
+    c.fov=eye?107:follow?46:34;
+    c.far=96;
+    if(eye&&metrics){
+      this.rig!.head.visible=false;
+      c.position.copy(metrics.eye);
+      t.copy(metrics.lookAt);
+    }else{
+      const {fit}=this.config,rider=fit.visible;
+      const extra=Math.max(0,(fit.saddle-710)*.0025)+Math.max(0,(fit.height-175)*.013)+(fit.pose==="stand"?.28:0);
+      const compact=this.canvas.clientHeight<445;
+      const wide=l==="侧面"||follow;
+      if(!wide)this.rig!.hide();
+      const [x,y,w,h]=l==="前叉"?[1,.99,2.18,2.63]:l==="后轮"?[-1.16,.78,2.65,2.04]:
+        l==="链路"?[-.76,.62,2.1,1.4]:l==="后胆"?[-.58,1.03,1.42,1.33]:
+        [0,rider?2.47+extra*.5:1.44,5.35,rider?(compact?7.14:6.28)+extra:compact?4.25:3.89];
+      t.set(x,y+1.35*Math.sin(slope(this.s)),0);
+      const distance=Math.max(w/c.aspect,h)/(2*Math.tan(c.fov*Math.PI/360));
+      vec.set(follow?-1.64:wide?.095:-.22,wide?.155:.1,1);
+      c.position.copy(vec.setLength(distance)).add(t);
+    }
+    c.updateProjectionMatrix();c.lookAt(t);
+  }
+  override destroy(){
+    this.pause();this.abort.abort();this.release?.();
+    this.sound.dispose();
+    if(this.body&&this.road)restoreSuspension(this.body);
+    this.rig?.dispose();this.road?.dispose();
+    super.destroy();
+  }
+}

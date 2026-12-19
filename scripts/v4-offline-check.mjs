@@ -39,7 +39,7 @@ try{
   page.on("pageerror",e=>errors.push(e.message));
   const ready=()=>page.getByText("已可离线使用",{exact:true}).waitFor();
   const button=name=>page.getByRole("button",{name,exact:true});
-  await page.goto("http://127.0.0.1:"+server.address().port+base);
+  await page.goto("http://127.0.0.1:"+server.address().port+base+"?structure");
   await ready();
   for(const target of [version+"-update",version]){
     const title=await page.title();
@@ -62,6 +62,11 @@ try{
     await page.getByRole("region",{name:"安全急救"}).waitFor();
     await page.locator(".u2-sheet").getByRole("button").nth(1).waitFor();
     await button("关闭面板").click();
+    await button("试验场").click();
+    await button("开始试骑").click();
+    await button("暂停").click();
+    await button("结构与调校").click();
+    await button("分解整车").waitFor();
     await page.context().setOffline(false);
     await ready();
     console.log({base,revision,offline:true,aid:true});

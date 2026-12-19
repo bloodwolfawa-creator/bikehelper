@@ -32,7 +32,7 @@
 .u3 .u2-sheet .u2-inner summary{min-height:44px}
 .u3[data-full=true] .u2-sheet .u2-steps{align-items:stretch}
 @media(max-width:760px){
- .u3 .u3-top{display:grid;grid-template-columns:1.25fr repeat(4,1fr);gap:3px;padding:5px 7px}
+ .u3 .u3-top{display:grid;grid-template-columns:1.15fr repeat(5,1fr);gap:3px;padding:5px 7px}
  .u3 .u3-top button{flex-direction:column;min-height:50px;gap:3px;padding:4px 0;font-size:13px}
  .u3 .u3-top button.u2-aid{margin-left:0}
  .u3 .u2-notice{max-width:none}

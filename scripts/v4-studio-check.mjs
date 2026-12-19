@@ -26,7 +26,7 @@ try{
   const ready=()=>btn("分解整车").waitFor();
   try{
     const start=Date.now();
-    await page.goto(url+"?test");
+    await page.goto(url+"?test&structure");
     await ready();
     console.log("ready ms",Date.now()-start);
     await shot("desktop");
@@ -213,7 +213,7 @@ try{
       mobile.on("request",req=>{if(/^https?:/.test(req.url()))requested.push(req.url())});
       mobile.on("pageerror",e=>errors.push(e.message));
       const tap=name=>mobile.getByRole("button",{name,exact:true}).tap();
-      await mobile.goto(url);
+      await mobile.goto(url+"?structure");
       await tap("分解整车");
       const slider=mobile.getByLabel("分解进度",{exact:true});
       await mobile.waitForFunction(()=>Number(document.querySelector('[aria-label="分解进度"]').value)>=3);

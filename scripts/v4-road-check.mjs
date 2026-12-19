@@ -6,7 +6,7 @@ import { mkdir } from "node:fs/promises";
 const native=process.argv.includes("--native");
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true,
   args:native?[]:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
-const file=pathToFileURL(resolve("dist-preview/BikeHelper-V4.html")).href;
+const file=pathToFileURL(resolve("dist-preview/BikeHelper-V5.html")).href;
 const dir=process.env.V4_SCREENSHOTS;
 if(dir)await mkdir(dir,{recursive:true});
 try{
@@ -30,7 +30,7 @@ try{
       assert.deepEqual(errors,[]);
     };
     try{
-      await page.goto(file+"?test");
+      await page.goto(file+"?test&structure");
       await ready(false);
       await snap("mtb");
       await click("公路车");await ready();
