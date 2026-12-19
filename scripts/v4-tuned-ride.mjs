@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { mkdir } from "node:fs/promises";
 
-const url=pathToFileURL(resolve("dist-preview/BikeHelper-V4.html")).href+"?test";
+const url=pathToFileURL(resolve("dist-preview/BikeHelper-V5.html")).href+"?test&structure";
 const dir=process.env.V4_SCREENSHOTS;
 if(dir)await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true,

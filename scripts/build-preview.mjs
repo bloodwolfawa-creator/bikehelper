@@ -2,7 +2,7 @@
 import { build } from "vite";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-const file = resolve(process.argv[2] || "dist-preview/BikeHelper-V4.html");
+const file = resolve(process.argv[2] || "dist-preview/BikeHelper-V5.html");
 const { output } = await build({
   configFile: false,
   base: "./",

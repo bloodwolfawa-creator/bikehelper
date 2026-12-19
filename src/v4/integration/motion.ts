@@ -17,6 +17,8 @@ import { discardReplaced, released, remaining, sides, support, type Returns } fr
 // redraws take dt=0. Neither X nor E writes to the original rest table.
 export class Motion {
   readonly rolling=new RollingTune();
+  // Absolute wheel phase and independent crank clock from the road solver.
+  roadFrame?:{frontAngle:number;rearAngle:number;crankSeconds:number;seconds:number};
   readonly tuneFront:ReturnType<typeof frontTune>;
   get issues():Record<string,string>{
     const drive=this.body.drive.fault;
@@ -125,8 +127,8 @@ export class Motion {
     const linked=!!this.brake?.rear.chain && drive.supported;
     const free=linked && coasting && !running;
     const drag=this.tuneFront.resistance(this.pressure.rear);
-    const coupled=linked && running && !paused && drag>0 && drag<=1;
-    const elapsed=coupled?dt*(1-drag):dt;
+    const coupled=!this.roadFrame && linked && running && !paused && drag>0 && drag<=1;
+    const elapsed=this.roadFrame?.crankSeconds??(coupled?dt*(1-drag):dt);
     if(!paused && (running || drive.sample || drive.reseat) && !this.hold?.lost)
       this.driven=drive.motion(frame,blocked,resume || keep?0:elapsed,running);
     const brake=sampleBrake(this.previous,frame,blocked,{
@@ -151,6 +153,14 @@ export class Motion {
       else offsets.delete(id);
     }
     this.rolling.apply(this.body,this.previous,brake,offsets,dt,running&&!paused,paused);
+    if(this.roadFrame)for(const side of sides){
+      const id=brake[side].chain?.body;
+      if(!id)continue;
+      const angle=side==="rear"?this.roadFrame.rearAngle:this.roadFrame.frontAngle;
+      offsets.set(id,new Matrix4().makeRotationZ(angle));
+      brake.status[side].wheelRad=angle;
+      brake.state[side].axis={...brake.state[side].axis,angle};
+    }
     const moving=(running||coasting)&&Math.abs(brake.state.rear.axis.omega)>1e-6;
     const tuned=this.tuneFront.pose(front,this.actual,dt,moving,paused||!brake.front.chain);
     // F1 passes the complete paused set. Steering sees exactly the same

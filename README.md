@@ -1,4 +1,19 @@
-# BikeHelper V4 · 了解自行车
+# BikeHelper V5.4 · 自行车物理实验室
+
+从软尾山地车开始，点击「开始试骑」驶过减速带，拖时间轴看前后轮先后压缩。进入「悬架」，拖动橙色枢轴或调慢回弹，回到起点重新试骑。也可选择硬尾或公路车。
+
+[完整使用说明与模型边界](V5.md) · [试验场代码](src/v5) · [V4 开发分支](https://github.com/bloodwolfawa-creator/bikehelper/tree/codex/v4-takeover)
+
+- **试骑与骑手**　六条道路、功率与制动、物理读数、0.1 倍回放、人体尺寸与姿势。
+- **诊断**　听声、滑行和换挡，处理五张报修单，修复后复跑验收。
+- **对比与装车**　改动 B 车看 16 秒同场对照，从车架装车，或挑战预算与零件箱。
+- **本地运行**　Node.js 22 下执行 `npm ci`、`npm run dev`。执行 `npm run test:v5` 测试动力学、几何与离线交互，需要 Edge 或配置 `BROWSER_CHANNEL=chrome`。
+
+V5 为教学模拟。制动距离、胎压、人体尺寸以及零件装配结果不构成实车维修或适配建议。
+
+## 结构与调校
+
+点击顶部「结构与调校」进入已有的整车视图，点击「试验场」返回。
 
 在浏览器中切换山地车和弯把公路车，观察装配与运动。可在踩踏时切换齿位，展开整车、局部或单件，随后从实物位置进入部件知识、故障指南和调校台。
 
@@ -44,7 +59,7 @@ npm run dev
 
 | 目标 | 命令 |
 | --- | --- |
-| 单文件离线试用 | `npm run build:preview`，直接打开 `dist-preview/BikeHelper-V4.html` |
+| 单文件离线试用 | `npm run build:preview`，直接打开 `dist-preview/BikeHelper-V5.html` |
 | 可安装站点 | 先按托管路径设置 `VITE_BASE_PATH`，再运行 `npm run build`，产物在 `dist/` |
 | 类型与资料绑定 | `npm run typecheck` 和 `node scripts/asset-check.mjs` |
 | 公路车 | `npm run test:road`，含车架、弯把、传动、后拨台、全车取景、换件对比、离线试骑与车型切换。用 `npm run test:road:matrix` 检查全部 144 种配置 |

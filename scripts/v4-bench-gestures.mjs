@@ -4,7 +4,8 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
-const file=pathToFileURL(resolve("dist-preview/BikeHelper-V4.html"));
+const file=pathToFileURL(resolve("dist-preview/BikeHelper-V5.html"));
+file.search="?structure";
 const shots=process.env.V4_SCREENSHOTS;
 if(shots)await mkdir(shots,{recursive:true});
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true,

@@ -31,7 +31,7 @@ server.listen(0, "127.0.0.1");
 await once(server, "listening");
 let browser;
 const errors = [];
-const url = "http://127.0.0.1:" + server.address().port + "/?test";
+const url = "http://127.0.0.1:" + server.address().port + "/?test&structure";
 
 // Count WebGL allocations still owned by the renderer. This is an object
 // census, not VRAM usage: the driver may retain released storage or pool it.

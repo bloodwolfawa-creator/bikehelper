@@ -74,9 +74,9 @@ try {
     await click("保存为新车");
     await profile(name).getByText(/· 当前/).waitFor();
   };
-  const storage = () => page.evaluate(() => JSON.parse(localStorage.getItem("bikehelper.v3.garage")));
+  const storage = () => page.evaluate(() => JSON.parse(localStorage.getItem("bikehelper.v5.garage.garage")));
   try {
-    await page.goto(origin + "/?test");
+    await page.goto(origin + "/?test&structure");
     const hardtail = await bike();
     assert.equal(hardtail["slot.rear_frame"], "hardtail_alloy_29");
 

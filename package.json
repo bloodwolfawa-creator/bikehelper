@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:lab": "node scripts/build-preview.mjs && node scripts/v5-lab.mjs",
+    "test:v5": "npm run typecheck && node scripts/v5-physics.mjs && node scripts/v5-linkage.mjs && node scripts/v5-rider.mjs && node scripts/v5-workshop.mjs --full && npm run test:lab",
     "build": "vite build && node scripts/generate-sw-manifest.mjs",
     "typecheck": "tsc --noEmit",
     "test:render": "node scripts/v4-render-check.mjs",

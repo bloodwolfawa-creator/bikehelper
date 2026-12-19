@@ -200,7 +200,18 @@ export function mountedDrive(p:Profile) {
     };
     return {sample,offsets:frame.offsets};
   }
-  return {gearing,request,restore,step,project,setTuning,
+  // Record scalars and immutable station references instead of mesh snapshots.
+  // Only a single transition's progress is mutable during a multi-shift.
+  function checkpoint(){
+    const state={seated,target,requested,turns,links,cassette,wheel,tune,untilSkip,slip,drift};
+    const pending=hop&&{...hop};
+    return ()=>{
+      ({seated,target,requested,turns,links,cassette,wheel,tune,untilSkip,slip,drift}=state);
+      hop=pending&&{...pending};
+      pose=hop?transfer(seated,hop.next,hop.progress)??seated:seated;
+    };
+  }
+  return {gearing,request,restore,step,project,setTuning,checkpoint,
     frontSelection(ring:number){return find(ring,requested.teeth)?.teeth??seated.teeth},
     get requestedTeeth(){return requested.teeth},
     get fault(){return tune.fault},

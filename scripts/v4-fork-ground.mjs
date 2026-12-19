@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 
-const file=pathToFileURL(resolve("dist-preview/BikeHelper-V4.html")).href;
+const file=pathToFileURL(resolve("dist-preview/BikeHelper-V5.html")).href;
 const dir=process.env.V4_SCREENSHOTS;
 if(dir)await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true,
@@ -19,7 +19,7 @@ try{
   const click=name=>page.getByRole("button",{name,exact:true}).click();
   const slider=(name,value)=>page.getByRole("slider",{name,exact:true}).fill(String(value));
   const snap=async name=>{if(dir)await page.screenshot({path:resolve(dir,"fork-ground-"+name+".png")})};
-  await page.goto(file+"?test");
+  await page.goto(file+"?test&structure");
   await page.waitForFunction(()=>window.i1?.body&&!window.i1.busy);
   await click("踩踏与换挡");
   // Read the rendered matrices. A spinning square box would give false ground motion.

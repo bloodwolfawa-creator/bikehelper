@@ -43,6 +43,7 @@ import { TopicEntryCard, TopicPanel } from "./ui/Topics";
 import { loadSafetyData } from "./ui/safety/dataBridge";
 import type { SafetyData } from "./ui/safety/types";
 import { registerSw } from "./pwa";
+import { loadGarage } from "./utils/garageStorage";
 import {guide as rearGuide,inspect,resolveRear,type Visit} from "./v4/integration/pilot";
 
 import {modes as panelMode,type View,type Panel} from "./ui/shell/u3";
@@ -276,10 +277,17 @@ function ToolContent({ride,focusPart,explore,noticeText,onActivate}:DeskActions)
   );
 }
 const Explore=lazy(()=>import("./v4/integration/Explore"));
+const Lab=lazy(()=>import("./v5/Lab"));
 const small=["find","guide","tools","more","slots"] as const;
 type Sheet=typeof small[number];
 const business:Record<number,Panel>={0:"explore",1:"repair",2:"inspect",3:"principle",5:"utilities"};
 function Entry(){
+  const [lab,setLab]=useState(()=>!new URLSearchParams(location.search).has("structure"));
+  useEffect(()=>{
+    const back=()=>setLab(true);
+    window.addEventListener("bike-lab",back);
+    return ()=>window.removeEventListener("bike-lab",back);
+  },[]);
   const [value,receive]=useState<Scene>();
   const [link]=useState(()=>new MainLink(receive));
   const scene=value??link.current;
@@ -432,6 +440,9 @@ function Entry(){
       notify("");
     });
   }
+  if(lab&&!aid)return <Suspense fallback={<p role="status">正在准备试验场…</p>}>
+    <Lab slots={selection} structure={()=>{changedBike.current=true;setLab(false)}}/>
+  </Suspense>;
   const message=problem||scene.message||"";
   const active=live;
   // Keep local form fields and the live guide step mounted when emergency help interrupts a tool.
@@ -475,4 +486,7 @@ function Recovery(){
   </main>;
 }
 const restored=restoreGarageBike();
+if(!loadGarage().activeBikeId&&!new URLSearchParams(location.search).has("structure")&&
+  Object.entries(defaultSelection).every(([k,v])=>useView.getState().slotSelection[k]===v))
+  activateGarageBike({...defaultSelection,"slot.rear_frame":"full_sus_horst_29"});
 createRoot(document.getElementById("root")!).render(<LoadBoundary fallback={<Recovery/>}><Entry /></LoadBoundary>);

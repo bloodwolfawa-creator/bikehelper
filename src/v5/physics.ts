@@ -1,0 +1,192 @@
+// SI units internally. Distance follows the road, positive grade climbs.
+// Two sprung loads share longitudinal load transfer. Each has its own
+// nonlinear spring and damper. Fixed timesteps also drive the A/B tests.
+export const routes = {plain:"平直公路",hill:"连续爬坡",gravel:"山地碎石",bumps:"连续减速带",stop:"制动试验场",down:"下坡滑行"};
+export type Route=keyof typeof routes;
+export const step=1/240, g=9.81;
+export const clamp=(x:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,x));
+export const dampers={psi:76,negative:94,low:36,high:43,rebound:44,locked:false};
+export type Damper=typeof dampers;
+export const defaults={
+  route:"bumps" as Route, grade:7,wind:0,sideWind:0,wet:false,power:190,start:18,
+  front:0,rear:0,bump:55,pressure:1.9,road:false,soft:true,rigid:false,coil:false,
+  rim:30,width:58,mass:14.2,tyreRadius:.366,body:70,comX:.47,comY:.92,area:.45,
+  bar:740,ring:32,cog:24,frontDamper:{...dampers},rearDamper:{...dampers,psi:172},
+  rub:0,slip:0,index:0,loose:0,runout:0,head:0,brakeLoss:0,shift:0,
+};
+export type Setup=typeof defaults;
+export type Link=(mm:number)=>{leverage:number,antiSquat:number,kickbackDeg:number};
+export const gradeOf=(s:Setup)=>s.route==="hill"?s.grade:s.route==="down"?-s.grade:0;
+export const slope=(s:Setup)=>Math.atan(gradeOf(s)*.01);
+export const span=1.095;
+export function surface(s:Setup,x:number){
+  if(s.route==="bumps"){
+    const a=x-4.8;
+    if(a<0)return 0;
+    const t=(a%3.6)/.72;
+    return t<1 ? .0005*s.bump*(1-Math.cos(2*Math.PI*t)):0;
+  }
+  if(s.route==="gravel")return (.009*Math.sin(x*8)+.005*Math.sin(19*x)+.0035*Math.sin(x*36)+.0018*Math.cos(x*68))*s.bump/55;
+  return 0;
+}
+// A tyre bridges short depressions. Support its circular section on
+// the highest terrain sample within the potential contact patch.
+export function support(s:Setup,x:number){
+  let v=surface(s,x);
+  if(s.route==="gravel"||s.route==="bumps"){
+    for(let i=1;i<=10;i++){
+      const z=i*.024;
+      const d=s.tyreRadius-Math.sqrt(s.tyreRadius**2-z*z);
+      v=Math.max(v,surface(s,x-z)-d,surface(s,x+z)-d);
+    }
+  }
+  return v;
+}
+export function initial(s:Setup){
+  const v=s.start/3.6;
+  return {t:0,x:0,v,a:0,front:0,rear:0,frontLoad:0,rearLoad:0,frontY:0,rearY:0,
+    u:0,w:0,frontBase:0,rearBase:0,frontAngle:0,rearAngle:0,turns:0,rpm:0,
+    tension:0,drag:0,roll:0,push:0,brake:0,side:0,energy:0,heat:0,kinetic:0,stopping:-1,
+    stopAt:-1,stoppedFor:0,skid:false,slipping:false,impact:0,peakFront:0,peakRear:0,frontPull:0,rearPull:0,
+    cog:s.cog,ring:s.ring,kick:0,shiftShock:0,loss:0,climb:0,frontFlat:0,rearFlat:0};
+}
+export type Frame=ReturnType<typeof initial>;
+function spring(q:number,d:Damper,rear:boolean,coil:boolean){
+  // Equalised positive and negative chambers, approximate polytropic law.
+  const z=clamp(q/(rear?.12:.064),0,1);
+  const p=d.psi/(rear?172:76);
+  const force=coil?z*1250:p*(rear?740:530)*(Math.pow(1-.72*z,-1.28)-d.negative*.01*Math.pow(1+2.4*z,-1.28));
+  return Math.max(0,force)+(d.locked?320000*q:0);
+}
+function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,height:number,h:number){
+  const d=rear?s.rearDamper:s.frontDamper;
+  const fixed=rear?!s.soft:s.rigid;
+  const flat=clamp(load/(1650*s.pressure*Math.sqrt(s.width/30))*s.width*.0015,0,.021);
+  const base=road-flat;
+  const oldBase=rear?f.rearBase:f.frontBase;
+  let q=(rear?f.rear:f.front)*.001;
+  let v=rear?f.w:f.u;
+  const max=rear?.120:.060;
+  function suspension(x:number){
+    // Rear load already includes the drive-induced weight transfer.
+    // The chain counteracts part of that transfer through the linkage.
+    // It does not contribute a second time to tyre compression.
+    const p=rear?link(x*1000):null;
+    const factor=p?clamp(2.1/p.leverage,.55,1.7):1;
+    const bob=p?f.push*(.31*Math.sin(4*Math.PI*f.turns)-height/span*p.antiSquat*.01):0;
+    const net=Math.max(0,load+bob)-spring(x*factor,d,rear,s.coil&&!rear)*factor;
+    return {net,factor};
+  }
+  if(fixed){q=0;v=0}
+  else if(!h){
+    let a=0,b=max;
+    for(let i=0;i<18;i++){
+      const mid=(a+b)*.5;
+      // The motion ratio and anti-squat depend on the trial travel.
+      if(suspension(mid).net>0)a=mid;else b=mid;
+    }
+    q=(a+b)*.5;
+    v=0;
+  }else{
+    const {net,factor}=suspension(q);
+    const speed=(base-oldBase)/h;
+    // v is the downward sprung-mass speed in the road reference frame.
+    const rate=v+speed;
+    const damping=rate<0?220+34*d.rebound:280+22*d.low;
+    const loss=rate<=.23?rate*damping:.23*damping+(rate-.23)*(110+11*d.high);
+    const m=(s.body+s.mass)*(rear?.53:.47);
+    v+=h*(net-loss*factor*factor)/m;
+    q+=h*(v+speed);
+    if(q>=max){q=max;v=Math.min(-speed,v,0);f.impact=Math.max(f.impact,.18)}
+    if(q<=0){q=0;v=Math.max(0,v)}
+    v=clamp(v,-3,3);
+  }
+  if(rear){
+    f.rearFlat=flat;f.rearBase=base;f.rearY=base;f.w=v;f.rear=q*1000;f.peakRear=Math.max(f.peakRear,f.rear);
+  }else{
+    f.frontFlat=flat;f.frontBase=base;f.frontY=base;f.u=v;f.front=q*1000;f.peakFront=Math.max(f.peakFront,f.front);
+  }
+}
+export function advance(f:Frame,s:Setup,link:Link,h=step){
+  const mass=s.body+s.mass, theta=slope(s), grade=mass*g*Math.sin(theta);
+  const n=mass*g*Math.cos(theta), r=s.tyreRadius, ratio=s.ring/s.cog;
+  const com=clamp((s.body*s.comX+s.mass*.5)/mass,.31,.75), height=(s.body*s.comY+s.mass*.43)/mass;
+  const air=f.v+s.wind/3.6, lateral=s.sideWind/3.6;
+  const area=s.area+(s.bar-(s.road?400:740))*.0001-(s.rim-30)*.00027+(s.width-30)*.00036;
+  f.drag=.6125*area*air*Math.hypot(air,lateral);
+  f.side=.6125*(.45+.0025*s.rim)*lateral*Math.abs(lateral);
+  const ideal=(s.road?4.8:1.9)*Math.sqrt(mass/82)*(s.road?30:58)/s.width;
+  const rough=s.route==="gravel";
+  const pressure=s.pressure/ideal;
+  const crr=(rough?.026:s.road?.0045:.009)*(.87+.13/pressure**2+(rough?.34:.08)*pressure**2);
+  const resistance=n*crr+s.rub*23+s.runout*3;
+  const rpm=60*f.v/(2*Math.PI*r*ratio);
+  const watts=s.route==="stop"?0:s.power;
+  const torque=Math.min(78,watts/Math.max(2.8,rpm*Math.PI/30))*clamp((170-rpm)/40,0,1);
+  const load=clamp(torque/42,0,1);
+  f.slipping=torque>0&&((s.slip>.18&&(f.turns*3)%1<.32*s.slip)||
+    (s.index>.55&&((f.turns*2)%1)<(.06+.18*load)*s.index));
+  f.shiftShock=Math.max(s.shift*load,f.shiftShock-h*3);
+  const efficiency=.968*(1-.16*s.loose)*(1-.44*f.shiftShock)*(f.slipping?.12:1);
+  f.tension=torque/(.0127*s.ring/(2*Math.PI));
+  const mu=(s.wet?.43:rough?.55:.91)*clamp(1-.13*Math.abs(pressure-1),.6,1);
+  const auto=s.route==="stop"&&f.t>=.7;
+  f.frontPull=auto?Math.max(.73,s.front):s.front;
+  f.rearPull=auto?Math.max(.4,s.rear):s.rear;
+  const wantF=f.frontPull*n*.98*(1-s.brakeLoss),wantR=f.rearPull*n*.68*(1-s.brakeLoss);
+  if((wantF+wantR)>0&&f.stopAt<0)f.stopAt=f.x;
+  if(wantF+wantR===0){f.stopAt=-1;f.stopping=-1}
+  let front=n*com/span,brake=0,roll=0;
+  // Quasi-static load transfer with friction limits at each axle.
+  for(let i=0;i<7;i++){
+    const capacity=Math.min(wantF,mu*front)+Math.min(wantR,mu*(n-front));
+    f.push=Math.min(torque*efficiency/(r*ratio),mu*(n-front));
+    // At rest pressure limits the available holding force. Flat ground
+    // with no external drive needs zero force, even with both levers held.
+    const demand=f.push-f.drag-grade;
+    brake=f.v>0?capacity:clamp(demand,-capacity,capacity);
+    roll=f.v>0?resistance:clamp(demand-brake,-resistance,resistance);
+    const transferred=clamp((n*com+height*(brake+roll-f.push))/span,0,n);
+    front=(front+transferred)*.5;
+  }
+  f.frontLoad=front;f.rearLoad=n-front;
+  f.brake=Math.abs(brake);f.roll=Math.abs(roll);
+  const inertia=2*(.68+s.rim*.005+s.width*.008);
+  f.a=clamp((f.push-f.drag-roll-brake-grade)/(mass+inertia),-g,g);
+  const old=f.v;
+  f.v=Math.max(0,f.v+h*f.a);
+  if(!f.v&&f.a<0)f.a=0;
+  f.stoppedFor=f.v===0&&old===0?f.stoppedFor+h:0;
+  const dx=(old+f.v)*h*.5;
+  f.x+=dx;f.t+=h;
+  if(f.stopAt>=0)f.stopping=f.x-f.stopAt;
+  f.energy+=torque*(2*Math.PI*rpm/60)*h;
+  f.heat+=f.brake*dx;
+  f.loss+=(f.roll+f.drag)*dx;
+  f.climb+=grade*dx;
+  f.kinetic=.5*(mass+inertia)*f.v*f.v;
+  f.cog=s.cog;f.ring=s.ring;
+  // Above the cadence ceiling, pedal through a requested shift against
+  // the freehub without forcing the crank up to the wheel's speed.
+  f.rpm=torque>0?rpm+(f.slipping?24:0):s.shift&&watts>0&&f.v>0?120:0;
+  f.turns+=f.rpm*h/60;
+  const lockF=wantF>mu*front+1,lockR=wantR>mu*(n-front)+1;
+  f.frontAngle-=lockF?0:dx/r;f.rearAngle-=lockR?0:dx/r;
+  f.skid=f.v>.05&&(lockF||lockR);
+  f.impact=Math.max(0,f.impact-h);
+  wheel(f,s,true,f.rearLoad,support(s,f.x),link,height,h);
+  wheel(f,s,false,front,support(s,f.x+span-.00035*f.front),link,height,h);
+  f.kick=s.soft?link(f.rear).kickbackDeg:0;
+  return f;
+}
+export function simulate(s:Setup,link:Link,seconds=20){
+  const f=advance(initial(s),s,link,0);
+  const trace=[{...f}];
+  let to20=-1;
+  for(let i=1;i<=seconds/step;i++){
+    advance(f,s,link);
+    if(to20<0&&f.v>=20/3.6)to20=f.t;
+    if(i%12===0)trace.push({...f});
+  }
+  return {trace,end:f,to20};
+}

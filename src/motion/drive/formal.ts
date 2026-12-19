@@ -178,5 +178,10 @@ export function createA11Drive(geometry: DriveGeometry, { mounted = false } = {}
     return { offsets, angle, joints: jointDeltas(p,null,crank),
       track: travel(p,path,sample.chain.phase+advance) };
   }
-  return { replace, update, motion, feed, get transmission(){ return transmission; }, get sample() { return sample; } };
+  function checkpoint(){
+    if(transmission)return transmission.checkpoint();
+    const saved={phase:{...phase},origin,recovery,linkedAt};
+    return ()=>{({phase,origin,recovery,linkedAt}=saved)};
+  }
+  return { replace, update, motion, feed, checkpoint, get transmission(){ return transmission; }, get sample() { return sample; } };
 }
