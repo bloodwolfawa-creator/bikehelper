@@ -4,37 +4,6 @@ import type { RideTune } from "../rideTuning";
 import { clamp, defaults, type Setup, type Frame } from "./physics";
 
 export type Slots=Record<string,string>;
-export type Fault="trim"|"disc"|"hub"|"arm"|"rim";
-export const cases:{text:string;keys:Fault[]}[]=[
-  {text:"上坡用力踩，有时突然咔一下，脚下也会一空。",keys:["trim"]},
-  {text:"松脚滑行时每转一圈都有擦声，感觉滑不远。",keys:["disc"]},
-  {text:"起步发力会踩空，换到其他挡位也一样。",keys:["hub"]},
-  {text:"脚下周期性敲击，后面还有擦声，停踩只消失一种。",keys:["arm","disc"]},
-  {text:"从车后看轮圈晃，踩踏时还偶尔跳一下。",keys:["rim","trim"]},
-];
-export const repairs={
-  trim:{label:"后拨微调",unit:"圈",range:2,step:.1,offset:1.5,tol:.22,focus:"链路"},
-  disc:{label:"卡钳横移",unit:"mm",range:.6,step:.05,offset:.55,tol:.08,focus:"后轮"},
-  hub:{label:"棘爪啮合补偿",unit:"%",range:100,step:5,offset:-85,tol:8,focus:"后轮"},
-  arm:{label:"左曲柄贴合补偿",unit:"%",range:100,step:5,offset:-70,tol:8,focus:"链路"},
-  rim:{label:"左侧辐条帽",unit:"圈",range:2,step:.1,offset:1.5,tol:.25,focus:"后轮"},
-};
-export const faults=Object.keys(repairs) as Fault[];
-export const noChanges={trim:0,disc:0,hub:0,arm:0,rim:0};
-export type Corrections=typeof noChanges;
-export function inspectCase(id:number,c:Corrections){
-  const diff=(k:Fault)=>c[k]+(cases[id].keys.includes(k)?repairs[k].offset:0);
-  const bad=faults.filter(k=>Math.abs(diff(k))>repairs[k].tol);
-  const offset=(k:Fault)=>bad.includes(k)?diff(k):0;
-  const tune:RideTune={
-    drivetrain_shift:{barrelTurns:clamp(offset("trim"),-2,2)},
-    hydraulic_disc:{caliperOffset:clamp(offset("disc"),-.6,.6)},
-    rear_hub_freehub:{pawlSlip:Math.min(1,Math.abs(offset("hub"))/100)},
-    bottom_bracket_crank:{bb_preload:Math.max(0,1-Math.abs(offset("arm"))/100)},
-    wheel_truing:{leftNippleTurns:clamp(offset("rim"),-2,2),lateralRunout:0,radialRunout:0},
-  };
-  return {tune,bad};
-}
 export function configure(slots:Slots,tune:RideTune){
   const road=isRoad(slots),soft=slots["slot.rear_frame"]==="full_sus_horst_29";
   const wheel=slots["slot.wheelset"];

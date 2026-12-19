@@ -282,6 +282,7 @@ const small=["find","guide","tools","more","slots"] as const;
 type Sheet=typeof small[number];
 const business:Record<number,Panel>={0:"explore",1:"repair",2:"inspect",3:"principle",5:"utilities"};
 function Entry(){
+  const destination=useRef<string|undefined>(undefined);
   const [lab,setLab]=useState(()=>!new URLSearchParams(location.search).has("structure"));
   useEffect(()=>{
     const back=()=>setLab(true);
@@ -388,6 +389,13 @@ function Entry(){
   function ready(mount:Scene,b:SceneBike){
     if(mount.aid)return;
     link.ready(mount,b);
+    if(destination.current&&mount.surface==="bike"&&b.frame){
+      const bench=destination.current;
+      destination.current=undefined;
+      requestAnimationFrame(()=>{
+        if(bike.current===b&&L2SubsystemRegistry.some(d=>d.id===bench&&d.availableWhen(selection)))openDesk({bench});
+      });
+    }
     if(changedBike.current && mount.surface==="bike" && b.frame){
       b.backwards=false;
       b.frame.resumeCamera=undefined;
@@ -440,9 +448,18 @@ function Entry(){
       notify("");
     });
   }
-  if(lab&&!aid)return <Suspense fallback={<p role="status">正在准备试验场…</p>}>
-    <Lab slots={selection} structure={()=>{changedBike.current=true;setLab(false)}}/>
-  </Suspense>;
+  // Keep the ride controller and its drive checkpoints alive through a
+  // visit to a tuning bench. A new garage bike still mounts a new session.
+  const visited=useRef(false);
+  const inLab=lab&&!aid;
+  if(inLab)visited.current=true;
+  const station=visited.current&&<div key="v5" aria-hidden={!inLab}
+    style={inLab?undefined:{position:"fixed",inset:0,visibility:"hidden",pointerEvents:"none",zIndex:-1}}>
+    <Suspense fallback={<p role="status">正在准备试验场…</p>}>
+      <Lab slots={selection} active={inLab} structure={bench=>{destination.current=bench;changedBike.current=true;setLab(false)}}/>
+    </Suspense>
+  </div>;
+  if(inLab)return <>{null}{station}</>;
   const message=problem||scene.message||"";
   const active=live;
   // Keep local form fields and the live guide step mounted when emergency help interrupts a tool.
@@ -462,6 +479,7 @@ function Entry(){
         guide={b=>{const bad=link.start(b,1);if(bad)notify(bad.message)}}
         nav={{panel,open,close,content,reason,tune:()=>openDesk({bench:L2SubsystemRegistry.find(d=>d.availableWhen(selection))?.id})}}/>
     </Suspense>
+    {station}
   </>;
 }
 // A missing model chunk must not take down the independently cached emergency reader.

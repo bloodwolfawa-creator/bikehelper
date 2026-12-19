@@ -1,10 +1,12 @@
 import { Matrix4, Vector3 } from "three";
 import { REAR_X } from "../engine/frameDatums";
+import { finishSchemes } from "../v4/integration/finish";
 import { Bike } from "../v4/integration/Bike";
 import { Motion } from "../v4/integration/motion";
 import type { RideTune } from "../rideTuning";
 import { observeU3 } from "../ui/shell/u3";
 import { Road,scale } from "./road";
+import {CycleComputer} from "./scenery/computer";
 import { advance,initial,slope,step,clamp,support,type Frame,type Setup } from "./physics";
 import { Sound } from "./experiments";
 import { RiderRig } from "./rider/Rig";
@@ -22,6 +24,7 @@ const vec=new Vector3(),pitch=new Matrix4();
 export class TestBike extends Bike {
   road?:Road;
   rig?:RiderRig;
+  computer?:CycleComputer;
   metrics?:ReturnType<RiderRig["update"]>;
   sound=new Sound();
   f:Frame;
@@ -39,6 +42,7 @@ export class TestBike extends Bike {
   private abort=new AbortController();
   history:RecordPoint[]=[];
   cursor=0;
+  selectedPart?:string;
   ghost?:Frame;
   ghostRadius=0;
   external=false;
@@ -55,6 +59,7 @@ export class TestBike extends Bike {
       if(this.shop){this.draw();publish();return}
       this.road=new Road(this.scene);
       this.rig=new RiderRig(this.scene);
+      this.computer=new CycleComputer(this.scene);
       this.frame.camera="manual";
       this.roadPose=this.place;
       const manual=()=>{
@@ -69,6 +74,8 @@ export class TestBike extends Bike {
   }
   override select(id?:string){
     if(this.shop)return;
+    this.selectedPart=id;
+    this.publish();
     if(id){
       if(/fork|leg|crown/.test(id))this.viewAt("前叉");
       else if(/shock|horst|rocker/.test(id))this.viewAt("后胆");
@@ -88,11 +95,34 @@ export class TestBike extends Bike {
     b.drive.setCadence(60);
     if(this.gear){
       const nearest=this.gear.options.reduce((a,c)=>Math.abs(a-this.s.cog)<Math.abs(c-this.s.cog)?a:c);
-      b.drive.restoreGear(this.gear.ring,nearest);
+      b.drive.restoreGear(this.s.ring,nearest);
       this.s.cog=this.gear.teeth;this.s.ring=this.gear.ring;
     }
     this.first=b.drive.checkpoint();
     this.reset();
+  }
+  // Keep a paused ride and the drive's own checkpoint together. A practice
+  // order or A/B run may replace motion, never the saved recording.
+  suspend(){
+    this.pause();
+    const {config,first,history,cursor,forces,lens,speed,selectedPart}=this,frame={...this.f};
+    const drivetrain=this.body!.drive.checkpoint();
+    const eye=this.camera.position.clone(),target=this.target.clone(),fov=this.camera.fov;
+    const original=structuredClone(config);
+    return ()=>{
+      this.pause();
+      Object.assign(config,structuredClone(original));
+      this.config=config;
+      this.first=first;
+      this.configure();
+      Object.assign(this,{first,history,cursor,forces,lens,speed,selectedPart,f:frame});
+      // configure() resets the two brake inputs and the starting gear.
+      this.config.s=structuredClone(original.s);
+      drivetrain();
+      this.target.copy(target);this.camera.position.copy(eye);
+      this.camera.fov=fov;this.camera.updateProjectionMatrix();this.camera.lookAt(this.target);
+      this.paintFrame(0,0);this.publish();
+    };
   }
   link=(mm:number)=>rearPose(mm,this.config.design,this.s.ring,this.s.cog,this.s.comY*1000);
   adjustFit(){
@@ -175,7 +205,7 @@ export class TestBike extends Bike {
   };
   pause(){
     cancelAnimationFrame(this.raf);this.running=false;this.last=this.residual=0;
-    if(!this.replay&&this.point&&this.f.t>this.point.frame.t)this.save();
+    if(!this.external&&!this.replay&&this.point&&this.f.t>this.point.frame.t)this.save();
   }
   toggle(){
     if(this.running)this.pause();
@@ -233,16 +263,19 @@ export class TestBike extends Bike {
     pitch.setPosition(REAR_X-r*Math.sin(angle)-rx*Math.cos(a)+ry*Math.sin(a),
       r*Math.cos(angle)-rx*Math.sin(a)-ry*Math.cos(a),0);
     for(const m of world.values())m.premultiply(pitch);
+    this.rig!.paint=finishSchemes.find(p=>p.id===this.paint.current.frame)!.frame;
     this.metrics=this.rig!.update(world,b,this.config.fit,visible);
+    this.computer?.update(world.get("handlebar_grips"),f,this.lens==="第一视角"||this.lens==="自由");
     this.road!.update(s,f,this.forces,horizontal/scale,this.ghost,this.ghostRadius);
     this.frameCamera();
   };
   private frameCamera(){
     const {camera:c,lens:l,target:t,metrics}=this;
+    this.wideRide=l==="侧面"||l==="跟随"||l==="第一视角";
     if(l==="自由")return;
     const eye=l==="第一视角",follow=l==="跟随";
-    c.fov=eye?107:follow?46:34;
-    c.far=96;
+    c.fov=eye?97:follow?42:34;
+    c.far=250;
     if(eye&&metrics){
       this.rig!.head.visible=false;
       c.position.copy(metrics.eye);
@@ -251,14 +284,16 @@ export class TestBike extends Bike {
       const {fit}=this.config,rider=fit.visible;
       const extra=Math.max(0,(fit.saddle-710)*.0025)+Math.max(0,(fit.height-175)*.013)+(fit.pose==="stand"?.28:0);
       const compact=this.canvas.clientHeight<445;
+      const small=this.canvas.clientHeight<300;
       const wide=l==="侧面"||follow;
       if(!wide)this.rig!.hide();
       const [x,y,w,h]=l==="前叉"?[1,.99,2.18,2.63]:l==="后轮"?[-1.16,.78,2.65,2.04]:
         l==="链路"?[-.76,.62,2.1,1.4]:l==="后胆"?[-.58,1.03,1.42,1.33]:
-        [0,rider?2.47+extra*.5:1.44,5.35,rider?(compact?7.14:6.28)+extra:compact?4.25:3.89];
+        [follow?.18:.41,rider?(follow?2.02:small?1.88:compact?2.04:2.31)+extra*.5:1.25,5.5,
+          (rider?(small?7.73:compact?6.92:5.92)+extra:compact?4.25:3.95)*(follow?1.16:1)];
       t.set(x,y+1.35*Math.sin(slope(this.s)),0);
       const distance=Math.max(w/c.aspect,h)/(2*Math.tan(c.fov*Math.PI/360));
-      vec.set(follow?-1.64:wide?.095:-.22,wide?.155:.1,1);
+      vec.set(follow?-2.18:wide?-.224:-.22,follow?.295:wide?.033:.1,1);
       c.position.copy(vec.setLength(distance)).add(t);
     }
     c.updateProjectionMatrix();c.lookAt(t);
@@ -267,7 +302,7 @@ export class TestBike extends Bike {
     this.pause();this.abort.abort();this.release?.();
     this.sound.dispose();
     if(this.body&&this.road)restoreSuspension(this.body);
-    this.rig?.dispose();this.road?.dispose();
+    this.rig?.dispose();this.computer?.dispose();this.road?.dispose();
     super.destroy();
   }
 }

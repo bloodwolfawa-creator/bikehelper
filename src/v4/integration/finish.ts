@@ -6,7 +6,8 @@ import type { Unit } from "../../engine/sceneTypes";
 import type { Body } from "./body";
 import type { Model } from "../head/model";
 import { FinishBatches } from "./finishBatches";
-import { decorate, wordmark, type Surface } from "./finishLivery";
+import { roadWidth } from "../../data/road";
+import { decorate, wordmark, sidewall,letterTyre,type Surface } from "./finishLivery";
 
 // sRGB swatches describe paint only. Material type, engineering limits and part IDs
 // remain those of the actual loadout. Even the weave is an illustrative wrap.
@@ -133,6 +134,7 @@ export class BikeFinish {
   private readonly cleanup: (() => void)[] = [];
   private shadow?: ReturnType<typeof contact>;
   private label?: ReturnType<typeof wordmark>;
+  private badge?: ReturnType<typeof sidewall>;
 
   private model:"mtb"|"road"="mtb";
   get current(): Readonly<Selection> { return preferences[this.model]; }
@@ -176,6 +178,7 @@ export class BikeFinish {
     }
     this.shadow = contact(scene, body.ground);
     this.label = wordmark();
+    this.badge = sidewall(this.model==="road",roadWidth(body.selection),body.selection["slot.wheelset"].includes("275"));
   }
 
   // Wrap only the synchronous render. The selection, ghosting and lease code
@@ -198,6 +201,7 @@ export class BikeFinish {
           if (b.zone === "hardware") {
             if(!(b.mesh.userData.roadTyre && b.surface==="casing"))
               hardware(copy, b.surface as FixedFinish);
+            if(b.surface==="casing"&&this.badge)letterTyre(copy,this.badge);
           } else {
             const palette = finishSchemes.find(s => s.id === id)!;
             const color = new Color(palette[b.zone]);
@@ -235,6 +239,7 @@ export class BikeFinish {
     this.label?.dispose();
     this.shadow = undefined;
     this.label = undefined;
+    this.badge?.texture.dispose();this.badge=undefined;
     for (const restore of this.cleanup.splice(0)) restore();
   }
 }

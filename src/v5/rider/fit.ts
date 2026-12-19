@@ -95,7 +95,7 @@ export function skeleton(f:RiderFit,road:boolean,phase:number,grips?:V[],leftDri
   // rotating handlebar. A small elbow reserve allows both arms to flex.
   const centre=supports[0].hand.clone().lerp(supports[1].hand,.5).sub(hips);
   const span=Math.hypot(centre.x,centre.y),torso=cm(f.torso),arm=cm(f.arm);
-  const reach=arm*(drops?.856:stand?.921:back?.895:.94);
+  const reach=arm*(drops?.784:stand?.91:back?.895:.866);
   const lean=clamp(Math.atan2(centre.y,centre.x)+Math.acos(clamp(
     (torso*torso+span*span-reach*reach)/(2*torso*span),-1,1)),12*rad,74*rad);
   const trunk=new V(Math.cos(lean),Math.sin(lean),0);
@@ -129,7 +129,7 @@ export function skeleton(f:RiderFit,road:boolean,phase:number,grips?:V[],leftDri
     armGap:Math.max(...sides.map(s=>s.armGap))/mm(1),
     // Keep the horizon and hands in the same view. A standing rider
     // is further forward above the bars, so the gaze tilts down a bit.
-    eye,lookAt:eye.clone().add(new V(3,stand?-2.67:-2.45,0)),centre:cg
+    eye,lookAt:eye.clone().add(new V(3,stand?-2.84:-2.34,0)),centre:cg
   };
   return {hips,upper,neck,head,sides,metrics,scale};
 }

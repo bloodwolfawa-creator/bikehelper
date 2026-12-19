@@ -37,20 +37,12 @@
 .v5-stage.shopstage{background:radial-gradient(ellipse at 50% 32%,white,#e4eded)}
 .v5-stage>canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;outline:0}
 .v5-load,.v5-alert{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:9px 15px;border-radius:9px;box-shadow:0 3px 15px #14394212}
-.v5-numbers{position:absolute;top:16px;left:50%;transform:translateX(-50%);border:1px solid #fff9;border-radius:14px;background:#fafffff0;padding:9px 4px;pointer-events:none;box-shadow:0 4px 18px #24494f0a}
-.v5-numbers>div{text-align:center;min-width:83px;padding:0 14px;border-right:1px solid var(--line);display:grid}
-.v5-numbers>div:last-child{border:0}
-.v5-numbers strong{font-size:21px;line-height:1.13;font-weight:680}
-.v5-numbers>div:first-child strong{color:var(--sea)}
-.v5-numbers small{white-space:nowrap;font-size:11px;color:#536c73}
 .v5-alert{font-size:12px;gap:6px;background:#11333ce8;color:white;top:107px;pointer-events:none}
 .v5-cameras{gap:6px;position:absolute;bottom:17px;left:18px}
 .v5-cameras button,.v5-cameras label{background:#fffffff0;border:0;box-shadow:0 2px 8px #2037451c;border-radius:10px;min-height:37px;padding:8px 10px;display:flex;gap:5px;align-items:center;font-size:13px}
 .v5-cameras select{appearance:none;border:0;background:transparent;padding:0 19px 0 0;font-weight:650}
 .v5-cameras label svg:last-child{margin-left:-24px;pointer-events:none}
 .v5-cameras button[aria-pressed=true]{background:#133a41;color:white}
-.v5-road-label{position:absolute;bottom:19px;right:20px;color:white;font-weight:600;text-shadow:0 1px 5px #284445;pointer-events:none}
-.v5-road-label span{margin-left:12px;font-weight:400}
 .v5-dock{background:#fff;padding:11px clamp(14px,2vw,32px) 17px;border-top:1px solid var(--line)}
 .v5-dock>div{margin:auto;max-width:1080px;gap:12px}
 .v5-dock .v5-timeline{font-size:12px;white-space:nowrap;color:#546a71;gap:10px;margin-bottom:8px}
@@ -72,13 +64,12 @@
 .v5-title button{padding:5px 10px;font-size:12px}
 .v5-routes,.v5-faults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
 .v5-routes button{background:#f7f9f9;border-color:#e4ecec;font-weight:560;min-height:39px}
-.v5-routes button svg{color:#65858e}
-.v5-routes button[aria-pressed=true] svg{color:var(--sea)}
 .v5-range{font-size:12px;display:grid;align-items:center;grid-template-columns:auto 1fr minmax(51px,auto);gap:10px;min-height:36px}
 .v5-range output{text-align:right;color:#173e46;font-weight:650}
 .v5-range output small{font-size:11px;color:#587176;font-weight:400}
 .v5-row{gap:6px;margin:8px 0}
 .v5-row>*{flex:auto}
+.v5-row.v5-trial-routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .v5-row button{padding:8px 6px}
 .v5-note,.v5-quote{font-size:12px;color:#4f656d;background:#f1f6f6;padding:10px 12px;line-height:1.7;border-radius:9px;margin:13px 0}
 .v5-quote{font-size:14px;color:#144046;background:#edf8f5}
@@ -106,7 +97,6 @@
  .v5-actions button,.v5-actions select{padding:7px 10px}
  .v5-actions .v5-brake{min-width:60px}
  .v5-actions .v5-cta{min-width:90px}
- .v5-numbers>div{padding:0 10px;min-width:72px}
 }
 @media(max-width:970px){
  .v5-bar{height:auto;min-height:56px;flex-wrap:wrap;padding:7px 12px}
@@ -116,10 +106,6 @@
  .v5-actions{flex-wrap:wrap}
  .v5-dock{padding:7px 8px 10px}
  .v5-actions .v5-brake{min-width:50px}
- .v5-road-label{display:none}
- .v5-numbers>div{min-width:57px;padding:0 6px}
- .v5-numbers strong{font-size:17px}
- .v5-numbers small{font-size:10px}
  .v5-panel{padding:14px 12px}
 }
 @media(max-width:760px), (max-width:900px) and (orientation:portrait){
@@ -143,14 +129,11 @@
  .v5-actions .v5-brake{min-width:41px}
  .v5-shift,.v5-brakes{gap:3px}
  .v5-dock .v5-timeline{margin-bottom:3px}
- .v5-numbers{top:8px;border-radius:10px;padding:6px 2px}
- .v5-numbers>div{min-width:50px;padding:0 4px}
  .v5-alert{top:69px;font-size:11px;padding:4px 7px}
  .v5-cameras{bottom:8px;left:9px;gap:4px}
  .v5-cameras label,.v5-cameras button{padding:6px 9px;min-height:33px}
  .v5-routes{grid-template-columns:repeat(3,minmax(0,1fr))}
  .v5-routes button{font-size:12px;padding:6px 4px;gap:4px}
- .v5-routes button svg{width:15px}
 }
 @media(max-width:410px){
  .v5-actions .v5-cta svg,.lab .v5-right .v5-help,.v5-logo span{display:none}
@@ -167,18 +150,14 @@
  .lab .v5-actions .v5-brake{min-width:31px}
  .v5-cameras button,.v5-cameras label{min-height:27px;padding:4px 7px}
  .v5-cameras{bottom:3px;gap:3px}
- .v5-numbers>div:nth-child(2){display:none}
  .v5-bar .v5-logo svg{display:none}
- .v5-numbers>div{min-width:46px}
 }
 @media(max-height:520px) and (orientation:landscape){
  .v5-bar{flex-wrap:nowrap;min-height:42px;padding:4px;gap:5px}
  .v5-tabs{order:0;flex:1}
  .v5-tabs svg,.v5-right svg,.v5-logo,.v5-help{display:none}
  .v5-grid{grid-template-columns:minmax(0,1fr) 282px;grid-template-rows:100%}
- .v5-numbers{top:4px;padding:2px}
  .v5-cameras{bottom:4px;left:6px}
- .v5-numbers strong{font-size:14px}
  .v5-dock{padding:2px 6px}
  .v5-actions button,.v5-actions select{height:32px;padding:4px 6px}
 }

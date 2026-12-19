@@ -34,7 +34,7 @@ export function inventory(bike:Bike){
 }
 
 type Inventory=ReturnType<typeof inventory>;
-type Painting={build:Build;job:Job;blocked:boolean;travel:number;active:boolean;path:number;pack:string[]};
+type Painting={build:Build;job:Job;blocked:boolean;travel:number;active:boolean;path:number;pack:string[];sequence?:number[];calibration?:{error:number;aligned:boolean}};
 const painters=new WeakMap<Bike,()=>void>();
 export function applyWorkshop(bike:Bike){painters.get(bike)?.()}
 const Z=new Vector3(0,0,1);
@@ -61,6 +61,18 @@ function makeTool(){
   const gauge=stem(.027,.015,.22,.18,-Math.PI/2,orange);
   const head=stem(.034,.045,0,.18);
   const hinge=stem(.021,.025,0,.095);
+  const ratchet=[
+    stem(.033,.008,0,.206,0,blue,32),stem(.016,.009,0,.214,0,steel,12),
+    stem(.008,.004,0,.22,0,orange,6),stem(.028,.021,.21,.18,-Math.PI/2,steel),
+    stem(.024,.02,.369,.18,-Math.PI/2,orange),
+  ];
+  for(let i=0;i<8;i++){
+    ratchet.push(stem(.027,.005,.236+i*.015,.18,-Math.PI/2,i===0?orange:steel));
+    const tick=stem(.002,.011,.086+i*.012,.196,0,blue);
+    tick.position.y=.004;ratchet.push(tick);
+  }
+  const rings=[stem(.035,.004,0,.041,0,blue),stem(.036,.007,0,.02,0,orange)];
+  const endCap=stem(.016,.014,.197,.18,-Math.PI/2,orange);
   const pliers=[-1,1].map(sign=>({
     sign,
     arm:stem(.009,.22,0,.14,0),
@@ -72,6 +84,9 @@ function makeTool(){
     bend.visible=grip.visible=hex;
     head.visible=gauge.visible=end.visible=handle.visible=!hex&&!link;
     hinge.visible=link;
+    for(const obj of ratchet)obj.visible=head.visible;
+    endCap.visible=hex;
+    for(const obj of rings)obj.visible=socket.visible;
     for(const {sign,arm,handle} of pliers){
       const t=sign*(.12+.27*(1-amount));
       arm.visible=handle.visible=link;
@@ -87,6 +102,7 @@ function makeTool(){
   return {group,setup,dispose};
 }
 
+const corners=["g1.faceBolt0L","g1.faceBolt0R","g1.faceBolt2R","g1.faceBolt2L","g1.rearBolt1","g1.rearBolt2"];
 const threadOrder=["g1.faceBolt0L","g1.faceBolt2R","g1.faceBolt0R","g1.faceBolt2L",
   "g1.rearBolt1","g1.rearBolt2"];
 const clamp=(x:number)=>Math.min(1,Math.max(0,x));
@@ -148,16 +164,16 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
     bike.camera.lookAt(bike.target);
     bike.draw();
   }
-  function tag(key:string,location:Vector3){
+  function tag(key:string,location:Vector3,slot?:[number,number]){
     const node=overlay.querySelector<HTMLElement>('[data-pin="'+key+'"]');
     if(!node)return;
     const canvas=bike.canvas,w=canvas.clientWidth,h=canvas.clientHeight;
     const v=location.clone().project(bike.camera);
     const x=(v.x+1)*.5*w,y=(1-v.y)*.5*h;
-    const pin=key==="job",mx=pin?70:27,my=18;
+    const pin=key==="job",mx=pin?(node.classList.contains("ws-adjustment")?116:70):27,my=23;
     const dx=pin?(x>w*.66?-82:82):key==="张力轮"?-22:0;
     const dy=pin?(y<h*.4?52:-52):key==="张力轮"?22:key==="导轮"?4:-22;
-    const px=Math.max(mx,Math.min(x+dx,w-mx)),py=Math.max(my,Math.min(y+dy,h-my));
+    const px=slot?.[0]??Math.max(mx,Math.min(x+dx,w-mx)),py=slot?.[1]??Math.max(my,Math.min(y+dy,h-my));
     node.hidden=Math.abs(v.z)>1||x<0||y<0||x>w||y>h;
     node.style.left=(px+canvas.offsetLeft)+"px";
     node.style.top=(py+canvas.offsetTop)+"px";
@@ -174,10 +190,13 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
     const {build:b,job:j,travel:t,active,path}=state;
     const selected=j.id,removing=installed(b,selected);
     const amount=removing?1-t:t;
-    const showTool=b.tool!==tools[0]&&!state.blocked&&b.tool===(removing?j.remove:j.install)&&path<=0;
+    const showTool=!state.calibration&&b.tool!==tools[0]&&!state.blocked&&b.tool===(removing?j.remove:j.install)&&path<=0;
     const actual=rows.filter(r=>r.key===selected);
     const twist=actual.filter(r=>bolts.has(r.id)).sort((a,b)=>threadOrder.indexOf(a.id)-threadOrder.indexOf(b.id));
-    const screw=twist[Math.min(twist.length-1,Math.floor(twist.length*amount))];
+    const corner=(row:Row)=>corners.indexOf(row.id)%4;
+    const sequence=state.sequence;
+    const screw=sequence?twist.find(row=>corner(row)===sequence.at(-1)):
+      twist[Math.min(twist.length-1,Math.floor(twist.length*amount))];
     const socket=new Vector3(...j.delta).normalize();
     const center=selected==="chain"?new Vector3(-.91,.47,.066):bodyBox(selected).getCenter(new Vector3());
     const tip=center.clone();
@@ -196,7 +215,9 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
       if(!picked)continue;
       const axis=new Vector3(...j.delta).normalize();
       const bolt=bolts.get(row.id);
-      const turns=bolt?clamp(amount*twist.length-twist.indexOf(row)):
+      const order=sequence?.indexOf(corner(row))??-1;
+      const travel=order<0?0:clamp(t*twist.length-order);
+      const turns=bolt&&sequence?(removing?1-travel:travel):bolt?clamp(amount*twist.length-twist.indexOf(row)):
         shoe(selected)?clamp((amount-.35)/.65):amount;
       const advance=(1-turns)*new Vector3(...j.delta).length();
       const position=centre(row);
@@ -214,11 +235,16 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
         if(shoe(selected))tip.addScaledVector(axis,.2);
         rot=angle;
       }
+      if(state.calibration){
+        const v=state.calibration.error;
+        if(selected==="preload")m.matrix.elements[13]-=v*.018;
+        else if(selected!=="brakeLevers")m.matrix.elements[14]+=v*(selected==="rd"?.04:.015);
+      }
       if(!active||t===0){
         m.traverse(o=>{
           if(!(o instanceof Mesh))return;
           sources.set(o,o.material);
-          o.material=state!.blocked?blocked:removing?highlight:ghost;
+          o.material=state!.calibration?(state!.calibration.aligned?highlight:blocked):state!.blocked?blocked:removing?highlight:ghost;
         });
       }
     }
@@ -239,6 +265,22 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
     }
     bike.camera.updateMatrixWorld();
     tag("job",tip);
+    if(sequence&&twist.length){
+      // Reserve a separate screen quadrant for each hit target. Attaching
+      // labels directly to the heads can overlap on a phone or after a turn.
+      const w=bike.canvas.clientWidth,h=bike.canvas.clientHeight;
+      const projected=bodyBox(selected).getCenter(new Vector3()).project(bike.camera);
+      const x=Math.max(80,Math.min(w-80,(1+projected.x)*w/2));
+      const y=Math.max(89,Math.min(h-67,(1-projected.y)*h/2));
+      const left=centre(twist[0]).project(bike.camera).x<=centre(twist[2]??twist[1]).project(bike.camera).x?-1:1;
+      const high=centre(twist[0]).project(bike.camera).y>=centre(twist[1]).project(bike.camera).y?-1:1;
+      for(const row of twist){
+        const n=corner(row),two=twist.length===2;
+        const px=x+left*(n===0||n===3?54:-54);
+        const py=y+high*((two?n===0:n<2)?42:-42);
+        tag("bolt"+n,row.box.getCenter(new Vector3()).applyMatrix4(row.root.matrix),[px,py]);
+      }
+    }
     if(path>0)for(const [key,location] of Object.entries(points()))tag(key,location);
   }
   // A scene unmount can destroy the Bike before the child panel's React
@@ -269,6 +311,16 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
   painters.set(bike,render);
   return {
     zoom,
+    axis(){
+      if(!state)return [0,-1];
+      const {job,build}=state;
+      const mid=bodyBox(job.id).getCenter(new Vector3());
+      const end=mid.clone().addScaledVector(new Vector3(...job.delta),installed(build,job.id)?1:-1).project(bike.camera);
+      const start=mid.project(bike.camera);
+      const x=(end.x-start.x)*bike.canvas.clientWidth,y=(start.y-end.y)*bike.canvas.clientHeight;
+      const d=Math.hypot(x,y);
+      return d>.1?[x/d,y/d]:[0,-1];
+    },
     paint(value:Painting){
       if(disposed)return;
       const prev=state;

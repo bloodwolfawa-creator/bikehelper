@@ -1,18 +1,26 @@
-import {useEffect,useLayoutEffect,useRef,useState} from "react";
-import { Activity,ArrowUpRight,Bike,ChartNoAxesCombined,ChevronDown,ChevronsDownUp, CircleHelp, Crosshair, Eye, EyeOff,Route,Settings2,UserRound,Volume2,VolumeX,Wrench } from "lucide-react";
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
+import { Activity,ArrowUpRight,Bike,ChartNoAxesCombined,ChevronDown,ChevronsDownUp, CircleHelp, Crosshair, Eye, EyeOff,Route,Settings2,UserRound,Volume2,VolumeX,Wrench,X } from "lucide-react";
 import { defaultSelection } from "../data/assembly";
 import { isRoad,roadSelection } from "../data/road";
 import { activateGarageBike } from "../v4/integration/garage";
 import { readTuning } from "../rideTuning";
-import { type Slots,configure,inspectCase,noChanges } from "./experiments";
+import { type Slots,configure,tuneSetup } from "./experiments";
 import { TestBike,type Config,views,type Lens } from "./runtime";
 import { defaultFit,RiderPanel } from "./rider";
 import { stockDesign } from "./suspension/kinematics";
 import { Workshop } from "./workshop";
 import { Track,Suspension,Readout,Dock,Readings } from "./Controls";
-import { Comparison,Diagnosis } from "./Trials";
-import { routes } from "./physics";
+import { Comparison } from "./Trials";
+import { Diagnosis,Trail } from "./Diagnosis";
+import { Practice } from "./practice";
+import { repairs,faults } from "./orders";
+import { clamp } from "./physics";
+import { L2SubsystemRegistry } from "../engine/subsystems";
+import { loadGarage } from "../utils/garageStorage";
+import { inventory } from "./workshop/mount";
+import { Scenic } from "./scenery/Instruments";
 import "./lab.css";
+import "./scenery/ride.css";
 import { loadProfile,saveProfile } from "./profile";
 import { OfflineStatusBadge } from "../pwa";
 const tabs=[
@@ -20,15 +28,12 @@ const tabs=[
   ["诊断",Activity],["对比",ChartNoAxesCombined],["装车",Wrench]
 ] as const;
 type Tab=typeof tabs[number][0];
-type Props={slots:Slots;structure:()=>void};
+type Props={slots:Slots;structure:(bench?:string)=>void;active:boolean};
 const bikeType=(s:Slots)=>isRoad(s)?"公路车":s["slot.rear_frame"]==="full_sus_horst_29"?"软尾山地车":"硬尾山地车";
 const soft={...defaultSelection,"slot.rear_frame":"full_sus_horst_29"};
-function make(slots:Slots,blind:boolean):Config{
-  const tune=blind?inspectCase(slots["slot.drivetrain_rear"]==="single_speed_kit"?1:0,noChanges).tune:readTuning(slots);
-  const s=configure(slots,tune);
-  if(blind)Object.assign(s,{power:230,route:"plain",start:16});
-  const config={s,fit:{...defaultFit},design:{...stockDesign},tune};
-  return blind?config:loadProfile(slots,config);
+function make(slots:Slots):Config{
+  const tune=readTuning(slots);
+  return loadProfile(slots,{s:configure(slots,tune),fit:{...defaultFit},design:{...stockDesign},tune});
 }
 function Cameras({b}:{b:TestBike}){
   const [err,error]=useState(false);
@@ -48,103 +53,186 @@ function Cameras({b}:{b:TestBike}){
     {err&&<span>音频不可用</span>}
   </div>;
 }
-function Scene({tab,config,done}:{tab:Tab;config:Config;done:()=>void}){
-  const canvas=useRef<HTMLCanvasElement>(null);
-  const [b,mount]=useState<TestBike>();
+const benchIds:Record<string,string>={
+  fork:"air_suspension_fork",preload:"headset_threadless",bearing:"headset_threadless",
+  stem:"headset_threadless",cap:"headset_threadless",pinch:"headset_threadless",
+  frontRim:"wheel_truing",rearRim:"wheel_truing",frontTyre:"wheel_truing",rearTyre:"wheel_truing",
+  frontBrake:"hydraulic_disc",rearBrake:"hydraulic_disc",brakeLevers:"hydraulic_disc",frontDisc:"hydraulic_disc",rearDisc:"hydraulic_disc",
+  rearAxle:"rear_hub_freehub",cassette:"rear_hub_freehub",chain:"drivetrain_shift",rd:"drivetrain_shift",shifters:"drivetrain_shift",
+  pedals:"bottom_bracket_crank",bb:"bottom_bracket_crank",crank:"bottom_bracket_crank",
+};
+function PartActions({b,show,inOrder}:{b:TestBike;inOrder:boolean;show:(tab:Tab|"调校",id:string)=>void}){
+  const inv=useMemo(()=>inventory(b),[b]);
+  const k=inv.keys.get(b.selectedPart??"");
+  const j=inv.jobs.find(v=>v.id===k);
+  if(!k||!j)return null;
+  const bench=benchIds[k],available=L2SubsystemRegistry.some(d=>d.id===bench&&d.availableWhen(b.body!.selection));
+  const where=["post","saddle","bar","stem"].includes(k)?"骑手":k==="shock"||k==="fork"&&!b.s.rigid?"悬架":undefined;
+  return <div className="v5-part-action">
+    <div><b>{j.title}</b><button aria-label="关闭零件操作" onClick={()=>{b.selectedPart=undefined;b.publish()}}><X/></button></div>
+    <div>
+      {where&&<button onClick={()=>show(where,k)}>{where}</button>}
+      {inOrder?<button onClick={()=>show("诊断",k)}>检查</button>:available&&<button onClick={()=>show("调校",bench)}>去调校</button>}
+      <button onClick={()=>show("装车",k)}>拆装</button>
+    </div>
+  </div>;
+}
+function useBike(canvas:React.RefObject<HTMLCanvasElement|null>,config:Config,shop:boolean,enabled:boolean){
+  const [bike,mount]=useState<TestBike>();
   const [,render]=useState(0);
-  const [err,report]=useState("");
-  const [saved,notify]=useState("");
-  useEffect(()=>{if(saved){const t=setTimeout(()=>notify(""),3500);return ()=>clearTimeout(t)}},[saved]);
-  const shop=tab==="装车",compare=tab==="对比",blind=tab==="诊断";
   useLayoutEffect(()=>{
-    const bike=new TestBike(canvas.current!,config,shop,()=>{
-      render(i=>i+1);
-    });
-    mount(bike);
-    const test=new URLSearchParams(location.search).has("test");
-    if(test)Object.assign(window,{lab:bike});
-    return ()=>{
-      if(test)Reflect.deleteProperty(window,"lab");
-      bike.destroy();
-    };
-  },[config,shop]);
-  useEffect(()=>{
-    if(!b?.body||shop)return;
-    if(tab==="骑手"){
-      config.fit={...config.fit,visible:true};
+    if(!enabled)return;
+    const next=new TestBike(canvas.current!,config,shop,()=>render(i=>i+1));
+    mount(next);
+    return ()=>{next.destroy();mount(undefined)};
+  },[config,shop,enabled]);
+  return bike;
+}
+function Session({slots,active,structure,choose}:Props&{choose:(s:string)=>void}){
+  const [base]=useState(()=>make(slots));
+  const [tab,to]=useState<Tab>("试骑");
+  const shop=tab==="装车",compare=tab==="对比";
+  const [p,practice]=useState<Practice>();
+  const [focus,target]=useState<string>();
+  const [saved,notify]=useState("");
+  const [help,show]=useState(false);
+  const resume=useRef<(()=>void)|undefined>(undefined);
+  const canvas=useRef<HTMLCanvasElement>(null),assembly=useRef<HTMLCanvasElement>(null);
+  const b=useBike(canvas,base,false,true);
+  const w=useBike(assembly,base,true,shop);
+  const current=shop?w:b;
+  const ready=!!current?.body&&!current.error;
+  const testing=new URLSearchParams(location.search).has("test");
+  useLayoutEffect(()=>{
+    if(!testing||!active)return;
+    Object.assign(window,{lab:current,practice:p});
+    return ()=>{Reflect.deleteProperty(window,"lab");Reflect.deleteProperty(window,"practice")};
+  },[current,testing,active,p]);
+  useEffect(()=>{if(saved){const t=setTimeout(()=>notify(""),4000);return ()=>clearTimeout(t)}},[saved]);
+  useLayoutEffect(()=>{if(p&&active)p.update()});
+  useLayoutEffect(()=>{
+    if(!b?.body)return;
+    if(!active){b.pause();return}
+    if(!p){
+      const tune=readTuning(slots);
+      if(JSON.stringify(tune)!==JSON.stringify(base.tune)){
+        const sameFork=JSON.stringify(tune.air_suspension_fork)===JSON.stringify(base.tune.air_suspension_fork);
+        const fork={...base.s.frontDamper};
+        tuneSetup(base.s,tune);
+        if(sameFork)base.s.frontDamper=fork;
+        else if(!tune.air_suspension_fork)base.s.frontDamper={...fork,locked:false,rebound:44};
+        base.tune=tune;b.configure();notify("已载入调校结果，原路段可复跑");
+      }
+    }
+    b.draw();
+  },[active,b?.body,p]);
+  const move=(t:Tab,part?:string)=>{
+    if(!b?.body||tab===t)return;
+    if(compare){resume.current?.();resume.current=undefined}
+    if(p?.run)p.cancel("已离开测量，可回到本单重新跑。");
+    b.selectedPart=undefined;
+    if(t==="装车"){b.pause();target(part)}
+    if(t==="对比")resume.current=b.suspend();
+    if(t==="诊断"&&!p)practice(new Practice(b,slots));
+    if(t==="骑手"){
+      b.config.fit={...b.config.fit,visible:true};
       b.viewAt("侧面");
     }
-    if(tab==="悬架"&&b.s.soft)b.viewAt("后胆");
-    if(blind&&b.gear?.options.length===1)report("单速车已跳过含变速故障的报修单。");
-  },[tab,b?.body]);
-  const ready=b?.body&&!b.error;
-  return <>
-    <div className="v5-left">
-      <div className={"v5-stage"+(shop?" shopstage":"")}>
-        <canvas ref={canvas} aria-label={shop?"三维装车工坊":"试验场整车"}/>
-        {!ready&&<div className="v5-load" role="status">{b?.error||"正在装配整车…"}</div>}
-        {ready&&!shop&&<>
-          <Readout b={b} blind={blind}/>
-          <Cameras b={b}/>
-          <div className="v5-road-label">{routes[b.s.route]}<span>{b.f.t.toFixed(1)} s</span></div>
-        </>}
-      </div>
-      {ready&&!shop&&!compare&&<Dock b={b}/>}
-    </div>
-    <aside className="v5-panel" key={tab} aria-label={tab+"设置"}>
-      {ready&&(shop?<Workshop bike={b} onComplete={done}/>:compare?<Comparison b={b}/>:<>
-        {tab==="试骑"&&<Track b={b}/>}
-        {tab==="悬架"&&<Suspension b={b}/>}
-        {tab==="骑手"&&<RiderPanel fit={config.fit} metrics={b.metrics} road={b.s.road} onChange={fit=>{config.fit=fit;b.refresh()}}/>}
-        {blind&&<>{err&&<p className="v5-note">{err}</p>}<Diagnosis b={b}/></>}
-        {!blind&&<div className="v5-save"><button onClick={()=>notify(saveProfile(b.body!.selection,config)?"已保存到本车配置":"浏览器限制存储，仅本次有效")}>保存试验设置</button>
-          <small role="status">{saved||"骑手、悬架与路况"}</small></div>}
-        <Readings b={b}/>
-      </>)}
-      {location.protocol!=="file:"&&<OfflineStatusBadge/>}
-    </aside>
-  </>;
-}
-function Session({slots,structure,choose,tab,to}:{slots:Slots;structure:()=>void;choose:(s:string)=>void;tab:Tab;to:(t:Tab)=>void}){
-  const [base]=useState(()=>make(slots,false));
-  const mode=tab==="诊断"?"diagnose":tab==="装车"?"shop":tab==="对比"?"compare":"live";
-  const cfg=useRef({mode:"",config:base});
-  if(cfg.current.mode!==mode){
-    const config=mode==="diagnose"?make(slots,true):mode==="compare"?structuredClone(base):base;
-    cfg.current={mode,config};
-  }
-  const [help,show]=useState(false);
+    if(t==="悬架")b.viewAt(part==="fork"||p?.order.goal.startsWith("front")||!b.s.soft?"前叉":"后胆");
+    if(t==="试骑"&&["前叉","后胆","链路","后轮"].includes(b.lens))b.viewAt("侧面");
+    to(t);
+  };
+  const leave=()=>{
+    if(!b||!p)return;
+    resume.current?.();resume.current=undefined;
+    p.cancel();p.restore();practice(undefined);to("试骑");
+  };
+  const explore=(id?:string)=>{
+    if(p)leave();
+    else if(tab!=="试骑")move("试骑");
+    b?.pause();structure(id);
+  };
+  const partAction=(t:Tab|"调校",id:string)=>{
+    if(!b)return;
+    b.selectedPart=undefined;
+    if(t==="调校"){explore(id);return}
+    if(p&&t==="诊断"){
+      const k=faults.find(k=>repairs[k].job===id);
+      if(k)p.picked=k;
+      b.publish();
+    }
+    move(t,id);
+  };
+  const done=()=>move(p?"诊断":"试骑");
+  const linked=p?.linked;
+  const journey=b&&p?{b,p,move,leave}:undefined;
   return <div className="lab">
     <div className="v5-bar">
-      <div className="v5-logo"><Bike/>BikeHelper <span>5.4</span></div>
-      <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={tab===t} onClick={()=>to(t)}><Icon/>{t}</button>)}</div>
+      <div className="v5-logo"><Bike/>BikeHelper <span>5.5</span></div>
+      <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={tab===t}
+        disabled={!b?.body} onClick={()=>move(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">
         <select aria-label="选择车型" value={bikeType(slots)} onChange={e=>choose(e.target.value)}>
           {["软尾山地车","硬尾山地车","公路车"].map(t=><option key={t}>{t}</option>)}
         </select>
-        <button onClick={structure}><Settings2/>结构与调校<ArrowUpRight/></button>
+        <button onClick={()=>explore()} title={p?"结束练习并返回车库调校":"打开结构和调校"}><Settings2/>{p?"退出到车库":"结构与调校"}<ArrowUpRight/></button>
         <button className="v5-help" aria-label="操作帮助" onClick={()=>show(!help)}><CircleHelp/></button>
       </div>
     </div>
     <div className="v5-grid">
-      <Scene key={mode} tab={tab} config={cfg.current.config} done={()=>to("试骑")}/>
+      <div className="v5-left">
+        <div className={"v5-stage"+(shop?" shopstage":"")}>
+          <canvas ref={canvas} aria-label="试验场整车" aria-hidden={shop} style={{visibility:shop?"hidden":"inherit"}}/>
+          {shop&&<canvas ref={assembly} aria-label="三维装车工坊"/>}
+          {!ready&&<div className="v5-load" role="status">{current?.error||"正在装配整车…"}</div>}
+          {ready&&b&&!shop&&<>
+            <Readout b={b} blind={!!p}/>
+            <Cameras b={b}/>
+            {!compare&&<Scenic b={b}/>}
+            {!compare&&b.selectedPart&&<PartActions b={b} show={partAction} inOrder={!!p}/>}
+          </>}
+        </div>
+        {active&&ready&&b&&!shop&&!compare&&<Dock b={b}/>}
+      </div>
+      <aside className="v5-panel" key={tab} aria-label={tab+"设置"}>
+        {journey&&<Trail {...journey} tab={tab}/>}
+        {ready&&b&&(shop?<Workshop bike={w} onComplete={done} focus={focus} link={p&&linked?{
+          fault:linked,order:p.order,adjust:p.edit[linked]??0,draft:p.draft,
+          accept:v=>{p.change(linked,v);p.linked=undefined;p.draft={};done();p.start("verify")}
+        }:undefined}/>:compare?<Comparison b={b} original={p?.initial.s} apply={mod=>{
+          move("试骑");
+          b.s.pressure=clamp(mod.pressure,b.s.road?2:.8,b.s.road?8:3.8);
+          if(b.s.soft)b.s.rearDamper={...b.s.rearDamper,rebound:mod.rearDamper.rebound};
+          b.refresh();notify("已采用对比设置");
+        }}/>:<>
+          {tab==="试骑"&&<Track b={b}/>}
+          {tab==="悬架"&&<Suspension b={b}/>}
+          {tab==="骑手"&&<RiderPanel fit={b.config.fit} metrics={b.metrics} road={b.s.road} onChange={fit=>{b.config.fit=fit;b.refresh()}}/>}
+          {tab==="诊断"&&journey&&<Diagnosis {...journey}/>}
+          {!p&&<div className="v5-save"><button onClick={()=>notify(saveProfile(slots,base)?"已保存到本车配置":"浏览器限制存储，仅本次有效")}>保存试验设置</button>
+            <small role="status">{saved||"骑手、悬架与路况"}</small></div>}
+          <Readings b={b}/>
+        </>)}
+        {location.protocol!=="file:"&&<OfflineStatusBadge/>}
+      </aside>
     </div>
     {help&&<div className="v5-shade" onClick={()=>show(false)}><div role="dialog" aria-label="操作帮助" onClick={e=>e.stopPropagation()}>
-      <h2>第一次试骑</h2>
-      <p>选一条路，点「开始试骑」。按住前刹或后刹，点 − 和 + 换挡，滑行时恢复踩踏才会继续换挡。空格可以暂停。</p>
-      <p>拖动画面旋转，滚轮或双指缩放。点后轮、曲柄或前叉近看。视角菜单旁可以显示骑手、受力和空间音效。</p>
-      <p>拖动时间轴回看，再按播放继续回放。改变输入会从当前时刻重新试骑。回到起点可以按相同条件重跑。</p>
-      <p>「结构与调校」里可以换件、打开七台调校和车库。按顶部「试验场」返回。诊断和装车练习独立保存进度或重置，均不会覆盖车辆调校。试验数值仅用于观察趋势。</p>
+      <h2>从一次试骑开始</h2>
+      <p>选择路段和光线，按「开始试骑」。按住前刹或后刹制动，点 − 和 + 换挡。空格暂停，拖时间轴回看。</p>
+      <p>点右下角进入沉浸骑行，可以隐藏仪表。拖动画面旋转，滚轮或双指缩放，点零件可直接到对应调校台或工坊。</p>
+      <p>打开「诊断」复现一张报修单，判断原因，再去对应页面调整。点「返回诊断」复跑，完成后可看修前对照。结束练习恢复原车与回放。</p>
+      <p>在「装车」里选择工具、说明原因、操作零件。关掉操作提示可以自测。所有数值和操作只用于仿真教学。</p>
       <button className="v5-cta" onClick={()=>show(false)}>开始探索</button>
     </div></div>}
   </div>;
 }
-export default function Lab({slots,structure}:Props){
-  const [tab,to]=useState<Tab>("试骑");
+export default function Lab({slots,structure,active}:Props){
   const pool=useRef<Record<string,Slots>>({"软尾山地车":soft,"硬尾山地车":defaultSelection,"公路车":roadSelection});
   const choose=(type:string)=>{
     pool.current[bikeType(slots)]=slots;
     activateGarageBike(pool.current[type]);
   };
-  return <Session key={JSON.stringify(slots)} slots={slots} structure={structure} choose={choose} tab={tab} to={to}/>;
+  const key=useRef("");
+  if(active)key.current=JSON.stringify([loadGarage().activeBikeId,slots]);
+  return <Session key={key.current} active={active} slots={slots} structure={structure} choose={choose}/>;
 }

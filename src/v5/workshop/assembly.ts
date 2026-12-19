@@ -24,6 +24,7 @@ export interface Build {
   seed:number;
   errors:number;
   packs?:Record<string,string[]>;
+  checks?:Record<string,0|1>;
 }
 
 export function grouping(id:string, wheel?:string, role?:string) {
@@ -180,6 +181,11 @@ export function readBuild(jobs:Job[],mode:Mode,key:string){
     if(!Number.isSafeInteger(raw.seed)||!Number.isSafeInteger(raw.errors)||raw.errors<0||
       !tools.includes(raw.tool)||!jobs.some(j=>j.id===raw.selected)||!raw.fitted||
       !Array.isArray(raw.route)||typeof raw.fitted!=="object"||Array.isArray(raw.fitted))return fallback();
+    if(raw.checks){
+      const checked=Object.entries(raw.checks).filter(([k,v])=>
+        (v===0||v===1)&&jobs.some(job=>k==="out/"+job.id||k==="in/"+job.id));
+      raw.checks=Object.fromEntries(checked);
+    }
     if(raw.packs)for(const [key,pack] of Object.entries(raw.packs)){
       if(mode!==modes[0]||!["frontRim","rearRim"].includes(key)||installed(raw,key)||!Array.isArray(pack)||
         pack.some(id=>!jobs.find(j=>j.id===id)?.requires.includes(key)))return fallback();

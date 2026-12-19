@@ -96,6 +96,8 @@ export class RiderRig {
   private readonly overlay=makeOverlay(this.head);
   private tube?:Mesh;
   private tubeSize=NaN;
+  paint="#068b91";
+  private tubePaint="";
   private body?:Body;
   private pedalId="";
   private pedalMesh?:Mesh;
@@ -124,14 +126,19 @@ export class RiderRig {
   // The suspension needs a raised seat cluster and a split tube to leave
   // space for the rear tyre and for the moving shock behind the rocker.
   private softTube(top:V,size:number){
-    if(this.tube&&this.tubeSize===size)return;
+    if(this.tube&&this.tubeSize===size&&this.tubePaint===this.paint)return;
+    this.tubePaint=this.paint;
     if(this.tube){this.tube.removeFromParent();this.tube.geometry.dispose()}
     const p=new Painter();
     for(const k of [-1,1]){
-      p.line("#84979f",.034,[bb.x,bb.y,.025*k],[-.313,.942,.067*k],[-.30,1.20,.079*k],
+      p.line(this.paint,.034,[bb.x,bb.y,.025*k],[-.313,.942,.067*k],[-.30,1.20,.079*k],
         [-.364,1.542,.091*k],[-.466,1.767,.081*k],[top.x+.063,top.y-.084,.042*k],top.toArray());
     }
-    p.egg("#84979f",top.toArray(),[.062,.064,.062]);
+    p.egg(this.paint,top.toArray(),[.062,.064,.062]);
+    p.line("#283440",.066,[top.x+.018,top.y-.059,0],[top.x+.005,top.y-.02,0]);
+    p.line("#bdcdd3",.068,[top.x+.008,top.y-.025,0],[top.x+.006,top.y-.02,0]);
+    p.line("#27323f",.019,[top.x-.054,top.y-.055,-.066],[top.x-.054,top.y-.055,.066]);
+    for(const k of [-1,1])p.egg("#a9bdc3",[top.x-.054,top.y-.055,k*.068],[.017,.017,.006]);
     this.tube=p.finish(this.metal,"V5 / split seat tube");
     this.frame.add(this.tube);
     this.tubeSize=size;

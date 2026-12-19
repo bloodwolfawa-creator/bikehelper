@@ -1,6 +1,8 @@
 import { useEffect,useState } from "react";
-import { ArrowDownRight, ArrowUpRight, CircleStop, Gauge, MountainSnow, Pause, Play, RotateCcw, Wind, Waves, LockKeyhole, UnlockKeyhole } from "lucide-react";
+import { Gauge,Pause,Play,RotateCcw,LockKeyhole,UnlockKeyhole } from "lucide-react";
+import {Daylight,fill,Gauges,RouteArt} from "./scenery/Instruments";
 import { routes,clamp,type Route,type Damper, type Setup } from "./physics";
+import {landscapes,type Landscape} from "./scenery/landmarks";
 import { SuspensionLab } from "./suspension/Lab";
 import type { TestBike } from "./runtime";
 
@@ -9,26 +11,30 @@ export function Range({label,value,min=0,max=100,step=1,unit="",set}:{
 }){
   const n=Math.max(0,(String(step).split(".")[1]??"").length);
   return <label className="v5-range"><span>{label}</span>
-    <input type="range" aria-label={label} min={min} max={max} step={step} value={value}
+    <input type="range" aria-label={label} style={fill(value,min,max)} min={min} max={max} step={step} value={value}
       onChange={e=>set(Number(e.target.value))}/>
     <output>{value.toFixed(n)} <small>{unit}</small></output></label>;
 }
 
-const roads={plain:Wind,hill:ArrowUpRight,gravel:MountainSnow,bumps:Waves,stop:CircleStop,down:ArrowDownRight};
 export function Track({b}:{b:TestBike}){
   const s=b.s;
   const set=(v:Partial<Setup>,reset=false)=>{Object.assign(s,v);if(reset)b.reset();else b.refresh()};
   const [power,setPower]=useState(190);
   const stop=s.route==="stop";
   return <>
-    <div className="v5-title">试验道路 <small>选择后回到起点</small></div>
+    <div className="v5-title">试验道路
+      <select aria-label="沿途风景" title="只换风景，保留路况与回放" value={b.road!.landscape}
+        onChange={e=>{b.road!.landscape=e.target.value as Landscape;b.draw();b.publish()}}>
+        {Object.entries(landscapes).map(([k,v])=><option value={k} key={k}>{v}</option>)}
+      </select>
+    </div>
     <div className="v5-routes">{(Object.keys(routes) as Route[]).map(k=>{
-      const Icon=roads[k];
-      return <button key={k} aria-pressed={s.route===k} onClick={()=>set({route:k},true)}><Icon/>{routes[k]}</button>;
+      return <button key={k} aria-pressed={s.route===k} onClick={()=>set({route:k},true)}><RouteArt kind={k}/>{routes[k]}</button>;
     })}</div>
     {(s.route==="hill"||s.route==="down")&&<Range label="道路坡度" value={s.grade} min={1} max={18} unit="%" set={grade=>set({grade})}/>}
     {(s.route==="bumps"||s.route==="gravel")&&<Range label={s.route==="bumps"?"凸起高度":"起伏强度"} value={s.bump} min={10} max={95} unit={s.route==="bumps"?"mm":"%"} set={bump=>set({bump})}/>}
     {stop&&<div className="v5-note">滑行 0.7 秒后自动制动。{b.f.stopping>=0?"制动距离 "+b.f.stopping.toFixed(2)+" m":""}</div>}
+    <Daylight b={b}/>
     <div className="v5-title">骑行输入<button aria-pressed={s.wet} onClick={()=>set({wet:!s.wet})}>{s.wet?"湿路":"干路"}</button></div>
     <Range label="初速度" value={s.start} max={55} unit="km/h" set={start=>set({start},true)}/>
     {!stop&&<>
@@ -133,7 +139,7 @@ export function Dock({b}:{b:TestBike}){
   },[b]);
   return <div className="v5-dock">
     <div className="v5-timeline"><span>{b.f.t.toFixed(1)} s</span>
-      <input aria-label="试骑回放" type="range" min={0} max={Math.max(1,b.history.length-1)} value={clamp(b.cursor,0,b.history.length)} onChange={e=>b.seek(+e.target.value)}/>
+      <input aria-label="试骑回放" type="range" style={fill(b.cursor,0,Math.max(1,b.history.length-1))} min={0} max={Math.max(1,b.history.length-1)} value={clamp(b.cursor,0,b.history.length)} onChange={e=>b.seek(+e.target.value)}/>
       <button className="v5-text" disabled={b.history.length<2} onClick={()=>{b.seek(0);b.toggle()}}>回放</button>
       <select aria-label="播放速度" value={b.speed} onChange={e=>{b.speed=+e.target.value;b.publish()}}>{[.1,.25,.5,1].map(v=><option key={v} value={v}>{v}×</option>)}</select>
     </div>
@@ -147,13 +153,9 @@ export function Dock({b}:{b:TestBike}){
 }
 export function Readout({b,blind}:{b:TestBike;blind:boolean}){
   const f=b.f,s=b.s;
-  const nums=[
-    [(f.v*3.6).toFixed(1),"km/h"],[f.x.toFixed(1),"m"],[f.rpm.toFixed(0),"rpm"],[b.gear?.ring+"/"+b.gear?.teeth,"齿比"],
-    ...s.rigid?[]:[[f.front.toFixed(1),"前叉 mm"]],...s.soft?[[f.rear.toFixed(1),"后轮 mm"]]:[],
-  ];
   const note=b.replay?"回放":f.skid?"车轮打滑":f.impact?"避震触底":b.shifting?f.rpm?"换挡中":"踩踏后换挡":s.route==="stop"&&f.stopping>=0?"制动 "+f.stopping.toFixed(2)+" m":blind?"":b.body?.drive.symptom||b.motion?.rolling.symptom||(f.slipping?"传动打滑":f.shiftShock>.45?"带载冲击":"");
   return <>
-    <div className="v5-numbers">{nums.map(([n,k])=><div key={k}><strong>{n}</strong><small>{k}</small></div>)}</div>
+    <Gauges b={b}/>
     {note&&<div className="v5-alert" role="status"><Gauge/>{note}</div>}
   </>;
 }

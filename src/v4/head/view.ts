@@ -81,6 +81,8 @@ export class Stage {
   private lastProgress=0;
   private lastMotion=0;
   private motionHint=false;
+  // A ride lens can track the whole bike even in manual camera mode.
+  protected wideRide=false;
   private links?:MotionLink[];
   private overBudget=0;
   constructor(public canvas:HTMLCanvasElement,private plate:string) {
@@ -226,7 +228,7 @@ export class Stage {
     const ratio=active?this.previewRatio:this.stillRatio;
     if(this.renderer.getPixelRatio()!==ratio)this.renderer.setPixelRatio(ratio);
     if(!this.plate && this.studio)this.studio.update(progress,active);
-    const preview=active && ratio < this.stillRatio && this.frame?.camera==="auto" && this.frame.level==="assembly";
+    const preview=active && (this.wideRide||ratio<this.stillRatio&&this.frame?.camera==="auto"&&this.frame.level==="assembly");
     const links=this.motionLinks();
     try {
       for(const link of links){
