@@ -1,6 +1,6 @@
 import {
   Color, DataTexture, DirectionalLight, LinearFilter, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
-  MeshStandardMaterial, PlaneGeometry, Scene, Vector3, type Object3D,
+  MeshStandardMaterial, PlaneGeometry, Scene, Vector3,
 } from "three";
 import type { Unit } from "../../engine/sceneTypes";
 import type { Body } from "./body";
@@ -31,7 +31,7 @@ const preferences:Record<"mtb"|"road",Selection>={
 
 /** One small, analytically shaded contact patch per tyre. Reuse the environment
  * and directional rig mounted by Stage, without rendering another depth pass. */
-function contact(scene: Scene, tyres: Object3D[]) {
+function contact(scene: Scene, ground: Body["ground"]) {
   const n = 64, pixels = new Uint8Array(n * n * 4);
   for (let i = 0; i < n*n; i++) {
     const x = (i % n + .5) * 2 / n - 1;
@@ -45,28 +45,20 @@ function contact(scene: Scene, tyres: Object3D[]) {
   const geometry = new PlaneGeometry(1.36, .64);
   geometry.rotateX(-Math.PI/2);
   const ink = new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
-  const feet = tyres.map(tyre => {
+  const feet = [ground.front, ground.rear].map(wheel => {
     const spot = new Mesh(geometry, ink);
     spot.name = "Tyre contact";
     scene.add(spot);
-    // Geometry is centred on the axle. Use the radial envelope rather than
-    // the rotated bounding square, which pulses while the wheel spins.
-    let radius = 0;
-    for (const part of tyre.children) {
-      if (!(part instanceof Mesh)) continue;
-      const p = part.geometry.attributes.position;
-      for (let i=0; i<p.count; i++) radius = Math.max(radius, p.getX(i)**2 + p.getY(i)**2);
-    }
-    return { tyre, spot, radius: Math.sqrt(radius) };
+    return { ...wheel, spot };
   });
   return {
     update(progress: number) {
       ink.opacity = .95 * Math.max(0, 1 - progress * 12);
-      for (const { tyre, spot, radius } of feet) {
+      for (const { tyre, spot, radius, contact } of feet) {
         spot.visible = tyre.visible && radius > 0 && ink.opacity > 0;
         if (!spot.visible) continue;
-        spot.position.setFromMatrixPosition(tyre.matrix);
-        spot.position.y -= radius + .001;
+        contact(spot.position);
+        spot.position.y -= .001;
         // Local Z is the wheel axle, invariant under rolling.
         spot.rotation.y = Math.atan2(tyre.matrix.elements[8], tyre.matrix.elements[10]);
       }
@@ -164,9 +156,7 @@ export class BikeFinish {
       light.color.setHex(light.castShadow ? 0xfff3df : light.position.z < 0 ? 0xd6eaff : 0xe1ebff);
       this.cleanup.push(() => light.color.copy(oldColor));
     }
-    const tyres: Object3D[] = [];
     const bind = (unit: Unit) => {
-      if (unit.mesh.userData.role === "tyre") tyres.push(unit.mesh);
       unit.mesh.traverse(mesh => {
         if (!(mesh instanceof Mesh) || !(mesh.material instanceof MeshStandardMaterial)) return;
         const target = classify(unit, mesh);
@@ -184,7 +174,7 @@ export class BikeFinish {
       bind(unit);
       if (unit.mesh.children.length) this.batches.add(unit, mesh=>classify(unit,mesh)?.[1] ?? "");
     }
-    this.shadow = contact(scene, tyres);
+    this.shadow = contact(scene, body.ground);
     this.label = wordmark();
   }
 

@@ -379,6 +379,7 @@ export class Bike extends Stage {
     const sample=this.motion.sample(frame,offsets,this.elapsed,this.riding,this.front,this.parking || !!this.pending,this.parking || this.returning ? .25 : 1,this.coasting);
     this.elapsed=0;
     const {world,paused}=compose(sample.presented,{explode:()=>sample.explode,motion:sample.motion});
+    this.body.ground.align(world,f.level==="assembly"&&!f.progress&&!this.inspect.detached);
     if(!f.progress)this.inspect.shift(world);
     const camera=this.fitView(plan,sample.presented,world);
     this.hoses.update(this.scene,this.body,world,!f.progress && f.level==="assembly" &&

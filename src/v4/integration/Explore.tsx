@@ -158,7 +158,7 @@ export default function Explore({switchBike,showCompare,openDesk,nav,active,atta
         <input type="range" aria-label={fork===forks[0].variantId?"气叉压缩":"弹簧叉压缩"} disabled={!!f.progress || !bike.steeringAvailable} min={0} max={previewMm} step={.5} value={bike.front.compressionMm}
           onChange={e=>bike.setFront({compressionMm:Number(e.target.value)})}/></label>}
       <div className="i-row"><button disabled={!!f.progress || !bike.steeringAvailable} onClick={()=>bike.setFront({angleDeg:0,compressionMm:0})}>回正</button>
-        {!frontIssue && <span>拆解时回正，合拢后恢复。{road?"硬叉无避震行程。":"行程仅为示意。"}</span>}</div>
+        {!frontIssue && <span>拆解时回正，合拢后恢复。{fork===forks[2].variantId?"硬叉无避震行程。":f.level==="assembly"&&!bike.inspect.detached?"压叉时双轮贴地，车头下沉。":"局部以车架为参照。"}</span>}</div>
     </div>}
     {bike?.inspect.detached&&<p role="status">有选件已移出。请在「观察」中回装或重置后再演示踩踏。</p>}
     {group?.drivetrain && !group.drive.supported && <p>此配置未通过固定齿位闭合检查，传动保持静止。</p>}

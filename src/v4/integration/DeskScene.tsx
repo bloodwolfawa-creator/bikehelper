@@ -127,6 +127,11 @@ class DeskBike extends Bike {
     };
     for(const {unit,part} of b.items)show(unit,part.systemId,part.partId);
     for(const u of this.model.units)show(u,this.parts.find(p=>p.partId===u.id)?.systemId);
+    if(this.fitting){
+      this.fitting.group.matrixAutoUpdate=false;
+      this.fitting.group.matrix.copy(b.ground.pitch);
+      this.fitting.group.matrixWorldNeedsUpdate=true;
+    }
     try{super.render()}finally{
       for(const [material,[color,intensity]] of reset){
         material.emissive.setHex(color);
@@ -135,7 +140,7 @@ class DeskBike extends Bike {
     }
     const box=this.layout.canvas;
     for(const [i,label] of this.labels.entries()){
-      const p=new Vector3(...this.fitting!.labels[i].position).project(this.camera);
+      const p=new Vector3(...this.fitting!.labels[i].position).applyMatrix4(b.ground.pitch).project(this.camera);
       label.hidden=Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))>1;
       label.style.left=(p.x+1)*box.width/2+"px";
       label.style.top=(1-p.y)*box.height/2+"px";

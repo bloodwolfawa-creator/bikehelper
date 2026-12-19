@@ -1,3 +1,4 @@
+import { groundSupport } from "./ground";
 import { driveFor, equipment } from "./drive";
 import { cable } from "./controlLines";
 export { cable } from "./controlLines";
@@ -91,7 +92,7 @@ export async function loadBody(selection:Record<string,string>,signal:AbortSigna
        drive.supported && kit.quick===(selection["slot.wheelset"]==="wheelset_275_qr_tube")){
       Object.assign(host,{rearFit:selection["slot.wheelset"]});
     }
-    return {...add,...binding,drivetrain:kit,drive,items,parts:[...parts,...add.parts],frameId,rigidSeatRelief,close,stats,
+    return {...add,...binding,ground:groundSupport(add.wheels),drivetrain:kit,drive,items,parts:[...parts,...add.parts],frameId,rigidSeatRelief,close,stats,
       pick:(o:Object3D)=>add.a.pick(o)??owners.get(o),
       display(world:Map<string,Matrix4>,visible:Set<string>,id:string){
         for(const {anchor,unit} of mounted){
