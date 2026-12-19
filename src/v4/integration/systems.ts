@@ -61,7 +61,7 @@ export function systems(model:Model, selection:Record<string,string>, hosts:Asse
       let part=byId.get(existingPartId)!;
       if(role!=="mount"){
         const label=road && role==="body"?roadRim(selection)+" mm 轮圈与花鼓":
-          road && role==="tyre"?"700×"+roadWidth(selection)+"C 光胎":
+          road && role==="tyre"?"700×"+roadWidth(selection)+(roadWidth(selection)>=38?"C 碎石胎":"C 光胎"):
           role==="axle" && variant===variants[1]?"快拆杆":roles[role];
         part=child(partId,(wheel==="front"?"前轮":"后轮")+label,existingPartId);
       }

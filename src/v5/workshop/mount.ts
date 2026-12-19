@@ -3,6 +3,8 @@ import type { Bike } from "../../v4/integration/Bike";
 import { bolts } from "../../v4/integration/plan";
 import { BB, REAR_X, AXLE_Y, CHAIN_Z } from "../../engine/frameDatums";
 import { catalogue, grouping, installed, tools, type Build, type Job, type Tool } from "./assembly";
+import {catalogue as accessories,option,type Mount} from "../equipment/catalog";
+import {extraKey} from "../equipment/Equipment";
 
 type Row = {
   key:string;
@@ -29,7 +31,26 @@ export function inventory(bike:Bike){
     if(!w&&key)keys.set(unit.id,key);
   }
   const jobs=catalogue(new Set(keys.values()),body.selection);
-  const signature=Object.keys(body.selection).sort().map(k=>body.selection[k]).join(".");
+  // Accessories are real pickable scene roots. Register them in dependency
+  // order so a rack cannot leave the bench carrying installed panniers.
+  const needs:Partial<Record<Mount,string>>={
+    rack:bike.additional?.get("gear.rack")?.variant==="beam"?"post":"",
+    left:"gear.rack",right:"gear.rack",deck:"gear.rack",saddle:"saddle",bottle:"cage",
+    frontGuard:"fork",tail:bike.additional?.has("gear.rack")?"gear.rack":bike.additional?.has("gear.saddle")?"gear.saddle":"post",
+    extension:"faceBolts",bell:"faceBolts",mirror:"faceBolts",head:"faceBolts",front:"faceBolts",
+  };
+  let signature=Object.keys(body.selection).sort().map(k=>body.selection[k]).join(".");
+  for(const [id,{mesh,box,variant}] of bike.additional??[]){
+    const k=extraKey(id);if(!k)continue;
+    add(mesh,box,id,id);
+    const method=k==="extension"?tools[2]:["rack","frontGuard","rearGuard","stand","mirror","bell","reserve"].includes(k)?tools[1]:tools[0];
+    const spec=option(k,variant)!;
+    jobs.push({id,title:accessories[k].title+" · "+spec.label,section:"附件",install:method,
+      remove:method===tools[2]?tools[1]:method,price:Math.ceil(spec.mass*118+20),
+      requires:(needs[k]??"").split(" ").filter(v=>jobs.some(j=>j.id===v)),
+      delta:k==="left"?[0,0,-.41]:k==="right"?[0,0,.41]:k==="front"?[.341,0,0]:[0,.28,0]});
+    signature+="."+id+"-"+variant;
+  }
   return {jobs,rows,keys,signature,single:body.drivetrain.config==="single_speed"};
 }
 
@@ -117,6 +138,26 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
   const {rows}=inv;
   const body=bike.body!;
   const tool=makeTool();
+  // The lever geometry is baked in hub coordinates. Rotate only its handle
+  // about the cam. Keep the stock node intact for the next ride or bench.
+  const levers=rows.flatMap(({key,root})=>{
+    if(!shoe(key))return [];
+    const lever=root.getObjectByName("lever");
+    if(!(lever instanceof Mesh))return [];
+    const c=lever.geometry.userData.cam;
+    if(!c)return [];
+    const pivot=new Vector3(0,0,c.z),axis=new Vector3(-c.y,c.x,0).normalize();
+    const rest=lever.matrix.clone(),auto=lever.matrixAutoUpdate;
+    return [{key,open(turn:number){
+      lever.matrixAutoUpdate=turn?false:auto;
+      if(turn){
+        const r=lever.matrix.makeRotationAxis(axis,turn*2.22);
+        r.setPosition(pivot.clone().sub(pivot.clone().applyMatrix4(r)));
+        r.multiply(rest);
+      }else lever.matrix.copy(rest);
+      lever.matrixWorldNeedsUpdate=true;
+    }}];
+  });
   const tint=(color:number,opacity:number)=>new MeshStandardMaterial({
     color,emissive:color,emissiveIntensity:.24,transparent:opacity<1,opacity,
     depthWrite:opacity===1,metalness:.45,roughness:.4,
@@ -154,6 +195,7 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
       const target=id==="chain"?new Vector3(-.85,.64,.1):box.getCenter(new Vector3());
       const angle=id==="faceBolts"||id==="face"?new Vector3(1,.23,.44):
         id==="chain"?new Vector3(0,.1,1):
+        id.startsWith("gear.")?new Vector3(id==="gear.tail"?-.95:.32,.22,target.z<-.02?-1:1):
         new Vector3(.38,.32,/Brake|Disc|Axle/.test(id)?-1:1);
       const height=id==="chain"?Math.max(1.22,1.85/bike.camera.aspect):
         Math.max(.52,Math.max(size.x,size.z)/Math.min(1,bike.camera.aspect)*1.48,size.y*1.55);
@@ -190,6 +232,7 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
     const {build:b,job:j,travel:t,active,path}=state;
     const selected=j.id,removing=installed(b,selected);
     const amount=removing?1-t:t;
+    for(const l of levers)l.open(l.key===selected?clamp((1-amount)/.24):0);
     const showTool=!state.calibration&&b.tool!==tools[0]&&!state.blocked&&b.tool===(removing?j.remove:j.install)&&path<=0;
     const actual=rows.filter(r=>r.key===selected);
     const twist=actual.filter(r=>bolts.has(r.id)).sort((a,b)=>threadOrder.indexOf(a.id)-threadOrder.indexOf(b.id));
@@ -217,12 +260,18 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
       const bolt=bolts.get(row.id);
       const order=sequence?.indexOf(corner(row))??-1;
       const travel=order<0?0:clamp(t*twist.length-order);
-      const turns=bolt&&sequence?(removing?1-travel:travel):bolt?clamp(amount*twist.length-twist.indexOf(row)):
+      // Complete a QR installation in four phases. Seat the wheel, insert
+      // the shaft, bring the opposite spring and nut home, then close the cam.
+      const nut=j.quick&&row.id.endsWith("/nut");
+      const far=j.quick&&(nut||row.id.endsWith("/springR"));
+      if(far)axis.negate();
+      const turns=j.quick?far?clamp((amount-.58)/.18):clamp((amount-.35)/.23):
+        bolt&&sequence?(removing?1-travel:travel):bolt?clamp(amount*twist.length-twist.indexOf(row)):
         shoe(selected)?clamp((amount-.35)/.65):amount;
-      const advance=(1-turns)*new Vector3(...j.delta).length();
+      const advance=(1-turns)*(far?nut?.155:.096:new Vector3(...j.delta).length());
       const position=centre(row);
       const angle=(1-turns)*Math.PI*(bolt?6:2);
-      if(bolt||shoe(selected)||selected==="bb"||selected==="cassette"||!state.pack.length&&row.id.includes("/bolt-")){
+      if(bolt||nut||shoe(selected)&&!j.quick||selected==="bb"||selected==="cassette"||!state.pack.length&&row.id.includes("/bolt-")){
         const R=new Matrix4().makeRotationAxis(axis,angle);
         R.setPosition(position.clone().sub(position.clone().applyMatrix4(R)));
         m.matrix.premultiply(R);
@@ -294,6 +343,7 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
     painters.delete(bike);
     cancelAnimationFrame(threadTick);
     tool.dispose();
+    for(const l of levers)l.open(0);
     restore();
     [highlight,ghost,blocked].forEach(m=>m.dispose());
     if(body===bike.body&&body.stats().refs>0){

@@ -12,7 +12,8 @@ export function configure(slots:Slots,tune:RideTune){
     mass:road?8.1:soft?14.2:12.4,pressure:road?4.7:1.9,route:road?"plain":"bumps",
     tyreRadius:road?.311+roadWidth(slots)/1000:wheel.includes("275")?.350:.366,
     rim:road?roadRim(slots):30,width:road?roadWidth(slots):58,bar:road?roadBar(slots):740,
-    area:road?.34:.46,ring:road?50:32,cog:road?21:24};
+    area:road?.34:.46,ring:road?50:slots["slot.drivetrain_front"].includes("2x")?36:32,
+    cog:road?21:slots["slot.drivetrain_rear"].includes("single")?18:24,gravelTyre:road&&roadWidth(slots)>=38};
   return tuneSetup(s,tune);
 }
 export function tuneSetup(s:Setup,tune:RideTune){

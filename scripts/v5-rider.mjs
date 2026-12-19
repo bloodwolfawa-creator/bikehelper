@@ -11,8 +11,28 @@ try {
   const {compose}=await load("v4/foundation/frame");
   const {planBike}=await load("v4/integration/plan");
   const {roadSelection,roadBar}=await load("data/road");
-  const {mm}=await load("engine/frameDatums");
-  const {defaultFit,skeleton,grip,riderCentre}=await load("v5/rider/fit");
+  const {mm,HEAD}=await load("engine/frameDatums");
+  const {defaultFit,skeleton,grip,riderCentre,stemOffset,aeroPad}=await load("v5/rider/fit");
+  const {presets}=await load("v5/equipment/plans");
+  let contacts=0;
+  for(const preset of [{},presets["计时公路车"].fit])for(const arm of [52,60,67,74,83]){
+    const fit={...defaultFit,...preset,arm,extension:"aero"};
+    const bar=stemOffset(fit).add(point(.89,HEAD[1]+.19,0));
+    const pose=skeleton(fit,true,0);
+    near(pose.metrics.padGap,0);
+    for(const {shoulder,elbow,hand,side} of pose.sides){
+      near(shoulder.distanceTo(elbow),mm(arm*10)*.482);
+      near(hand.distanceTo(elbow),mm(arm*10)*.518);
+      const from=elbow.clone().sub(bar),to=hand.clone().sub(bar);
+      const u=Math.max(0,(aeroPad.x-from.x)/(to.x-from.x));
+      const contact=from.lerp(to,u);
+      assert(Math.abs(contact.x-aeroPad.x)<.1075);
+      assert(Math.abs(contact.z-side*aeroPad.z)<.1025);
+      near(contact.y-.089,aeroPad.y+aeroPad.depth/2,.005);
+      contacts++;
+    }
+  }
+  console.log(contacts,"forearm contacts over both pads and two cockpit setups passed");
   const {RiderRig}=await load("v5/rider/Rig");
   const scene=new Scene(),rig=new RiderRig(scene);
   let frames=0;

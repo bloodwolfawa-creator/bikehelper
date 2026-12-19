@@ -13,9 +13,9 @@ export type Fault=keyof typeof repairs;
 export const faults=Object.keys(repairs) as Fault[];
 export type Corrections=Partial<Record<Fault,number>>;
 type Goal="mechanic"|"low"|"high"|"frontLock"|"frontSlow"|"frontAir"|"rearLock"|"rearSlow"|"rearAir"|
-  "wind"|"aero"|"side"|"height"|"drops";
-export type Category="传动"|"制动"|"路感"|"人车";
-export type Desk="试骑"|"骑手"|"悬架"|"诊断"|"装车"|"对比";
+  "wind"|"aero"|"side"|"height"|"drops"|"stow"|"balance"|"aerobar";
+export type Category="传动"|"制动"|"路感"|"人车"|"配车";
+export type Desk="试骑"|"骑手"|"悬架"|"诊断"|"装车"|"对比"|"配车";
 export interface Order {
   id:number;name:string;category:Category;route:Route;input:Partial<Setup>;goal:Goal;keys:Fault[];
   text:string;hint:string;ask:string;choices:[string,string,string];why:string;
@@ -147,3 +147,18 @@ ticket("返程拖滞","路感","plain",{start:24,power:0},["rim"],"low",
   "先在后轮看横摆，再查胎压与压扁量。","同时看见横摆和双胎压扁，如何验证？",
   "分查轮圈侧向偏差与两胎支撑","只调卡钳清除轮圈摆动","只升高座位改变前后载荷",
   "轮圈横摆和轮胎压扁在这里分别计算。复跑要同时恢复轮圈对中与胎压。");
+ticket("车头沉了","配车","plain",{start:18,power:0},[],"stow",
+  "车把包装了整套 2 kg 工具。保留三个包，把车把里的工具减到 0.25 kg 以内，一件都不能落下。",
+  "看看三只包与前轴的距离。上管包的容量不足以装下全部工具。","把同样的货物往后移，哪个量先变？",
+  "重心后移，前轮分担的载荷减少","整车总质量降低","货物总量相同，前后轮载荷不变",
+  "两轮对地支撑的位置不变，货物相对后轴的力臂缩短。这里固定滑行条件，比较起点的轮荷分配。");
+ticket("一边沉","配车","plain",{start:16,power:135},[],"balance",
+  "两只相同的驮包一边沉一边轻。把 6 kg 物品全部运走，让人车横向重心回到中线。",
+  "翻到另一侧，比较两个挂钩与车架中线的距离。","为什么相同的两只包要一起看？",
+  "载荷与横向距离共同决定偏移","后轮载荷只由右包决定","只要总质量不变，左右分配就没有影响",
+  "左右挂点距中线相同，等重装载时横向力矩抵消。模型只显示重心偏移，不推演失衡或摔车。");
+ticket("装了还没用上","配车","plain",{start:32,power:0,wind:20},[],"aerobar",
+  "装了休息把，迎风滑行的阻力却和之前几乎一样。保持原来的装备和风速，检查骑手握在哪里。",
+  "看双手、肘部和上身的位置，试着在「骑手」里换握位。","安装附件后，哪个变化能降低本模型中的风阻？",
+  "实际握住休息把，改变上身姿势","只要夹上休息把就会降低风速","换握位后整车和骑手会变轻",
+  "休息把本身也有质量和阻力。骑手实际换到该握位后，模型按较小的有效迎风面积重新计算风阻。");

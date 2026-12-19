@@ -44,6 +44,7 @@ import { loadSafetyData } from "./ui/safety/dataBridge";
 import type { SafetyData } from "./ui/safety/types";
 import { registerSw } from "./pwa";
 import { loadGarage } from "./utils/garageStorage";
+import {resumeBuild} from "./v5/equipment/plans";
 import {guide as rearGuide,inspect,resolveRear,type Visit} from "./v4/integration/pilot";
 
 import {modes as panelMode,type View,type Panel} from "./ui/shell/u3";
@@ -283,9 +284,14 @@ type Sheet=typeof small[number];
 const business:Record<number,Panel>={0:"explore",1:"repair",2:"inspect",3:"principle",5:"utilities"};
 function Entry(){
   const destination=useRef<string|undefined>(undefined);
+  const attachment=useRef<string|undefined>(undefined);
   const [lab,setLab]=useState(()=>!new URLSearchParams(location.search).has("structure"));
   useEffect(()=>{
-    const back=()=>setLab(true);
+    const back=(e:Event)=>{
+      const id=(e as CustomEvent).detail;
+      if(typeof id==="string"&&id.startsWith("gear."))attachment.current=id;
+      setLab(true);
+    };
     window.addEventListener("bike-lab",back);
     return ()=>window.removeEventListener("bike-lab",back);
   },[]);
@@ -456,7 +462,7 @@ function Entry(){
   const station=visited.current&&<div key="v5" aria-hidden={!inLab}
     style={inLab?undefined:{position:"fixed",inset:0,visibility:"hidden",pointerEvents:"none",zIndex:-1}}>
     <Suspense fallback={<p role="status">正在准备试验场…</p>}>
-      <Lab slots={selection} active={inLab} structure={bench=>{destination.current=bench;changedBike.current=true;setLab(false)}}/>
+      <Lab slots={selection} active={inLab} attachment={attachment} structure={bench=>{destination.current=bench;changedBike.current=true;setLab(false)}}/>
     </Suspense>
   </div>;
   if(inLab)return <>{null}{station}</>;
@@ -504,7 +510,9 @@ function Recovery(){
   </main>;
 }
 const restored=restoreGarageBike();
-if(!loadGarage().activeBikeId&&!new URLSearchParams(location.search).has("structure")&&
+const lastBuild=!new URLSearchParams(location.search).has("structure")&&resumeBuild();
+if(lastBuild)activateGarageBike(lastBuild);
+else if(!loadGarage().activeBikeId&&!new URLSearchParams(location.search).has("structure")&&
   Object.entries(defaultSelection).every(([k,v])=>useView.getState().slotSelection[k]===v))
   activateGarageBike({...defaultSelection,"slot.rear_frame":"full_sus_horst_29"});
 createRoot(document.getElementById("root")!).render(<LoadBoundary fallback={<Recovery/>}><Entry /></LoadBoundary>);

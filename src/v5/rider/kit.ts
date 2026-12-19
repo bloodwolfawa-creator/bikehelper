@@ -13,7 +13,7 @@ type Section=[number,number,number,number?];
 // can then articulate without rebuilding any geometry during pedalling.
 export class Painter {
   private pieces:BufferGeometry[]=[];
-  private add(source:BufferGeometry,tint:string){
+  protected add(source:BufferGeometry,tint:string){
     const g=source.index?source.toNonIndexed():source;
     if(source!==g)source.dispose();
     g.deleteAttribute("uv");

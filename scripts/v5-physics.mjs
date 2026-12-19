@@ -72,4 +72,9 @@ assert.deepEqual(run(),bump);
 const f=initial(defaults);
 for(let i=0;i<480;i++)advance(f,{...defaults,start:12,route:"gravel",pressure:1,sideWind:20},link);
 assert(f.side>0);
+// The latest drag reading refers to the speed on the same frame, including
+// on the first paused frame before any posture change or control input.
+const wind={...defaults,wind:12,sideWind:10};
+const rolling=advance(initial(wind),wind,link);
+assert.equal(rolling.drag,advance({...rolling},wind,link,0).drag);
 console.log("V5 road, suspension, traction, slip and deterministic replay checks passed");

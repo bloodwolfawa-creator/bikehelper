@@ -7,9 +7,11 @@ type Props={
   fit:RiderFit;
   onChange:(f:RiderFit)=>void;
   road:boolean;
+  extension?:string;
+  onGrip?:(hold:boolean)=>void;
   metrics?:RiderMetrics;
 };
-type NumericKey={ [K in keyof RiderFit]:RiderFit[K] extends number?K:never }[keyof RiderFit];
+type NumericKey={ [K in keyof RiderFit]-?:RiderFit[K] extends number?K:never }[keyof RiderFit];
 const poses:[RiderPose,string][]=[["seated","坐姿"],["stand","站姿"],["descent","后移"],["drops","下把"]];
 const round=(n:number)=>Math.round(n*10)/10;
 function measure(f:RiderFit,road:boolean) {
@@ -20,7 +22,7 @@ function measure(f:RiderFit,road:boolean) {
     cg:riderCentre(f,road),
   };
 }
-export function RiderPanel({fit:f,onChange,road,metrics}:Props){
+export function RiderPanel({fit:f,onChange,road,metrics,extension,onGrip}:Props){
   const span=useMemo(()=>measure(f,road),[f,road]);
   const pose=f.pose==="drops"&&!road?"seated":f.pose;
   function patch(values:Partial<RiderFit>){onChange({...f,...values})}
@@ -50,6 +52,13 @@ export function RiderPanel({fit:f,onChange,road,metrics}:Props){
     </div>
     <div className="fit-pods">{poses.filter(([key])=>road||key!=="drops").map(([key,title])=>
       <button type="button" key={key} aria-pressed={pose===key} onClick={()=>patch({pose:key,visible:true})}>{title}</button>)}</div>
+    {extension&&onGrip&&<>
+      <div className="fit-pods fit-options" role="group" aria-label="坐姿握位">
+        <button type="button" aria-pressed={pose==="seated"&&!f.extension} onClick={()=>onGrip(false)}>原握位</button>
+        <button type="button" aria-pressed={!!f.extension} onClick={()=>onGrip(true)}>握{extension==="aero"?"休息把":"副把角"}</button>
+      </div>
+      <div className="fit-note">换握位会回到坐姿。保持速度相近，在下方对照空气阻力。</div>
+    </>}
     <div className="fit-pods fit-options">
       <button type="button" aria-pressed={f.visible} onClick={()=>patch({visible:!f.visible})}>
         {f.visible?<Eye size={14}/>:<EyeOff size={14}/>}显示骑手</button>
@@ -60,6 +69,8 @@ export function RiderPanel({fit:f,onChange,road,metrics}:Props){
       <div key={label}>{label}<strong>{n===undefined?"—":Math.round(n)+"°"}</strong></div>)}</div>
     <div className="fit-note">右膝一圈 {Math.round(span.low)}° – {Math.round(span.high)}°　重心距后轴 {Math.round(span.cg.x*100)} cm</div>
     {!f.visible&&<p>骑手已隐藏，仍计入质量与重心。</p>}
+    {f.extension==="aero"&&metrics&&metrics.padGap>2&&<p className="fit-warning" role="status">
+      肘部与支撑位置相差约 {Math.round(metrics.padGap)} mm，可试着调整把立长度或仰角。</p>}
     {(span.leg>1||span.arm>1)&&<p className="fit-warning" role="status">
       {span.leg>1?"腿部还差 "+Math.ceil(span.leg)+" mm，试着降低座垫。":""}
       {span.arm>1?"手臂还差 "+Math.ceil(span.arm)+" mm，试着缩短把立。":""}

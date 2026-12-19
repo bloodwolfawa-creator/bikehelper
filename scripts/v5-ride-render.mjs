@@ -11,6 +11,15 @@ try{
   p.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,480))});
   await p.goto(file+"?test");
   await p.waitForFunction(()=>window.lab?.history.length);
+  if(process.argv.includes("--loaded")){
+    const press=name=>p.getByRole("button",{name,exact:true}).click();
+    await p.getByRole("combobox",{name:"选择车型"}).selectOption({label:"长途旅行车"});
+    await p.waitForFunction(()=>window.lab?.history.length&&lab.additional.size===11);
+    await press("配车");await press("看载重");
+    await p.getByRole("slider",{name:"左侧驮包载重"}).fill("6");
+    await press("去试骑");
+    await p.waitForFunction(()=>!lab.fitting&&lab.s.mass>28);
+  }
   for(const [route,lens] of [["bumps","侧面"],["gravel","跟随"],["plain","第一视角"]]){
     const data=await p.evaluate(async([route,lens])=>{
       const b=window.lab,renderer=b.renderer;
@@ -46,11 +55,12 @@ try{
         const triangles=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);
         seen.set(title,(seen.get(title)||0)+triangles);
       });
-      return {lens,frames:i,fps:Number((i*1000/(last-start)).toFixed(1)),p50:q(frames,.5),p95:q(frames,.95),
+      return {lens,accessories:b.additional.size,kg:+b.s.mass.toFixed(2),frames:i,fps:Number((i*1000/(last-start)).toFixed(1)),p50:q(frames,.5),p95:q(frames,.95),
         draw:q(cpu,.5),calls:q(calls,.5),triangles:q(tris,.5),ratio:renderer.getPixelRatio(),gears:[...new Set(b.history.map(point=>point.frame.cog))],
         meshes:[...seen.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6)};
     },[route,lens]);
     console.log(JSON.stringify(data));
+    if(process.argv.includes("--loaded"))assert.equal(data.accessories,11);
     assert(data.gears.length>=2);
   }
   assert.deepEqual(errors,[]);

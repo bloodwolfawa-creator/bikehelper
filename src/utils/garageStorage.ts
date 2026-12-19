@@ -20,6 +20,8 @@ export interface BikeProfile {
   id: string;
   nameZh: string;
   slotSelection: Record<string, string>;
+  // Store a named bicycle as one value. Its last working edits are separate.
+  fitting?: { family:string; kit:object };
   odometerKm: number;
   lastChainCleanKm: number;
   lastChainCheckKm: number;
@@ -51,7 +53,7 @@ export interface MaintenanceItem {
   noteZh: string;
 }
 
-const UNAVAILABLE_REASON = "当前浏览器禁用本地存储，配置仅本次有效";
+const UNAVAILABLE_REASON = "本地存储受限，配置仅本次有效";
 
 const emptyState = (): GarageState => ({
   version: GARAGE_SCHEMA_VERSION,
@@ -60,6 +62,7 @@ const emptyState = (): GarageState => ({
 });
 
 let memory: GarageState | null = null;
+let pendingGarage = false;
 
 function storage(): Storage | null {
   try {
@@ -75,7 +78,7 @@ function storage(): Storage | null {
 }
 
 export function storageStatus(): StorageStatus {
-  return storage()
+  return !pendingGarage && storage()
     ? { available: true, reasonZh: "" }
     : { available: false, reasonZh: UNAVAILABLE_REASON };
 }
@@ -97,6 +100,8 @@ function sanitizeBike(raw: unknown): BikeProfile | null {
     id: bike.id,
     nameZh: typeof bike.nameZh === "string" && bike.nameZh ? bike.nameZh : "未命名车辆",
     slotSelection: selection,
+    ...(typeof bike.fitting?.family==="string" && bike.fitting.kit && typeof bike.fitting.kit==="object"
+      ? {fitting:{family:bike.fitting.family,kit:bike.fitting.kit}} : {}),
     odometerKm: finiteKm(bike.odometerKm),
     lastChainCleanKm: finiteKm(bike.lastChainCleanKm),
     lastChainCheckKm: finiteKm(bike.lastChainCheckKm),
@@ -125,10 +130,11 @@ function parseState(text: string | null): GarageState {
 }
 
 export function loadGarage(): GarageState {
-  const store = storage();
-  if (!store) return memory ?? emptyState();
+  // A failed write must not be overwritten by the previous value on the
+  // next render. A full origin may still allow reading its existing bikes.
+  if (pendingGarage && memory) return memory;
   try {
-    const state = parseState(store.getItem(STATE_KEY));
+    const state = parseState(globalThis.localStorage.getItem(STATE_KEY));
     memory = state;
     return state;
   } catch {
@@ -139,10 +145,12 @@ export function loadGarage(): GarageState {
 export function saveGarage(state: GarageState): StorageStatus {
   const removed=memory?.bikes.filter(old=>!state.bikes.some(b=>b.id===old.id))??[];
   memory = state;
+  pendingGarage = true;
   const store = storage();
   if (!store) return { available: false, reasonZh: UNAVAILABLE_REASON };
   try {
     store.setItem(STATE_KEY, JSON.stringify(state));
+    pendingGarage = false;
     for(const bike of removed){
       const prefix=tunePrefix+"["+JSON.stringify(bike.id)+",";
       for(let i=store.length-1;i>=0;i--){
@@ -161,18 +169,19 @@ export function saveGarage(state: GarageState): StorageStatus {
 // garage export format intact and never serialize transient motion inputs.
 const tunePrefix = "bikehelper.v5.tuning.";
 const volatileTunes = new Map<string,string | null>();
-function tuningKey(component:string){
-  return tunePrefix+JSON.stringify([(memory??loadGarage()).activeBikeId,component]);
+function tuningKey(component:string,bikeId?:string){
+  return tunePrefix+JSON.stringify([bikeId??(memory??loadGarage()).activeBikeId,component]);
 }
-export function readComponent(component:string){
-  const key=tuningKey(component);
+export function readComponent(component:string,bikeId?:string){
+  const key=tuningKey(component,bikeId);
   try {
     const data=volatileTunes.has(key)?volatileTunes.get(key):globalThis.localStorage?.getItem(key);
     return data ? JSON.parse(data) as unknown : undefined;
   } catch { return undefined; }
 }
-export function saveComponent(component:string,params?:Record<string,number>){
+export function saveComponent(component:string,params?:object){
   const key=tuningKey(component),data=params?JSON.stringify(params):null;
+  if(pendingGarage){volatileTunes.set(key,data);return false;}
   try {
     if(data===null)globalThis.localStorage.removeItem(key);
     else globalThis.localStorage.setItem(key,data);
@@ -184,6 +193,7 @@ export function saveComponent(component:string,params?:Record<string,number>){
 /** Removes every key this module owns; other origins' data is untouched. */
 export function clearGarageData(): GarageState {
   memory = null;
+  pendingGarage = false;
   volatileTunes.clear();
   const store = storage();
   if (store) {
@@ -201,12 +211,13 @@ export function clearGarageData(): GarageState {
   return emptyState();
 }
 
-export function addBike(state: GarageState, nameZh: string, slotSelection: Record<string, string>): GarageState {
+export function addBike(state: GarageState, nameZh: string, slotSelection: Record<string, string>, fitting?:BikeProfile["fitting"]): GarageState {
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const bike: BikeProfile = {
     id,
     nameZh: nameZh.trim() || "未命名车辆",
     slotSelection: { ...slotSelection },
+    ...(fitting?{fitting:{family:fitting.family,kit:structuredClone(fitting.kit)}}:{}),
     odometerKm: 0,
     lastChainCleanKm: 0,
     lastChainCheckKm: 0,

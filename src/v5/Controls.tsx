@@ -1,7 +1,8 @@
 import { useEffect,useState } from "react";
 import { Gauge,Pause,Play,RotateCcw,LockKeyhole,UnlockKeyhole } from "lucide-react";
 import {Daylight,fill,Gauges,RouteArt} from "./scenery/Instruments";
-import { routes,clamp,type Route,type Damper, type Setup } from "./physics";
+import {measure} from "./equipment/catalog";
+import { routes,clamp,combinedCentre,type Route,type Damper, type Setup } from "./physics";
 import {landscapes,type Landscape} from "./scenery/landmarks";
 import { SuspensionLab } from "./suspension/Lab";
 import type { TestBike } from "./runtime";
@@ -85,11 +86,14 @@ export function Suspension({b}:{b:TestBike}){
   </>;
 }
 export function Readings({b}:{b:TestBike}){
-  const f=b.f;
+  const {f,s}=b,kit=b.config.plan?.kit,cg=combinedCentre(s);
   const rows=[
     ["前轮载荷",f.frontLoad,"N"],["后轮载荷",f.rearLoad,"N"],["链条张力",f.tension,"N"],["侧向风力",f.side,"N"],
     ["驱动力",f.push,"N"],["空气阻力",f.drag,"N"],["制动力",f.brake,"N"],["滚阻与摩擦",f.roll,"N"],
     ["前胎压扁",f.frontFlat*1000,"mm"],["后胎压扁",f.rearFlat*1000,"mm"],["输入功",f.energy,"J"],["动能",f.kinetic,"J"],
+    ["整车含货",s.mass,"kg"],["行李与水",kit?measure(kit).load:0,"kg"],
+    ["人车总重",s.body+s.mass,"kg"],["重心距后轴",cg.x*100,"cm"],
+    ["重心高度",cg.y*100,"cm"],[cg.z<0?"重心偏左":cg.z>0?"重心偏右":"横向偏移",Math.abs(cg.z)*1000,"mm"],
     ["制动热",f.heat,"J"],["势能变化",f.climb,"J"],["前叉峰值",f.peakFront,"mm"],["后轮峰值",f.peakRear,"mm"]
   ] as const;
   return <><div className="v5-title">力与能量<button aria-pressed={b.forces} onClick={()=>{b.forces=!b.forces;b.draw();b.publish()}}>受力箭头</button></div>

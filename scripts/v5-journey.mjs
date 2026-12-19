@@ -11,6 +11,7 @@ const out=process.env.V5_SCREENSHOTS||"dist-preview/lab-shots";
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true});
 const desktop={width:1366,height:820},phone={width:390,height:844};
+const short=process.argv.includes("--packing");
 const p=await browser.newPage({viewport:desktop,offline:true});
 p.setDefaultTimeout(18000);
 const errors=[];
@@ -57,7 +58,7 @@ async function service(){
  await click("带回并复跑");assert.deepEqual(await saved(),origin);
 }
 async function exercise(id){
- const phoneCase=[3,10,13,18,22].includes(id);
+ const phoneCase=[3,10,13,18,22,25].includes(id);
  if(phoneCase)await p.setViewportSize(phone);
  await select("选择报修单",String(id));
  await click("复现并采样");
@@ -68,11 +69,36 @@ async function exercise(id){
  if(id===6||id===18)await shot("12-reason-"+id);
  await click(o.choices[0]);
  if(id===1)await service();
+ else if(o.goal==="stow"||o.goal==="balance"){
+   const before=await p.evaluate(()=>lab.s.mass);
+   if(o.goal==="stow"){
+     await click("复跑验收");
+     await wait(()=>!!practice.note||practice.done);
+     assert(!await p.evaluate(()=>practice.done),"cannot pass without moving the weight");
+   }
+   await p.locator(".v5-jump").click();
+   await p.locator(".eq-training").waitFor();
+   const k=o.goal==="stow"?"上管包":"右侧驮包";
+   await click("点选"+k);await click("撤销配车");
+   assert.equal(await p.evaluate(()=>lab.s.mass),before);
+   if(o.goal==="stow"){
+     await click("点选上管包");await click("移入上管包");
+     assert(await button("移入上管包").isDisabled(),"filled bag cannot take more");
+     await click("移入坐垫尾包");await click("移入坐垫尾包");
+   }else{
+     await click("1 kg");await click("移入右侧驮包");await click("翻到另一侧");
+     await click("点选右侧驮包");
+   }
+   assert(Math.abs(await p.evaluate(()=>lab.s.mass)-before)<1e-7);
+   assert(await panel(),o.name+" overflows cargo");
+   await shot("26-order-"+id);
+   await click("带回并复跑");
+ }
  else{
    for(const key of o.keys)await adjust(key);
    if(o.goal!=="mechanic"){
      const target=o.goal.startsWith("front")||o.goal.startsWith("rear")?"悬架":
-        ["height","drops","aero"].includes(o.goal)?"骑手":"试骑";
+        ["height","drops","aero","aerobar"].includes(o.goal)?"骑手":"试骑";
      await p.locator(".v5-jump").click();
      assert.equal(await button(target).getAttribute("aria-pressed"),"true");
      switch(o.goal){
@@ -85,6 +111,7 @@ async function exercise(id){
        case "frontAir":await set("前叉气压",76);break;
        case "rearAir":await set("后胆气压",172);break;
        case "aero":await click("坐姿");break;
+       case "aerobar":await click("握休息把");break;
        case "drops":await click("下把");break;
        case "height":await set("座高",710);break;
        default:throw Error(o.goal);
@@ -100,7 +127,7 @@ async function exercise(id){
  assert.notEqual(result.after,result.before,o.name);
  assert(await panel(),o.name+" overflows result");
  if(id===1||id===6||id===15||id===18)await shot("13-pass-"+id);
- if(id===12||id===22){
+ if(id===12||id===22||id===25){
    const previous=await p.evaluate(()=>[lab.f.t,lab.f.x,lab.history.length]);
    await click("对照修前");await set("对照时刻",2.5);await wait(()=>lab.ghost?.t>2.4);
    await shot("14-before-after-"+id);assert(await panel(),"comparison overflow");
@@ -115,19 +142,29 @@ try{
  await set("试骑回放",7);
  const initial=await p.evaluate(()=>[lab.f.t,lab.f.x,lab.history.length,lab.cursor,lab.s.power]);
  await click("诊断");
- const ids=await p.evaluate(()=>practice.list.map(o=>o.id));assert.equal(ids.length,23);
- for(const id of ids)await exercise(id);
- assert.equal(await p.evaluate(()=>practice.passed.size),23);
+ const ids=await p.evaluate(()=>practice.list.map(o=>o.id));assert.equal(ids.length,24);
+ for(const id of short?[24]:ids)await exercise(id);
+ assert.equal(await p.evaluate(()=>practice.passed.size),short?1:24);
  await click("结束练习，恢复原车");
  assert.deepEqual(await p.evaluate(()=>[lab.f.t,lab.f.x,lab.history.length,lab.cursor,lab.s.power]),initial);
  await select("选择车型",{label:"公路车"});await wait(()=>window.lab?.s.road&&lab.history.length);
- await click("诊断");assert.equal(await p.evaluate(()=>practice.list.length),16);
- await exercise(20);
+ await click("诊断");assert.equal(await p.evaluate(()=>practice.list.length),18);
+ if(!short)await exercise(20);
+ await exercise(26);
+ await click("结束练习，恢复原车");assert.equal(await p.evaluate(()=>lab.additional.size),0);
+ await select("选择车型",{label:"长途旅行车"});
+ await wait(()=>window.lab?.additional.size===11&&lab.history.length);
+ const original=await p.evaluate(()=>[lab.config.plan.kit,lab.s.mass,lab.s.bikeZ,lab.f.frontLoad,lab.f.rearLoad]);
+ await click("诊断");await exercise(25);
+ await click("结束练习，恢复原车");
+ assert.deepEqual(await p.evaluate(()=>[lab.config.plan.kit,lab.s.mass,lab.s.bikeZ,lab.f.frontLoad,lab.f.rearLoad]),original);
  await p.reload();await wait(()=>window.lab?.history.length);
+ assert(await p.evaluate(()=>lab.config.plan.family==="长途旅行车"&&lab.additional.size===11),"remember the last bike, not the practice state");
+ await select("选择车型",{label:"软尾山地车"});await wait(()=>window.lab?.s.soft&&lab.history.length);
  await click("诊断");
- assert.equal(await p.evaluate(()=>practice.passed.size),23,"progress persisted for the MTB after a reload");
+ assert.equal(await p.evaluate(()=>practice.passed.size),short?1:24,"progress persisted for the MTB after a reload");
  assert.deepEqual(errors,[]);
- console.log("All 24 offline scenarios passed through the UI including real workshop assembly, repeat controls and progress.");
+ console.log(short?"All three equipment orders passed":"All 27 offline scenarios passed through the UI including real workshop assembly, repeat controls and progress.");
 }catch(e){
  console.log("state",(await p.locator("body").innerText()).slice(0,480),errors.slice(0,3));
  await shot("journey-failed");throw e;

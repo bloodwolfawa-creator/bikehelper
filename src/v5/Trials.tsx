@@ -1,9 +1,10 @@
 import { useEffect,useMemo,useState } from "react";
 import {Play} from "lucide-react";
 import {routes} from "./physics";
-import { simulate, type Setup,type Frame } from "./physics";
+import { combinedCentre,simulate, type Setup,type Frame } from "./physics";
 import { Range } from "./Controls";
 import { rearPose } from "./suspension/kinematics";
+import {applyFit} from "./equipment/plans";
 import type { TestBike } from "./runtime";
 
 function graph(a:Frame[],b:Frame[],key:"v"|"rear"|"front"|"x",i:number){
@@ -45,9 +46,14 @@ export function Comparison({b,original,apply}:{b:TestBike;original?:Setup;apply:
     return ()=>clearInterval(timer);
   },[play,end]);
   const adjust=(patch:Partial<Setup>)=>{toggle(false);change({...mod,...patch})};
-  const stats=(f:Frame)=>[(3.6*f.v).toFixed(1),f.x.toFixed(1),f.peakFront.toFixed(1),f.peakRear.toFixed(1),
-    f.side.toFixed(1),f.kinetic.toFixed(0),f.stopping<0?"—":f.stopping.toFixed(1)];
-  const v=A.trace[index],w=B.trace[index],left=stats(v),right=stats(w);
+  const stats=(f:Frame,s:Setup)=>{
+    const z=combinedCentre(s).z*1000;
+    return [(3.6*f.v).toFixed(1),f.x.toFixed(1),f.peakFront.toFixed(1),f.peakRear.toFixed(1),
+      f.side.toFixed(1),f.kinetic.toFixed(0),f.stopping<0?"—":f.stopping.toFixed(1),
+      f.frontLoad.toFixed(1),f.rearLoad.toFixed(1),f.drag.toFixed(1),
+      Math.abs(z)<.05?"居中":(z<0?"左 ":"右 ")+Math.abs(z).toFixed(1)];
+  };
+  const v=A.trace[index],w=B.trace[index],left=stats(v,a),right=stats(w,mod);
   return <>
     <div className="v5-title">同场对照 <small>16 秒 · {original?"修前和当前条件":"同路段、同输入"}</small></div>
     <div className="v5-row v5-trial-routes">{(Object.keys(routes) as Setup["route"][]).map((r,i)=><button key={r} aria-pressed={course===r} onClick={()=>{toggle(false);route(r);set(0)}}>{["起步","爬坡","碎石","过坎","制动","下坡"][i]}</button>)}</div>
@@ -57,11 +63,23 @@ export function Comparison({b,original,apply}:{b:TestBike;original?:Setup;apply:
       <option value="v">车速</option><option value="x">距离</option>{!a.rigid&&<option value="front">前叉行程</option>}{a.soft&&<option value="rear">后轮行程</option>}</select></div>
     {graph(A.trace,B.trace,key,index)}
     <Range label="对照时刻" value={index*.05} set={t=>{toggle(false);set(Math.round(t*20))}} step={.05} max={16} unit="s"/>
-    <div className="v5-table">{["车速 km/h","距离 m","前叉峰值 mm","后轮峰值 mm","侧向风力 N","动能 J","制动距离 m"].map((n,i)=><div key={n}><span>{n}</span><b>{left[i]}</b><b>{right[i]}</b></div>)}
+    <div className="v5-table">{["车速 km/h","距离 m","前叉峰值 mm","后轮峰值 mm","侧向风力 N","动能 J","制动距离 m",
+      "前轮载荷 N","后轮载荷 N","空气阻力 N","横向重心 mm"].map((n,i)=><div key={n}><span>{n}</span><b>{left[i]}</b><b>{right[i]}</b></div>)}
       {course==="plain"&&<div><span>0–20 km/h</span>{[A,B].map((x,i)=><b key={i}>{x.to20<0?"—":x.to20.toFixed(2)+" s"}</b>)}</div>}</div>
     {original?<p className="v5-note">青色为本次调整后的试骑，橙色为收到报修单时的车况。退出对比将返回同一段回放。</p>:<>
     <div className="v5-title">B 车参数<button onClick={()=>adjust(a)}>与 A 相同</button></div>
-    <Range label="整车质量" min={6} max={23} step={.1} value={mod.mass} unit="kg" set={mass=>adjust({mass})}/>
+    {b.config.plan&&a.bagDrag+Math.abs(a.bikeX-.5)>0&&<div className="v5-row">
+      <button onClick={()=>{
+        const s=structuredClone(a),plan=b.config.plan!,kit=structuredClone(plan.kit);
+        for(const key of Object.keys(kit.cargo))kit.cargo[key as keyof typeof kit.cargo]=0;
+        applyFit(s,{...b.config.fit},{...plan,kit});adjust(s);
+      }}>B 卸货留包</button>
+      <button onClick={()=>{
+        const s=structuredClone(a),plan=b.config.plan!;
+        applyFit(s,{...b.config.fit},{...plan,kit:{...plan.kit,parts:{},cargo:{},gripping:false}});
+        adjust(s);
+      }}>B 拆下全部附件</button></div>}
+    <Range label="整车质量" min={6} max={Math.max(40,Math.ceil(a.mass)+1)} step={.1} value={mod.mass} unit="kg" set={mass=>adjust({mass})}/>
     <Range label="轮圈框高" min={20} max={80} value={mod.rim} unit="mm" set={rim=>adjust({rim})}/>
     <Range label="胎宽" min={23} max={70} value={mod.width} unit="mm" set={width=>adjust({width,tyreRadius:a.tyreRadius+(width-a.width)*.001})}/>
     <Range label="胎压" min={.8} max={8} step={.05} value={mod.pressure} unit="bar" set={pressure=>adjust({pressure})}/>

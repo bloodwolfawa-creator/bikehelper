@@ -1,5 +1,7 @@
 import { useState, type CSSProperties } from "react";
-import { isRoad, roadIdentity, roadRim, roadWidth, roadBar, roadCogs } from "../../data/road";
+import {forSelection,namedBuild,remember,signature} from "../../v5/equipment/plans";
+import {measure} from "../../v5/equipment/catalog";
+import { isRoad, roadRim, roadWidth, roadBar, roadCogs } from "../../data/road";
 import { useView } from "../../state";
 import { parseNumericInput } from "../../utils/calculators";
 import {
@@ -68,7 +70,7 @@ function MaintenanceBar({ bike }: { bike: BikeProfile }) {
 
 /**
  * 「我的爱车」. Everything stays in this browser's localStorage under the
- * `bikehelper.v3.` prefix; nothing is uploaded. When storage is unavailable the
+ * `bikehelper.v5.` prefix; nothing is uploaded. When storage is unavailable the
  * panel keeps an in-memory copy and says so.
  */
 export interface GarageActions {
@@ -76,7 +78,18 @@ export interface GarageActions {
 }
 export function MyGaragePanel({onActivate}: GarageActions) {
   const selection = useView((s) => s.slotSelection);
-  const sameSetup=(bike:BikeProfile)=>roadIdentity(bike.slotSelection)===roadIdentity(selection);
+  const current=forSelection(selection);
+  const sameSetup=(bike:BikeProfile)=>{
+    const plan=namedBuild(bike);
+    return !!plan&&signature(plan.slots)===signature(selection)&&plan.family===current.family&&
+      JSON.stringify(plan.kit)===JSON.stringify(current.kit);
+  };
+  const label=(bike:BikeProfile)=>{
+    const plan=namedBuild(bike);
+    if(!plan)return "未识别配置";
+    const n=measure(plan.kit).count;
+    return plan.family+(n?" · "+n+" 件附件":"");
+  };
   const [state, setState] = useState<GarageState>(() => loadGarage());
   const [status, setStatus] = useState<StorageStatus>(() => storageStatus());
   const [name, setName] = useState("");
@@ -96,6 +109,10 @@ export function MyGaragePanel({onActivate}: GarageActions) {
     }
     setState(next);
     setStatus(saveGarage(next));
+    if(active&&next.activeBikeId!==state.activeBikeId){
+      const plan=namedBuild(active);
+      if(plan&&!remember(plan))setStatus({available:false,reasonZh:"本地存储受限，最新改动仅本次有效。"});
+    }
   };
 
   const exportCard = (format: "text" | "markdown") => {
@@ -131,13 +148,13 @@ export function MyGaragePanel({onActivate}: GarageActions) {
               type="button"
               className="bh-btn bh-btn--primary bh-touch"
               onClick={() => {
-                commit(addBike(state, name, selection));
+                commit(addBike(state, name, selection,current));
                 setName("");
               }}
             >
               保存为新车
             </button>
-            <span className="bh-tools__hint">保存当前{isRoad(selection)?"公路车":"山地车"}配置，下次打开时加载</span>
+            <span className="bh-tools__hint">保存当前{current.family}与附件配置，下次打开时加载</span>
           </div>
         </div>
 
@@ -149,7 +166,7 @@ export function MyGaragePanel({onActivate}: GarageActions) {
               <div className="bh-garage-card__head">
                 <span className="bh-garage-card__name">{bike.nameZh}</span>
                 <span className="bh-garage-card__meta">
-                  {isRoad(bike.slotSelection)?"公路车":"山地车"} · 累计 {bike.odometerKm.toFixed(1)} km
+                  {label(bike)} · 累计 {bike.odometerKm.toFixed(1)} km
                   {bike.id === state.activeBikeId ? (sameSetup(bike)?" · 当前":" · 下次加载") : ""}
                 </span>
               </div>
@@ -195,7 +212,11 @@ export function MyGaragePanel({onActivate}: GarageActions) {
                 </button>
                 {bike.id === state.activeBikeId ? (!sameSetup(bike)&&onActivate&&
                   <button type="button" className="bh-btn bh-btn--ghost bh-touch"
-                    onClick={()=>setInvalid(!onActivate(bike.slotSelection))}>
+                    onClick={()=>{
+                      const plan=namedBuild(bike),ok=!!plan&&onActivate(plan.slots);
+                      if(ok&&plan)remember(plan);
+                      setInvalid(!ok);
+                    }}>
                     {isRoad(bike.slotSelection)===isRoad(selection)?"恢复已存配置":"恢复车型"}
                   </button>
                 ) : (

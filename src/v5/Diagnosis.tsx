@@ -10,7 +10,7 @@ import "./diagnosis.css";
 export type Journey={b:TestBike;p:Practice;move:(t:Desk)=>void;leave:()=>void};
 const stations={low:"调整胎压",high:"调整胎压",frontLock:"检查前叉",frontSlow:"调整前叉回弹",frontAir:"检查前叉气压",
   rearLock:"检查后胆",rearSlow:"调整后胆回弹",rearAir:"检查后胆气压",aero:"改变姿势",wind:"无风对照",side:"无侧风对照",
-  height:"检查座高",drops:"改变握姿",mechanic:"检查部件"};
+  height:"检查座高",drops:"改变握姿",mechanic:"检查部件",aerobar:"切换握位",balance:"分配左右驮包",stow:"重新分装工具"};
 
 export function Trail({b,p,move,leave,tab}:Journey&{tab:Desk}){
   const o=p.order;

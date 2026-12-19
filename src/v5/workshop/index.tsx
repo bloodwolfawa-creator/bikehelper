@@ -5,7 +5,7 @@ import type { Bike } from "../../v4/integration/Bike";
 import { balance, begin, blocking, chainPath, installed, modes, nextJob, readBuild, stock, tools, wheelPack, type Build, type Mode, type Route } from "./assembly";
 import { repairs } from "../orders";
 import {reasonFor,across,inBand} from "./reason";
-import {Decision,Effort,Calibration,type Repair} from "./Coach";
+import {Decision,Effort,Calibration,quickPhase,type Repair} from "./Coach";
 import { inventory, mount } from "./mount";
 import "./workshop.css";
 export { applyWorkshop } from "./mount";
@@ -92,7 +92,9 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
   const reasonOk=!guided||answer!==undefined&&card.choices[answer]?.correct;
   const countBolts=guided&&!blocked?(id==="faceBolts"?4:id==="pinch"?2:0):0;
   const dial=guided&&!blocked&&!removing&&!countBolts&&(tool===tools[2]||["preload","cassette","bb"].includes(id));
-  const seat=guided&&!removing&&!blocked&&tool===tools[0];
+  const quick=guided&&!blocked&&!!j.quick;
+  const step=quickPhase(level,removing);
+  const seat=quick||guided&&!removing&&!blocked&&tool===tools[0];
   const precise=seat||dial;
   const permitted=!blocked&&reasonOk;
   const calibrated=!!(link&&done&&b.checks?.["in/"+target]!==undefined);
@@ -101,7 +103,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
   const status=blocked?"先"+(removing?"拆下":"装好")+missing[0].title:
     threading?"依次点选要绕过的齿轮":!reasonOk?"判断这一步的作用，再动手。":
       (hint?"使用"+tool+" · ":"")+(countBolts===4?"按对角顺序点螺栓":countBolts?"依次操作两颗螺栓":
-        seat?"沿箭头推入":dial?"控制行程，停在绿区":"点按或向上拖动画面标记");
+        quick?"按顺序操作 · "+step.label:seat?"沿箭头推入":dial?"控制行程，停在绿区":"点按或向上拖动画面标记");
   const attempt=(msg:string)=>{
     setFlash(msg);
     setBuild({...b,errors:b.errors+1});
@@ -221,7 +223,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
   function animate(target=1,sequence=bolts){
     const from=current.current;
     const start=performance.now();
-    const duration=Math.max(110,(id==="chain"?1000:id==="faceBolts"?1260:spinning?760:425)*Math.abs(target-from));
+    const duration=Math.max(110,(id==="chain"?1000:id==="faceBolts"?1260:j.quick?1580:spinning?760:425)*Math.abs(target-from));
     setWorking(true);
     function frame(now:number){
       const u=Math.min(1,Math.max(0,(now-start)/duration));
@@ -230,7 +232,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
       if(u<1){tick.current=requestAnimationFrame(frame);return}
       tick.current=0;
       if(target>=1)complete();
-      else{turn(0);if(sequence.length)fasten(sequence);paint(target,!!target,sequence);setWorking(false)}
+      else{turn(quick?Math.round(target*100):0);if(sequence.length)fasten(sequence);paint(target,!!target,sequence);setWorking(false)}
     }
     tick.current=requestAnimationFrame(frame);
   }
@@ -248,6 +250,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
     turn(value);paint(value/(dial?112:100),true);
   }
   function confirm(value:number){
+    if(quick&&value<97){attempt("快拆行程未完成，还需"+quickPhase(value,removing).label+"。");return}
     if(seat&&value<82){attempt("尚未对位，沿箭头把零件推到绿色区域。");return}
     if(dial&&!inBand(id,value)){
       attempt(id==="preload"?"预紧未合适，检查是否有间隙或转向发涩。":"行程不合适，观察绿区再试。");
@@ -260,6 +263,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
     if(blocked){select(missing[0].id);return}
     if(!check())return;
     if(countBolts){setClose(true);setFlash(countBolts===4?"点任意一颗，再点它的对角。":"点选两颗螺栓，逐一操作。");return}
+    if(quick&&level<97){animate(step.next/100);return}
     confirm(level);
   }
   function thread(label:Route){
@@ -362,7 +366,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
         onClick={()=>{setHint(!hint);setFlash("")}}><CircleHelp size={15}/></button>
     </div>
     {guided&&!blocked&&!calibrated&&<Decision card={card} answer={answer} select={judge}/>}
-    {permitted&&precise&&<Effort seat={seat} id={id} value={level} change={adjust}/>}
+    {permitted&&precise&&<Effort seat={seat} quick={quick} removing={removing} id={id} value={level} change={adjust}/>}
     {permitted&&countBolts>0?<div className="ws-bolts">
       {Array.from({length:countBolts},(_,i)=><button key={i} disabled={working||bolts.includes(i)}
         type="button" onClick={()=>fastener(i)} aria-label={"螺栓 "+(i+1)}>{bolts.includes(i)?"✓ ":""}{i+1}</button>)}
@@ -371,7 +375,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
         aria-pressed={hint&&label===needed} disabled={b.route.includes(label)}>{b.route.includes(label)?"✓ ":""}{label}</button>)}
     </div>:
     <button type="button" className="ws-action" disabled={working} onClick={act}>
-      {blocked?"定位 · "+status:working?"正在"+gesture:precise&&reasonOk?"确认"+gesture:""+gesture+" "+title}
+      {blocked?"定位 · "+status:working?"正在"+(quick?step.label:gesture):quick&&reasonOk&&level<97?step.label+" →":precise&&reasonOk?"确认"+gesture:""+gesture+" "+title}
       <span ref={meter}/>
     </button>}
     <div className="ws-line ws-gap"><strong>零件箱</strong>

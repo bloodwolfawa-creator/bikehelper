@@ -11,6 +11,7 @@ export const defaults={
   route:"bumps" as Route, grade:7,wind:0,sideWind:0,wet:false,power:190,start:18,
   front:0,rear:0,bump:55,pressure:1.9,road:false,soft:true,rigid:false,coil:false,
   rim:30,width:58,mass:14.2,tyreRadius:.366,body:70,comX:.47,comY:.92,area:.45,
+  bikeX:.5,bikeY:.43,bikeZ:0,bagDrag:0,bagSide:0,gravelTyre:false,
   bar:740,ring:32,cog:24,frontDamper:{...dampers},rearDamper:{...dampers,psi:172},
   rub:0,slip:0,index:0,loose:0,runout:0,head:0,brakeLoss:0,shift:0,
 };
@@ -107,18 +108,23 @@ function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,he
     f.frontFlat=flat;f.frontBase=base;f.frontY=base;f.u=v;f.front=q*1000;f.peakFront=Math.max(f.peakFront,f.front);
   }
 }
+export function combinedCentre(s:Setup){
+  const kg=s.body+s.mass;
+  return {x:(s.body*s.comX+s.mass*s.bikeX)/kg,y:(s.body*s.comY+s.mass*s.bikeY)/kg,z:s.mass*s.bikeZ/kg};
+}
 export function advance(f:Frame,s:Setup,link:Link,h=step){
   const mass=s.body+s.mass, theta=slope(s), grade=mass*g*Math.sin(theta);
   const n=mass*g*Math.cos(theta), r=s.tyreRadius, ratio=s.ring/s.cog;
-  const com=clamp((s.body*s.comX+s.mass*.5)/mass,.31,.75), height=(s.body*s.comY+s.mass*.43)/mass;
-  const air=f.v+s.wind/3.6, lateral=s.sideWind/3.6;
-  const area=s.area+(s.bar-(s.road?400:740))*.0001-(s.rim-30)*.00027+(s.width-30)*.00036;
-  f.drag=.6125*area*air*Math.hypot(air,lateral);
-  f.side=.6125*(.45+.0025*s.rim)*lateral*Math.abs(lateral);
+  const cg=combinedCentre(s),com=clamp(cg.x,.2,.895),height=cg.y;
+  const headwind=s.wind/3.6, lateral=s.sideWind/3.6;
+  const area=s.area+s.bagDrag+(s.bar-(s.road?400:740))*.0001-(s.rim-30)*.00027+(s.width-30)*.00036;
+  const dragAt=(air:number)=>.6125*area*air*Math.hypot(air,lateral);
+  f.drag=dragAt(f.v+headwind);
+  f.side=.6125*(.45+.0025*s.rim+s.bagSide)*lateral*Math.abs(lateral);
   const ideal=(s.road?4.8:1.9)*Math.sqrt(mass/82)*(s.road?30:58)/s.width;
   const rough=s.route==="gravel";
   const pressure=s.pressure/ideal;
-  const crr=(rough?.026:s.road?.0045:.009)*(.87+.13/pressure**2+(rough?.34:.08)*pressure**2);
+  const crr=(rough?s.gravelTyre?.022:.026:s.gravelTyre?.0068:s.road?.0045:.009)*(.87+.13/pressure**2+(rough?.34:.08)*pressure**2);
   const resistance=n*crr+s.rub*23+s.runout*3;
   const rpm=60*f.v/(2*Math.PI*r*ratio);
   const watts=s.route==="stop"?0:s.power;
@@ -129,7 +135,7 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   f.shiftShock=Math.max(s.shift*load,f.shiftShock-h*3);
   const efficiency=.968*(1-.16*s.loose)*(1-.44*f.shiftShock)*(f.slipping?.12:1);
   f.tension=torque/(.0127*s.ring/(2*Math.PI));
-  const mu=(s.wet?.43:rough?.55:.91)*clamp(1-.13*Math.abs(pressure-1),.6,1);
+  const mu=(s.wet?.43:rough?s.gravelTyre?.62:.55:.91)*clamp(1-.13*Math.abs(pressure-1),.6,1);
   const auto=s.route==="stop"&&f.t>=.7;
   f.frontPull=auto?Math.max(.73,s.front):s.front;
   f.rearPull=auto?Math.max(.4,s.rear):s.rear;
@@ -163,6 +169,9 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   f.energy+=torque*(2*Math.PI*rpm/60)*h;
   f.heat+=f.brake*dx;
   f.loss+=(f.roll+f.drag)*dx;
+  // Integrate with the force at the start of the step, report the drag
+  // at the resulting speed. Pausing and reselecting a grip must agree.
+  if(old!==f.v)f.drag=dragAt(f.v+headwind);
   f.climb+=grade*dx;
   f.kinetic=.5*(mass+inertia)*f.v*f.v;
   f.cog=s.cog;f.ring=s.ring;

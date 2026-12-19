@@ -1,6 +1,8 @@
 import {brakeType,type RideTune} from "../rideTuning";
 import {configure,tuneSetup,type Slots} from "./experiments";
-import {clamp,defaults,type Frame,type Setup} from "./physics";
+import {clamp,combinedCentre,defaults,type Frame,type Setup} from "./physics";
+import {normalize,measure,type Loadout} from "./equipment/catalog";
+import {baseType,applyFit} from "./equipment/plans";
 import {defaultFit,skeleton,type RiderFit} from "./rider/fit";
 import {stockDesign} from "./suspension/kinematics";
 import {orders,faults,repairs,type Order,type Fault,type Corrections,type Desk} from "./orders";
@@ -9,15 +11,17 @@ import type {Config,TestBike} from "./runtime";
 
 export function available(o:Order,s:Setup,single:boolean,mechanical:boolean){
   if(single&&o.keys.includes("trim")||mechanical&&o.keys.includes("circuit"))return false;
-  if(o.goal==="drops")return s.road;
+  if(o.goal==="drops"||o.goal==="aerobar")return s.road;
+  if(o.goal==="balance")return !s.soft&&!s.road;
   if(o.goal.startsWith("rear"))return s.soft;
   if(o.goal.startsWith("front")||o.keys.includes("head"))return !s.rigid&&!(o.goal==="frontAir"&&s.coil);
   return true;
 }
 export const numberOf=(o:Order)=>String(o.id+1).padStart(2,"0");
 export function destination(o:Order):Desk{
+  if(o.goal==="stow"||o.goal==="balance")return "配车";
   if(o.goal.startsWith("front")||o.goal.startsWith("rear"))return "悬架";
-  if(["height","drops","aero"].includes(o.goal))return "骑手";
+  if(["height","drops","aero","aerobar"].includes(o.goal))return "骑手";
   return o.goal==="mechanic"?"诊断":"试骑";
 }
 const basis=(o:Order,k:Fault)=>o.keys.includes(k)?repairs[k].offset:0;
@@ -51,7 +55,16 @@ export function orderConfig(slots:Slots,o:Order):Config{
     case "aero":fit.pose="stand";break;
     case "height":fit.saddle=830;fit.joints=true;break;
   }
-  return {s,tune,fit,design:{...stockDesign}};
+  const config:Config={s,tune,fit,design:{...stockDesign}};
+  const kit:Partial<Loadout>|undefined=o.goal==="balance"?
+    {parts:{rack:"rails",left:"large",right:"large"},cargo:{left:5,right:1}}:
+    o.goal==="stow"?{parts:{front:"box",top:"long",saddle:"mini"},cargo:{front:2},color:"river"}:
+    o.goal==="aerobar"?{parts:{extension:"aero"},gripping:false}:undefined;
+  if(kit){
+    config.plan={family:baseType(slots),slots:{...slots},kit:normalize(slots,kit)};
+    applyFit(s,fit,config.plan);
+  }
+  return config;
 }
 
 export function legGap(fit:RiderFit,road:boolean){
@@ -64,7 +77,21 @@ export function checkRepair(o:Order,c:Corrections,config:Config){
   if(inspection(o,c).bad.length)return "仍有部件超出基准。分开检查每一处偏差。";
   const fork=s.frontDamper,shock=s.rearDamper;
   const tyre=s.road?4.7:1.9;
+  const kit=config.plan?.kit;
   switch(o.goal){
+    case "balance":
+      if(!kit||measure(kit).load!==6||kit.parts.left!=="large"||kit.parts.right!=="large")
+        return "保留两只 20 L 驮包和全部 6 kg 货物。";
+      if(kit.cargo.left!==kit.cargo.right)return "横向重心还没回到中线，把重的一侧分一些给另一侧。";
+      break;
+    case "stow":
+      if(!kit||measure(kit).load!==2||kit.parts.front!=="box"||kit.parts.top!=="long"||kit.parts.saddle!=="mini")
+        return "保留三只包和完整的 2 kg 工具。";
+      if((kit.cargo.front??0)>.25)return "车把包仍超过 0.25 kg。给尾包和上管包分一点。";
+      break;
+    case "aerobar":
+      if(fit.pose!=="seated"||fit.extension!=="aero"||!kit?.gripping)return "双手还没握住休息把，回到骑手页换握位。";
+      break;
     case "low":case "high":
       if(Math.abs(s.pressure-tyre)>(s.road?.61:.31))return "胎压仍偏离本次试验的 "+tyre+" bar 基准。";
       break;
@@ -98,6 +125,14 @@ export function repeatConfig(o:Order,base:Config,current:Config,c:Corrections){
   if(o.goal.startsWith("rear"))s.rearDamper={...v.rearDamper};
   if(o.goal==="height")out.fit={...current.fit};
   if(o.goal==="drops"||o.goal==="aero")out.fit.pose=current.fit.pose;
+  if(out.plan&&current.plan){
+    if(o.goal==="aerobar"){
+      out.fit.pose=current.fit.pose;
+      out.plan.kit.gripping=current.plan.kit.gripping;
+    }else out.plan.kit.cargo={...current.plan.kit.cargo};
+    out.plan.kit=normalize(out.plan.slots,out.plan.kit);
+    applyFit(s,out.fit,out.plan);
+  }
   out.tune=inspection(o,c).tune;
   tuneSetup(s,out.tune);
   return out;
@@ -109,7 +144,12 @@ export function reading(o:Order,config:Config,frames:Frame[]){
   const max=(key:"brake"|"roll"|"front"|"rear")=>Math.max(...frames.map(x=>x[key]));
   const fmt=(n:number)=>n.toFixed(1);
   if(o.goal==="height")return "最大腿部缺口 "+fmt(legGap(fit,s.road))+" mm";
-  if(o.goal==="wind"||o.goal==="aero"||o.goal==="drops")return "起点风阻 "+fmt(start.drag)+" N";
+  if(o.goal==="wind"||o.goal==="aero"||o.goal==="drops"||o.goal==="aerobar")return "起点风阻 "+fmt(start.drag)+" N";
+  if(o.goal==="stow")return "前轮 "+fmt(start.frontLoad)+" N · 后轮 "+fmt(start.rearLoad)+" N";
+  if(o.goal==="balance"){
+    const z=combinedCentre(s).z;
+    return "横向重心 "+(Math.abs(z)<.00005?"居中":(z<0?"偏左 ":"偏右 ")+fmt(Math.abs(z)*1000)+" mm");
+  }
   if(o.goal==="side")return "侧向风力 "+fmt(start.side)+" N";
   if(o.goal==="low"||o.goal==="high")return "起点滚阻 "+fmt(start.roll)+" N · 后胎压扁 "+fmt(start.rearFlat*1000)+" mm";
   if(o.goal.startsWith("front"))return "前叉 "+fmt(start.front)+" → 峰值 "+fmt(max("front"))+" mm";
@@ -149,9 +189,9 @@ export class Practice {
   private solution(){
     // Compare the variables carried into a retest. Switching cameras, using
     // replay or trying a different route in Comparison leaves these intact.
-    const {s,fit}=repeatConfig(this.order,this.initial,this.b.config,this.edit);
+    const {s,fit,plan}=repeatConfig(this.order,this.initial,this.b.config,this.edit);
     const {visible,joints,...pose}=fit;
-    return JSON.stringify([s,pose,this.edit]);
+    return JSON.stringify([s,pose,plan?.kit,this.edit]);
   }
   private record?:TestBike["history"];
   constructor(private b:TestBike,readonly slots:Slots){

@@ -155,6 +155,8 @@ try{
  }
  await p.goto(file);
  await button("开始试骑").waitFor();
+ assert.equal(await p.getByRole("combobox",{name:"选择车型"}).inputValue(),"公路车");
+ await select("选择车型","软尾山地车");await button("开始试骑").waitFor();
  await click("骑手");
  assert.equal(await slider("体重").inputValue(),"91");
  await click("试骑");

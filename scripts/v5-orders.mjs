@@ -7,15 +7,16 @@ try{
   const {orders}=await load("v5/orders");
   const {defaults,simulate}=await load("v5/physics");
   const {rearPose}=await load("v5/suspension/kinematics");
-  const {defaultFit,riderCentre}=await load("v5/rider/fit");
+  const {defaultFit}=await load("v5/rider/fit");
+  const {applyFit}=await load("v5/equipment/plans");
   const {configure}=await load("v5/experiments");
   const {brakeType}=await load("rideTuning");
   const seen=new Set();
   assert.equal(orders.length,new Set(orders.map(o=>o.text)).size);
   assert.equal(new Set(orders.map(o=>o.route)).size,6);
   const run=c=>{
-    const {s,fit}=c,centre=riderCentre(fit,s.road);
-    Object.assign(s,{comX:centre.x,comY:centre.y,body:centre.mass,area:(s.road?.34:.46)*({seated:1,drops:.81,stand:1.22,descent:.83}[fit.pose])});
+    const {s,fit,plan}=c;
+    applyFit(s,fit,plan);
     const sim=simulate(s,n=>rearPose(n,c.design,s.ring,s.cog,s.comY*1000),s.route==="stop"?8:3);
     return sim.trace;
   };
@@ -31,6 +32,14 @@ try{
       const original=orderConfig(slots,o);
       assert.ok(checkRepair(o,{},original),o.name+" should start faulty");
       const fixed=structuredClone(original);
+      if(o.goal==="stow")fixed.plan.kit.cargo={front:.25,top:1,saddle:.75};
+      if(o.goal==="balance")fixed.plan.kit.cargo={left:3,right:3};
+      if(o.goal==="aerobar")fixed.plan.kit.gripping=true;
+      if(o.goal==="balance"||o.goal==="stow"){
+        const empty=structuredClone(fixed);
+        empty.plan.kit.cargo={};
+        assert(checkRepair(o,{},repeatConfig(o,original,empty,{})),"dropping the load cannot pass");
+      }
       fixed.fit={...defaultFit,pose:o.goal==="drops"?"drops":"seated"};
       Object.assign(fixed.s,{frontDamper:{...defaults.frontDamper},rearDamper:{...defaults.rearDamper},
         pressure:s.pressure,wind:0,sideWind:0,route:"plain",power:0,grade:13,wet:false});
@@ -46,6 +55,10 @@ try{
       assert(checkRepair(o,{...edits,arm:-10},trial));
       for(const field of ["route","power","grade","wet","bump","start"])assert.equal(trial.s[field],original.s[field]);
       const before=run(original),after=run(trial);
+      if(original.plan)assert(Math.abs(original.s.mass-trial.s.mass)<1e-8);
+      if(o.goal==="stow")assert(before[0].frontLoad>after[0].frontLoad);
+      if(o.goal==="balance")assert(Math.abs(trial.s.bikeZ)<1e-9);
+      if(o.goal==="aerobar")assert(before[0].drag>after[0].drag);
       const last=after.at(-1);
       assert(last.x>=2&&last.t>=2.99&&Number.isFinite(last.v),o.name);
       if(o.input.power!==0)assert(last.turns>.5,o.name);

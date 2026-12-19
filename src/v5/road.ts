@@ -1,4 +1,5 @@
 import * as T from "three";
+import {combinedCentre} from "./physics";
 import type { Landscape } from "./scenery/landmarks";
 import { mm, REAR_X } from "../engine/frameDatums";
 import { surface, slope, type Frame, type Setup } from "./physics";
@@ -23,6 +24,7 @@ function release(root:T.Group){
 export class Road {
   group=new T.Group();
   private road=new T.Group();
+  private floor=new T.Group();
   private shade:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>;
   private ribbon:Ribbon;
   private verge:Verge;
@@ -70,6 +72,13 @@ export class Road {
     const shadowMat=paint("#ffffff");shadowMat.map=new T.CanvasTexture(shadow);shadowMat.transparent=true;shadowMat.depthWrite=false;
     const plane=new T.PlaneGeometry(2.12,.64,68,1);plane.rotateX(-Math.PI/2);
     this.shade=new T.Mesh(plane,shadowMat);this.road.add(this.shade);
+    const shadowFloor=new T.Mesh(new T.PlaneGeometry(10,8),new T.ShadowMaterial({color:0x254348,opacity:.18}));
+    shadowFloor.rotation.x=-Math.PI/2;shadowFloor.receiveShadow=true;
+    const mat=shadowMat.clone();mat.opacity=.75;
+    const contact=new T.Mesh(new T.PlaneGeometry(5.2,1.46),mat);
+    contact.rotation.x=-Math.PI/2;contact.position.y=.006;
+    this.floor.add(shadowFloor,contact);this.floor.visible=false;
+    scene.add(this.floor);
     for(const c of [0xf5a331,0xf5a331,0x05877e,0xe66949,0x297ecc,0x334455]){
       const a=new T.ArrowHelper(up,new T.Vector3(),1,c,.12,.07);
       for(const o of [a.line,a.cone]){
@@ -95,6 +104,15 @@ export class Road {
       tube.position.set((a[0]+b[0])*.5,(a[1]+b[1])*.5,0);this.ghost.add(tube);
     }
   }
+  studio(on:boolean){
+    if(this.floor.visible===on)return;
+    this.group.visible=!on;this.floor.visible=on;
+    this.state="";
+    if(on)this.lamps.forEach((lamp,i)=>{
+      lamp.intensity=[2.25,1.74,1.19][i]??1;
+      lamp.color.set([0xfff6df,0xedf9ff,0xe7f6ff][i]??0xffffff);
+    });
+  }
   update(s:Setup,f:Frame,forces:boolean,base:number,other?:Frame,otherRadius=s.tyreRadius){
     const pitch=slope(s);
     this.road.rotation.z=pitch;
@@ -118,10 +136,11 @@ export class Road {
       });
     }
     this.dot.visible=forces;
-    this.dot.position.set(s.comX,s.comY,.26);
+    const cg=combinedCentre(s);
+    this.dot.position.set(cg.x,cg.y,.26+cg.z);
     const weight=(s.mass+s.body)*9.81;
     const vec=[[0,f.rearY,0,f.rearLoad],[1.095,f.frontY,0,f.frontLoad],[0,0,f.push,0],
-      [1.095,.03,-f.brake,0],[s.comX,s.comY,-f.drag,0],[s.comX,s.comY,-Math.sin(pitch)*weight,-Math.cos(pitch)*weight]];
+      [1.095,.03,-f.brake,0],[s.comX,s.comY,-f.drag,0],[cg.x,cg.y,-Math.sin(pitch)*weight,-Math.cos(pitch)*weight]];
     this.arrows.forEach((a,i)=>{
       const [x,y,dx,dy]=vec[i],n=Math.hypot(dx,dy);
       a.visible=forces&&n>.5;
@@ -139,5 +158,5 @@ export class Road {
       this.ghost.rotation.z=Math.atan2(other.frontY-other.rearY,length);
     }
   }
-  dispose(){this.ribbon.dispose();this.shade.material.map?.dispose();release(this.group)}
+  dispose(){this.ribbon.dispose();this.shade.material.map?.dispose();release(this.floor);release(this.group)}
 }

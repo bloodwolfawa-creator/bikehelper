@@ -18,10 +18,17 @@ export function Decision({card,answer,select}:{card:ReturnType<typeof reasonFor>
   </div>;
 }
 
-export function Effort({id,value,seat,change}:{id:string;value:number;seat:boolean;change:(value:number)=>void}){
-  const [lo,hi]=seat?[82,100]:bandFor(id);
-  const label=seat?"推入位置":id==="preload"?"预紧程度":"扳手行程";
-  const state=seat?value>=lo?"已对位":"继续推入":inBand(id,value)?id==="preload"?"无间隙 · 转向顺滑":"进入目标区":
+export function quickPhase(value:number,removing:boolean){
+  const stops=removing?[24,42,65,100]:[35,58,76,100];
+  const steps=removing?["打开手柄","退出螺母","抽出快拆杆","下移轮组"]:["对正轮组","穿入快拆杆","旋上调节螺母","合上手柄"];
+  const n=stops.findIndex(v=>v>value);
+  return {next:stops[n],label:n<0?removing?"已释放":"已合上":steps[n],number:n<0?4:n+1};
+}
+export function Effort({id,value,seat,quick,removing,change}:{id:string;value:number;seat:boolean;quick:boolean;removing:boolean;change:(value:number)=>void}){
+  const [lo,hi]=quick?[97,100]:seat?[82,100]:bandFor(id);
+  const label=quick?"快拆行程":seat?"推入位置":id==="preload"?"预紧程度":"扳手行程";
+  const phase=quickPhase(value,removing);
+  const state=quick?phase.number+" / 4 · "+phase.label:seat?value>=lo?"已对位":"继续推入":inBand(id,value)?id==="preload"?"无间隙 · 转向顺滑":"进入目标区":
     value<lo?id==="preload"?"仍有旷量":"夹持不足":id==="preload"?"转向发涩":"超过目标区";
   return <div className="ws-effort">
     <div><b><Target/>{label}</b><span>{state}</span></div>
@@ -29,7 +36,7 @@ export function Effort({id,value,seat,change}:{id:string;value:number;seat:boole
       <i style={{left:lo+"%",width:hi-lo+"%"}}/>
       <input type="range" min={0} max={100} step={1} value={value} onChange={e=>change(+e.target.value)} aria-label={label}/>
     </label>
-    <small>{seat?"沿箭头拖动零件标记，或推滑杆到绿色区域。":"拖动画面标记或滑杆，在绿色区域停止。模拟量不代表实车扭矩。"}</small>
+    <small>{quick?"拖动滑杆观察两侧配合，或按下方按钮逐步操作。":seat?"沿箭头拖动零件标记，或推滑杆到绿色区域。":"拖动画面标记或滑杆，在绿色区域停止。模拟量不代表实车扭矩。"}</small>
   </div>;
 }
 

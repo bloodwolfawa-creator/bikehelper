@@ -10,14 +10,16 @@ import {CycleComputer} from "./scenery/computer";
 import { advance,initial,slope,step,clamp,support,type Frame,type Setup } from "./physics";
 import { Sound } from "./experiments";
 import { RiderRig } from "./rider/Rig";
-import { riderCentre, type RiderFit } from "./rider/fit";
+import type { RiderFit } from "./rider/fit";
 import { applySuspension,restoreSuspension } from "./suspension/articulation";
 import { rearPose, type Design } from "./suspension/kinematics";
 import { applyWorkshop } from "./workshop";
+import { Equipment } from "./equipment/Equipment";
+import { applyFit,type Plan } from "./equipment/plans";
 
 export const views=["侧面","跟随","第一视角","前叉","后轮","链路","后胆"] as const;
 export type Lens=typeof views[number]|"自由";
-export interface Config {s:Setup;fit:RiderFit;design:Design;tune:RideTune}
+export interface Config {s:Setup;fit:RiderFit;design:Design;tune:RideTune;plan?:Plan}
 type RecordPoint={frame:Frame;restore:()=>void;input:Setup;fit:RiderFit;design:Design};
 const vec=new Vector3(),pitch=new Matrix4();
 
@@ -25,6 +27,11 @@ export class TestBike extends Bike {
   road?:Road;
   rig?:RiderRig;
   computer?:CycleComputer;
+  equipment?:Equipment;
+  fitting=false;
+  otherSide=false;
+  onMount?:(id:string)=>void;
+  onPlace?:(world:Map<string,Matrix4>)=>void;
   metrics?:ReturnType<RiderRig["update"]>;
   sound=new Sound();
   f:Frame;
@@ -56,7 +63,15 @@ export class TestBike extends Bike {
       if(this.error){publish();return}
       if(!this.body||this.ready)return;
       this.ready=true;
-      if(this.shop){this.draw();publish();return}
+      this.equipment=new Equipment(this.scene,this,this.shop);
+      this.equipment.sync(this.config.plan);
+      if(this.shop){
+        this.roadPose=world=>{
+          this.body!.ground.align(world,true);
+          this.equipment!.place(world,this.config.fit);
+        };
+        this.draw();publish();return;
+      }
       this.road=new Road(this.scene);
       this.rig=new RiderRig(this.scene);
       this.computer=new CycleComputer(this.scene);
@@ -74,6 +89,7 @@ export class TestBike extends Bike {
   }
   override select(id?:string){
     if(this.shop)return;
+    if(this.fitting){if(id)this.onMount?.(id);return}
     this.selectedPart=id;
     this.publish();
     if(id){
@@ -86,16 +102,20 @@ export class TestBike extends Bike {
   override render(){if(this.shop&&this.body)applyWorkshop(this);super.render()}
   configure(){
     const b=this.body!;
+    this.equipment?.sync(this.config.plan);
     this.pause();
     this.first?.();
     this.motion?.rolling.dispose();
+    // Convert the swept contact profile back to metres. The tyre and its
+    // lugs are the same ones used to align the axles to the road.
+    this.s.tyreRadius=b.ground.rear.radius/scale;
     const t=this.config.tune;
     this.motion=new Motion(b,undefined,undefined,false,{...t,air_suspension_fork:undefined});
     b.drive.setTuning(t.drivetrain_shift);
     b.drive.setCadence(60);
     if(this.gear){
       const nearest=this.gear.options.reduce((a,c)=>Math.abs(a-this.s.cog)<Math.abs(c-this.s.cog)?a:c);
-      b.drive.restoreGear(this.s.ring,nearest);
+      b.drive.restoreGear(this.gear.rings.includes(this.s.ring)?this.s.ring:this.gear.ring,nearest);
       this.s.cog=this.gear.teeth;this.s.ring=this.gear.ring;
     }
     this.first=b.drive.checkpoint();
@@ -126,10 +146,8 @@ export class TestBike extends Bike {
   }
   link=(mm:number)=>rearPose(mm,this.config.design,this.s.ring,this.s.cog,this.s.comY*1000);
   adjustFit(){
-    const {fit,s}=this.config;
-    const centre=riderCentre(fit,s.road);
-    s.comX=centre.x;s.comY=centre.y;s.body=centre.mass;
-    s.area=(s.road?.34:.46)*({seated:1,drops:.81,stand:1.22,descent:.83}[fit.pose])*(fit.height/175)**1.6;
+    const {fit,s,plan}=this.config;
+    applyFit(s,fit,plan);
   }
   reset(){
     this.pause();
@@ -150,7 +168,7 @@ export class TestBike extends Bike {
   }
   private save(){
     const {fit,design}=this.config;
-    this.history.push({frame:{...this.f},input:{...this.s},fit,design,restore:this.body!.drive.checkpoint()});
+    this.history.push({frame:{...this.f},input:{...this.s},fit:{...fit},design,restore:this.body!.drive.checkpoint()});
     if(this.history.length>1800)this.history.splice(0,120);
     this.cursor=this.history.length-1;
   }
@@ -166,7 +184,7 @@ export class TestBike extends Bike {
     this.f={...p.frame};
     p.restore();
     Object.assign(this.s,p.input);
-    this.config.fit=p.fit;
+    this.config.fit={...p.fit};
     this.config.design=p.design;
     this.paintFrame(0,0);
   }
@@ -250,28 +268,43 @@ export class TestBike extends Bike {
     if(s.soft)applySuspension(b,world,f.rear,this.config.design);
     const rear=world.get(b.ground.rear.id)!.elements,front=world.get(b.ground.front.id)!.elements;
     const rx=rear[12],ry=rear[13],dx=front[12]-rx,dy=front[13]-ry;
-    const r=b.ground.rear.radius+f.rearY*scale;
+    const r=b.ground.rear.radius+(this.fitting?0:f.rearY*scale);
     const length=Math.hypot(dx,dy);
     let horizontal=dx;
+    let fy=this.fitting?0:f.frontY;
     for(let i=0;i<4;i++){
-      const y=b.ground.front.radius+(support(s,f.x+horizontal/scale)-f.frontFlat)*scale;
+      const y=this.fitting?b.ground.front.radius:b.ground.front.radius+(support(s,f.x+horizontal/scale)-f.frontFlat)*scale;
       horizontal=Math.sqrt(Math.max(.1,length*length-(y-r)**2));
-      f.frontY=(y-b.ground.front.radius)/scale;
+      fy=(y-b.ground.front.radius)/scale;
     }
-    const angle=slope(s),a=angle+Math.atan2(b.ground.front.radius+f.frontY*scale-r,horizontal)-Math.atan2(dy,dx);
+    if(!this.fitting)f.frontY=fy;
+    const angle=this.fitting?0:slope(s),a=angle+Math.atan2(b.ground.front.radius+fy*scale-r,horizontal)-Math.atan2(dy,dx);
     pitch.makeRotationZ(a);
     pitch.setPosition(REAR_X-r*Math.sin(angle)-rx*Math.cos(a)+ry*Math.sin(a),
       r*Math.cos(angle)-rx*Math.sin(a)-ry*Math.cos(a),0);
     for(const m of world.values())m.premultiply(pitch);
     this.rig!.paint=finishSchemes.find(p=>p.id===this.paint.current.frame)!.frame;
     this.metrics=this.rig!.update(world,b,this.config.fit,visible);
+    this.equipment?.place(world,this.config.fit,f);
     this.computer?.update(world.get("handlebar_grips"),f,this.lens==="第一视角"||this.lens==="自由");
-    this.road!.update(s,f,this.forces,horizontal/scale,this.ghost,this.ghostRadius);
+    this.road!.studio(this.fitting);
+    if(!this.fitting)this.road!.update(s,f,this.forces,horizontal/scale,this.ghost,this.ghostRadius);
     this.frameCamera();
+    if(this.onPlace){this.camera.updateMatrixWorld();this.onPlace(world)}
   };
   private frameCamera(){
     const {camera:c,lens:l,target:t,metrics}=this;
     this.wideRide=l==="侧面"||l==="跟随"||l==="第一视角";
+    if(this.fitting){
+      this.rig!.hide();
+      if(l==="自由")return;
+      t.set(-.094,1.289,0);
+      c.fov=31;
+      const dist=Math.max(5.32/c.aspect,3.654)/(2*Math.tan(c.fov*Math.PI/360));
+      vec.set(-.336,.175,this.otherSide?-1:1);
+      c.position.copy(vec.setLength(dist)).add(t);c.updateProjectionMatrix();c.lookAt(t);
+      return;
+    }
     if(l==="自由")return;
     const eye=l==="第一视角",follow=l==="跟随";
     c.fov=eye?97:follow?42:34;
@@ -302,7 +335,7 @@ export class TestBike extends Bike {
     this.pause();this.abort.abort();this.release?.();
     this.sound.dispose();
     if(this.body&&this.road)restoreSuspension(this.body);
-    this.rig?.dispose();this.computer?.dispose();this.road?.dispose();
+    this.equipment?.dispose();this.rig?.dispose();this.computer?.dispose();this.road?.dispose();
     super.destroy();
   }
 }

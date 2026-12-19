@@ -4,6 +4,8 @@ import { AXLE_Y, BB, REAR_X, HEAD, SEAT, CROWN, mm } from "../../engine/frameDat
 export type RiderPose = "seated" | "stand" | "descent" | "drops";
 export interface RiderFit {
   visible:boolean;
+  extension?:string;
+  barWidth?:number;
   joints:boolean;
   pose:RiderPose;
   mass:number; // kg
@@ -36,13 +38,19 @@ export function saddlePoint(f:RiderFit){
 }
 // V4 stem azimuth follows the steerer. Measure reach from its centre
 // rather than inferring the rise from a nominal stock angle.
-const stemRoot=new V(...HEAD).addScaledVector(new V(...HEAD).sub(new V(...CROWN)).normalize(),.133);
+const steerAxis=new V(...HEAD).sub(new V(...CROWN)).normalize();
+const stemRoot=new V(...HEAD).addScaledVector(steerAxis,.133);
+// Contact points in the handlebar's local coordinates. The mesh builder
+// uses these same dimensions for the padded arm rests.
+export const aeroPad={x:-.117,y:.149,z:.246,depth:.055,handX:.603,handY:.259,handZ:.156};
 export function stemOffset(f:RiderFit){
   const a=rad*f.rise;
   return new V(stemRoot.x+mm(f.stem)*Math.cos(a)-.89,
     stemRoot.y+mm(f.stem)*Math.sin(a)-HEAD[1]-.19,0);
 }
-export function grip(f:RiderFit,road:boolean,side:number,width=400){
+export function grip(f:RiderFit,road:boolean,side:number,width=f.barWidth??400){
+  if(f.extension==="aero")return new V(.89+aeroPad.handX,HEAD[1]+.19+aeroPad.handY,side*aeroPad.handZ);
+  if(f.extension==="horn")return new V(.956,HEAD[1]+.338,side*.72);
   const z=side*mm((width-400)/2);
   return !road?new V(.807,HEAD[1]+.239,side*.552):
     f.pose==="drops"?new V(.976,HEAD[1]-.079,z+side*.502):
@@ -93,9 +101,25 @@ export function skeleton(f:RiderFit,road:boolean,phase:number,grips?:V[],leftDri
   }
   // Solve the back angle from the reach triangle to keep the hands on the
   // rotating handlebar. A small elbow reserve allows both arms to flex.
-  const centre=supports[0].hand.clone().lerp(supports[1].hand,.5).sub(hips);
-  const span=Math.hypot(centre.x,centre.y),torso=cm(f.torso),arm=cm(f.arm);
-  const reach=arm*(drops?.784:stand?.91:back?.895:.866);
+  const torso=cm(f.torso),arm=cm(f.arm),upperArm=.482*arm,forearm=.518*arm;
+  const halfShoulder=cm(f.shoulder)*.45;
+  let rests:V[]|undefined;
+  let reach=arm*(drops?.784:stand?.91:back?.895:.866);
+  if(f.extension==="aero"){
+    // Start from the real grips and work back along the forearms. Shift the
+    // elbow laterally a little so the forearm crosses the pad centre. The
+    // upper arm then determines trunk pitch, without stretching either bone.
+    const lateral=supports[0].hand.clone().sub(supports[1].hand).normalize();
+    const steer=Math.atan2(lateral.x*steerAxis.y-lateral.y*steerAxis.x,lateral.z);
+    const dy=aeroPad.y+aeroPad.depth/2+.089*scale*Math.pow(f.mass/70,.18)-aeroPad.handY;
+    const dz=aeroPad.z+.014-aeroPad.handZ;
+    const dx=-Math.sqrt(Math.max(0,forearm*forearm-dy*dy-dz*dz));
+    rests=supports.map(({hand,side})=>new V(dx,dy,dz*side).applyAxisAngle(steerAxis,steer).add(hand));
+    const offset=halfShoulder-(rests[0].z-rests[1].z)*.5;
+    reach=Math.sqrt(Math.max(0,upperArm*upperArm-offset*offset));
+  }
+  const centre=(rests?.[0]??supports[0].hand).clone().lerp(rests?.[1]??supports[1].hand,.5).sub(hips);
+  const span=Math.max(1e-6,Math.hypot(centre.x,centre.y));
   const lean=clamp(Math.atan2(centre.y,centre.x)+Math.acos(clamp(
     (torso*torso+span*span-reach*reach)/(2*torso*span),-1,1)),12*rad,74*rad);
   const trunk=new V(Math.cos(lean),Math.sin(lean),0);
@@ -103,13 +127,14 @@ export function skeleton(f:RiderFit,road:boolean,phase:number,grips?:V[],leftDri
   const neck=upper.clone().add(new V(.112,.117,0).multiplyScalar(scale));
   const head=neck.clone().add(new V(.167,.232,0).multiplyScalar(scale));
   const eye=head.clone().add(new V(.248,.031,0).multiplyScalar(scale));
-  const sides=supports.map(s=>{
+  const sides=supports.map((s,i)=>{
     const {ankle,hand,side}=s;
     const hip=hips.clone().add(new V(0,0,hipWidth*side));
-    const shoulder=upper.clone().add(new V(0,0,side*cm(f.shoulder)*.45));
+    const shoulder=upper.clone().add(new V(0,0,side*halfShoulder));
     const knee=articulation(hip,ankle,thigh,shank,new V(1,.3,.083*side));
-    const elbow=articulation(shoulder,hand,.482*arm,.518*arm,new V(-1,-.47,.53*side));
-    return {...s,hip,shoulder,knee:knee.point,elbow:elbow.point,legGap:knee.gap,armGap:elbow.gap};
+    const elbow=articulation(shoulder,hand,upperArm,forearm,rests?rests[i].clone().sub(shoulder):new V(-1,-.47,.53*side));
+    return {...s,hip,shoulder,knee:knee.point,elbow:elbow.point,legGap:knee.gap,armGap:elbow.gap,
+      padGap:rests?elbow.point.distanceTo(rests[i]):0};
   });
   // Approximate segment fractions, normalised across both sides. Centre of
   // gravity drives the axle load calculation even when the rider is hidden.
@@ -127,6 +152,7 @@ export function skeleton(f:RiderFit,road:boolean,phase:number,grips?:V[],leftDri
     elbow:angle(r.shoulder,r.elbow,r.hand),back:lean/rad,
     legGap:Math.max(...sides.map(s=>s.legGap))/mm(1),
     armGap:Math.max(...sides.map(s=>s.armGap))/mm(1),
+    padGap:Math.max(...sides.map(s=>s.padGap))/mm(1),
     // Keep the horizon and hands in the same view. A standing rider
     // is further forward above the bars, so the gaze tilts down a bit.
     eye,lookAt:eye.clone().add(new V(3,stand?-2.84:-2.34,0)),centre:cg
@@ -140,7 +166,7 @@ export type RiderMetrics=Skeleton["metrics"];
 // presentation layer changes the fit object on edits, not on every pedal.
 let savedKey="",saved={x:0,y:0,mass:0};
 export function riderCentre(f:RiderFit,road:boolean) {
-  const key=[road,f.pose,f.height,f.mass,f.saddle,f.offset,f.stem,f.rise,f.crank,
+  const key=[road,f.pose,f.extension,f.barWidth,f.height,f.mass,f.saddle,f.offset,f.stem,f.rise,f.crank,
     f.thigh,f.shank,f.torso,f.shoulder,f.arm].join("/");
   if(key!==savedKey){
     const cg=new V();

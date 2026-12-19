@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test:lab": "node scripts/build-preview.mjs && node scripts/v5-lab.mjs",
-    "test:v5": "npm run typecheck && node scripts/v5-physics.mjs && node scripts/v5-linkage.mjs && node scripts/v5-rider.mjs && node scripts/v5-orders.mjs && npm run test:lab && node scripts/v5-workshop.mjs --full && node scripts/v5-journey.mjs",
+    "test:v5": "npm run typecheck && node scripts/v5-physics.mjs && node scripts/v5-linkage.mjs && node scripts/v5-rider.mjs && node scripts/v5-orders.mjs && node scripts/v5-fitments.mjs && node scripts/v5-clearance.mjs && npm run test:lab && node scripts/v5-fleet.mjs && node scripts/v5-resilience.mjs && node scripts/v5-upgrade.mjs && node scripts/v5-workshop.mjs --full && node scripts/v5-journey.mjs",
     "build": "vite build && node scripts/generate-sw-manifest.mjs",
     "typecheck": "tsc --noEmit",
     "test:render": "node scripts/v4-render-check.mjs",

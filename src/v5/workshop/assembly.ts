@@ -14,6 +14,7 @@ export type Job = {
   price:number;
   requires:string[];
   delta:XYZ;
+  quick?:boolean;
 };
 export type Route = "牙盘" | "飞轮" | "导轮" | "张力轮";
 export interface Build {
@@ -29,7 +30,7 @@ export interface Build {
 
 export function grouping(id:string, wheel?:string, role?:string) {
   if(wheel) {
-    if(role==="mount")return "";
+    if(role==="mount")return wheel+"Rim";
     const kind=role==="body"?"Rim":role==="tyre"||role==="cap"?"Tyre":"Axle";
     return wheel+kind;
   }
@@ -72,7 +73,7 @@ export function catalogue(available:ReadonlySet<string>, config:Record<string,st
   function add(id:string,title:string,tool:Tool,price:number,requires:string,delta:XYZ,remove?:Tool){
     if(!available.has(id))return;
     jobs.push({id,title,section,install:tool,remove:remove??(tool===torque?hex:tool),
-      price,requires:requires.split(" ").filter(k=>available.has(k)),delta});
+      price,quick:!!qr&&id.endsWith("Axle"),requires:requires.split(" ").filter(k=>available.has(k)),delta});
   }
   const up:XYZ=[-.095,.19,0],side:XYZ=[0,0,.25];
   add("bearing","碗组",hand,85,"",up);
