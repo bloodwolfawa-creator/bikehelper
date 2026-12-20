@@ -71,7 +71,7 @@ async function beat(){
 }
 const flag=process.argv[2];
 try{
-  await p.goto(file+"?test");await ready();
+  await p.goto(file+"?test");await ready();await click("试骑");
   if(!flag||flag==="--parts"){
     await click("配车");await click("快拆 QR");
     await p.getByRole("alert").filter({hasText:"硬尾快拆后叉"}).waitFor();
@@ -121,8 +121,7 @@ try{
     await click("12 速");await wait(()=>window.lab?.history.length&&lab.gear.options.length===12);
     await click("机械碟刹");await wait(()=>window.lab?.history.length&&lab.body.selection["slot.brakes"].startsWith("mechanical"));
     await click("升降座管");await wait(()=>window.lab?.history.length&&lab.body.selection["slot.seatpost"].includes("dropper"));
-    await zone("车尾");await click("座管货架");await p.getByText(/需要直座管/).waitFor();
-    await click("关闭提示");
+    await zone("车尾");await click("座管货架");assert.equal((await state()).options.parts.rack,"beam");
     await click("去试骑");await start();
     await click("回到起点");await click("开始试骑");
     await click("前 36T");await wait(()=>lab.gear.ring===26&&!lab.shifting);
@@ -141,8 +140,15 @@ try{
     await bike("长途旅行车");
     const tour=await state();assert.equal(tour.parts,11);
     await click("配车");await click("车尾挂点");await shot("16-tour");
-    await click("卸下后货架");await p.getByText(/先取下货架/).waitFor();await click("关闭提示");
+    await click("卸下后货架");await p.getByText(/连同架上行李一起卸下/).waitFor();await click("取消");
     assert.deepEqual(await state(),tour);
+    await click("工具尾包");const withTail=await state();assert.equal(withTail.options.parts.saddle,"mini");
+    await click("卸下后货架");await click("确认更换");
+    const unloaded=await state();
+    for(const k of ["rack","deck","left","right"])assert(!unloaded.options.parts[k]);
+    for(const k of ["saddle","tail"])assert.equal(unloaded.options.parts[k],withTail.options.parts[k]);
+    await click("撤销配车");assert.deepEqual(await state(),withTail);
+    await click("撤销配车");assert.deepEqual(await state(),tour);
     await set("左侧驮包载重",6);const bias=await state();assert(bias.z<tour.z&&bias.rear>tour.rear);
     await click("撤销配车");assert.deepEqual(await state(),tour);
     await set("左侧驮包载重",6);await click("看载重");await shot("17-loading");
@@ -198,10 +204,10 @@ try{
     console.log("same-frame named garage builds and reload passed");
   }
   if(!flag||flag==="--rides"){
-    await bike("计时公路车");
+    await click("试骑");await bike("计时公路车");
     assert(await p.evaluate(()=>lab.config.fit.extension==="aero"&&!lab.metrics.armGap));
     const aero=await state();await shot("21-aero");
-    await click("配车");await zone("车把");await click("防水横包");await p.getByText(/已装休息把/).waitFor();
+    await click("配车");await zone("车把");await click("防水横包");assert.equal((await state()).options.parts.front,"roll");assert.equal((await state()).options.parts.extension,"aero");
     await click("原握位");await click("去试骑");const base=await state();assert(base.drag>aero.drag);
     await click("配车");await zone("车把");await click("握休息把");
     await click("去试骑");await choose("观察视角","第一视角");await settle();await shot("21-bars");
@@ -213,7 +219,7 @@ try{
     await click("握休息把");assert(await p.evaluate(()=>lab.config.fit.pose==="seated"&&lab.config.fit.extension==="aero"));
     await click("试骑");
     await bike("砾石公路车");await click("配车");await zone("车架");
-    await click("半框包");await p.getByText(/半框包需要/).waitFor();
+    await click("半框包");assert.equal((await state()).options.parts.triangle,"half");
     await part("下管水壶","500 ml");await click("半框包");await shot("22-gravel");
     await click("去试骑");await start();await shot("22-trail");
     assert(await p.evaluate(()=>Math.abs(lab.f.x+lab.f.rearAngle*lab.s.tyreRadius)<1e-6&&
@@ -222,11 +228,11 @@ try{
     assert(await button("轻一挡").isDisabled()&&await button("重一挡").isDisabled());
     await start();await shot("23-street");
     await bike("软尾山地车");await click("配车");await zone("车尾");
-    await click("双层货架");await p.getByText(/固定后叉挂点/).waitFor();
+    await click("双层货架");assert.equal((await state()).options.parts.rack,"rails");
     await click("座管货架");await click("架顶包");await click("长条尾灯");
     await zone("车架");await part("前挡泥板","短挡泥板");await part("后挡泥板","短挡泥板");
     await click("前角包");await click("补给包");await part("下管水壶","500 ml");
-    await zone("车把");await click("左侧");await click("副把角");await p.getByText(/同一个把端/).waitFor();
+    await zone("车把");await click("左侧");await click("副把角");assert.equal((await state()).options.parts.mirror,"left");assert.equal((await state()).options.parts.extension,"horn");
     await click("双透镜灯");await click("黄铜铃");await click("前置方包");
     await click("去试骑");await click("连续减速带");await set("凸起高度",83);
     await click("开始试骑");await wait(()=>lab.f.x>7);await click("暂停");
@@ -242,7 +248,7 @@ try{
     console.log("aero reach, accessory dependencies, single speed, expanded tyres, bumpy replay and loaded brake passed");
   }
   assert.deepEqual(errors,[]);
-  console.log("5.6 standalone build passed",flag||"full fleet");
+  console.log("5.7 standalone build passed",flag||"full fleet");
 }catch(e){
   console.log((await p.locator("body").innerText()).slice(0,525),errors.slice(0,2));
   await shot("fleet-failed");throw e;

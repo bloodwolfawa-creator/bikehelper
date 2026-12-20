@@ -8,7 +8,11 @@ import {riderCentre,type RiderFit} from "../rider/fit";
 import {catalogue,measure,normalize,type Loadout} from "./catalog";
 
 export const families=["软尾山地车","硬尾山地车","公路车","砾石公路车","城市通勤车","长途旅行车","计时公路车","单速街车"] as const;
-export type Family=typeof families[number];
+export const free="自由组车";
+export const platforms=["软尾山地车","硬尾山地车","公路车"] as const;
+export type Platform=typeof platforms[number];
+type Recipe=typeof families[number];
+export type Family=Recipe|typeof free;
 export type Plan={family:Family;slots:Slots;kit:Loadout};
 type Spec={note:string;slots:Slots;kit?:Partial<Loadout>;fit?:Partial<RiderFit>;start?:Partial<Setup>};
 export const quick="wheelset_275_qr_tube",tube="wheelset_29_boost_ta_tube",sealed="wheelset_29_boost_ta_tubeless";
@@ -16,7 +20,7 @@ export const air="air_suspension_120mm_boost",coil="coil_fork_100mm",rigid="rigi
 export const one="crankset_1x_32t_narrow_wide",double="crankset_2x_36_26t",single="single_speed_kit";
 export const wide="cassette_12s_10_51t_rd",cable="mechanical_disc_single_piston";
 export const soft="full_sus_horst_29";
-export const presets:Record<Family,Spec>={
+export const presets:Record<Recipe,Spec>={
   软尾山地车:{note:"四连杆后悬架，试一段连续起伏。",slots:{...defaultSelection,"slot.rear_frame":soft}},
   硬尾山地车:{note:"单盘广域飞轮，搭配气压前叉。",slots:{...defaultSelection}},
   公路车:{note:"弯把、双盘与 700C 轮组。",slots:{...roadSelection}},
@@ -52,31 +56,48 @@ export const presets:Record<Family,Spec>={
     kit:{parts:{saddle:"mini",bell:"alloy"},color:"slate"},fit:{stem:57,rise:7},start:{route:"plain",start:16,power:145},
   },
 };
-export const baseType=(s:Slots):Family=>isRoad(s)?"公路车":s["slot.rear_frame"]===soft?"软尾山地车":"硬尾山地车";
+export const baseType=(s:Slots):Platform=>isRoad(s)?"公路车":s["slot.rear_frame"]===soft?"软尾山地车":"硬尾山地车";
 export function factory(family:Family):Plan{
-  const {slots,kit}=presets[family];
+  const {slots,kit}=presets[family===free?"硬尾山地车":family];
   return {family,slots:{...slots},kit:normalize(slots,kit)};
 }
 export const signature=(s:Slots)=>JSON.stringify(Object.entries(s).sort(([a],[b])=>a.localeCompare(b)));
 const last="fitting/active",store=(f:Family)=>"fitting/"+f;
-export function recall(f:Family){
+export const recipe=(plan:Plan)=>presets[plan.family===free?baseType(plan.slots):plan.family];
+const known=(f:unknown):f is Family=>f===free||families.some(name=>name===f);
+export function storedPlan(f:Family):Plan|undefined{
   const record=readComponent(store(f)) as Plan|undefined;
-  if(!record||record.family!==f||!record.slots||typeof record.slots!=="object")return factory(f);
+  if(!record||record.family!==f||!record.slots||typeof record.slots!=="object")return;
   const slots=garageSelection(record.slots);
-  if(!slots||baseType(slots)!==baseType(presets[f].slots))return factory(f);
+  if(!slots||f!==free&&baseType(slots)!==baseType(presets[f].slots))return;
   return {family:f,slots,kit:normalize(slots,record.kit)};
+}
+export const recall=(f:Family):Plan=>storedPlan(f)??factory(f);
+// Copy the whole kit, including sliders and per-piece colour. Switching a
+// frame never loads a factory loadout or writes over another preset's slot.
+export function reframe(plan:Plan,platform:Platform):Plan{
+  const old=baseType(plan.slots);
+  let slots={...plan.slots};
+  if(old!==platform){
+    if(platform==="公路车"||old==="公路车")slots={...presets[platform].slots};
+    else{
+      slots["slot.rear_frame"]=presets[platform].slots["slot.rear_frame"];
+      if(platform==="软尾山地车"&&slots["slot.wheelset"]===quick)slots["slot.wheelset"]=tube;
+    }
+  }
+  return {family:free,slots,kit:normalize(slots,plan.kit)};
 }
 function recent(){
   const a=readComponent(last) as {family?:Family;origin?:string}|undefined;
   const garage=loadGarage(),saved=garage.bikes.find(b=>b.id===garage.activeBikeId);
-  if(!a?.family||!families.includes(a.family)||a.origin!==(saved?signature(saved.slotSelection):"")||
+  if(!a?.family||!known(a.family)||a.origin!==(saved?signature(saved.slotSelection):"")||
     !readComponent(store(a.family)))return saved?.fitting?namedBuild(saved):undefined;
   return recall(a.family);
 }
 export function resumeBuild(){return recent()?.slots}
 export function forSelection(slots:Slots):Plan{
   const current=recent();
-  const best=current&&baseType(current.slots)===baseType(slots)?current:recall(baseType(slots));
+  const best=current&&(current.family===free||baseType(current.slots)===baseType(slots))?current:recall(baseType(slots));
   return {...best,slots,kit:normalize(slots,best.kit)};
 }
 export function remember(plan:Plan){
@@ -87,8 +108,8 @@ export function remember(plan:Plan){
 export function namedBuild(bike:BikeProfile):Plan|undefined{
   const slots=garageSelection(bike.slotSelection);
   if(!slots)return;
-  const family=families.find(f=>f===bike.fitting?.family);
-  if(family&&baseType(presets[family].slots)===baseType(slots)){
+  const family=bike.fitting?.family;
+  if(known(family)&&(family===free||baseType(presets[family].slots)===baseType(slots))){
     return {family,slots,kit:normalize(slots,bike.fitting?.kit)};
   }
   return {family:baseType(slots),slots,kit:normalize(slots)};
@@ -110,7 +131,7 @@ export function proposal(plan:Plan,key:string,value:string){
   let family=plan.family;
   if(!isRoad(slots)){
     if(key==="slot.wheelset"&&value===quick){
-      if(slots["slot.rear_frame"]===soft){slots["slot.rear_frame"]=defaultSelection["slot.rear_frame"];family="硬尾山地车";changes.push("硬尾快拆后叉")}
+      if(slots["slot.rear_frame"]===soft){slots["slot.rear_frame"]=defaultSelection["slot.rear_frame"];if(family!==free)family="硬尾山地车";changes.push("硬尾快拆后叉")}
       if(slots["slot.fork"]===air){slots["slot.fork"]=coil;changes.push("快拆弹簧叉")}
     }
     if(key==="slot.fork"&&value===air&&slots["slot.wheelset"]===quick){slots["slot.wheelset"]=tube;changes.push("29 英寸桶轴轮组与后叉端")}
@@ -134,7 +155,7 @@ export function bareMass(s:Slots){
     +(s["slot.brakes"]===cable?.09:0);
 }
 export function equip(s:Setup,fit:RiderFit,plan?:Plan){
-  const kit=plan?.kit,addon=kit&&measure(kit);
+  const kit=plan?.kit,addon=kit&&measure(kit,plan?.slots["slot.rear_frame"]===soft);
   fit.extension=kit?.gripping&&fit.pose==="seated"?kit.parts.extension:undefined;
   fit.barWidth=s.bar;
   if(!addon||!plan)return;

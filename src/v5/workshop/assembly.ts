@@ -28,6 +28,18 @@ export interface Build {
   checks?:Record<string,0|1>;
 }
 
+// Snapshot passed into the garage. Until the user completes the work
+// and hands it back, neither the inventory nor the budget has changed.
+export type BenchVisit={
+  signature:string;mode:Mode;build:Build;history:Build[];teaching:boolean;hint:boolean;
+  close:boolean;filter:string;answer?:number;miss:boolean;fine:boolean;
+  next?:Build;direction?:"remove"|"install";
+};
+export function receiveParts(visit:BenchVisit,accepted:boolean,mistakes:number):BenchVisit{
+  if(!accepted||!visit.next)return visit;
+  return {...visit,build:{...visit.next,errors:visit.next.errors+mistakes},
+    history:[...visit.history.slice(-49),visit.build],answer:undefined,miss:false,fine:false,next:undefined};
+}
 export function grouping(id:string, wheel?:string, role?:string) {
   if(wheel) {
     if(role==="mount")return wheel+"Rim";

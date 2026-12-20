@@ -82,5 +82,5 @@ export function saveBench(id:string,slots:Slots,p?:L2Params,prev?:L2Params){
     data.violation=r.violation;
     data.lockedPreload=r.lockedPreload;
   }
-  saveComponent(component(id,slots),data);
+  return saveComponent(component(id,slots),data);
 }

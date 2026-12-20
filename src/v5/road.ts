@@ -127,7 +127,7 @@ export class Road {
     if(key!==this.state){
       this.state=key;
       this.sky.update(light,f.x,this.landscape==="cape");
-      this.ribbon.update(s,f.x,light);
+      this.ribbon.update(s,f.x,light,this.landscape);
       this.verge.update(s,f.x,light,this.landscape);
       const amber=light==="amber",cloud=light==="cloud";
       this.lamps.forEach((lamp,i)=>{

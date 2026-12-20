@@ -33,6 +33,21 @@ try {
     }
   }
   console.log(contacts,"forearm contacts over both pads and two cockpit setups passed");
+  let lifted=0;
+  for(const road of [true,false])for(const height of [145,175,205])for(const saddle of [675,710,830])for(let i=0;i<48;i++){
+    const fit={...defaultFit,height,saddle};
+    const pose=skeleton(fit,road,i*Math.PI/24,undefined,undefined,true);
+    const previous=skeleton(fit,road,i*Math.PI/24);
+    near(pose.metrics.legGap,previous.metrics.legGap);
+    for(const [j,leg] of pose.sides.entries()){
+      near(leg.knee.distanceTo(leg.hip),mm(fit.thigh*10));
+      near(leg.knee.distanceTo(leg.ankle),mm(fit.shank*10));
+      near(leg.foot.distanceTo(leg.pedal),leg.legGap);
+      near(leg.pedal.distanceTo(previous.sides[j].foot),0);
+      if(leg.legGap>mm(1))lifted++;
+    }
+  }
+  assert(lifted>0);console.log("Measured seat reach, rigid limb lengths, independent pedal path and",lifted,"separations passed");
   const {RiderRig}=await load("v5/rider/Rig");
   const scene=new Scene(),rig=new RiderRig(scene);
   let frames=0;

@@ -1,7 +1,7 @@
 import {Detail,type XYZ,ink,rubber,gun,alloy,tape,sides,orange} from "./hardware";
 
 // Carrier datum is the centre of the rack deck, Y up, +Z drive side.
-export function carrier(p:Detail,beam:boolean,height:number,post:XYZ,qr:boolean){
+export function carrier(p:Detail,beam:boolean,height:number,post:XYZ,qr:boolean,swing=0){
   for(const k of sides){
     const z=.157*k;
     p.line(ink,.017,[-.47,0,0],[-.464,0,z*.885],[-.413,0,z],[.29,0,z],[.333,0,z*.86],[.336,0,0]);
@@ -12,14 +12,25 @@ export function carrier(p:Detail,beam:boolean,height:number,post:XYZ,qr:boolean)
       p.lug([post[0],post[1],.042*k],k);
       continue;
     }
-    const foot:XYZ=[.01,-height+.061,(qr?.186:.204)*k];
+    const foot:XYZ=[swing+(swing?0:.01),-height+(swing?0:.061),(qr?.186:.204)*k];
     p.pin(ink,.018,foot,[-.398,-.033,z]);
     p.pin(ink,.019,foot,[.207,-.029,z]);
     p.line(ink,.014,[-.408,-.015,z],[-.418,-.48,z*1.18],[-.364,-.563,z*1.18],[.10,-.563,z*1.18]);
     p.pin(gun,.015,[-.422,-.135,z],[.23,-.135,z]);
     p.lug(foot,k);p.lug([-.417,-.137,z],k);
-    p.pin(gun,.012,[.238,-.017,z],[post[0],post[1],.062*k]);
-    p.lug([post[0],post[1],.054*k],k);
+    if(swing){
+      // Both tie points are on the moving part of the Horst linkage.
+      // Never bridge a suspension pivot with a rigid stay.
+      const clamp:XYZ=[swing+.242,-height+.094,.167*k];
+      p.pin(alloy,.024,foot,[swing,-height,.148*k]);
+      p.pin(ink,.018,[.255,-.034,z],clamp);
+      p.pin(gun,.016,foot,clamp);
+      p.round(gun,clamp,[.086,.051,.065],.012,.49);
+      p.lug(clamp,k);
+    }else{
+      p.pin(gun,.012,[.238,-.017,z],[post[0],post[1],.062*k]);
+      p.lug([post[0],post[1],.054*k],k);
+    }
   }
   if(beam)p.ring(gun,post,.064,.018,"y");
   for(let j=0;j<5;j++)p.pin(gun,.014,[-.35+.144*j,-.006,-.155],[-.35+.144*j,-.006,.155]);
@@ -82,7 +93,12 @@ export function seatBag(p:Detail,long:boolean,color:string,fill:number,suspended
   if(suspended){
     // A wide, shallow roll tucked between the rails and the rising rear
     // tyre. Keep its underside and lamp clear even at the lowest saddle.
-    const depth=.195+fill*.023;
+    const depth=(long?.277:.195)+fill*.023;
+    if(long){
+      p.round(color,[-.407,-.06,0],[.243,.1,depth+.011],.039,.03);
+      p.round(ink,[-.507,-.055,0],[.068,.107,depth+.021],.021);
+      p.round(ink,[-.38,-.061,0],[.035,.111,depth+.021],.013);
+    }
     p.round(color,[-.166,-.067,0],[.264,.085,depth],.032,.029);
     p.round(ink,[-.285,-.067,0],[.049,.094,depth+.012],.016);
     for(const k of sides){
@@ -104,7 +120,13 @@ export function seatBag(p:Detail,long:boolean,color:string,fill:number,suspended
   }
   p.round(ink,[-w-.014,-h*.5-.015,0],[.077,h,.028+d],.032,-.119);
 }
-export function handleBag(p:Detail,roll:boolean,color:string,fill:number,wide:boolean){
+export function handleBag(p:Detail,roll:boolean,color:string,fill:number,wide:boolean,offset=false){
+  if(offset){
+    for(const k of sides){
+      p.ring(gun,[0,.047,k*.264],.044,.011);
+      p.line(gun,.017,[0,.05,k*.264],[.095,.022,k*.264],[.159,-.147,k*.152]);
+    }
+  }
   const d=roll?(wide?.786:.552):.494,h=.283+fill*.077;
   const x=.206;
   if(roll){
@@ -120,8 +142,8 @@ export function handleBag(p:Detail,roll:boolean,color:string,fill:number,wide:bo
     p.round(tape,[.378,-.203,0],[.012,.039,d*.74],.005);
   }
   for(const k of sides){
-    p.ring(ink,[0,0,.139*k],.043,.015);
-    p.pin(gun,.022,[0,0,.139*k],[.129,-.102,.16*k]);
+    if(!offset){p.ring(ink,[0,0,.139*k],.043,.015);
+      p.pin(gun,.022,[0,0,.139*k],[.129,-.102,.16*k])}
     p.round(ink,[.352,-.135,.16*k],[.044,.076,.054],.011);
   }
 }

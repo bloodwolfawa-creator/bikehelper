@@ -17,8 +17,12 @@ try{
   const {applySuspension,restoreSuspension}=await load("v5/suspension/articulation");
   const {Equipment,extraKey}=await load("v5/equipment/Equipment");
   const {families,factory,presets,sealed,quick,coil}=await load("v5/equipment/plans");
-  const {catalogue,mounted,mounts,normalize,capacity,load:pack}=await load("v5/equipment/catalog");
+  const {catalogue,mounted,mounts,normalize,capacity,travel,slide,load:pack}=await load("v5/equipment/catalog");
   const fixture=[
+    {rack:"rails",deck:"basket",saddle:"roll",left:"large",right:"large",tail:"wide",front:"basket",extension:"aero",
+      forkLeft:"dry",forkRight:"large",rearGuard:"arc",frontGuard:"arc",triangle:"half",top:"long",bottle:"large",reserve:"large",stand:"leg"},
+    {forkLeft:"large",forkRight:"half",rack:"rails",deck:"trunk",saddle:"mini",front:"roll",extension:"aero",tail:"wide",mirror:"right"},
+    {forkLeft:"half",forkRight:"dry",rack:"beam",saddle:"roll",front:"box",extension:"aero",head:"beam",tail:"post",rearGuard:"arc"},
     {rack:"rails",deck:"basket",left:"large",right:"large",tail:"wide",triangle:"wedge",top:"long",
       bottle:"large",reserve:"large",frontGuard:"arc",rearGuard:"arc",stand:"leg",extension:"horn",front:"box",head:"twin",bell:"brass"},
     {rack:"rails",deck:"trunk",left:"small",right:"small",tail:"post",triangle:"half",top:"zip",
@@ -63,8 +67,9 @@ try{
     try{
       const plan=planBike({...head.frame,progress:0,level:"assembly",selectedId:null,camera:"auto",
         safeArea:{x:0,y:0,width:1200,height:750},occlusions:[]},body,"");
-      for(const parts of [kit.parts,...fixture]){
+      for(const parts of [kit.parts,...fixture])for(const end of [0,1,2]){
         let test=normalize(slots,{parts});
+        if(end)for(const k of mounted(test))if(travel[k])test=slide(test,k,travel[k][end]);
         for(const k of mounted(test))test=pack(test,k,capacity(test,k));
         gear.sync({family,slots,kit:test});
         assert.equal(bike.additional.size,mounted(test).length);
@@ -104,7 +109,7 @@ try{
               // The rear mudguard occupies the first 15.6 mm above the
               // tread in this model. Keep the bags and lights above it.
               const guard=side==="rear"&&test.parts.rearGuard&&["gear.tail","gear.saddle"].includes(id);
-              if(gap<(guard?16:-.05))problems.push([family,tag,side,cfg.saddle,cfg.stem,gap.toFixed(1)]);
+              if(gap<(guard?16:-.05))problems.push([family,tag,side,end,cfg.saddle,cfg.stem,gap.toFixed(1)]);
             }
             count++;
           }

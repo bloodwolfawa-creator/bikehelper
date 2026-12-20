@@ -19,6 +19,7 @@ import { applyFit,type Plan } from "./equipment/plans";
 
 export const views=["侧面","跟随","第一视角","前叉","后轮","链路","后胆"] as const;
 export type Lens=typeof views[number]|"自由";
+export type SeatView={fit:RiderFit;turns:number;measuring:boolean;lean:number;yaw:number;pitch:number;zoom:number;x:number;y:number};
 export interface Config {s:Setup;fit:RiderFit;design:Design;tune:RideTune;plan?:Plan}
 type RecordPoint={frame:Frame;restore:()=>void;input:Setup;fit:RiderFit;design:Design};
 const vec=new Vector3(),pitch=new Matrix4();
@@ -30,8 +31,12 @@ export class TestBike extends Bike {
   equipment?:Equipment;
   fitting=false;
   otherSide=false;
+  seatCheck=false;
+  currentLegGap=0;
+  stackPlay=0;
   onMount?:(id:string)=>void;
   onPlace?:(world:Map<string,Matrix4>)=>void;
+  private fittedWorld?:Map<string,Matrix4>;
   metrics?:ReturnType<RiderRig["update"]>;
   sound=new Sound();
   f:Frame;
@@ -99,7 +104,47 @@ export class TestBike extends Bike {
       else if(/crank|chain|pedal/.test(id))this.viewAt("链路");
     }
   }
-  override render(){if(this.shop&&this.body)applyWorkshop(this);super.render()}
+  protected override floorAt(x:number,z:number){
+    if(!this.road||this.fitting||this.shop)return .065;
+    const x0=x-REAR_X,away=Math.max(0,Math.abs(x0)-4);
+    const ground=(x0-Math.sign(x0)*(away-3.7*(1-Math.exp(-away/3.7))))*Math.tan(slope(this.s));
+    // Use the upper envelope while travelling. Following each stone at the
+    // camera point would make a stationary observer bounce at road speed.
+    const relief=this.s.route==="bumps"?this.s.bump/1000:this.s.route==="gravel"?.020*this.s.bump/55:0;
+    const shoulder=clamp((Math.abs(z)/scale-1.94)*.48,0,.18);
+    return Math.max(0,ground)+Math.max(relief,shoulder)*scale+.105;
+  }
+  workDisplay?:()=>void;
+  private seatView?:SeatView;
+  // Draw the mounted bike under the tools. Previewing a height or moving
+  // the pedals never writes a trial sample, profile or drivetrain phase.
+  showSeat(view:SeatView){
+    if(!this.motion||!this.body)return;
+    const {motion,metrics,fitting}=this,stored=motion.roadFrame;
+    const restore=view.turns?this.body.drive.checkpoint():undefined;
+    this.seatView=view;this.fitting=true;
+    try{
+      motion.roadFrame={seconds:view.turns,crankSeconds:view.turns,
+        frontAngle:this.f.frontAngle,rearAngle:this.f.rearAngle-view.turns*Math.PI*2*this.s.ring/this.s.cog};
+      this.draw();
+      return this.fittedWorld;
+    }finally{
+      this.fitting=fitting;this.seatView=undefined;this.metrics=metrics;
+      motion.roadFrame=stored;restore?.();
+    }
+  }
+  override render(){
+    if(this.workDisplay&&!this.seatView){this.workDisplay();return}
+    if(this.body&&this.frame.camera==="manual")this.constrainView();
+    if(this.shop&&this.body)applyWorkshop(this);
+    super.render();
+    // Orbit and pinch only repaint the camera. Project after its final pose
+    // on every paint, without advancing the drivetrain to move a label.
+    if(this.onPlace&&this.fittedWorld){
+      this.camera.updateMatrixWorld();
+      this.onPlace(this.fittedWorld);
+    }
+  }
   configure(){
     const b=this.body!;
     this.equipment?.sync(this.config.plan);
@@ -255,6 +300,15 @@ export class TestBike extends Bike {
     this.lens=lens;
     this.draw();this.publish();
   }
+  // A stand test is manually driven. It never advances the road clock,
+  // adds a recording sample or changes the rider's saved input.
+  probe(seconds:number,turns:number,spin:number,pull:number,compress:number,rear=this.f.rear,frontPull=0){
+    const f=this.f;
+    f.rearAngle-=spin;f.rearPull=pull;f.frontPull=frontPull;
+    f.front=this.s.rigid?0:clamp(compress,0,60);
+    f.rear=this.s.soft?clamp(rear,0,120):0;
+    this.paintFrame(seconds,turns);
+  }
   private paintFrame(seconds:number,turns:number){
     const f=this.f,m=this.motion!;
     m.roadFrame={seconds,crankSeconds:turns,frontAngle:f.frontAngle,rearAngle:f.rearAngle};
@@ -283,24 +337,52 @@ export class TestBike extends Bike {
     pitch.setPosition(REAR_X-r*Math.sin(angle)-rx*Math.cos(a)+ry*Math.sin(a),
       r*Math.cos(angle)-rx*Math.sin(a)-ry*Math.cos(a),0);
     for(const m of world.values())m.premultiply(pitch);
+    if(this.stackPlay)for(const [key,matrix] of world)if(key.startsWith("cassette"))matrix.elements[14]+=this.stackPlay;
     this.rig!.paint=finishSchemes.find(p=>p.id===this.paint.current.frame)!.frame;
-    this.metrics=this.rig!.update(world,b,this.config.fit,visible);
-    this.equipment?.place(world,this.config.fit,f);
+    const fit=this.seatView?.fit??(this.seatCheck?{...this.config.fit,pose:"seated" as const,visible:true,joints:true}:this.config.fit);
+    const check=this.seatCheck||!!this.seatView?.fit.visible;
+    this.metrics=this.rig!.update(world,b,fit,visible,check);
+    if(check)this.currentLegGap=this.metrics.legGap;
+    this.equipment?.place(world,fit,f);
     this.computer?.update(world.get("handlebar_grips"),f,this.lens==="第一视角"||this.lens==="自由");
     this.road!.studio(this.fitting);
     if(!this.fitting)this.road!.update(s,f,this.forces,horizontal/scale,this.ghost,this.ghostRadius);
     this.frameCamera();
-    if(this.onPlace){this.camera.updateMatrixWorld();this.onPlace(world)}
+    this.fittedWorld=this.fitting?world:undefined;
   };
   private frameCamera(){
     const {camera:c,lens:l,target:t,metrics}=this;
     this.wideRide=l==="侧面"||l==="跟随"||l==="第一视角";
+    if(this.fitting&&this.seatView){
+      const {fit,measuring,lean,yaw,pitch,zoom,x,y}=this.seatView,whole=fit.visible;
+      if(!whole)this.rig!.hide();
+      const headroom=Math.max(0,fit.height-175)*.019+Math.max(0,fit.saddle-790)*.0024;
+      t.set(whole?-.18:-.62,whole?2.01+headroom/2:measuring?1.72:2.10,0);
+      c.fov=31;
+      const extent=(whole?Math.max(5.15+headroom,5.48/c.aspect):measuring?
+        Math.max(3.02,2.22/c.aspect):Math.max(2.01,1.84/c.aspect))/zoom;
+      const azimuth=yaw-.28+lean,altitude=.13+pitch;
+      const view=vec.set(Math.sin(azimuth),Math.sin(altitude),Math.cos(azimuth)).normalize();
+      const right=new Vector3(0,1,0).cross(view).normalize();
+      const up=new Vector3().crossVectors(view,right);
+      t.addScaledVector(right,-x*extent/this.canvas.clientHeight).addScaledVector(up,y*extent/this.canvas.clientHeight);
+      c.position.copy(view).multiplyScalar(extent/(2*Math.tan(c.fov*Math.PI/360))).add(t);
+      c.updateProjectionMatrix();c.lookAt(t);return;
+    }
+    if(this.fitting&&this.seatCheck){
+      t.set(-.094,2.13,0);
+      c.fov=31;
+      const space=Math.max(6/c.aspect,5.75+Math.max(0,this.config.fit.height-175)*.023);
+      vec.set(-.22,.10,this.otherSide?-1:1);
+      c.position.copy(vec.setLength(space/(2*Math.tan(c.fov*Math.PI/360)))).add(t);
+      c.updateProjectionMatrix();c.lookAt(t);return;
+    }
     if(this.fitting){
       this.rig!.hide();
       if(l==="自由")return;
       t.set(-.094,1.289,0);
       c.fov=31;
-      const dist=Math.max(5.32/c.aspect,3.654)/(2*Math.tan(c.fov*Math.PI/360));
+      const dist=Math.max(5.6/c.aspect,4.04)/(2*Math.tan(c.fov*Math.PI/360));
       vec.set(-.336,.175,this.otherSide?-1:1);
       c.position.copy(vec.setLength(dist)).add(t);c.updateProjectionMatrix();c.lookAt(t);
       return;

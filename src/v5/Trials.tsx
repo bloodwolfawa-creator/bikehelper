@@ -20,7 +20,7 @@ function graph(a:Frame[],b:Frame[],key:"v"|"rear"|"front"|"x",i:number){
 }
 export function Comparison({b,original,apply}:{b:TestBike;original?:Setup;apply:(mod:Setup)=>void}){
   const [a]=useState(()=>structuredClone(b.s));
-  const [mod,change]=useState<Setup>(()=>original?structuredClone(original):({...a,mass:a.mass-1,rim:60,pressure:a.road?5.6:1.45,
+  const [mod,change]=useState<Setup>(()=>original?structuredClone(original):({...a,mass:a.mass-1,rim:60,pressure:a.road?5.6:1.45,frontPressure:a.frontPressure||0,
     rearDamper:{...a.rearDamper,rebound:90}}));
   const [course,route]=useState(a.route);
   const [index,set]=useState(0),[play,toggle]=useState(false);
@@ -82,7 +82,9 @@ export function Comparison({b,original,apply}:{b:TestBike;original?:Setup;apply:
     <Range label="整车质量" min={6} max={Math.max(40,Math.ceil(a.mass)+1)} step={.1} value={mod.mass} unit="kg" set={mass=>adjust({mass})}/>
     <Range label="轮圈框高" min={20} max={80} value={mod.rim} unit="mm" set={rim=>adjust({rim})}/>
     <Range label="胎宽" min={23} max={70} value={mod.width} unit="mm" set={width=>adjust({width,tyreRadius:a.tyreRadius+(width-a.width)*.001})}/>
-    <Range label="胎压" min={.8} max={8} step={.05} value={mod.pressure} unit="bar" set={pressure=>adjust({pressure})}/>
+    <button aria-pressed={!!mod.frontPressure} onClick={()=>adjust({frontPressure:mod.frontPressure?0:mod.pressure})}>分开调压</button>
+    {!!mod.frontPressure&&<Range label="前胎压" min={.8} max={8} step={.05} value={mod.frontPressure} unit="bar" set={frontPressure=>adjust({frontPressure})}/>}
+    <Range label={mod.frontPressure?"后胎压":"胎压"} min={.8} max={8} step={.05} value={mod.pressure} unit="bar" set={pressure=>adjust({pressure})}/>
     {a.soft&&<Range label="后胆回弹" value={mod.rearDamper.rebound} set={rebound=>adjust({rearDamper:{...mod.rearDamper,rebound}})}/>}
     <button className="v5-jump" onClick={()=>apply(mod)}>采用 B 的胎压{a.soft?"与回弹":""}试骑</button>
     <p className="v5-note">质量、框高和胎宽仅做模拟对照。采用后按本车胎压范围带回，保留原轮组与试骑路段。</p></>}

@@ -50,7 +50,8 @@ export function stemOffset(f:RiderFit){
 }
 export function grip(f:RiderFit,road:boolean,side:number,width=f.barWidth??400){
   if(f.extension==="aero")return new V(.89+aeroPad.handX,HEAD[1]+.19+aeroPad.handY,side*aeroPad.handZ);
-  if(f.extension==="horn")return new V(.956,HEAD[1]+.338,side*.72);
+  if(f.extension==="horn")return road?new V(1.036,HEAD[1]+.334,side*(.356+mm((width-400)/2))):
+    new V(.956,HEAD[1]+.338,side*.72);
   const z=side*mm((width-400)/2);
   return !road?new V(.807,HEAD[1]+.239,side*.552):
     f.pose==="drops"?new V(.976,HEAD[1]-.079,z+side*.502):
@@ -71,7 +72,7 @@ function articulation(start:V,end:V,a:number,b:number,normal:V) {
     gap:Math.max(0,d-a-b,Math.abs(a-b)-d)};
 }
 const angle=(a:V,b:V,c:V)=>a.clone().sub(b).angleTo(c.clone().sub(b))/rad;
-export function skeleton(f:RiderFit,road:boolean,phase:number,grips?:V[],leftDrift?:V) {
+export function skeleton(f:RiderFit,road:boolean,phase:number,grips?:V[],leftDrift?:V,checkReach=false) {
   const stand=f.pose==="stand",back=f.pose==="descent",drops=road&&f.pose==="drops";
   const scale=f.height/175;
   const hips=saddlePoint(f).add(new V(.102,.197,0).multiplyScalar(scale));
@@ -132,8 +133,18 @@ export function skeleton(f:RiderFit,road:boolean,phase:number,grips?:V[],leftDri
     const hip=hips.clone().add(new V(0,0,hipWidth*side));
     const shoulder=upper.clone().add(new V(0,0,side*halfShoulder));
     const knee=articulation(hip,ankle,thigh,shank,new V(1,.3,.083*side));
+    // While measuring reach, preserve both bone lengths. A shoe can
+    // part from the pedal. The axle must keep its original orbit.
+    const pedal=s.foot;
+    if(checkReach&&knee.gap>0){
+      const axis=ankle.clone().sub(hip).normalize();
+      const displacement=axis.clone().multiplyScalar(hip.distanceTo(ankle)>thigh+shank?-knee.gap:knee.gap);
+      ankle.add(displacement);
+      s.foot=pedal.clone().add(displacement);
+      knee.point.copy(hip).addScaledVector(axis,thigh*(hip.distanceTo(ankle)<shank&&shank>thigh?-1:1));
+    }
     const elbow=articulation(shoulder,hand,upperArm,forearm,rests?rests[i].clone().sub(shoulder):new V(-1,-.47,.53*side));
-    return {...s,hip,shoulder,knee:knee.point,elbow:elbow.point,legGap:knee.gap,armGap:elbow.gap,
+    return {...s,pedal,hip,shoulder,knee:knee.point,elbow:elbow.point,legGap:knee.gap,armGap:elbow.gap,
       padGap:rests?elbow.point.distanceTo(rests[i]):0};
   });
   // Approximate segment fractions, normalised across both sides. Centre of

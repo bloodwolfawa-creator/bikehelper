@@ -29,6 +29,7 @@ async function exercise(source) {
   const slider = name => page.getByRole("slider", { name, exact: true });
   const click = name => button(name).click();
   async function verify(expectedTitle) {
+    await click("试骑");
     await button("开始试骑").waitFor();
     assert.equal(await page.title(), expectedTitle);
     assert.equal(await button("连续爬坡").getAttribute("aria-pressed"), "true");
@@ -46,6 +47,7 @@ async function exercise(source) {
     await publishPreview(html, old);
     await page.goto(url);
     const title = await page.title();
+    await click("试骑");
     await click("连续爬坡");
     await slider("踩踏功率").fill("315");
     await slider("逆风").fill("13");

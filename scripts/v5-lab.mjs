@@ -24,6 +24,7 @@ try{
  await p.goto(file+"?test");
  await wait(()=>window.lab?.history.length);
  assert(await p.evaluate(()=>window.lab.s.soft));
+ await click("试骑");
  await shot("01-ride");
  await select("沿途风景","海角灯塔");await shot("01-coast");
  await select("沿途风景","雪山湖畔");
@@ -142,7 +143,7 @@ try{
  await shot("08-road");
  const previous=await read();
  await click("结构与调校");
- await button("分解整车").waitFor();await click("试验场");
+ await button("分解整车").waitFor();await click("试骑");
  await wait(()=>window.lab?.s.road&&window.lab?.history.length);
  assert.deepEqual(await read(),previous);
  for(const [width,height] of [[390,844],[320,700],[844,390]]){
@@ -154,6 +155,7 @@ try{
    })),"overflow at "+width);
  }
  await p.goto(file);
+ await p.locator(".gr-dock").waitFor();await click("试骑");
  await button("开始试骑").waitFor();
  assert.equal(await p.getByRole("combobox",{name:"选择车型"}).inputValue(),"公路车");
  await select("选择车型","软尾山地车");await button("开始试骑").waitFor();

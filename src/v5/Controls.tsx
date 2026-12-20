@@ -1,5 +1,5 @@
 import { useEffect,useState } from "react";
-import { Gauge,Pause,Play,RotateCcw,LockKeyhole,UnlockKeyhole } from "lucide-react";
+import { Gauge,Pause,Play,RotateCcw,LockKeyhole,UnlockKeyhole,Wrench } from "lucide-react";
 import {Daylight,fill,Gauges,RouteArt} from "./scenery/Instruments";
 import {measure} from "./equipment/catalog";
 import { routes,clamp,combinedCentre,type Route,type Damper, type Setup } from "./physics";
@@ -43,7 +43,12 @@ export function Track({b}:{b:TestBike}){
       <div className="v5-row">{[100,200,400].map(p=><button key={p} aria-pressed={s.power===p} onClick={()=>set({power:p})}>{p} W</button>)}
         <button aria-pressed={!s.power} onClick={()=>{if(s.power)setPower(s.power);set({power:s.power?0:power})}}>{s.power?"滑行":"恢复踩踏"}</button></div>
     </>}
-    <Range label="胎压" value={s.pressure} min={s.road?2:.8} max={s.road?8:3.8} step={.1} unit="bar" set={pressure=>set({pressure})}/>
+    <div className="v5-row">
+      <button aria-pressed={!s.frontPressure} onClick={()=>set({frontPressure:0})}>前后同压</button>
+      <button aria-pressed={!!s.frontPressure} onClick={()=>set({frontPressure:s.frontPressure||s.pressure})}>分开调压</button>
+    </div>
+    {!!s.frontPressure&&<Range label="前胎压" value={s.frontPressure} min={s.road?2:.8} max={s.road?8:3.8} step={.1} unit="bar" set={frontPressure=>set({frontPressure})}/>}
+    <Range label={s.frontPressure?"后胎压":"胎压"} value={s.pressure} min={s.road?2:.8} max={s.road?8:3.8} step={.1} unit="bar" set={pressure=>set({pressure})}/>
     <Range label="逆风" value={s.wind} min={-30} max={45} unit="km/h" set={wind=>set({wind})}/>
     <Range label="侧风" value={s.sideWind} min={-40} max={40} unit="km/h" set={sideWind=>set({sideWind})}/>
     <div className="v5-title">制动力 <small>按住下方刹把可全力制动</small></div>
@@ -131,7 +136,7 @@ function Brake({b,side}:{b:TestBike;side:"front"|"rear"}){
     onKeyDown={e=>{if(e.key===" "||e.key==="Enter")set(1)}}
     onKeyUp={()=>set(0)} onBlur={()=>{if(b.s[side])set(0)}}>{side==="front"?"前刹":"后刹"}</button>;
 }
-export function Dock({b}:{b:TestBike}){
+export function Dock({b,service}:{b:TestBike;service?:{label:string;open:()=>void}}){
   useEffect(()=>{
     const pause=()=>{if(document.hidden){b.pause();b.publish()}};
     const key=(e:KeyboardEvent)=>{
@@ -144,6 +149,8 @@ export function Dock({b}:{b:TestBike}){
   return <div className="v5-dock">
     <div className="v5-timeline"><span>{b.f.t.toFixed(1)} s</span>
       <input aria-label="试骑回放" type="range" style={fill(b.cursor,0,Math.max(1,b.history.length-1))} min={0} max={Math.max(1,b.history.length-1)} value={clamp(b.cursor,0,b.history.length)} onChange={e=>b.seek(+e.target.value)}/>
+      {service&&<button className="v5-road-tools" onClick={service.open} aria-label={service.label} title={service.label}>
+        <Wrench aria-hidden="true"/>{service.label}</button>}
       <button className="v5-text" disabled={b.history.length<2} onClick={()=>{b.seek(0);b.toggle()}}>回放</button>
       <select aria-label="播放速度" value={b.speed} onChange={e=>{b.speed=+e.target.value;b.publish()}}>{[.1,.25,.5,1].map(v=><option key={v} value={v}>{v}×</option>)}</select>
     </div>

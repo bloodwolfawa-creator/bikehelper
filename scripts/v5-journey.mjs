@@ -137,7 +137,7 @@ async function exercise(id){
  if(phoneCase)await p.setViewportSize(desktop);
 }
 try{
- await p.goto(file+"?test");await wait(()=>window.lab?.history.length);
+ await p.goto(file+"?test");await wait(()=>window.lab?.history.length);await click("试骑");
  await click("开始试骑");await wait(()=>lab.f.x>6);await click("暂停");
  await set("试骑回放",7);
  const initial=await p.evaluate(()=>[lab.f.t,lab.f.x,lab.history.length,lab.cursor,lab.s.power]);

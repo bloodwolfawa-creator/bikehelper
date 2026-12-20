@@ -48,7 +48,7 @@ async function exercise(mode){
         };
       },mode);
     }
-    await p.goto(file+"?test");await ready();
+    await p.goto(file+"?test");await ready();await click("试骑");
     if(mode==="bad-data"){
       await family("长途旅行车");await click("保存试验设置");await click("装车");
       await p.locator(".ws").waitFor();
@@ -73,7 +73,7 @@ async function exercise(mode){
         return touched;
       });
       for(const k of ["fit","ride","workshop"])assert(changed.includes(k));
-      await p.reload();await ready();
+      await p.reload();await ready();await click("试骑");
       assert(await p.evaluate(()=>{
         const k=lab.config.plan.kit;
         return !k.parts.ghost&&!k.parts.deck&&k.cargo.left<=7&&k.cargo.right===0&&lab.s.pressure<4&&
@@ -88,6 +88,18 @@ async function exercise(mode){
       const memory=()=>p.evaluate(()=>[lab.renderer.info.memory.geometries,lab.renderer.info.memory.textures,lab.renderer.info.programs.length]);
       let first;
       for(let i=0;i<5;i++){
+        // Interrupt an animated stand check, then alternate between a
+        // detached assembly, a mounted jig and the regular bike renderer.
+        const before=await ride();
+        await click("车库");await click("本车上架");await click("试座高");
+        await wait(()=>lab.seatCheck);await click("结束本车检查");
+        await p.getByRole("button",{name:/^拆装飞轮/}).click();await settle();
+        await button("操作后指拨").press("ArrowDown");await settle();await click("返回维修车库");
+        await click("检查座高");await click("动手调座高");await settle();
+        await click("返回维修车库");await click("试骑");await ready();await settle();
+        assert.deepEqual(await ride(),before,"a garage visit changed the recording");
+        assert(await p.evaluate(()=>!lab.seatCheck&&!lab.seatView&&!lab.fitting&&lab.renderer.autoClear));
+        assert.equal(await p.locator(".mc-head,.pt-pins,.mc-status").count(),0);
         await click("配车");await click("看载重");
         await p.getByRole("slider",{name:"左侧驮包载重"}).fill(i%2?"4":"6");
         await click("撤销配车");
@@ -116,7 +128,7 @@ async function exercise(mode){
       await click("去试骑");await family("长途旅行车");await family("城市通勤车");
       assert.deepEqual((await ride()).slice(4),city.slice(4));
       if(mode==="snapshot"){
-        await p.reload();await ready();
+        await p.reload();await ready();await click("试骑");
         assert.deepEqual(await ride(),city,"the named build must survive even when automatic edit storage fails");
       }
       await click("开始试骑");await wait(()=>lab.f.t>.3);await click("暂停");

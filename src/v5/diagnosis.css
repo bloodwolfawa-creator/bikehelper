@@ -34,6 +34,8 @@
 .v5-residual b{color:#006f63}
 .v5-residual button{color:#216771;background:#eff7f7}
 .v5-part-action{position:absolute;top:16px;right:16px;flex-direction:column;align-items:stretch;font-size:12px;background:var(--hud);border:1px solid #fff3;padding:7px;border-radius:12px;color:white;max-width:47%}
+.v5-part-action>div:last-child{flex-wrap:wrap}
+.v5-part-action>div:last-child button{white-space:nowrap}
 .v5-part-action b{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-left:5px}
 .v5-part-action button{font-size:12px;color:#fff;background:#254752;border-color:#55737c;padding:5px 8px;flex:auto}
 .v5-part-action button:hover:not(:disabled){color:#10424c}

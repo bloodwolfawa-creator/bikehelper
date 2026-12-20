@@ -289,7 +289,11 @@ function Entry(){
   useEffect(()=>{
     const back=(e:Event)=>{
       const id=(e as CustomEvent).detail;
-      if(typeof id==="string"&&id.startsWith("gear."))attachment.current=id;
+      if(typeof id==="string"&&id.startsWith("tune:")){
+        for(let depth=0;depth<5&&link.active;depth++)link.back();
+      }
+      if(typeof id==="string")attachment.current=id;
+      else attachment.current="tab:车库";
       setLab(true);
     };
     window.addEventListener("bike-lab",back);
@@ -456,22 +460,27 @@ function Entry(){
   }
   // Keep the ride controller and its drive checkpoints alive through a
   // visit to a tuning bench. A new garage bike still mounts a new session.
-  const visited=useRef(false);
   const inLab=lab&&!aid;
-  if(inLab)visited.current=true;
-  const station=visited.current&&<div key="v5" aria-hidden={!inLab}
-    style={inLab?undefined:{position:"fixed",inset:0,visibility:"hidden",pointerEvents:"none",zIndex:-1}}>
-    <Suspense fallback={<p role="status">正在准备试验场…</p>}>
-      <Lab slots={selection} active={inLab} attachment={attachment} structure={bench=>{destination.current=bench;changedBike.current=true;setLab(false)}}/>
-    </Suspense>
-  </div>;
-  if(inLab)return <>{null}{station}</>;
+  function resume(to:string){
+    // A focused part can have both a guide and a sheet below it. Unwind
+    // through MainLink so it restores the saved pose and history entry.
+    for(let depth=0;depth<5&&link.active;depth++)link.back();
+    showFocusSheet(null);destination.current=undefined;
+    attachment.current="tab:"+to;setLab(true);
+  }
+  const station=<Suspense key="v5" fallback={<p role="status">正在准备车库…</p>}>
+    <Lab slots={selection} active={inLab} attachment={attachment} resume={resume}
+      structure={bench=>{destination.current=bench;changedBike.current=true;setLab(false)}}/>
+  </Suspense>;
+  if(inLab)return <div className="v5-shell">{station}</div>;
   const message=problem||scene.message||"";
   const active=live;
   // Keep local form fields and the live guide step mounted when emergency help interrupts a tool.
   const content=aid?<Suspense fallback={<p>正在加载安全急救…</p>}><SafetyHubPanel/></Suspense>:
     <div ref={node=>{if(node&&body.parentElement!==node)node.appendChild(body)}}/>;
-  return <>
+  return <div className="v5-shell">
+    {station}
+    <div className="v5-structured">
     {!live&&createPortal(guide?
       <PilotGuide reverse={false} message={message} open={action=>{
         if(action==="aid")open("aid");
@@ -485,8 +494,8 @@ function Entry(){
         guide={b=>{const bad=link.start(b,1);if(bad)notify(bad.message)}}
         nav={{panel,open,close,content,reason,tune:()=>openDesk({bench:L2SubsystemRegistry.find(d=>d.availableWhen(selection))?.id})}}/>
     </Suspense>
-    {station}
-  </>;
+    </div>
+  </div>;
 }
 // A missing model chunk must not take down the independently cached emergency reader.
 // A fresh document retries the module graph even when the browser remembers an import failure.

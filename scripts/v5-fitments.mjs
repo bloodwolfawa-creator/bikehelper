@@ -73,7 +73,17 @@ try{
   }
   const tour=factory("长途旅行车"),{slots,kit}=tour;
   assert(conflict(slots,kit,"rack",""));
-  assert(conflict(slots,kit,"extension","aero"));
+  assert.equal(conflict(slots,kit,"extension","aero"),"");
+  // Fit controls provide stand-offs and accessory carriers on every frame.
+  for(const family of families){
+    const {slots}=factory(family);
+    for(const q of mounts)for(const item of catalogue[q].choices){
+      const rack=["deck","left","right"].includes(q);
+      const base=rack?install(emptyKit(),"rack","rails"):emptyKit();
+      assert(!conflict(slots,base,q,item.id),family+" "+q+" "+item.id);
+      assert.equal(install(base,q,item.id).parts[q],item.id);
+    }
+  }
   assert(conflict(slots,emptyKit(),"left","large"));
   const heavier=pack(kit,"left",7),loaded=run({...tour,kit:heavier},{route:"hill",sideWind:18});
   const zero=run({...tour,kit:emptyKit()},{route:"hill",sideWind:18});

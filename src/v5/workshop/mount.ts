@@ -3,8 +3,7 @@ import type { Bike } from "../../v4/integration/Bike";
 import { bolts } from "../../v4/integration/plan";
 import { BB, REAR_X, AXLE_Y, CHAIN_Z } from "../../engine/frameDatums";
 import { catalogue, grouping, installed, tools, type Build, type Job, type Tool } from "./assembly";
-import {catalogue as accessories,option,type Mount} from "../equipment/catalog";
-import {extraKey} from "../equipment/Equipment";
+import {catalogue as accessories,mounts,option,type Mount} from "../equipment/catalog";
 
 type Row = {
   key:string;
@@ -35,20 +34,21 @@ export function inventory(bike:Bike){
   // order so a rack cannot leave the bench carrying installed panniers.
   const needs:Partial<Record<Mount,string>>={
     rack:bike.additional?.get("gear.rack")?.variant==="beam"?"post":"",
-    left:"gear.rack",right:"gear.rack",deck:"gear.rack",saddle:"saddle",bottle:"cage",
-    frontGuard:"fork",tail:bike.additional?.has("gear.rack")?"gear.rack":bike.additional?.has("gear.saddle")?"gear.saddle":"post",
+    left:"gear.rack",right:"gear.rack",deck:"gear.rack",saddle:bike.additional?.has("gear.rack")?"gear.rack":"saddle",bottle:"cage",forkLeft:"fork",forkRight:"fork",
+    frontGuard:"fork",tail:bike.additional?.has("gear.saddle")?"gear.saddle":bike.additional?.has("gear.rack")?"gear.rack":"post",
     extension:"faceBolts",bell:"faceBolts",mirror:"faceBolts",head:"faceBolts",front:"faceBolts",
   };
   let signature=Object.keys(body.selection).sort().map(k=>body.selection[k]).join(".");
-  for(const [id,{mesh,box,variant}] of bike.additional??[]){
-    const k=extraKey(id);if(!k)continue;
+  for(const k of mounts){
+    const id="gear."+k,part=bike.additional?.get(id);if(!part)continue;
+    const {mesh,box,variant}=part;
     add(mesh,box,id,id);
-    const method=k==="extension"?tools[2]:["rack","frontGuard","rearGuard","stand","mirror","bell","reserve"].includes(k)?tools[1]:tools[0];
+    const method=k==="extension"?tools[2]:["rack","frontGuard","rearGuard","stand","mirror","bell","reserve","forkLeft","forkRight"].includes(k)?tools[1]:tools[0];
     const spec=option(k,variant)!;
     jobs.push({id,title:accessories[k].title+" · "+spec.label,section:"附件",install:method,
       remove:method===tools[2]?tools[1]:method,price:Math.ceil(spec.mass*118+20),
       requires:(needs[k]??"").split(" ").filter(v=>jobs.some(j=>j.id===v)),
-      delta:k==="left"?[0,0,-.41]:k==="right"?[0,0,.41]:k==="front"?[.341,0,0]:[0,.28,0]});
+      delta:k==="left"||k==="forkLeft"?[0,0,-.41]:k==="right"||k==="forkRight"?[0,0,.41]:k==="front"?[.341,0,0]:[0,.28,0]});
     signature+="."+id+"-"+variant;
   }
   return {jobs,rows,keys,signature,single:body.drivetrain.config==="single_speed"};

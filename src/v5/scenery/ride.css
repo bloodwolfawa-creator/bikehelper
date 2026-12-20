@@ -40,6 +40,16 @@
 .v5-dock .v5-text{color:var(--aqua)}
 .lab .v5-dock button.v5-cta{background:var(--aqua);color:#092f36;border-color:transparent;font-size:14px}
 .lab .v5-dock button.v5-cta:hover:not(:disabled){background:#99ffe8;color:#092f36}
+.lab .v5-dock button.v5-road-tools{color:#93f9e0;border-color:#398072;background:#183f42;flex:0 0 auto;padding:5px 10px;gap:5px;font-size:12px}
+.lab .v5-dock .v5-road-tools svg{width:15px;height:15px}
+.lab .v5-dock button.v5-road-tools:hover{background:#285351}
+@media(max-width:540px){
+  .lab .v5-dock .v5-timeline{gap:5px}
+  .lab .v5-dock button.v5-road-tools{padding:6px;font-size:11px}
+  .lab .v5-dock .v5-road-tools svg{display:none}
+  .lab .v5-dock .v5-timeline span{min-width:35px}
+  .lab .v5-dock .v5-timeline select{min-width:56px;padding-inline:2px}
+}
 .v5-shift button{font-size:19px;font-weight:600}
 .v5-actions .v5-brake{background:#422f2b;border-color:#714937;color:#ffbc93}
 .v5-actions .v5-brake[aria-pressed=true]{color:white;background:#ac4b20}

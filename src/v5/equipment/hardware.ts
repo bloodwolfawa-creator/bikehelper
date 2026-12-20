@@ -1,5 +1,6 @@
 import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
+import {mm} from "../../engine/frameDatums";
 import {Painter} from "../rider/kit";
 import {aeroPad} from "../rider/fit";
 
@@ -83,8 +84,17 @@ export function bottle(p:Detail,long:boolean,cage:boolean,color:string,water:num
   }
 }
 
-export function bars(p:Detail,aero:boolean){
+export function bars(p:Detail,aero:boolean,roadWidth=0){
   for(const k of sides){
+    if(!aero&&roadWidth){
+      const z=.356+mm((roadWidth-400)/2);
+      p.ring(gun,[0,0,z*k],.04,.012);
+      p.line(gun,.026,[0,.022,z*k],[.035,.096,z*k],[.213,.174,z*k]);
+      p.pin(rubber,.034,[.04,.098,z*k],[.211,.172,z*k]);
+      p.egg(ink,[.211,.172,z*k],[.035,.035,.035]);
+      p.lug([0,.031,z*k],k);
+      continue;
+    }
     if(!aero){
       p.line(gun,.028,[-.101,.048,.605*k],[-.114,.048,.713*k],[-.057,.086,.722*k],[.128,.176,.72*k]);
       p.pin(rubber,.035,[-.048,.09,.72*k],[.124,.176,.72*k]);

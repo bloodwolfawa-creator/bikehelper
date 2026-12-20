@@ -1,6 +1,6 @@
 import type {Tile} from "./verge";
 
-export const landscapes={route:"随路段变化",lake:"雪山湖畔",wood:"云杉林道",cape:"海角灯塔"};
+export const landscapes={route:"随路段变化",lake:"雪山湖畔",wood:"云杉林道",cape:"海角灯塔",bloom:"樱花河堤"};
 export type Landscape=keyof typeof landscapes;
 type V=[number,number,number];
 const cream=0xfaf2d6,red=0xea573b,dark=0x233c48,wood=0x725442;

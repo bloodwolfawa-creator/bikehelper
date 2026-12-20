@@ -14,7 +14,8 @@
 .eq-pins button::after{height:7px;width:7px;transform:translate(-50%,-50%) rotate(var(--a)) translateX(var(--d))}
 .eq-pins span{font:600 17px/1 system-ui}
 .lab .eq-pins.eq-compact button{padding:0;width:30px;height:30px;display:flex;justify-content:center}
-.lab .eq-pins.eq-compact button[hidden]{display:none}
+.lab .eq-pins button[hidden],.lab .eq-pins[hidden]{display:none}
+.lab .eq-pins button{transition:background-color .12s,color .12s}
 .eq-pins.eq-compact button b,.eq-pins.eq-compact button::after{display:none}
 .lab .eq-pins.eq-compact button::before{display:block;width:max(0px,calc(var(--d) - 15px));transform:rotate(var(--a)) translateX(15px)}
 .lab .gearstage:has(.eq-compact) .eq-banner small{display:none}
@@ -132,3 +133,30 @@
 .eq-training .eq-pick p{margin:6px 0 0}
 .eq-training .eq-name b{display:inline-flex;align-items:center;gap:6px}
 .eq-training .v5-cta{margin-top:8px;width:100%}
+.eq-free{margin-block:9px 14px;background:#edf6f4;padding:12px;border-radius:12px;display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.eq-free p,.eq-free strong,.eq-free>div{grid-column:1/-1;margin:0;display:flex;gap:4px}
+.lab .eq-free button,.lab .eq-move button{padding:8px 5px;font-size:12px;flex:1}
+.eq-move{display:flex;gap:4px;padding:6px 0;flex-wrap:wrap}
+.lab .eq-move button{white-space:nowrap;flex:auto;border:0;color:#116967;background:#eff7f6}
+.lab .eq-free strong+.eq-cta,.eq-free>div+button{grid-column:1/-1}
+.eq-individual{border:0;gap:6px;padding-bottom:4px}
+.eq-individual span{font-size:12px}
+.lab .eq-individual button{height:23px;width:23px}
+.lab .eq-colors .eq-follow{width:auto;font-size:11px;border-radius:5px;color:#0d514d;background:#def3ee;padding:3px}
+.eq-shelf label{display:flex;align-items:center;gap:6px;background:#f2f6f6;color:#507270;border-radius:9px;padding:10px}
+.eq-shelf label input{min-width:0;flex:1;border:none;background:none;color:#113642;font:inherit}
+.eq-stock{display:grid;gap:7px;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
+.lab .eq-stock button{position:relative;display:flex;flex-direction:column;gap:4px;padding:8px 2px;border-radius:10px;cursor:grab;background:#f5f8f8}
+.lab .eq-stock button[aria-pressed=true]{background:#d7f5eb;color:#0c3c38;border-color:#229888}
+.lab .eq-stock button>span svg{width:68px;height:44px;stroke-width:2.2}
+.lab .eq-stock button>*{pointer-events:none}
+.eq-stock b{font-size:12px}
+.eq-stock .eq-in-use{position:absolute;top:4px;right:5px;background:#11685d;color:white;border-radius:50%;padding:2px}
+.eq-dest{position:sticky;top:67px;z-index:2;padding:9px 12px;border:1px solid #b2d6cb;border-radius:10px;background:#e0f5ec;box-shadow:0 5px 8px #25403a10;margin-top:10px}
+.eq-dest>div{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.lab .eq-dest button{flex:auto;padding:8px;font-size:12px}
+.lab .eq-dest div:first-child button{flex:0;background:none;border:0;padding:2px}
+.eq-dest>div+div{margin-top:7px}
+.lab .eq-pins button.eq-hover,.lab .eq-pins button[data-mount]:hover{background:#ffd685;color:#29362f;outline:4px solid #ffc36677}
+.lab .eq-pins button[data-mount]{border:1px solid #8af0d5}
+@media(max-width:760px){.eq-dest{top:53px}.lab .eq-stock button{min-height:86px}}

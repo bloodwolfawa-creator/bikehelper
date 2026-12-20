@@ -4,11 +4,13 @@ import {combinedCentre} from "../physics";
 import {Range} from "../Controls";
 import {inventory} from "../workshop/mount";
 import {Stage,type BuilderProps} from "./Stage";
+import {Shelf} from "./PartsShelf";
+import {findPiece,prepare,relocate,type Product} from "./shelf";
 import {Base} from "./Base";
 import {Garage} from "./Garage";
 import {extraId,extraKey} from "./Equipment";
-import {bareMass,compatible,factory,presets,proposal,type Plan} from "./plans";
-import {capacity,catalogue,conflict,emptyKit,install,isBottle,load,measure,mounted,mounts,option,rackCapacity,swatches,weightOnRack,zones,
+import {bareMass,compatible,factory,recipe,proposal,baseType,platforms,free,reframe,storedPlan,type Plan} from "./plans";
+import {adjustable,capacity,catalogue,conflict,dye,emptyKit,individual,install,offset,rails,slide,travel,isBottle,load,measure,mounted,mounts,option,rackCapacity,swatches,weightOnRack,zones,
   type Loadout,type Mount,type Swatch,type Zone} from "./catalog";
 import "./equipment.css";
 
@@ -24,6 +26,7 @@ export function Builder(props:BuilderProps){
   const {b,plan,change,shop,start}=props;
   const {slots,kit,family}=plan;
   const [zone,set]=useState<Zone>(locate(start??""));
+  const [preview,choose]=useState<Product>();
   const [notice,message]=useState("");
   const [pending,confirm]=useState<Pending>();
   const root=useRef<HTMLDivElement>(null),active=useRef<string|undefined>(start);
@@ -38,7 +41,7 @@ export function Builder(props:BuilderProps){
   useLayoutEffect(()=>{scroll(active.current)},[zone,focus]);
   function go(z:Zone,id?:string){
     active.current=id;aim(id);if(z===zone&&focus===id)scroll(id);
-    set(z);confirm(undefined);message("");
+    set(z);confirm(undefined);message("");choose(undefined);
   }
   function select(id:string){
     const k=extraKey(id);
@@ -49,11 +52,32 @@ export function Builder(props:BuilderProps){
   function replace(next:Loadout,group?:string){
     message("");confirm(undefined);change({...plan,kit:next},group);
   }
-  function pick(k:Mount,id:string){
-    const issue=conflict(slots,kit,k,id);
-    if(issue){message(issue);confirm(undefined);return}
+  function pick(k:Mount,id:string,follow=false){
+    const {kit:next,support,error}=prepare(plan,k,id);
+    if(error){
+      if(k==="rack"&&!id){
+        const clear=rails.reduce((v,q)=>install(v,q,""),kit);
+        confirm({label:"连同架上行李一起卸下",note:"保留独立固定的尾包和尾灯，可撤销这次拆卸。",next:{...plan,kit:install(clear,k,"")}});
+        message("");scroll();return;
+      }
+      message(error);confirm(undefined);return;
+    }
+    if(follow)go(catalogue[k].group,extraId(k));
     if((kit.parts[k]??"")===id)return;
-    replace(install(kit,k,id));
+    replace(next);
+    if(support)message("已配上双层货架。可一起撤销。");
+  }
+  function put(k:Mount){if(preview)pick(k,preview.id,true)}
+  function frame(platform:typeof platforms[number]){
+    const old=baseType(slots),next=reframe(plan,platform);
+    const notes=[];
+    if(family!==free&&storedPlan(free))notes.push("将覆盖上次的自由组车草稿，可先把它存入车库。");
+    if(old!==platform){
+      if(platform==="公路车"||old==="公路车")notes.push("主件改用新车架的轮组、传动和操控配置。");
+      else if(slots["slot.wheelset"]!==next.slots["slot.wheelset"])notes.push("同时换用与软尾车架配套的桶轴轮组。");
+    }
+    if(!notes.length){change(next);return}
+    confirm({label:"复制到自由组车 · "+platform,note:notes.join("")+"保留全部附件、配色和装载量。",next});scroll();
   }
   function hardware(key:string,value:string,label:string){
     const {next,changes}=proposal(plan,key,value);
@@ -67,13 +91,14 @@ export function Builder(props:BuilderProps){
   }
   function slider(k:Mount){
     const max=capacity(kit,k);
-    const label=catalogue[k].title+(isBottle(k)?"水量":"载重");
+    const label=catalogue[k].title+(isBottle(k,kit.parts[k])?"水量":"载重");
     if(!max)return <p>货架余量不足，需先给其他包减载。</p>;
-    return <Range label={label} value={kit.cargo[k]??0} max={max} step={.25} unit={isBottle(k)?"L":"kg"}
+    return <Range label={label} value={kit.cargo[k]??0} max={max} step={.25} unit={isBottle(k,kit.parts[k])?"L":"kg"}
       set={v=>replace(load(kit,k,v),"mass/"+k)}/>;
   }
   function card(k:Mount){
     const {title,choices}=catalogue[k],id=kit.parts[k],part=option(k,id);
+    const sites=part?findPiece(k,part.id).sites:[];
     return <section key={k} data-gear={extraId(k)} className={"eq-pick"+(extraId(k)===focus?" eq-focused":"")} role="group" aria-label={title}>
       <div><b>{title}</b>
         {part&&<><small>{Math.round(part.mass*1000)} g</small><button className="eq-link" aria-label={"拆装"+title} onClick={()=>shop(extraId(k))}><Wrench/> 拆装</button></>}
@@ -81,12 +106,27 @@ export function Builder(props:BuilderProps){
       <div className="eq-choose">
         <button aria-pressed={!id} aria-label={"卸下"+title} className={id&&conflict(slots,kit,k,"")?"eq-locked":""} onClick={()=>pick(k,"")}>{id?"卸下":"空"}</button>
         {choices.map(o=>{
-          const issue=conflict(slots,kit,k,o.id);
+          const issue=prepare(plan,k,o.id).error;
           return <button aria-pressed={id===o.id} title={issue||o.label+" · "+Math.round(o.mass*1000)+" g"}
             className={issue?"eq-locked":""} key={o.id} onClick={()=>pick(k,o.id)}>{o.label}</button>;
         })}
       </div>
       {!!part?.capacity&&slider(k)}
+      {part&&adjustable(k)&&<Range label={travel[k][0]} min={travel[k][1]} max={travel[k][2]} value={offset(kit,k)} unit="mm"
+        set={v=>replace(slide(kit,k,v),"rail/"+k)}/>}
+      {!!part&&individual(k)&&<div className="eq-colors eq-individual">
+        <span>单件颜色</span>
+        <button className="eq-follow" aria-pressed={!kit.colors?.[k]} onClick={()=>replace(dye(kit,k))}>随车</button>
+        {(Object.keys(swatches) as Swatch[]).map(key=>
+          <button key={key} aria-label={title+swatches[key][0]} title={swatches[key][0]} aria-pressed={kit.colors?.[k]===key}
+            style={{background:swatches[key][1]}} onClick={()=>replace(dye(kit,k,key))}>{kit.colors?.[k]===key&&<Check/>}</button>)}
+      </div>}
+      {sites.length>1&&<div className="eq-move">{sites.filter(v=>v!==k).map(v=>{
+        const next=relocate(kit,k,v);
+        return next&&<button key={v} onClick={()=>{go(catalogue[v].group,extraId(v));replace(next)}}>
+          {kit.parts[v]?"互换 · ":"移到"}{catalogue[v].title}</button>;
+      })}</div>}
+      {k==="rack"&&id==="rails"&&b.s.soft&&<p>随动支架固定在后轮一侧，压缩后胆时与后轮一起运动。</p>}
       {k==="rack"&&id&&<p>货架占用 {onRack.toFixed(2)} / {limit} kg，含挂包与货物。</p>}
       {k==="extension"&&part&&<>
         <div className="eq-choose eq-grip">
@@ -102,9 +142,9 @@ export function Builder(props:BuilderProps){
     <button onClick={()=>{confirm({label:"恢复标配",note:"恢复本车型的原始配件和装载量，保留独立的试验存档。",next:factory(family)});message("");scroll()}}>恢复标配</button>
   </div>;
   return <div className="eq-editor" ref={root}>
-    <Stage {...props} zone={zone} go={go} select={select}/>
+    <Stage {...props} zone={zone} go={go} select={select} preview={preview} drop={put}/>
     <div className="eq-toolbar">
-      <div className="eq-zones">{zones.map((z,i)=><button key={z} aria-pressed={z===zone} onClick={()=>go(z)}>{i===0?"主件":z}</button>)}</div>
+      <div className="eq-zones">{([zones[0],"选件",...zones.slice(1)] as Zone[]).map((z,i)=><button key={z} aria-pressed={z===zone} onClick={()=>go(z)}>{i===0?"主件":z}</button>)}</div>
       {notice&&<div className="eq-warning" role="status"><span>{notice}</span><button aria-label="关闭提示" onClick={()=>message("")}>知道了</button></div>}
       {pending&&<div className="eq-pending" role="alert">
         <strong>{pending.label}</strong><p>{pending.note}</p>
@@ -113,10 +153,14 @@ export function Builder(props:BuilderProps){
     </div>
     {zone===zones[0]?<>
       <div className="eq-name"><b>{family}</b><small>{bareMass(slots).toFixed(2)} kg 裸车</small></div>
-      <div className="eq-intro">原厂方案　{presets[family].note}</div>
+      <section className="eq-free">
+        {family===free?<><strong>换车架，保留挂件</strong><div>{platforms.map(p=><button key={p} aria-pressed={baseType(slots)===p} onClick={()=>frame(p)}>{p.replace("山地车","山地")}</button>)}</div></>:
+          <><p>{recipe(plan).note}</p><button onClick={()=>frame(baseType(slots))}>复制到自由组车</button></>}
+        <button className="v5-cta" onClick={()=>go("选件")}>＋ 选件 · 自由加装</button>
+      </section>
       <Garage plan={plan} activate={props.activate}/>
       <Base plan={plan} change={hardware}/>
-    </>:zone==="载重"?<>
+    </>:zone==="选件"?<Shelf kit={kit} preview={preview} choose={choose} put={put}/>:zone==="载重"?<>
       <div className="eq-name"><b><PackageOpen/> 行李分配</b><small>人车合计 {(b.s.mass+b.s.body).toFixed(2)} kg</small></div>
       <div className="eq-totals">
         <div>裸车 <b>{bareMass(slots).toFixed(2)} kg</b></div>
@@ -143,7 +187,7 @@ export function Builder(props:BuilderProps){
         <button key={key} title={swatches[key][0]} aria-label={swatches[key][0]} aria-pressed={kit.color===key}
           style={{background:swatches[key][1]}} onClick={()=>replace({...kit,color:key})}>{kit.color===key&&<Check/>}</button>)}</div>
       {mounts.filter(k=>catalogue[k].group===zone).map(card)}
-      <p className="v5-note">点虚线选项可看需要的挂点和让位条件。配件会跟车进入试骑和装车，调整后从起点开始。</p>
+      <p className="v5-note">需要支架时自动配套，点已装好的附件可继续调整。配件会跟车进入试骑和装车，调整后从起点开始。</p>
     </>}
     {controls}
   </div>;

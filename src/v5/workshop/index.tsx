@@ -2,7 +2,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactP
 import { createPortal } from "react-dom";
 import { Check, Circle, CircleDollarSign, CircleHelp, Crosshair, Hand, Hexagon, LockKeyhole, Nut, RotateCcw, Scissors, Undo2, Wrench, ZoomOut } from "lucide-react";
 import type { Bike } from "../../v4/integration/Bike";
-import { balance, begin, blocking, chainPath, installed, modes, nextJob, readBuild, stock, tools, wheelPack, type Build, type Mode, type Route } from "./assembly";
+import { balance, begin, blocking, chainPath, installed, modes, nextJob, readBuild, stock, tools, wheelPack, type Build, type BenchVisit, type Mode, type Route } from "./assembly";
+import {stationForPart} from "../garage/dispatch";
+import {lookup} from "../garage/jobs";
 import { repairs } from "../orders";
 import {reasonFor,across,inBand} from "./reason";
 import {Decision,Effort,Calibration,quickPhase,type Repair} from "./Coach";
@@ -10,7 +12,7 @@ import { inventory, mount } from "./mount";
 import "./workshop.css";
 export { applyWorkshop } from "./mount";
 
-type Props={bike?:Bike|null;onComplete?:()=>void;focus?:string;link?:Repair};
+type Props={bike?:Bike|null;onComplete?:()=>void;focus?:string;link?:Repair;visit?:BenchVisit;hands?:(id:string,part:string,checkpoint:BenchVisit)=>void};
 type SessionProps=Props&{bike:Bike;inv:ReturnType<typeof inventory>};
 const icons=[Hand,Hexagon,Wrench,Scissors,Nut,Circle];
 const prefix="bikehelper.v5.workshop.";
@@ -19,18 +21,22 @@ function modeFor(signature:string){
   catch{return modes[0]}
 }
 
-export function Workshop({ bike,onComplete,focus,link }:Props){
+export function Workshop({ bike,onComplete,focus,link,hands,visit }:Props){
   const inv=useMemo(()=>bike?.body&&inventory(bike),[bike,bike?.body]);
   if(!bike||!inv||!inv.jobs.length)return <p>正在清点装车零件…</p>;
-  return <Session key={inv.signature+link?.fault} bike={bike} inv={inv} onComplete={onComplete} focus={focus} link={link}/>;
+  return <Session key={inv.signature+link?.fault} visit={visit?.signature===inv.signature&&!link?visit:undefined} bike={bike} inv={inv} onComplete={onComplete} focus={focus} link={link} hands={hands}/>;
 }
 
-function Session({ bike,inv,onComplete,focus,link }:SessionProps){
-  const [mode,setMode]=useState<Mode>(()=>link||focus?modes[0]:modeFor(inv.signature));
-  return <Bench key={mode} mode={mode} setMode={setMode} focus={focus} link={link} bike={bike} inv={inv} onComplete={onComplete}/>;
+function Session({ bike,inv,onComplete,focus,link,hands,visit }:SessionProps){
+  const first=useRef(visit);
+  const [mode,setMode]=useState<Mode>(()=>visit?.mode??(link||focus?modes[0]:modeFor(inv.signature)));
+  // Only the first mount can consume the transfer. A later change of
+  // assembly mode must use that mode's current save.
+  useLayoutEffect(()=>{first.current=undefined},[]);
+  return <Bench key={mode} visit={first.current} mode={mode} setMode={setMode} focus={focus} link={link} hands={hands} bike={bike} inv={inv} onComplete={onComplete}/>;
 }
 
-function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mode:Mode;setMode:(m:Mode)=>void}){
+function Bench({ mode,setMode,bike,inv,onComplete,link,focus,hands,visit }:SessionProps&{mode:Mode;setMode:(m:Mode)=>void}){
   const {jobs,signature,single}=inv;
   const storage=prefix+signature+"."+mode;
   const target=link?repairs[link.fault].job:focus;
@@ -42,6 +48,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
     applyOffset(link.draft.value=+n.toFixed(3));
   }
   const [b,setBuild]=useState(()=>{
+    if(visit)return visit.build;
     if(link?.draft.build)return link.draft.build;
     const origin=link?begin(jobs,modes[0]):readBuild(jobs,mode,storage);
     const part=jobs.find(j=>j.id===target);
@@ -49,18 +56,18 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
   });
   const [flash,setFlash]=useState("");
   const [noSave,setNoSave]=useState(false);
-  const [fine,setFine]=useState(false);
+  const [fine,setFine]=useState(visit?.fine??false);
   const [working,setWorking]=useState(false);
-  const [close,setClose]=useState(!!target);
-  const [filter,setFilter]=useState("全部");
-  const [hint,setHint]=useState(true);
-  const [teaching,teach]=useState(true);
-  const [answer,chooseReason]=useState<number>();
-  const [miss,missed]=useState(false);
+  const [close,setClose]=useState(visit?.close??!!target);
+  const [filter,setFilter]=useState(visit?.filter??"全部");
+  const [hint,setHint]=useState(visit?.hint??true);
+  const [teaching,teach]=useState(visit?.teaching??true);
+  const [answer,chooseReason]=useState<number|undefined>(visit?.answer);
+  const [miss,missed]=useState(visit?.miss??false);
   const [level,turn]=useState(0);
   const [bolts,fasten]=useState<number[]>([]);
   const arrow=useRef<HTMLElement>(null);
-  const [history,setHistory]=useState<Build[]>([]);
+  const [history,setHistory]=useState<Build[]>(visit?.history??[]);
   const board=useRef<ReturnType<typeof mount>|null>(null);
   const overlay=useRef<HTMLDivElement>(null);
   const tray=useRef<HTMLDivElement>(null);
@@ -88,10 +95,12 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
   const gesture=spinning?removing?"旋出":"拧入":id==="chain"?removing?"开链":"压合":verb;
   const blocked=!!missing.length;
   const guided=!!link||!service||teaching;
+  const onWheel=!!hands&&!link&&guided&&id==="cassette"&&!single&&!blocked;
+  const mechanic=onWheel?removing?"用链鞭和套筒拆下飞轮":"从零件盘逐片安装飞轮":"";
   const card=reasonFor(j,removing,b.seed);
   const reasonOk=!guided||answer!==undefined&&card.choices[answer]?.correct;
   const countBolts=guided&&!blocked?(id==="faceBolts"?4:id==="pinch"?2:0):0;
-  const dial=guided&&!blocked&&!removing&&!countBolts&&(tool===tools[2]||["preload","cassette","bb"].includes(id));
+  const dial=guided&&!onWheel&&!blocked&&!removing&&!countBolts&&(tool===tools[2]||["preload","cassette","bb"].includes(id));
   const quick=guided&&!blocked&&!!j.quick;
   const step=quickPhase(level,removing);
   const seat=quick||guided&&!removing&&!blocked&&tool===tools[0];
@@ -101,7 +110,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
   const deviation=part&&link?offset+(link.order.keys.includes(link.fault)?part.offset:0):0;
   const score=Object.values(b.checks??{});
   const status=blocked?"先"+(removing?"拆下":"装好")+missing[0].title:
-    threading?"依次点选要绕过的齿轮":!reasonOk?"判断这一步的作用，再动手。":
+    threading?"依次点选要绕过的齿轮":!reasonOk?"判断这一步的作用，再动手。":onWheel?mechanic+"，完成后更新当前零件箱。":
       (hint?"使用"+tool+" · ":"")+(countBolts===4?"按对角顺序点螺栓":countBolts?"依次操作两颗螺栓":
         quick?"按顺序操作 · "+step.label:seat?"沿箭头推入":dial?"控制行程，停在绿区":"点按或向上拖动画面标记");
   const attempt=(msg:string)=>{
@@ -186,7 +195,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
       }
     }
   });
-  function complete(){
+  function result(){
     const fitted={...b.fitted};
     if(removing)delete fitted[id];else fitted[id]=challenge?grade:0;
     const next:Build={...b,fitted,route:[]};
@@ -206,7 +215,16 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
     if(link&&target){
       next.selected=removing?target:nextPart?.id??target;
     }
-    save(next);
+    return next;
+  }
+  function send(){
+    if(!hands||!stationForPart[id]||working||tick.current||drag.current)return;
+    if(onWheel&&!check())return;
+    hands(stationForPart[id],id,{mode,signature,history,build:b,close,filter,answer,miss,fine,teaching,hint,
+      direction:onWheel?removing?"remove":"install":undefined,next:onWheel?result():undefined});
+  }
+  function complete(){
+    save(result());
     setWorking(false);
     current.current=0;
   }
@@ -214,7 +232,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
     if(blocked){setFlash(status);return false}
     if(threading){setFlash("先完成穿链，再压合快扣。");return false}
     if(!reasonOk){setFlash("先选这一步的作用，再操作零件。");return false}
-    if(tool!==b.tool){attempt("工具不匹配。"+(hint?"换用"+tool+"。":"请重新选工具。"));return false}
+    if(!onWheel&&tool!==b.tool){attempt("工具不匹配。"+(hint?"换用"+tool+"。":"请重新选工具。"));return false}
     if(challenge&&!removing&&left-cost[grade]<reserve-cost[0]){
       attempt("升级后余款不够配齐整车，改选标准件。");return false;
     }
@@ -261,6 +279,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
   function act(){
     if(tick.current||drag.current||working)return;
     if(blocked){select(missing[0].id);return}
+    if(onWheel){send();return}
     if(!check())return;
     if(countBolts){setClose(true);setFlash(countBolts===4?"点任意一颗，再点它的对角。":"点选两颗螺栓，逐一操作。");return}
     if(quick&&level<97){animate(step.next/100);return}
@@ -315,6 +334,8 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
         className={n<b.route.length?"ws-ok":label===needed&&hint?"ws-target":""}
         disabled={n<b.route.length} onClick={()=>thread(label)}>
         <span>{n<b.route.length?"✓ ":""}{label}</span></button>):
+      onWheel?<button data-pin="job" type="button" className="ws-target" onClick={send}><span>
+        {reasonOk?mechanic:"判断 · "+title}</span></button>:
       <button data-pin="job" type="button" className={blocked?"ws-block":""}
         onPointerDown={grab} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
         onLostPointerCapture={release} onClick={e=>{if(!e.detail||blocked)act()}}>
@@ -339,6 +360,8 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
     <div className="ws-meter"><span style={{transform:"scaleX("+(count/jobs.length)+")"}}/></div>
     <div className="ws-bar"><small>原理判断 · 首次答对 {score.filter(Boolean).length} / {score.length}</small>
       {service&&!link&&<button aria-pressed={guided} disabled={working} onClick={()=>{clearStep();teach(!teaching);setFlash("")}}>分步练习 {teaching?"开":"关"}</button>}</div>
+    {hands&&!link&&!onWheel&&stationForPart[id]&&!(id==="cassette"&&single)&&<button className="v5-cta v5-handson" type="button" disabled={working}
+      onClick={send}><Wrench/>实操 · {lookup(stationForPart[id]).name}</button>}
     {calibrated&&link?<Calibration link={link} value={offset} change={calibrate}/>:<>
     {challenge&&<div className="ws-budget">
       <strong><CircleDollarSign size={15}/> 余款 {left} / {crate.limit} 点</strong><b>★ {stars} / {crate.maxStars}</b>
@@ -356,7 +379,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
         cost.map((v,i)=><button type="button" key={i} disabled={working} aria-pressed={grade===i}
           onClick={()=>{setFine(!!i);setFlash("")}}>{i?"★ 星级":"标准"} · {v} 点</button>)}
     </div>}
-    <div className="ws-tools" ref={tray}>{tools.map((t,i)=>{
+    <div className="ws-tools" ref={tray} hidden={onWheel} style={onWheel?{display:"none"}:undefined}>{tools.map((t,i)=>{
       const Icon=icons[i];
       return <button type="button" key={t} disabled={working} aria-pressed={t===b.tool}
         onClick={()=>{setBuild({...b,tool:t});setFlash("")}}><Icon size={16}/>{t}</button>
@@ -375,7 +398,7 @@ function Bench({ mode,setMode,bike,inv,onComplete,link,focus }:SessionProps&{mod
         aria-pressed={hint&&label===needed} disabled={b.route.includes(label)}>{b.route.includes(label)?"✓ ":""}{label}</button>)}
     </div>:
     <button type="button" className="ws-action" disabled={working} onClick={act}>
-      {blocked?"定位 · "+status:working?"正在"+(quick?step.label:gesture):quick&&reasonOk&&level<97?step.label+" →":precise&&reasonOk?"确认"+gesture:""+gesture+" "+title}
+      {blocked?"定位 · "+status:onWheel?mechanic:working?"正在"+(quick?step.label:gesture):quick&&reasonOk&&level<97?step.label+" →":precise&&reasonOk?"确认"+gesture:""+gesture+" "+title}
       <span ref={meter}/>
     </button>}
     <div className="ws-line ws-gap"><strong>零件箱</strong>

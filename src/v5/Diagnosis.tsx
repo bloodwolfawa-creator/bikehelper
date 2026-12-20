@@ -2,12 +2,13 @@ import {useState} from "react";
 import {ArrowRight,Check,ChevronRight,Dices,FlaskConical,Lightbulb,MapPin,Play,RotateCcw,Wrench,X} from "lucide-react";
 import {choiceOrder,destination,inspection,numberOf,type Practice} from "./practice";
 import {faults,repairs,type Desk,type Fault} from "./orders";
+import {routeFor} from "./garage/dispatch";
 import {Range} from "./Controls";
 import {routes} from "./physics";
 import type {TestBike} from "./runtime";
 import "./diagnosis.css";
 
-export type Journey={b:TestBike;p:Practice;move:(t:Desk)=>void;leave:()=>void};
+export type Journey={b:TestBike;p:Practice;move:(t:Desk)=>void;leave:()=>void;hands?:(part?:Fault)=>void};
 const stations={low:"调整胎压",high:"调整胎压",frontLock:"检查前叉",frontSlow:"调整前叉回弹",frontAir:"检查前叉气压",
   rearLock:"检查后胆",rearSlow:"调整后胆回弹",rearAir:"检查后胆气压",aero:"改变姿势",wind:"无风对照",side:"无侧风对照",
   height:"检查座高",drops:"改变握姿",mechanic:"检查部件",aerobar:"切换握位",balance:"分配左右驮包",stow:"重新分装工具"};
@@ -20,13 +21,15 @@ export function Trail({b,p,move,leave,tab}:Journey&{tab:Desk}){
     <button title="结束练习，恢复原车" aria-label="结束练习，恢复原车" onClick={leave}><X/></button>
   </div>;
 }
-function Calibrate({b,p,move}:Journey){
+function Calibrate({b,p,move,hands}:Journey){
   const o=p.order,part=p.picked,r=part&&repairs[part],test=inspection(o,p.edit);
   const open=(k:Fault)=>{
     p.picked=k;b.selectedPart=undefined;b.viewAt(repairs[k].focus);
   };
   const available=faults.filter(k=>!(p.single&&k==="trim")&&!(p.mechanical&&k==="circuit"));
   return <div className="v5-calibrate">
+    {hands&&test.bad.length>0&&<button className="v5-cta v5-handson"
+      onClick={()=>hands(part&&test.bad.includes(part)?part:test.bad[0])}><Wrench/>拿工具进车库</button>}
     <div className="v5-faults">{available.map(k=><button key={k}
       aria-pressed={part===k} onClick={()=>open(k)}>{repairs[k].label}
       {!!p.edit[k]&&<Check/>}</button>)}</div>
@@ -110,6 +113,7 @@ export function Diagnosis(props:Journey){
       {p.answer!==undefined&&<p role="status" className="v5-retry">这个推断解释不了全部现象。{o.hint}</p>}
     </div>:reason&&!p.run?<div>
       <details className="v5-deduction"><summary>判断正确 · 查看原理</summary>{o.why}</details>
+      {props.hands&&routeFor[o.goal]&&<button className="v5-cta v5-handson" onClick={()=>props.hands?.()}><Wrench/>拿工具进车库</button>}
       {desk!=="诊断"&&<button className="v5-jump" onClick={()=>move(desk)}>{desk} · {stations[o.goal]}<ArrowRight/></button>}
       {o.keys.length>0&&<Calibrate {...props}/>}
       <div className="v5-row">

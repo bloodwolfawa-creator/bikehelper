@@ -68,7 +68,12 @@ function makeOverlay(parent:Group){
       color:i===7?0xff5b21:0xfff7cf,depthTest:false,depthWrite:false,transparent:true}));
     dot.renderOrder=201;group.add(dot);return dot;
   });
-  group.add(line);
+  const gaps=new LineSegments(new BufferGeometry(),new LineBasicMaterial({
+    color:0xf14a21,depthTest:false,depthWrite:false,transparent:true}));
+  const spans=new Float32BufferAttribute(new Float32Array(2*3*2*3),3);
+  gaps.geometry.setAttribute("position",spans);
+  gaps.renderOrder=202;gaps.frustumCulled=false;
+  group.add(line,gaps);
   return (s:Skeleton,show:boolean)=>{
     group.visible=show;
     if(!show)return;
@@ -80,6 +85,16 @@ function makeOverlay(parent:Group){
       points.setXYZ(i*2+1,...chain[i+1].toArray());
     }
     points.needsUpdate=true;
+    let count=0;
+    for(const {foot,pedal} of s.sides)if(foot!==pedal&&foot.distanceTo(pedal)>mm(1)){
+      spans.setXYZ(count++,foot.x,foot.y,foot.z);
+      spans.setXYZ(count++,pedal.x,pedal.y,pedal.z);
+      for(const p of [foot,pedal]){
+        spans.setXYZ(count++,p.x-.05,p.y,p.z);
+        spans.setXYZ(count++,p.x+.05,p.y,p.z);
+      }
+    }
+    gaps.visible=count>0;gaps.geometry.setDrawRange(0,count);spans.needsUpdate=true;
   };
 }
 
@@ -202,7 +217,7 @@ export class RiderRig {
     return {phase,handles};
   }
 
-  update(world:Map<string,M>,body:Body,f:RiderFit,visible:Set<string>){
+  update(world:Map<string,M>,body:Body,f:RiderFit,visible:Set<string>,checkReach=false){
     if(body!==this.body)this.mount(body);
     const road=isRoad(body.selection);
     const {phase,handles}=this.applyFit(world,body,f,visible,road);
@@ -216,7 +231,7 @@ export class RiderRig {
       return wobble.applyAxisAngle(sideAxis,phase+Math.PI/4).multiplyScalar(influence);
     };
     const left=influence?drift(mm(f.crank),-.29):undefined;
-    const s=skeleton(f,road,phase,handles,left);
+    const s=skeleton(f,road,phase,handles,left,checkReach);
     const {parts}=this;
     this.head.visible=true;
     this.figure.visible=f.visible;
@@ -235,8 +250,8 @@ export class RiderRig {
       orient(limb.shin,v.knee,v.ankle,width);
       place(limb.shoe,v.foot,s.scale,v.shoe);
       const {plate,tip}=this.pedals[i];
-      place(plate,v.foot,1,v.shoe);
-      const end=v.foot.clone().setZ(v.side*.18);
+      place(plate,v.pedal,1,v.shoe);
+      const end=v.pedal.clone().setZ(v.side*.18);
       const old=bb.clone().add(new V(.23,-.23,0).applyAxisAngle(sideAxis,phase+Math.PI/4)
         .multiplyScalar(v.side)).setZ(end.z);
       if(left&&i===1){

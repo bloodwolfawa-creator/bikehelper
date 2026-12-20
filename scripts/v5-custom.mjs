@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright-core";
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+import {mkdir} from "node:fs/promises";
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true});
+const p=await browser.newPage({offline:true,viewport:{width:1366,height:820}});
+const output=process.env.V5_SCREENSHOTS||"dist-preview/custom-build";
+await mkdir(output,{recursive:true});
+const errors=[],issues=[];
+p.on("pageerror",e=>errors.push(e.message));
+p.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,320))});
+const file=pathToFileURL(resolve(process.env.BIKE_LAB_FILE||"dist-preview/BikeHelper-V5.html")).href;
+const button=name=>p.getByRole("button",{name,exact:true});
+const click=name=>button(name).click();
+const shot=name=>p.screenshot({path:output+"/"+name+".png"});
+const settle=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+const rect=()=>p.locator(".v5-stage canvas:visible").last().boundingBox();
+
+p.setDefaultTimeout(6000);
+const field=(name,n)=>p.getByRole("slider",{name,exact:true}).evaluate((input,n)=>{
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,String(n));
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+},n);
+const kit=()=>p.evaluate(()=>structuredClone(window.lab.config.plan.kit));
+const wait=async()=>{await p.waitForFunction(()=>window.lab?.body&&lab.history.length&&lab.fitting);await settle()};
+async function put(what,where){
+  await click("选件");await click("预装"+what);await click("安装到"+where);
+  await settle();
+}
+try{
+  await p.goto(file+"?test");
+  await p.waitForFunction(()=>window.lab?.history.length);
+  await click("配车");await wait();
+  await click("复制到自由组车");await wait();
+  await click("选件");await click("预装20 L 驮包");await settle();await shot("preview");
+  await click("安装到左侧驮包");
+  assert.equal((await kit()).parts.rack,"rails");
+  await field("左侧驮包载重",3.75);await field("左包前后",-46);await click("左侧驮包湖水蓝");
+  await click("移到右侧驮包");
+  let current=await kit();
+  assert.equal(current.colors.right,"river");assert.equal(current.cargo.right,3.75);assert.equal(current.shift.right,-46);
+  assert(!current.parts.left);
+  await click("选件");
+  const card=button("预装12 L 驮包");
+  const box=await rect();
+  await card.dragTo(p.locator(".v5-stage"),{targetPosition:{x:box.width*.19,y:box.height*.48}});
+  await settle();assert.ok(Object.values((await kit()).parts).includes("small"));
+  await click("撤销配车");
+  await put("12 L 驮包","左侧驮包");await put("后车筐","架顶行李");
+  await put("防水叉包","左前叉挂架");await put("750 ml 水壶","右前叉挂架");
+  await put("前车筐","车把包");await put("休息把","辅助车把");
+  await put("半框包","三角包");await put("750 ml 水壶","座管水壶");await put("750 ml 水壶","下管水壶");
+  await put("卷口尾包","坐垫尾包");await put("长条尾灯","尾灯");
+  await click("主件");await shot("soft");current=await kit();
+  await click("公路车");await click("确认更换");await wait();await shot("road");
+  assert.deepEqual(await kit(),current);
+  await click("硬尾山地");await click("确认更换");await wait();await shot("hard");
+  assert.deepEqual(await kit(),current);
+  await click("车尾");await click("卸下后货架");await click("确认更换");
+  assert(!(await kit()).parts.right);await click("撤销配车");assert.deepEqual(await kit(),current);
+  await p.reload();await p.waitForFunction(()=>window.lab?.history.length);
+  assert.deepEqual(await kit(),current);
+  await click("配车");await wait();await click("选件");
+  await p.setViewportSize({width:390,height:844});await settle();
+  await click("预装750 ml 水壶");await shot("mobile");
+  await click("安装到左前叉挂架");assert.equal((await kit()).parts.forkLeft,"large");
+  assert.deepEqual(errors,[]);
+  console.log("Free build, drag, support, swap, cargo, colour, offsets, chassis, undo and reload OK",Object.keys(current.parts).length);
+}catch(e){await shot("failure");console.log(errors);throw e}finally{await browser.close()}

@@ -93,7 +93,7 @@ export function checkRepair(o:Order,c:Corrections,config:Config){
       if(fit.pose!=="seated"||fit.extension!=="aero"||!kit?.gripping)return "双手还没握住休息把，回到骑手页换握位。";
       break;
     case "low":case "high":
-      if(Math.abs(s.pressure-tyre)>(s.road?.61:.31))return "胎压仍偏离本次试验的 "+tyre+" bar 基准。";
+      if(Math.max(Math.abs(s.pressure-tyre),Math.abs((s.frontPressure||s.pressure)-tyre))>(s.road?.61:.31))return "胎压仍偏离本次试验的 "+tyre+" bar 基准。";
       break;
     case "frontLock":if(fork.locked)return "前叉仍在锁死状态。";break;
     case "frontSlow":if(fork.locked||Math.abs(fork.rebound-44)>16)return "先开放前叉，把回弹阻尼调到标准附近。";break;
@@ -118,7 +118,7 @@ export function checkRepair(o:Order,c:Corrections,config:Config){
 // under investigation are carried into a controlled repeat.
 export function repeatConfig(o:Order,base:Config,current:Config,c:Corrections){
   const out=structuredClone(base),s=out.s,v=current.s;
-  if(o.goal==="low"||o.goal==="high")s.pressure=v.pressure;
+  if(o.goal==="low"||o.goal==="high"){s.pressure=v.pressure;s.frontPressure=v.frontPressure}
   if(o.goal==="wind")s.wind=v.wind;
   if(o.goal==="side")s.sideWind=v.sideWind;
   if(o.goal.startsWith("front"))s.frontDamper={...v.frontDamper};

@@ -1,5 +1,6 @@
 import * as T from "three";
 import {cabin,lighthouse,type Landscape} from "./landmarks";
+import {blossoms,flowers,footbridge,thicket} from "./parks";
 import type { Setup } from "../physics";
 import {farRoad,type Light} from "./horizon";
 
@@ -135,8 +136,11 @@ export class Verge {
   private islands=new T.Group();
   private cape:T.Group;
   private lake:T.Group;
+  private bloom:T.Group;
+  private park:T.Group;
+  private bridge:T.Group;
   constructor(private road:T.Group){
-    const rand=rng(111);
+    const rand=rng(111),variety=rng(749);
     const add=(tile:Tile,length:number,speed=1,shift=0,tall=false,repeat=3)=>{
       const root=new T.Group();
       const geo=tile.shape();
@@ -175,7 +179,15 @@ export class Verge {
         if(i%2===0)boulder(mass,rand,x,-.11,sign*(2.93+rand()*1.1),.31+rand()*.68,.36+rand()*.51);
         pine(mass,rand,x,-.36,z,3.6+rand()*5,i%3!==0);
       }
-      mass.quad([-20,-.14,3*sign],[20,-.14,3*sign],[20,.12,11*sign],[-20,.12,11*sign],0x718045,.6);
+      // Keep the ground tessellated so the mist and bends track the road.
+      for(let i=-20;i<20;i++){
+        const row=(x:number,j:number):Point=>[x,-.1+j*(.054+.043*Math.cos(.62832*x+j)),sign*(3+j*1.65)];
+        for(let j=0;j<5;j++)mass.quad(row(i,j),row(i+1,j),row(i+1,j+1),row(i,j+1),j>1?0x526c44:0x7a8c50,.64+variety()*.24);
+        if(variety()>.45)flowers(bush,variety,i+variety(),sign*(2.28+variety()*.48));
+        if(variety()>.67)flowers(mass,variety,i+variety(),sign*(2.29+variety()*.48),true);
+        if(variety()>.35)thicket(inland,variety,i+variety(),sign*(2.96+.22*variety()),-.006,.22+variety()*.57);
+        for(let j=0;j<3;j++)thicket(mass,variety,i+variety(),sign*(3.21+variety()*2.36),-.13,.55+variety());
+      }
       if(sign>0){
         // A raised, wooded inland bank on the right, an open shore on the left.
         for(let i=0;i<40;i++){
@@ -241,22 +253,34 @@ export class Verge {
     lighthouse(light,-1.42/road.scale.y);
     this.cape=add(light,62,.28);
     this.lake=add(shore,68,.37);
-    this.islands.add(this.cape,this.lake);
+    const trees=new Tile(),park=new Tile(),bridge=new Tile();
+    blossoms(trees,park,variety);
+    footbridge(bridge,-1.42/road.scale.y);
+    for(const side of [-1,1])for(let j=0;j<18;j++){
+      const x=side*(6.8+j*.99),z=-12.9+variety()*1.2,base=-1.42/road.scale.y;
+      boulder(bridge,variety,x,base-.2,z,1.34,.79+variety()*.36);
+      thicket(bridge,variety,x,z,base+.34,.58+variety()*1.28);
+    }
+    this.bloom=add(trees,40,1,0,true);
+    this.park=add(park,40);this.bridge=add(bridge,58,.33);
+    this.islands.add(this.cape,this.lake,this.bridge);
   }
   update(s:Setup,distance:number,light:Light,land:Landscape){
     this.islands.rotation.z=-this.road.rotation.z;
     const deep=land==="wood"||land==="route"&&(s.route==="gravel"||s.route==="hill");
-    this.cape.visible=land==="cape";this.lake.visible=!this.cape.visible;
+    const spring=land==="bloom";
+    this.bloom.visible=this.park.visible=this.bridge.visible=spring;
+    this.cape.visible=land==="cape";this.lake.visible=!this.cape.visible&&!spring;
     this.mass.visible=deep;
-    this.forest.visible=!this.cape.visible;
-    this.barrier.visible=land==="cape"||s.route==="down"||s.route==="hill";
+    this.forest.visible=!this.cape.visible&&!spring;
+    this.barrier.visible=!spring&&(land==="cape"||s.route==="down"||s.route==="hill");
     this.flags.visible=s.route==="stop";
     this.low.visible=true;
     const tint=light==="amber"?0xffae79:light==="cloud"?0xb3c3cd:0xfff9df;
     for(const m of [this.base,this.tall]){
       m.uniforms.panoramaPhase.value=.8+distance*.038;
       m.uniforms.tint.value.set(tint);
-      m.uniforms.mist.value.set(light==="amber"?0xecad8b:light==="morning"?0xaeccdc:0xc0d1da);
+      m.uniforms.mist.value.set(light==="amber"?0xecad8b:spring?0xf2d0ce:light==="morning"?0xaeccdc:0xc0d1da);
     }
     for(const layer of this.layers){
       const d=layer.length;
