@@ -20,8 +20,10 @@ function move(a:Point,b:Point,theta:number){
 function eye(f:Fabricator,p:Point,r:number,half:number){
   f.rod(at(p,-half),at(p,half),r*.74,steel,r*.74,16);
   for(const side of [-1,1]){
-    f.sleeve(at(p,side*half),r*1.20,r*.70,.012,graphite);
-    f.bolt(at(p,side*(half+.008)),r,.009,bright);
+    f.sleeve(at(p,side*half-.006),r*1.34,r*.70,.012,graphite);
+    f.sleeve(at(p,side*(half+.006)-.002),r*1.12,r*.70,.004,alloy);
+    f.rod(at(p,side*(half+.005)),at(p,side*(half+.010)),r,bright,r*.91,20);
+    f.bolt(at(p,side*(half+.010)),r*.47,.0015,rubber);
   }
 }
 
@@ -30,11 +32,20 @@ function eye(f:Fabricator,p:Point,r:number,half:number){
 function fixtures(p:RearPose,half:number){
   const frame=new Fabricator(),rock=new Fabricator();
   eye(frame,p.main,.016,.115);
-  eye(frame,p.rocker,.019,.123);
+  // The split seat tube sweeps out to z=±.144. Keep both cheeks
+  // outboard and run a continuous pivot spindle between them.
+  const cheek=.161;
+  eye(frame,p.rocker,.019,cheek+.014);
   eye(frame,fixedEye,.012,.035);
-  eye(rock,movingEye,.015,.118);
+  eye(rock,movingEye,.015,cheek+.014);
   for(const side of [-1,1]){
-    const z=side*.108;
+    const z=side*cheek;
+    for(const [pivot,r] of [[p.rocker,.029],[movingEye,.025],[seatStay,.025]] as const){
+      rock.sleeve(at(pivot,z-.015),r,.009,.030,graphite);
+      rock.sleeve(at(pivot,z+side*.014-.002),r*.89,.010,.004,"#297c87");
+    }
+    rock.rod(at(movingEye,side*.017),at(movingEye,side*(cheek-.010)),.014,alloy,.017,18);
+    frame.rod(at(p.rocker,side*.083),at(p.rocker,side*(cheek-.013)),.023,graphite,.020,18);
     frame.beam(at(tab,side*.023),at(fixedEye,side*.023),.042,.013,alloy,.004);
     frame.beam([BB[0],BB[1],side*.063],at(p.main,side*.063),.050,.020,alloy,.006);
     frame.beam([-.30,1.08,side*.061],at(p.rocker,side*.061),.044,.021,alloy,.005);
@@ -42,7 +53,9 @@ function fixtures(p:RearPose,half:number){
     rock.beam(at(p.rocker,z),at(movingEye,z),.040,.024,graphite,.006);
     rock.beam(at(movingEye,z),at(seatStay,z),.029,.020,"#297c87",.004);
     rock.rod(at(seatStay,z),at(seatStay,side*(half+.025)),.011,steel,.011,16);
-    rock.bolt(at(seatStay,side*(half+.031)),.013,.006,bright);
+    rock.sleeve(at(seatStay,side*(half+.021)-.006),.017,.009,.012,alloy);
+    rock.bolt(at(seatStay,side*(half+.028)),.013,.006,bright);
+    rock.bolt(at(seatStay,side*(half+.031)),.006,.0015,rubber);
   }
   return [frame.finish("lab.fixed"),rock.finish("lab.rocker")];
 }
@@ -95,7 +108,7 @@ function create(body:Body){
   const cassette=body.anchors.filter(a=>/^(cassette|cassette_12s|single_speed_cog)$/.test(a.hostId??a.partId)).map(a=>a.partId);
   const hanger=body.anchors.filter(a=>/^(rear_derailleur|chain_tensioner)$/.test(a.hostId??a.partId)).map(a=>a.partId);
   const main0=rearPose(0).main;
-  function update(world:ReadonlyMap<string,Matrix4>,p:RearPose){
+  function update(world:ReadonlyMap<string,Matrix4>,p:RearPose,play=0){
     const key=p.main.y+"/"+p.rocker.y;
     if(last!==key){
       if(fixed)remove(fixed);
@@ -124,7 +137,7 @@ function create(body:Body){
     for(const id of rearWheel)world.get(id)?.premultiply(translate);
     for(const id of rotors)world.get(id)?.premultiply(translate);
     for(const id of brake)world.get(id)?.premultiply(upper);
-    const driveline=chain.route(p);
+    const driveline=chain.route(p,play);
     for(const id of cassette)world.get(id)?.premultiply(driveline.cassette);
     for(const id of hanger)world.get(id)?.premultiply(driveline.hanger);
     return p;
@@ -141,15 +154,26 @@ function create(body:Body){
 }
 
 const rigs=new WeakMap<Body,ReturnType<typeof create>>();
+const rigidDrives=new WeakMap<Body,ReturnType<typeof movableDrive>>();
 /** Apply once to a newly composed frame, before ground pitch and rider placement. */
-export function applySuspension(body:Body,world:ReadonlyMap<string,Matrix4>,travelMm:number,design:Design=stockDesign){
-  if(body.selection["slot.rear_frame"]!=="full_sus_horst_29")return;
+export function applySuspension(body:Body,world:ReadonlyMap<string,Matrix4>,travelMm:number,design:Design=stockDesign,play=0){
+  if(body.selection["slot.rear_frame"]!=="full_sus_horst_29"){
+    let drive=rigidDrives.get(body);
+    if(play){
+      if(!drive){drive=movableDrive(body);rigidDrives.set(body,drive)}
+      const {cassette}=drive.route(rearPose(0),play);
+      for(const a of body.anchors)if(/^(cassette|cassette_12s)$/.test(a.hostId??a.partId))
+        world.get(a.partId)?.premultiply(cassette);
+    }else if(drive){drive.restore();rigidDrives.delete(body)}
+    return;
+  }
   let rig=rigs.get(body);
   if(!rig){rig=create(body);rigs.set(body,rig)}
-  return rig.update(world,rearPose(travelMm,design));
+  return rig.update(world,rearPose(travelMm,design),play);
 }
 
 export function restoreSuspension(body:Body){
+  rigidDrives.get(body)?.restore();rigidDrives.delete(body);
   rigs.get(body)?.dispose();
   rigs.delete(body);
 }

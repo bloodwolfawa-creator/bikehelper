@@ -1,6 +1,7 @@
-import {op,note,miss,step,finish,type Work,type Board,type Operation,type Tool} from "./model";
+import {commitTravel,op,note,miss,step,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
 import {Rig,type Node,amber,aqua,black,blue,bright,grey,gun,ink,red,rubber,silver,teal} from "./rig";
-import {wheel,angle} from "./parts";
+import {wheel,angle,valveStem,chuck} from "./parts";
+import {tag} from "./disc";
 
 export function tube(w:Work):Board{
   const {v}=w,n=v.step,cut=v.injury===3,pinch=v.injury===2,tape=v.injury===1;
@@ -83,44 +84,82 @@ export function tube(w:Work):Board{
     return false;
   }};
 }
-function pump(m:Rig,o:Node){
+function pump(m:Rig,o:Node,stem:Node,inside=false){
   m.box(o,gun,[0,-73,0],[117,15,19],5);
   m.box(o,silver,[0,18,0],[39,181,29],9);m.box(o,teal,[0,25,16],[27,106,4],2);
   m.label(o,"AIR",[0,19,20],26,15,bright);
-  const handle=m.group(o,0,106,1);
-  m.box(handle,grey,[0,18,0],[15,56,15],6);
-  m.box(handle,black,[0,45,0],[113,28,21],9);
+  const handle=m.group(o,0,114,1);handle.name="pump.grip";handle.userData.part="valve";
+  m.box(handle,grey,[0,5,0],[15,118,15],6);
+  m.box(handle,black,[0,59,0],[113,28,21],9);
   m.disk(o,gun,[0,-38,18],34,10);m.disk(o,bright,[0,-38,24],28,5);
   for(let i=-3;i<=3;i++)m.box(o,i===3?red:gun,[Math.sin(i*.58)*22,-38+Math.cos(i*.58)*22,29],[2,6,2],0,-i*.58);
-  const needle=m.box(o,red,[-6,-34,31],[24,4,3],0,-.64);
-  m.onDrag("valve",q=>{handle.position.y=106-q*45;needle.rotation.z=-.64-1.35*q});
+  m.disk(o,gun,[0,-38,29],3,9);
+  const needle=m.group(o,0,-38,31);needle.name="pump.needle";needle.rotation.z=1.17;
+  m.box(needle,red,[0,10,0],[3,24,4],1);m.disk(needle,gun,[0,0,2],4,5);
+  m.at("valve",handle,[0,59,12],[-70,-47]);
+  chuck(m,stem,o,inside?[15,-68,6]:[-14,-68,6],inside);
+  m.onDrag("valve",q=>{
+    const d=limit(q,0,1);handle.position.y=114-45*d;
+    needle.rotation.z=1.17-1.35*d;
+  });
+}
+function lip(m:Rig,r:Node,w:Work){
+  const {v}=w,n=v.step;
+  const bead=m.group(r,0,179,12);
+  const centre=m.group(bead,0,0,0,"bead");
+  const lever=m.group(bead,0,-14,11);
+  if(w.tool==="lever"&&n===2&&v.bead){
+    lever.userData.part="bead";
+    m.box(lever,amber,[0,43,5],[21,115,12],7);
+    m.box(lever,gun,[0,-10,4],[23,22,11],4);
+    m.box(lever,ink,[0,86,12],[12,4,3],1);
+  }
+  for(const side of [-1,1]){
+    m.hose(bead,n>=10?aqua:grey,5,bead,[side*77,-19,-3],[-side*24,12,0],
+      centre,[0,0,0],[side*30,0,0]);
+  }
+  m.at("bead",centre,[0,0,7],[83,-26]);
+  const move=(value:number)=>{
+    centre.position.y=value;centre.position.z=value*.39+2;
+    lever.rotation.z=-.68*(value+12)/45;
+  };
+  const lifted=n>=3&&n<=9;
+  move(lifted?32:n===2&&v.bead?-12:0);
+  m.onDrag("bead",q=>{
+    const t=limit(Math.abs(q)/commitTravel,0,1);
+    move(n===9?32*(1-t):v.bead?-12+44*t:-12*t);
+  });
+}
+function cloth(m:Rig,target:Node,id:string,w:Work){
+  if(w.tool!=="probe")return;
+  const rag=m.group(target,0,0,14);rag.name="tube.cloth";
+  m.box(rag,teal,[0,0,0],[56,37,7],3,.29);
+  m.box(rag,aqua,[0,-8,4],[48,5,2],1,.29);
+  rag.visible=id==="hole";
+  m.onDrag(id,q=>{
+    rag.position.x=limit(q,-1,1)*29;rag.visible=id==="hole"||Math.abs(q)>.01;
+  });
 }
 export function tubeModel(m:Rig,w:Work){
-  const {v}=w,n=v.step,tape=v.injury===1,cut=v.injury===3,open=n>=4&&n<=8&&!cut;
+  const {v}=w,n=v.step,tape=v.injury===1,cut=v.injury===3,open=n>=3&&n<=8&&!cut;
   const r=m.group(m.root,open?271:401,255,-14,"tread");
-  wheel(m,r,182);
+  wheel(m,r,182,true,true,false);
   m.at("tread",r,[-168,50,16],[-56,-47],65);
-  const valve=m.group(r,0,-146,27,"valve");
-  m.box(valve,brassColor,[0,0,0],[10,34,8],2);
-  m.box(valve,black,[0,12,0],[15,11,10],2);
-  m.at("valve",valve,[0,0,0],[84,22]);
+  m.onDrag("tread",q=>r.rotation.z=-Math.PI*2*limit(q/commitTravel,-1,1));
+  m.ring(r,amber,[0,-161,5],7,2,20);
+  const valve=!open?valveStem(m,r,-138):undefined;
   if(cut){
-    const wound=m.group(r,172,65,26,"injury");wound.rotation.z=.37;
+    const wound=m.group(r,172,65,19,"injury");wound.rotation.z=.37;
     m.disk(wound,rubber,[0,0,0],25,18);
     for(let i=0;i<5;i++)m.box(wound,i===2?red:amber,[i*5-9,0,11],[2,23,3],0,.32);
     m.at("injury",wound,[0,0,0],[85,-32]);
-    const tag=m.group(m.root,762,263,0,"tag");m.box(tag,red,[0,0,0],[155,89,10],9);
-    m.ring(tag,gun,[0,53,0],18,3);m.label(tag,"停用",[0,0,9],118,46,bright);m.at("tag",tag);
+    if(n===2)tag(m,m.root,762,263);
     return;
   }
+  lip(m,r,w);
   if(!open){
-    if(n===3){const tube=m.group(r,23,14,24,"tube");m.ring(tube,grey,[0,0,0],178,11);m.at("tube",tube,[178,0,0],[95,60])}
-    const bead=m.group(r,0,179,20,"bead");
-    m.path(bead,n>=10?aqua:grey,5,[-77,-19,0],[-40,-6,0],[0,n===3?32:0,0],[40,-6,0],[77,-19,0]);
-    m.at("bead",bead,[0,0,8],[86,-25]);
-    if(w.tool==="lever")m.box(bead,amber,[8,23,19],[24,116,13],7,-.21);
     if(n===10){
-      pump(m,m.group(m.root,756,202,0));m.path(m.root,black,5,[743,130,9],[613,61,3],[473,60,3],[401,113,10]);
+      pump(m,m.group(m.root,756,202,0),valve!);
     }else{
       m.label(m.root,n===1?"释放气压":n===11?"保压复查":"气门基准",[753,303,0],201,28);
       m.label(m.root,n>=2&&n<10?"已放气":"检查整周",[753,260,0],201,23,teal);
@@ -128,41 +167,73 @@ export function tubeModel(m:Rig,w:Work){
     }
     return;
   }
-  const tube=m.group(m.root,718,252,0,"tube");
-  m.ring(tube,black,[0,0,0],159,n===4?10:17);
-  m.ring(tube,gun,[0,0,13],159,4);
-  m.at("tube",tube,[-146,27,9],[-58,-63]);
-  const stem=m.group(tube,0,-132,3,"valve");
-  m.box(stem,brassColor,[0,0,0],[11,51,13],3);m.box(stem,ink,[0,25,0],[13,11,14],3);
-  m.at("valve",stem,[0,14,12],[89,21]);
+  const tray=m.group(m.root,718,252,0);tray.name="tube.tray";
+  const tube=m.group(tray,0,0,0,"tube");
+  m.ring(tube,black,[0,0,0],159,n===4||n===3?10:17);
+  m.ring(tube,gun,[0,0,n===4||n===3?8:13],159,4);
+  m.at("tube",tube,n===3?[156,12,9]:[-146,27,9],n===3?[66,44]:[-58,-63]);
+  const stem=valveStem(m,tube,-136);
   m.label(m.root,tape?"轮圈内侧":"外胎内壁",[139,477,0],171,22);
   m.label(m.root,"内胎 / 气门向下",[718,477,0],243,22);
-  if(n===4&&w.tool==="pump"){const g=m.group(tube,0,4,10);g.scale.setScalar(.6);pump(m,g)}
+  // Carry the valve with its inner tube. First clear the hole, then
+  // move the tube across the worktop. Reverse the same route on refit.
+  if(n===3||n===8){
+    const seat=m.pin(tray,r,[0,0,14]);
+    let travel=n===3?0:1;
+    m.before=()=>{
+      const t=travel,k=limit((t-.30)/.70,0,1);
+      const slide=k*k*(3-2*k);
+      tube.position.copy(seat()).multiplyScalar(1-slide);
+      tube.position.y+=31*limit(t/.16,0,1)*(1-slide);
+      tube.position.z+=57*limit((t-.12)/.18,0,1)*(1-slide);
+      tube.scale.setScalar(1+.026*(1-slide));
+      stem.position.z=-10*(1-slide);
+    };
+    m.onDrag("tube",q=>travel=limit((n===3?0:1)+q/commitTravel,0,1));
+  }
+  if(n===4&&w.tool==="pump"){
+    const g=m.group(tube,0,-6,10);g.scale.setScalar(.6);pump(m,g,stem,true);
+  }
   if(n<=4)return;
   const k=[1,3,0][v.injury];
   for(let i=0;i<4;i++){
     const a=angle(i,4),x=Math.sin(a),y=Math.cos(a),rad=tape?159:182;
-    const g=m.group(r,x*rad,y*rad,25,"sector"+i);
+    const g=m.group(r,x*rad,y*rad,14,"sector"+i);
     m.at("sector"+i,g,[0,0,0],[x*40+31,-y*37],54);
-    if(v.checked&(1<<i))m.disk(g,aqua,[0,0,6],9,3);
+    if(n===5)cloth(m,g,"sector"+i,w);
+    if(v.checked&(1<<i))m.disk(g,aqua,[0,0,3],9,4);
     if(i!==k)continue;
-    const position=tape?141:171;
-    const hole=m.group(tube,x*position,y*position,20,"hole");
+    const position=tape?148:170;
+    const hole=m.group(tube,x*position,y*position,13,"hole");
     m.at("hole",hole,[0,0,0],[x*60+18,-y*52]);
     if(v.sealed)m.disk(hole,amber,[0,0,1],19,4);
     else{
-      m.disk(hole,red,[0,0,0],5,3);
-      if(v.injury===2)m.disk(hole,red,[17,0,0],5,3);
+      m.disk(hole,red,[0,0,0],5,4);
+      if(v.injury===2)m.disk(hole,red,[17,0,0],5,4);
       if(n<7)for(let j=0;j<6;j++)m.ring(hole,blue,[Math.sin(j*3)*21,j*10+12,11],3+(j%3)*2,1.6,18);
+      if(n===7){
+        cloth(m,hole,"hole",w);
+        if(w.tool==="patch"){
+          const patch=m.group(hole,0,0,29);patch.name="tube.patch";
+          m.disk(patch,ink,[0,0,0],22,5);m.disk(patch,amber,[0,0,2],18,4);
+          m.onDrag("hole",q=>patch.position.z=29-limit(q,0,1)*26);
+        }
+      }
     }
     if(v.found){
-      const piece=m.group(g,0,0,6,"injury");
+      const piece=m.group(g,0,0,1,"injury");
       if(!v.cleared){
         if(tape)m.disk(piece,red,[0,0,0],12,8);
-        else{m.rod(piece,gun,[-17,-9,0],[29,18,17],4);m.disk(piece,amber,[29,18,17],9,5)}
+        else{
+          m.rod(piece,gun,[-17,-9,-6],[29,18,17],4);m.disk(piece,amber,[29,18,17],9,5);
+          if(w.tool==="tweezer")for(const d of [-1,1])m.rod(piece,grey,[28,18,19],[83,31+d*9,33],3);
+          m.onDrag("injury",q=>{
+            const t=limit(q/commitTravel,0,1);
+            piece.position.set(69*t,29*t,1+43*t);
+          });
+        }
       }else m.disk(piece,aqua,[0,0,3],8,3);
       m.at("injury",piece,[0,0,0],[70,-43]);
     }
   }
 }
-const brassColor="#c39a53";

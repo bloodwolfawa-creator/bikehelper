@@ -1,8 +1,32 @@
 import {splineTurn} from "./spline";
-import {op,step,note,miss,finish,type Board,type Job,type Work,type Operation,type Tool} from "./model";
+import {commitTravel,limit,op,step,note,miss,finish,type Board,type Job,type Work,type Operation,type Tool} from "./model";
 
-// The training stack combines some sprockets into carriers. This is not a
-// universal spacer chart. Index zero is the FIRST item removed from outside.
+// Carry wheel and chain phases across tool and operation changes. Both
+// the live preview and the commit use the same one-way clutch.
+export const repairPitch=11.45;
+export function transmissionPose(w:Work,delta=0){
+  const {v}=w,n=v.step;
+  const small=v.family===1?40:38;
+  const t=(n===0||n===23)&&!w.done?limit((n===0?delta:-delta)/commitTravel,0,1):0;
+  const shift=n===0?t:w.done?0:1-t;
+  const radius=62+(small-62)*shift;
+  const from=n===0?62:small;
+  // Integrate the changing gear radius through a shift instead of
+  // jumping to the ratio at the end of the lever stroke.
+  const driven=t?-5*repairPitch*Math.log(radius/from)/(n===0?small-62:62-small):0;
+  const spin=n===21?-limit(delta,-2.5,2.5)*2.5:0;
+  return {shift,radius,chainPhase:(v.chainPhase||0)-5*t+Math.max(0,spin)*small/repairPitch,
+    drivePhase:(v.drivePhase||0)+driven+Math.max(0,spin),wheelPhase:(v.wheelPhase||0)+driven+spin};
+}
+function keepPhase(w:Work,delta:number){
+  const {drivePhase,chainPhase,wheelPhase}=transmissionPose(w,delta);
+  Object.assign(w.v,{drivePhase,chainPhase,wheelPhase});
+}
+
+// A wheel has to leave the dropouts, clear the frame and reach the mat.
+export const wheelTravel=.86;
+// The training stack combines some sprockets into carriers. Index zero
+// is the FIRST item removed from outside.
 export function sequence(w:Work){
   const v=w.v;
   if(v.family===1)return ["旋飞总成"];
@@ -41,7 +65,7 @@ export function cassette(w:Work):Board{
   if(n>=16){phase=n<20?"装回后轮":"复查";reading=n>=20?"检查固定与制动":reading}
   switch(n){
     case 0:
-      add(op("shifter","后指拨","hand","down","轻转传动，把链条移到最小片。",()=>step(w,"链条已到最小片，方便轮组退出。")));
+      add(op("shifter","后指拨","hand","down","轻转传动，把链条移到最小片。",d=>{keepPhase(w,d);step(w,"链条已到最小片，方便轮组退出。")}));
       break;
     case 1:
       add(qr?op("lever","快拆手柄","hand","up","掀开快拆手柄，释放夹紧。",()=>step(w,"凸轮已打开。快拆杆并不需要整个抽出来。",3)):
@@ -54,7 +78,7 @@ export function cassette(w:Work):Board{
       add(op("cage","后拨导板","hand","left","向后拉开后拨，给飞轮和链条让位。",()=>step(w,"链条已经离开齿尖。")));
       break;
     case 4:
-      add(op("wheel","后轮","hand","down","沿叉口向下移出后轮，避开碟片。",()=>step(w,"后轮放上工作垫。"+(bike.mechanical?"":"此时不要捏刹车。"),pad)));
+      add(op("wheel","后轮","hand","down","沿叉口向下移出后轮，避开碟片。",()=>step(w,"后轮放上工作垫。"+(bike.mechanical?"":"此时不要捏刹车。"),pad),{minimum:wheelTravel}));
       break;
     case 5:
       add(op("caliper","夹器缝隙","block","tap","把运输垫块插入两片来令片之间。",()=>step(w,"垫块到位。观察飞轮的传力方向。")));
@@ -72,8 +96,8 @@ export function cassette(w:Work):Board{
           v.skewer=2;note(w,"快拆杆已抽出，拆卸套筒现在可以完全插入。");
         }));break;
       }
-      add(op("sprocket","飞轮齿片","hand","ccw","倒转齿片，对比中央接口与外圈刻线。",()=>{
-        v.angle=.86;
+      add(op("sprocket","飞轮齿片","hand","ccw","倒转齿片，对比中央接口与外圈刻线。",d=>{
+        v.angle=-d;
         step(w,thread?"外圈空转，中央拆卸接口没有跟着转。":"中央锁环跟着齿片一起转，花鼓壳不动。");
       }));
       break;
@@ -85,8 +109,8 @@ export function cassette(w:Work):Board{
     case 8:
       add(op("sprocket","外侧齿片","whip","tap","让链鞭咬住稳固的外侧齿片，抵住松环方向的空转。",()=>{
         v.held=1;step(w,"链鞭已反持，保持两件工具受力相反。",9,"wrench");
-      }),op("ring","试转套筒","wrench","ccw","试一下会不会空转。",()=>{
-        v.angle+=.82;miss(w,"锁环和齿片一起空转了。缺少反力，锁环没有松开。");
+      }),op("ring","试转套筒","wrench","ccw","试一下会不会空转。",d=>{
+        v.angle=(v.angle||0)-Math.max(-.69,d);miss(w,"锁环和齿片一起空转了。缺少反力，锁环没有松开。");
       },optional));
       break;
     case 9:
@@ -188,8 +212,8 @@ export function cassette(w:Work):Board{
         }));
         break;
       }
-      add(op("sprocket","齿片","hand","spin","用手拨转，核对驱动接合和反向空转。",()=>{
-        v.angle+=1.1;
+      add(op("sprocket","齿片","hand","spin","用手拨转，核对驱动接合和反向空转。",d=>{
+        v.angle=(v.angle||0)-d;v.rimPhase=(v.rimPhase||0)-Math.max(0,d);
         if(w.job.transfer==="install"){finish(w,"飞轮已装好，轴向定位与单向接合检查通过。带回装车工位继续。");return}
         if(qr){v.checked=1;note(w,"单向机构工作正常。装回快拆杆。");return}
         step(w,"单向机构工作正常，准备装轮。",bike.mechanical?17:16)
@@ -199,7 +223,7 @@ export function cassette(w:Work):Board{
       add(op("caliper","运输垫块","hand","right","取出运输垫块，保持刹把释放。",()=>step(w,"夹器通道已腾空。")));
       break;
     case 17:
-      add(op("wheel","后轮","hand","up","让链条回到小片，碟片穿入夹器，轮轴完全落座。",()=>step(w,"轮轴已在叉口内对正。")));
+      add(op("wheel","后轮","hand","up","让链条回到小片，碟片穿入夹器，轮轴完全落座。",()=>step(w,"轮轴已在叉口内对正。"),{minimum:wheelTravel}));
       break;
     case 18:
       if(qr&&!v.adjusted){
@@ -217,13 +241,13 @@ export function cassette(w:Work):Board{
       add(op("wheel","后轮","hand","rock","左右轻推轮圈，检查轮组是否稳固。",()=>step(w,"轮轴没有松动。")));
       break;
     case 21:
-      add(op("wheel","后轮","hand","spin","转动轮组，确认全周没有摩擦。",()=>step(w,"轮组转动平顺，碟片没有持续和间歇碰擦。")));
+      add(op("wheel","后轮","hand","spin","转动轮组，确认全周没有摩擦。",d=>{keepPhase(w,d);step(w,"轮组转动平顺，碟片没有持续和间歇碰擦。")}));
       break;
     case 22:
       add(op("brake","后刹把","hand","down","捏放刹把，确认制动和释放。",()=>step(w,"制动和释放清晰。最后低负载试换挡。")));
       break;
     case 23:
-      add(op("shifter","后指拨","hand","up","边转传动边换挡，确认链路和定位。",()=>finish(w,"轮组固定、制动、空转和换挡复查完毕。")));
+      add(op("shifter","后指拨","hand","up","边转传动边换挡，确认链路和定位。",d=>{keepPhase(w,d);finish(w,"轮组固定、制动、空转和换挡复查完毕。")}));
       break;
   }
   return {scene,tools,phase,reading,ops,

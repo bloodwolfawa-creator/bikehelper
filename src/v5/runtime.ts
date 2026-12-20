@@ -14,6 +14,7 @@ import type { RiderFit } from "./rider/fit";
 import { applySuspension,restoreSuspension } from "./suspension/articulation";
 import { rearPose, type Design } from "./suspension/kinematics";
 import { applyWorkshop } from "./workshop";
+import { mountBrakes } from "./brackets";
 import { Equipment } from "./equipment/Equipment";
 import { applyFit,type Plan } from "./equipment/plans";
 
@@ -49,6 +50,7 @@ export class TestBike extends Bike {
   private residual=0;
   private raf=0;
   private ready=false;
+  private releaseBrakes?:()=>void;
   private first?:()=>void;
   private release?:()=>void;
   private abort=new AbortController();
@@ -68,6 +70,7 @@ export class TestBike extends Bike {
       if(this.error){publish();return}
       if(!this.body||this.ready)return;
       this.ready=true;
+      this.releaseBrakes=mountBrakes(this.body);
       this.equipment=new Equipment(this.scene,this,this.shop);
       this.equipment.sync(this.config.plan);
       if(this.shop){
@@ -319,7 +322,7 @@ export class TestBike extends Bike {
   }
   private place=(world:Map<string,Matrix4>,visible:Set<string>)=>{
     const b=this.body!,s=this.s,f=this.f;
-    if(s.soft)applySuspension(b,world,f.rear,this.config.design);
+    if(s.soft||this.fitting||this.stackPlay)applySuspension(b,world,f.rear,this.config.design,this.stackPlay);
     const rear=world.get(b.ground.rear.id)!.elements,front=world.get(b.ground.front.id)!.elements;
     const rx=rear[12],ry=rear[13],dx=front[12]-rx,dy=front[13]-ry;
     const r=b.ground.rear.radius+(this.fitting?0:f.rearY*scale);
@@ -337,7 +340,6 @@ export class TestBike extends Bike {
     pitch.setPosition(REAR_X-r*Math.sin(angle)-rx*Math.cos(a)+ry*Math.sin(a),
       r*Math.cos(angle)-rx*Math.sin(a)-ry*Math.cos(a),0);
     for(const m of world.values())m.premultiply(pitch);
-    if(this.stackPlay)for(const [key,matrix] of world)if(key.startsWith("cassette"))matrix.elements[14]+=this.stackPlay;
     this.rig!.paint=finishSchemes.find(p=>p.id===this.paint.current.frame)!.frame;
     const fit=this.seatView?.fit??(this.seatCheck?{...this.config.fit,pose:"seated" as const,visible:true,joints:true}:this.config.fit);
     const check=this.seatCheck||!!this.seatView?.fit.visible;
@@ -415,6 +417,7 @@ export class TestBike extends Bike {
   }
   override destroy(){
     this.pause();this.abort.abort();this.release?.();
+    this.releaseBrakes?.();this.releaseBrakes=undefined;
     this.sound.dispose();
     if(this.body&&this.road)restoreSuspension(this.body);
     this.equipment?.dispose();this.rig?.dispose();this.computer?.dispose();this.road?.dispose();

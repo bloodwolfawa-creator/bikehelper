@@ -48,6 +48,7 @@ try {
     }
   }
   assert(lifted>0);console.log("Measured seat reach, rigid limb lengths, independent pedal path and",lifted,"separations passed");
+  const {rearPose,pivotRange}=await load("v5/suspension/kinematics");
   const {RiderRig}=await load("v5/rider/Rig");
   const scene=new Scene(),rig=new RiderRig(scene);
   let frames=0;
@@ -109,6 +110,21 @@ try {
           if(soft){
             const tube=scene.getObjectByName("V5 / split seat tube");
             const pos=tube.geometry.attributes.position;
+            if(i===0&&pose==="seated"){
+              const eyes=[];
+              for(const rockerMm of [-pivotRange,0,pivotRange])for(const mainMm of [-pivotRange,pivotRange])
+                for(let t=0;t<=120;t+=3)eyes.push(rearPose(t,{mainMm,rockerMm}).eye);
+              let clearance=Infinity,outer=0;
+              for(let j=0;j<pos.count;j++){
+                const x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j);
+                if(y<1||y>1.6)continue;
+                outer=Math.max(outer,Math.abs(z));
+                for(const p of eyes)clearance=Math.min(clearance,Math.hypot(x-p.x,y-p.y));
+              }
+              assert(clearance>.018,"moving eye intersects frame at "+clearance);
+              assert(outer<.161-.015,"rocker cheek hits frame at "+outer);
+              console.log("Shock eye and rocker clearances",clearance-.018,.161-.015-outer);
+            }
             for(let j=0;j<pos.count;j++){
               const distance=Math.hypot(pos.getX(j)+1.27,pos.getY(j)-1.163);
               if(Math.abs(pos.getZ(j))<.065)assert.ok(distance>.89023,"tyre clearance "+distance);

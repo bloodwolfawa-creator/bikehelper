@@ -1,5 +1,6 @@
 import { Box3, CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Vector3, type Material, type Object3D } from "three";
 import type { Bike } from "../../v4/integration/Bike";
+import { calibrationPreview } from "./calibration";
 import { bolts } from "../../v4/integration/plan";
 import { BB, REAR_X, AXLE_Y, CHAIN_Z } from "../../engine/frameDatums";
 import { catalogue, grouping, installed, tools, type Build, type Job, type Tool } from "./assembly";
@@ -138,6 +139,7 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
   const {rows}=inv;
   const body=bike.body!;
   const tool=makeTool();
+  const calibration=calibrationPreview(body,rows);
   // The lever geometry is baked in hub coordinates. Rotate only its handle
   // about the cam. Keep the stock node intact for the next ride or bench.
   const levers=rows.flatMap(({key,root})=>{
@@ -284,11 +286,6 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
         if(shoe(selected))tip.addScaledVector(axis,.2);
         rot=angle;
       }
-      if(state.calibration){
-        const v=state.calibration.error;
-        if(selected==="preload")m.matrix.elements[13]-=v*.018;
-        else if(selected!=="brakeLevers")m.matrix.elements[14]+=v*(selected==="rd"?.04:.015);
-      }
       if(!active||t===0){
         m.traverse(o=>{
           if(!(o instanceof Mesh))return;
@@ -297,6 +294,7 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
         });
       }
     }
+    calibration.apply(state.calibration?selected:"",state.calibration?.error??0);
     for(const cable of cables){
       const owner=cable.name.startsWith("brake-")?"brakeLevers":cable.name.endsWith("dropper")?"remote":"shifters";
       cable.visible=installed(b,owner)&&!(owner===selected&&t>0);
@@ -342,7 +340,7 @@ export function mount(bike:Bike,inv:Inventory,overlay:HTMLElement) {
     head.removeEventListener("removed",dispose);
     painters.delete(bike);
     cancelAnimationFrame(threadTick);
-    tool.dispose();
+    tool.dispose();calibration.clear();
     for(const l of levers)l.open(0);
     restore();
     [highlight,ghost,blocked].forEach(m=>m.dispose());

@@ -287,7 +287,7 @@ function Session({slots,active,resume:backTo,structure,choose,editing,undo,attac
   const journey=b&&p?{b,p,move,leave,hands:repair}:undefined;
   return <div className="lab" data-mounted={active}>
     <div className="v5-bar">
-      <div className="v5-logo"><Bike/>BikeHelper <span>5.7</span></div>
+      <div className="v5-logo"><Bike/>BikeHelper <span>5.7.1</span></div>
       <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={(active?tab:"车库")===t}
         disabled={active&&!b?.body} onClick={()=>active?move(t):backTo(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">

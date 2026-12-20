@@ -35,7 +35,7 @@ export function expose(m:Rig,w:Work,board:Board){
     case "shift":m.stack(285,663,215);break;
     case "disc":if(w.v.disc!==4)m.stack(316,734,220);break;
     case "rim":m.stack(288,731,219);break;
-    case "tube":if(!w.v.regulate&&w.v.injury!==3&&n>=4&&n<=8)m.stack(271,718,230,535,591,982);break;
+    case "tube":if(!w.v.regulate&&w.v.injury!==3&&n>=3&&n<=8)m.stack(271,718,230,535,591,982);break;
     case "headset":case "crank":m.stack(329,783,216,525,643,932);break;
     case "chain":m.stack(269,709,207);break;
     case "hub":m.stack(337,766,200,541,588,895);break;

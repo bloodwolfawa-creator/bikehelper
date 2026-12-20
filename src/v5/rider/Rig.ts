@@ -147,7 +147,8 @@ export class RiderRig {
     const p=new Painter();
     for(const k of [-1,1]){
       p.line(this.paint,.034,[bb.x,bb.y,.025*k],[-.313,.942,.067*k],[-.30,1.20,.079*k],
-        [-.364,1.542,.091*k],[-.466,1.767,.081*k],[top.x+.063,top.y-.084,.042*k],top.toArray());
+        [-.351,1.255,.103*k],[-.441,1.335,.106*k],[-.463,1.542,.106*k],
+        [-.49,1.737,.081*k],[top.x+.063,top.y-.084,.042*k],top.toArray());
     }
     p.egg(this.paint,top.toArray(),[.062,.064,.062]);
     p.line("#283440",.066,[top.x+.018,top.y-.059,0],[top.x+.005,top.y-.02,0]);

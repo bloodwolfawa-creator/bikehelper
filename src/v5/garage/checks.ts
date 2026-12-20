@@ -1,6 +1,6 @@
-import {op,step,note,miss,finish,limit,type Work,type Board,type Operation} from "./model";
+import {commitTravel,op,step,note,miss,finish,limit,type Work,type Board,type Operation} from "./model";
 import {Rig,teal,gun,silver,ink,grey,black,aqua,red,amber,bright} from "./rig";
-import {lever,wheel,rotor,sprockets,forkGap} from "./parts";
+import {lever,wheel,rotor,sprockets,forkGap,valveStem,chuck} from "./parts";
 import {tag} from "./disc";
 export function tyreBar(w:Work){
   if(w.live)return w.v.bar/10;
@@ -53,24 +53,25 @@ export function pressureModel(m:Rig,w:Work){
   if(!n&&w.live){
     for(const side of [1,2]){
       const front=side===1,base=m.group(m.root,front?732:268,251,0);
-      wheel(m,base,174);
+      wheel(m,base,174,true,false,false);
       const hub=m.group(base,0,0,27);
       if(front)rotor(m,hub,83);
       else{hub.scale.setScalar(.52);sprockets(m,hub,1,false)}
+      m.disk(base,gun,[0,0,42],15,59);
       m.bolt(base,[0,0,68],15);
       const chosen=side===v.targetWheel,id=chosen?"valve":"otherValve";
-      const valve=m.group(base,0,-130,13,id);
-      m.box(valve,grey,[0,0,0],[12,33,15],3);
+      const valve=valveStem(m,base,-130,id);
       m.ring(valve,chosen?teal:ink,[0,8,11],19,3);
       m.at(id,valve,[0,8,17],[front?109:-109,59],43);
       m.label(base,front?"前轮":"后轮",[0,216,0],122,28,chosen?teal:ink);
     }
     m.stack(268,732,225,500,515,935);return;
   }
-  const base=m.group(m.root,322,251,0,"tread");wheel(m,base,182);
+  const base=m.group(m.root,322,251,0,"tread");wheel(m,base,182,true,false,false);
+  const axle=m.group(m.root,322,251,26);m.bolt(axle,[0,0,0],12);
   m.at("tread",base,[-159,82,0],[-60,-48]);
-  const valve=m.group(base,0,-138,13,"valve");
-  m.box(valve,grey,[0,0,0],[12,33,15],3);m.at("valve",valve,[0,0,17],[87,52]);
+  const valve=valveStem(m,base,-138);
+  m.onDrag("tread",q=>base.rotation.z=-Math.PI*2*limit(q,-1,1));
   const g=m.group(m.root,796,140,0);
   m.box(g,gun,[0,0,0],[167,19,38],9);
   m.box(g,silver,[0,109,0],[54,238,42],12);
@@ -79,25 +80,35 @@ export function pressureModel(m:Rig,w:Work){
   m.box(handle,grey,[0,48,0],[22,113,20],6);
   m.box(handle,black,[0,110,0],[169,35,39],15);
   m.at("pump",handle,[0,109,2],[-82,-33]);
+  m.rod(g,gun,[-107,139,0],[0,139,0],11);
   const gauge=m.group(g,-121,139,0);
   m.disk(gauge,ink,[0,0,0],93,31);m.disk(gauge,bright,[0,0,14],83,17);
   for(let i=-6;i<=6;i++)m.box(gauge,i?grey:teal,[68*Math.sin(i*.32),68*Math.cos(i*.32),27],[i?3:11,i?12:20,6],1,-i*.32);
-  const needle=m.group(gauge,0,0,38);
+  m.disk(gauge,gun,[0,0,30],5,20);
+  const needle=m.group(gauge,0,0,38);needle.name="pressure.needle";
   needle.rotation.z=n?-v.level*.5:2.03;
   m.box(needle,red,[0,31,0],[5,60,5],1);m.disk(needle,gun,[0,0,3],7,10);
   m.label(gauge,n?tyreBar(w).toFixed(2)+" bar":"—",[0,-36,39],123,22);
   const off=m.group(g,-71,51,21,"release");m.disk(off,red,[0,0,0],22,19);
   m.at("release",off,[0,0,12],[-92,21]);
-  if(n===1){
-    m.box(valve,gun,[11,7,12],[44,24,15],4);
-    if(!m.portrait)m.path(m.root,black,7,[339,123,23],[435,62,0],[673,49,0],[770,148,7]);
+  if(n===1||w.done){
+    const {tip,move}=chuck(m,valve,g,m.portrait?[24,7,6]:[-22,7,6]);
+    m.at("valve",tip,[0,7,10],[87,52]);
+    m.onDrag("valve",q=>move(q/commitTravel));
   }
-  if(m.portrait){
-    m.stack(322,739,220,535,550,925);
-    if(n===1)m.path(m.root,black,7,[517,343,23],[320,312,10],[293,72,0],[372,-85,4],[531,-72,7]);
-  }
-  m.onDrag("pump",q=>{handle.position.y=199-limit(q,0,1)*72;needle.rotation.z=-v.level*.5-q*.32});
-  m.onDrag("release",q=>needle.rotation.z=-v.level*.5+q*.32);
+  if(m.portrait)m.stack(322,739,220,535,550,925);
+  // The piston cannot leave its bushing or bury the grip in the barrel.
+  const step=w.live?(w.bike.road?.2/.95:.1/.38):1;
+  m.onDrag("pump",q=>{
+    const t=limit(q,0,1);
+    handle.position.y=199-t*57;
+    needle.rotation.z=-limit(v.level+t*step,-3.9,3.9)*.5;
+  });
+  m.onDrag("release",q=>{
+    const t=limit(q,0,1);
+    off.position.z=21-8*t;
+    needle.rotation.z=-limit(v.level-t*step,-3.9,3.9)*.5;
+  });
 }
 export function hydraulics(w:Work):Board{
   const {v}=w,n=v.step,ops:Operation[]=[];
@@ -118,16 +129,18 @@ export function hydraulics(w:Work):Board{
 }
 export function hydraulicModel(m:Rig,w:Work){
   const v=w.v;
-  const arm=m.group(m.root,224,335,0,"lever");arm.scale.setScalar(2.1);lever(m,arm);
+  const arm=m.group(m.root,224,335,0,"lever");arm.scale.setScalar(2.1);const squeeze=lever(m,arm);
   m.at("lever",arm,[99,-42,10],[-47,85],82);
   m.box(m.root,gun,[342,420,-35],[417,48,39],12);
-  m.path(m.root,black,8,[215,360,0],[119,341,0],[154,136,0],[543,97,0],[621,234,0]);
+
   const unit=m.group(m.root,740,267,0,"unit");unit.scale.setScalar(2.24);forkGap(m,unit);
   m.at("unit",unit,[0,0,19],[61,81]);
   const joint=m.group(m.root,626,252,4,"joint");m.box(joint,silver,[0,0,0],[48,64,39],9,-.19);m.bolt(joint,[0,0,22],16);
   m.at("joint",joint,[0,0,18],[43,70]);
+  m.hose(m.root,black,8,arm,[-19,14,0],[-83,-12,0],joint,[0,-24,0],[-44,-221,0]);
+  m.rod(joint,grey,[0,-11,0],[-4,-42,0],10,8);
   if(v.leaking&&v.step)for(let i=0;i<3;i++)m.disk(joint,amber,[6+9*i,-48-i*18,30],10-i*2,6);
   if(v.step===2)tag(m,m.root,543,359);
   if(v.step===3)m.label(m.root,"已检修 · 待复核",[735,91,0],231,29);
-  m.onDrag("lever",q=>{arm.rotation.z=limit(q,0,1)*(v.leaking?.57:.22)});
+  m.onDrag("lever",q=>squeeze(limit(q,0,1)*(v.leaking?.51:.22)));
 }

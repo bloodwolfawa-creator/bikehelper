@@ -14,6 +14,39 @@ const metallic=new Set([gun,grey,silver,bright,brass]);
 const material=(color:string)=>new T.MeshStandardMaterial({color,roughness:metallic.has(color)?.47:.61,
   metalness:metallic.has(color)?.65:.11,envMapIntensity:metallic.has(color)?.52:.79});
 
+// Keep the return stroke when a successful operation replaces the scene.
+// Only scalar state survives the hand-off. Never retain the old meshes.
+export class Rebound {
+  travel=0;
+  peak=0;
+  target=0;
+  private time=0;
+  constructor(readonly limit:number,readonly duration:number,
+    private pose:(travel:number,peak:number)=>void){}
+  load(travel:number,now=performance.now()){
+    this.advance(now);
+    this.target=Math.min(this.limit,Math.max(0,travel));
+    this.travel=Math.max(this.travel,this.target);
+    this.peak=Math.max(this.peak,this.travel);
+  }
+  carry(previous:{travel:number;peak:number},now=performance.now()){
+    this.time=now;
+    this.travel=Math.min(this.limit,previous.travel);
+    this.peak=Math.min(this.limit,previous.peak);
+  }
+  reset(){this.target=this.travel=this.peak=0}
+  advance(now=performance.now()){
+    const dt=Math.max(0,now-this.time);
+    this.time=now;
+    if(this.travel>this.target){
+      const next=Math.max(0,Math.sqrt(this.travel/this.limit)-dt/this.duration);
+      this.travel=Math.max(this.target,next*next*this.limit);
+    }
+    this.pose(this.travel,this.peak);
+    return this.travel>this.target;
+  }
+}
+
 // Reuse the bike's renderer and softbox environment. The unit is a drawing
 // unit on the work mat. Sizes of small parts are enlarged for handling.
 export class Rig{
@@ -32,9 +65,80 @@ export class Rig{
   private m=new T.Vector3();
   private sceneScale=1;
   private release=new Set<T.Texture>();
-  private stored=new Map<Node,{position:T.Vector3;rotation:T.Euler}>();
   private moving=new Map<string,(q:number)=>void>();
+  // A linkage always uses its two seats. Moving its parent or stacking
+  // work surfaces on a phone must never leave a line at the old origin.
+  private followers:(()=>void)[]=[];
+  follow(f:()=>void){this.followers.push(f)}
+  pin(parent:Node,child:Node,local:XYZ){
+    const p=new T.Vector3();
+    return ()=>parent.worldToLocal(child.localToWorld(p.set(...local)));
+  }
+  stay(parent:Node,c:string,a:XYZ,b:XYZ,radius:number,sides=14){
+    const rod=this.rod(parent,c,a,b,radius,sides),v=new T.Vector3();
+    return (from:XYZ,to:XYZ)=>{
+      v.set(to[0]-from[0],to[1]-from[1],to[2]-from[2]);
+      rod.scale.y=Math.max(.001,v.length());
+      rod.position.set(...from).addScaledVector(v,.5);
+      rod.quaternion.setFromUnitVectors(up,v.normalize());
+    };
+  }
+  // Sweep a single reusable tube along moving attachments. Keep tangents
+  // local to each ferrule. No new geometry is allocated while dragging.
+  hose(parent:Node,c:string,radius:number,from:Node,a:XYZ,out:XYZ,to:Node,b:XYZ,into:XYZ){
+    const curve=new T.CubicBezierCurve3();
+    const pinA=this.pin(parent,from,a),pinB=this.pin(parent,to,b);
+    const control=(p:XYZ,d:XYZ):XYZ=>[p[0]+d[0],p[1]+d[1],p[2]+d[2]];
+    const first=this.pin(parent,from,control(a,out)),last=this.pin(parent,to,control(b,into));
+    const segments=36,sides=9,geo=new T.TubeGeometry(new T.LineCurve3(new T.Vector3(),up),segments,radius,sides,false);
+    this.geometries.set("hose/"+geo.id,geo);
+    const obj=this.mesh(parent,geo,c,[0,0,0]);obj.name="hose";obj.frustumCulled=false;
+    const {position,normal}=geo.attributes;
+    const prev=[curve.v0,curve.v1,curve.v2,curve.v3];
+    const p=new T.Vector3(),axis=p.clone(),u=p.clone(),v=p.clone(),rad=p.clone(),old=p.clone();
+    let changed=true;
+    this.follow(()=>{
+      const at=[pinA(),first(),last(),pinB()];
+      if(!changed&&prev.every((z,i)=>z.distanceToSquared(at[i])<1e-10))return;
+      changed=false;prev.forEach((z,i)=>z.copy(at[i]));
+      for(let i=0;i<=segments;i++){
+        const t=i/segments;
+        curve.getPoint(t,p);
+        axis.subVectors(curve.v1,curve.v0).multiplyScalar((1-t)**2);
+        axis.addScaledVector(rad.subVectors(curve.v2,curve.v1),2*t*(1-t));
+        axis.addScaledVector(rad.subVectors(curve.v3,curve.v2),t*t).normalize();
+        if(!i||Math.abs(axis.dot(old))>.997)old.set(0,0,1);
+        if(Math.abs(axis.dot(old))>.997)old.copy(up);
+        u.crossVectors(old,axis).normalize();v.crossVectors(axis,u);old.copy(v);
+        for(let j=0;j<=sides;j++){
+          const angle=j*2*Math.PI/sides,k=i*(sides+1)+j;
+          rad.copy(u).multiplyScalar(-Math.cos(angle)).addScaledVector(v,Math.sin(angle));
+          normal.setXYZ(k,rad.x,rad.y,rad.z);
+          position.setXYZ(k,p.x+radius*rad.x,p.y+radius*rad.y,p.z+radius*rad.z);
+        }
+      }
+      position.needsUpdate=normal.needsUpdate=true;
+      geo.computeBoundingSphere();if(geo.boundingBox)geo.computeBoundingBox();
+    });
+    return obj;
+  }
+  private skin(color:string){
+    let m=this.coatings.get(color);
+    if(!m){m=material(color);this.coatings.set(color,m)}
+    return m;
+  }
+  instances(r:Node,c:string,shape:"roller"|"plate",count:number){
+    const geo=shape==="roller"?this.geo("pin",()=>new T.CylinderGeometry(1,1,1,12).rotateX(Math.PI/2)):
+      this.geo("plate",()=>new RoundedBoxGeometry(1,1,1,1,.17));
+    const obj=new T.InstancedMesh(geo,this.skin(c),count);
+    obj.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    obj.castShadow=obj.receiveShadow=true;obj.frustumCulled=false;
+    this.batches.push(obj);r.add(obj);return obj;
+  }
+  private batches:T.InstancedMesh[]=[];
   before?:()=>void;
+  spring?:Rebound;
+  returning=false;
   feedback="";
   view={yaw:0,pitch:0,zoom:1,x:0,y:0};
   mounted?:()=>void;
@@ -69,9 +173,7 @@ export class Rig{
     return g;
   }
   private mesh(root:Node,g:T.BufferGeometry,c:string,p:XYZ){
-    let m=this.coatings.get(c);
-    if(!m){m=material(c);this.coatings.set(c,m)}
-    const obj=new T.Mesh(g,m);
+    const obj=new T.Mesh(g,this.skin(c));
     obj.castShadow=true;obj.receiveShadow=true;obj.position.set(...p);root.add(obj);
     return obj;
   }
@@ -98,11 +200,38 @@ export class Rig{
     const g=this.geo("ring"+tube+"/"+radius+"/"+n,()=>new T.TorusGeometry(radius,tube,10,n));
     return this.mesh(r,g,c,p);
   }
-  washer(r:Node,c:string,p:XYZ,radius:number,hole:number,depth:number,n=48){
-    const g=this.geo("wash"+[radius,hole,depth,n],()=>{
+  dropout(r:Node,c:string,p:XYZ,radius:number,hole:number,depth:number,quick:boolean){
+    if(!quick)return this.washer(r,c,p,radius,hole,depth);
+    // The QR axle must leave downwards with its skewer still in place.
+    const g=this.geo("drop"+[radius,hole,depth],()=>{
+      const shape=new T.Shape(),end=-radius*.59;
+      shape.moveTo(-radius,end);shape.lineTo(-radius,0);
+      shape.absarc(0,0,radius,Math.PI,0,true);
+      shape.lineTo(radius,end);shape.lineTo(hole,end);shape.lineTo(hole,0);
+      shape.absarc(0,0,hole,0,Math.PI,false);
+      shape.lineTo(-hole,end);shape.closePath();
+      return new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20}).translate(0,0,-depth/2);
+    });
+    return this.mesh(r,g,c,p);
+  }
+  washer(r:Node,c:string,p:XYZ,radius:number,hole:number,depth:number,n=48,vents=0){
+    const g=this.geo("wash"+[radius,hole,depth,n,vents],()=>{
       const shape=new T.Shape(),inner=new T.Path();
       shape.absarc(0,0,radius,0,Math.PI*2,false);
       inner.absarc(0,0,hole,0,Math.PI*2,true);shape.holes.push(inner);
+      // Perforations have side walls and reveal the surface behind the
+      // rotor from either side. No detached painted dots in a cutaway.
+      for(let j=0;j<vents;j++){
+        const angle=j*2*Math.PI/vents,d=radius*(j%2?.91:.83);
+        const vent=new T.Path();
+        for(let i=0;i<10;i++){
+          const a=-i*2*Math.PI/10;
+          const x=Math.cos(angle)*d+Math.cos(a)*radius*.029;
+          const y=Math.sin(angle)*d+Math.sin(a)*radius*.029;
+          if(i)vent.lineTo(x,y);else vent.moveTo(x,y);
+        }
+        vent.closePath();shape.holes.push(vent);
+      }
       return new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:n/2}).translate(0,0,-depth/2);
     });
     return this.mesh(r,g,c,p);
@@ -136,6 +265,22 @@ export class Rig{
       this.coatings.set(key,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}));
     }
     const o=this.mesh(r,this.geo("plane",()=>new T.PlaneGeometry(1,1)),key,p);o.scale.set(width,height,1);o.castShadow=false;return o;
+  }
+  linkPlate(r:Node,c:string,side:number){
+    const g=this.geo("connector",()=>{
+      const plate=new T.Shape(),slot=new T.Path();
+      plate.moveTo(0,-26);plate.lineTo(108,-26);
+      plate.absarc(108,0,26,-Math.PI/2,Math.PI/2,false);
+      plate.lineTo(0,26);plate.absarc(0,0,26,Math.PI/2,1.5*Math.PI,false);
+      slot.moveTo(90,-10);slot.lineTo(108,-10);
+      slot.absarc(108,0,10,-Math.PI/2,Math.PI/2,false);
+      slot.lineTo(90,10);slot.absarc(80,0,Math.SQRT2*10,Math.PI/4,7*Math.PI/4,false);
+      plate.holes.push(slot);
+      return new T.ExtrudeGeometry(plate,{depth:8,bevelSegments:2,bevelSize:.8,bevelThickness:.8,curveSegments:14}).translate(0,0,-4);
+    });
+    const obj=this.mesh(r,g,c,[0,0,-side*21]);
+    obj.rotation.z=side===1?Math.PI:0;
+    return obj;
   }
   freehub(r:Node,c:string,p:XYZ,depth:number){
     const g=this.geo("spline"+depth,()=>{
@@ -181,7 +326,9 @@ export class Rig{
     const content=[...this.root.children];
     const top=this.group(this.root,500-left,offset);
     const bottom=this.group(this.root,500-right,-offset);
-    for(const child of content)(child.position.x<divider?top:bottom).add(child);
+    // Cross-panel hoses already resolve both endpoints in root space.
+    // Reparenting their mesh as well would apply the top offset twice.
+    for(const child of content)if(child.name!=="hose")(child.position.x<divider?top:bottom).add(child);
   }
   lay(yaw=0,pitch=0,zoom=1,x=0,y=0){
     if(this.mounted){
@@ -197,7 +344,9 @@ export class Rig{
     this.camera.updateProjectionMatrix();
   }
   paint(){
+    this.returning=this.spring?.advance()??false;
     this.before?.();
+    for(const update of this.followers)update();
     const renderer=this.b.renderer;
     if(!this.mounted){renderer.render(this.scene,this.camera);return}
     if(!this.b.body||!this.b.canvas.clientHeight)return;
@@ -224,24 +373,32 @@ export class Rig{
     this.pointerNdc.set(x/c.clientWidth*2-1,1-y/c.clientHeight*2);
     this.ray.setFromCamera(this.pointerNdc,this.camera);
     for(const hit of this.ray.intersectObject(this.root,true)){
-      let ob:T.Object3D|null=hit.object;
-      for(;ob;ob=ob.parent)if(ob.userData.part)return String(ob.userData.part);
+      // Raycaster also visits invisible descendants (for example a
+      // stowed tool). A hidden mesh must not intercept a real contact.
+      let part:string|undefined;
+      for(let ob:T.Object3D|null=hit.object;ob;ob=ob.parent){
+        if(!ob.visible){part=undefined;break}
+        if(!part&&ob.userData.part)part=String(ob.userData.part);
+      }
+      if(part)return part;
     }
   }
-  // Move the actual tool or component while the user's finger is down.
-  // Its rest pose belongs to the current mechanical state, never to a drag.
+  // Translation requires an explicit joint or a released part. A generic
+  // drag must never move the whole assembly that owns a pick target.
+  private rest=new Map<Node,number>();
   drag(id:string,gesture:Gesture,q:number){
-    if(this.moving.has(id)){this.moving.get(id)!(q);return}
+    if((gesture==="cw"||gesture==="down"||gesture==="right")&&q<0||
+       (gesture==="ccw"||gesture==="up"||gesture==="left")&&q>0)q=0;
+    const move=this.moving.get(id);
+    if(move){move(q);return}
     const o=this.items.get(id);
-    if(!o)return;
-    if(!this.stored.has(o))this.stored.set(o,{position:o.position.clone(),rotation:o.rotation.clone()});
-    const saved=this.stored.get(o)!;
-    o.position.copy(saved.position);o.rotation.copy(saved.rotation);
-    if(gesture==="turn"||gesture==="cw"||gesture==="ccw"||gesture==="spin")o.rotation.z-=q;
-    if(["right","left","slide","rock","scrub","plunge"].includes(gesture))o.position.x+=q*(gesture==="rock"?7:52);
-    if(["up","down","pump"].includes(gesture))o.position.y-=q*48;
+    if(!o||!["turn","cw","ccw","spin"].includes(gesture))return;
+    if(!this.rest.has(o))this.rest.set(o,o.rotation.z);
+    o.rotation.z=this.rest.get(o)!-q;
   }
   dispose(){
+    for(const batch of this.batches)batch.dispose();
+    this.followers.length=0;
     this.key.shadow.dispose();for(const g of this.geometries.values())g.dispose();
     for(const m of this.coatings.values())m.dispose();
     for(const t of this.release)t.dispose();

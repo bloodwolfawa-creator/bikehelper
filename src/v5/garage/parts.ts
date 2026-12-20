@@ -1,7 +1,8 @@
 import {Rig,type Node,type XYZ,ink,black,gun,grey,silver,bright,teal,aqua,amber,red,rubber,brass} from "./rig";
+import {runningChain} from "./train";
 import type {Tool} from "./model";
 export const angle=(i:number,n:number)=>i*2*Math.PI/n;
-export function wheel(m:Rig,o:Node,r=188,side=true){
+export function wheel(m:Rig,o:Node,r=188,side=true,axle=true,valve=true){
   m.ring(o,black,[0,0,0],r,16,100);
   m.ring(o,rubber,[0,0,7],r+4,10,100);
   m.ring(o,gun,[0,0,13],r-5,3);
@@ -14,24 +15,65 @@ export function wheel(m:Rig,o:Node,r=188,side=true){
     m.box(o,silver,[x*(r-28),y*(r-28),1],[11,4,6],1,a);
     m.box(o,i%7===0?aqua:gun,[x*(r+4),y*(r+4),14],[6,9,3],.5,a);
   }
-  m.disk(o,gun,[0,0,0],29,36);
-  m.disk(o,silver,[0,0,17],22,7);
-  m.bolt(o,[0,0,24],12);
+  if(axle)m.disk(o,gun,[0,0,0],21,36);
+  else m.washer(o,gun,[0,0,0],21,12.5,36);
+  for(const side of [-1,1]){
+    m.washer(o,grey,[0,0,side*14],29,18,6,32);
+    m.ring(o,silver,[0,0,side*16],27.5,1,40);
+  }
+  if(axle)m.disk(o,silver,[0,0,17],22,7);
+  else m.washer(o,silver,[0,0,17],22,12.5,7);
+  if(axle)m.bolt(o,[0,0,24],12);
+  if(!valve)return;
   m.rod(o,silver,[0,-r+23,0],[0,-r+51,0],3.5);
   m.box(o,black,[0,-r+51,0],[10,13,9],2);
 }
+// The stem is held at the valve hole. Only the core or the detachable
+// chuck may move. The hose terminates on the chuck itself.
+export function valveStem(m:Rig,base:Node,y:number,id="valve"){
+  const stem=m.group(base,0,y,0,id);
+  stem.name="valve.stem";
+  m.rod(stem,brass,[0,-24,0],[0,16,0],4.5,12);
+  m.rod(stem,grey,[0,-19,0],[0,-13,0],8,8);
+  for(let i=0;i<4;i++)m.rod(stem,gun,[0,i*3,0],[0,i*3+1.2,0],5,12);
+  const core=m.group(stem,0,17,0);core.name="valve.core";
+  m.rod(core,silver,[0,-9,0],[0,5,0],2.8);
+  m.box(core,black,[0,3,0],[10,5,10],1);
+  m.at(id,stem,[0,15,6],[84,24]);
+  m.onDrag(id,q=>core.position.y=17-Math.max(0,Math.min(1,q))*6);
+  return stem;
+}
+export function chuck(m:Rig,stem:Node,pump:Node,to:XYZ,small=false){
+  const tip=m.group(stem,0,19,0);tip.name="valve.chuck";
+  m.rod(tip,gun,[0,-12,0],[0,11,0],11);
+  m.rod(tip,teal,[0,-10,0],[0,-5,0],12);
+  m.rod(tip,gun,[0,4,0],[31,4,0],9);
+  m.rod(tip,grey,[21,4,0],[30,4,0],9.5,8);
+  const latch=m.group(tip,0,6,9);
+  m.box(latch,black,[7,6,0],[37,8,6],3,.36);
+  m.bolt(latch,[0,0,3],5);
+  const portrait=m.portrait&&!small;
+  m.hose(m.root,black,small?3.6:5,tip,[28,4,0],
+    small?[79,1,5]:portrait?[290,-86,10]:[133,-95,8],
+    pump,to,small?[114,-3,2]:portrait?[278,-12,5]:[-126,-119,7]);
+  const move=(travel:number)=>{
+    const t=Math.max(0,Math.min(1,travel));
+    latch.rotation.z=1.45*Math.min(1,t*4);
+    tip.position.y=19+32*Math.min(1,Math.max(0,(t-.15)/.32));
+    tip.position.x=93*Math.max(0,(t-.47)/.53);
+  };
+  return {tip,move};
+}
 export function rotor(m:Rig,o:Node,r=116){
-  m.washer(o,silver,[0,0,0],r,r*.74,4);
+  m.washer(o,silver,[0,0,0],r,r*.74,4,60,36);
+  m.washer(o,grey,[0,0,0],r*.975,r*.959,4.32);
+  m.washer(o,grey,[0,0,0],r*.784,r*.768,4.32);
   m.washer(o,gun,[0,0,0],r*.36,r*.15,6);
   for(let i=0;i<6;i++){
     const group=m.group(o);group.rotation.z=angle(i,6);
     m.box(group,gun,[r*.54,0,0],[r*.54,r*.12,4],1,.27);
     m.bolt(group,[r*.265,0,4],r*.05);
     m.disk(group,grey,[r*.749,r*.056,4],r*.044,3);
-    for(let j=0;j<5;j++){
-      const a=angle(j,30),d=r*(j%2?.91:.83);
-      m.disk(group,gun,[Math.cos(a)*d,Math.sin(a)*d,2.3],r*.027,1,12);
-    }
   }
   m.box(o,amber,[r*.929,0,3],[r*.115,5,2]);
 }
@@ -39,10 +81,12 @@ export function sprockets(m:Rig,o:Node,size=1,thread=false){
   const cog=m.group(o);
   cog.scale.setScalar(size);
   const n=thread?6:8;
+  m.washer(cog,black,[0,0,(n-1)*4.5-7],32,thread?29:Math.max(12,12.5/size),(n-1)*9+20);
   for(let i=0;i<n;i++){
     const radius=174-i*(thread?19:14.1);
     const c=m.group(cog,0,0,i*9);
     c.rotation.z=i*.129;
+    if(i)m.washer(c,gun,[0,0,-4.5],39,29,4);
     m.gear(c,i%2?gun:grey,[0,0,0],radius,Math.round(radius*.293),30,5);
     m.ring(c,i%2?grey:silver,[0,0,2.9],radius-13,1.3);
     if(i===n-1)for(let j=0;j<6;j++){
@@ -52,21 +96,21 @@ export function sprockets(m:Rig,o:Node,size=1,thread=false){
   }
   return cog;
 }
-export function socket(m:Rig,o:Node,z:number,thread:boolean,fitted:boolean){
-  m.disk(o,black,[0,0,z],42,12);
+export function socket(m:Rig,parent:Node,z:number,thread:boolean,fitted:boolean,scale=1){
+  const o=m.group(parent,0,0,z);o.scale.setScalar(scale);z=0;
+  m.washer(o,black,[0,0,z],42,Math.min(25,12.5/scale),12);
   m.ring(o,grey,[0,0,z+7],38,2);
   const n=thread?10:12;
   for(let i=0;i<n;i++){
     const a=angle(i,n);
     m.box(o,silver,[27*Math.cos(a),27*Math.sin(a),z+8],[9,5,10],1,a);
   }
-  m.disk(o,gun,[0,0,z+6],17,8);
-  m.disk(o,black,[0,0,z+11],10,1);
+  if(scale>.8)m.washer(o,gun,[0,0,z+6],18,12,8);
   m.box(o,amber,[0,35,z+9],[5,11,3]);
   if(fitted){
-    m.disk(o,grey,[0,0,z+22],32,31);
-    m.disk(o,silver,[0,0,z+42],38,18,6);
-    m.disk(o,gun,[0,0,z+52],16,3,4,.79);
+    m.washer(o,grey,[0,0,z+22],32,10,31);
+    m.washer(o,silver,[0,0,z+42],38,10,18,6);
+    m.washer(o,gun,[0,0,z+52],16,9,3,8);
   }
 }
 export function spanner(m:Rig,root:Node,z:number,length=226,torque=false,size=1){
@@ -111,23 +155,24 @@ export function chain(m:Rig,parent:Node,a:XYZ,b:XYZ,step=22,width=7,skip=0){
     m.disk(y,gun,[0,0,width*.5+1],width*.5,2,12);
   }
 }
-export function whip(m:Rig,o:Node){
-  m.box(o,silver,[248,72,0],[228,26,14],5,.18);
-  m.box(o,teal,[317,85,0],[133,38,24],9,.18);
-  m.box(o,aqua,[265,76,0],[8,39,26],3,.18);
-  for(let i=0;i<20;i++){
-    const a=-.08-i*.166;
-    const p=(t:number):XYZ=>[136*Math.cos(t),136*Math.sin(t),0];
-    const u=p(a),v=p(a-.166),k=m.group(o,...u);
-    k.rotation.z=Math.atan2(v[1]-u[1],v[0]-u[0]);
-    m.box(k,i%2?black:gun,[11,0,2],[25,15,10],3);
-    m.disk(k,grey,[0,0,2],10,11,14);
-    m.disk(k,ink,[0,0,8],5.7,4,12);
-    m.disk(k,silver,[0,0,10],3,4,12);
+export function whip(m:Rig,o:Node,thread=false){
+  const radius=thread?131:140,step=2*Math.PI/(thread?40:43);
+  // The chain sits in the tooth plane. A raised shoulder takes the
+  // handle clear of the smaller cogs while its anchor stays on the link.
+  const path:XYZ[]=[];
+  for(let i=-2;i<=21;i++){
+    const a=.02-i*step;
+    path.push([radius*Math.cos(a),radius*Math.sin(a),0]);
   }
-  m.box(o,gun,[141,20,0],[26,70,17],6);
-  for(let i=0;i<3;i++)chain(m,o,[135-i*5,4+i*18,3],[130-i*5,22+i*18,3],24,8);
-  m.bolt(o,[143,44,9]);
+  runningChain(m,o,step*radius,7.2)(path);
+  const [x,y]=path[0];
+  m.rod(o,gun,[x,y,0],[x,y,38],10);
+  const handle=m.group(o,0,0,34);
+  m.rod(handle,grey,[x,y,0],[166,58,0],12);
+  m.box(handle,silver,[248,72,0],[212,26,14],5,.18);
+  m.box(handle,teal,[317,85,0],[133,38,24],9,.18);
+  m.box(handle,aqua,[265,76,0],[8,39,26],3,.18);
+  m.bolt(handle,[x,y,9]);
 }
 export function clampBlock(m:Rig,o:Node){
   m.box(o,red,[0,0,0],[42,73,10],4);
@@ -138,9 +183,17 @@ export function lever(m:Rig,o:Node,left=false){
   const g=m.group(o);if(left)g.scale.x=-1;
   m.box(g,black,[51,35,0],[78,27,28],8);
   m.box(g,gun,[12,0,0],[52,78,35],10);
-  m.path(g,ink,9,[0,0,0],[14,-24,5],[64,-41,6],[115,-52,4],[124,-48,3]);
+  m.box(g,ink,[14,38,0],[55,9,37],4);
+  m.box(g,teal,[38,3,0],[8,25,31],3);
+  m.rod(g,silver,[-21,14,0],[-8,14,0],7,6);
+  const blade=m.group(g,0,0,8);blade.name="brake.blade";
+  m.disk(blade,ink,[0,0,0],17,16);
+  m.path(blade,ink,8,[0,0,0],[14,-24,5],[64,-41,6],[115,-52,4],[124,-48,3]);
+  m.path(blade,grey,1.8,[16,-21,12],[40,-31,14],[88,-45,13],[113,-49,12]);
+  m.disk(blade,teal,[122,-49,3],9,17);
   m.bolt(g,[0,0,20],11);
   m.box(g,teal,[24,-10,22],[19,11,6],3,-.5);
+  return (stroke:number)=>{blade.rotation.z=Math.min(.55,Math.max(0,stroke))};
 }
 export function forkGap(m:Rig,o:Node){
   m.box(o,ink,[0,0,-12],[80,109,28],15);

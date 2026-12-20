@@ -248,7 +248,7 @@ try{
     console.log("aero reach, accessory dependencies, single speed, expanded tyres, bumpy replay and loaded brake passed");
   }
   assert.deepEqual(errors,[]);
-  console.log("5.7 standalone build passed",flag||"full fleet");
+  console.log("5.7.1 standalone build passed",flag||"full fleet");
 }catch(e){
   console.log((await p.locator("body").innerText()).slice(0,525),errors.slice(0,2));
   await shot("fleet-failed");throw e;

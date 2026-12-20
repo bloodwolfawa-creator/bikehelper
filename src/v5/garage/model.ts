@@ -96,4 +96,7 @@ export function action(w:Work,board:Board,id:string,delta:number,holding=false){
     w.history.push(previous);if(w.history.length>80)w.history.shift();
   }
 }
+// Default travel in pointer spans. Sliding parts must reach their seats
+// on the very frame that the gesture becomes eligible to commit.
+export const commitTravel=.62;
 export const limit=(x:number,min:number,max:number)=>Math.max(min,Math.min(max,x));

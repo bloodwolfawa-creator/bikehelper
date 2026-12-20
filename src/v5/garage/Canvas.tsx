@@ -5,12 +5,12 @@ import {Hand,ZoomIn,ZoomOut,Focus,Volume2,VolumeX,Vibrate} from "lucide-react";
 import type {TestBike} from "../runtime";
 import {canSound,canVibrate,feedback,setFeedback,stopFeedback} from "../../ui/benchFeedback";
 import {arrange,marker,type Markers} from "../equipment/markers";
-import {action,clockwise,direction,gestures,limit,note,symbols,toolNames,type Board,type Operation,type Tool,type Work} from "./model";
+import {action,commitTravel,clockwise,direction,gestures,limit,note,symbols,toolNames,type Board,type Operation,type Tool,type Work} from "./model";
 import {expose} from "./board";
 import {Rig} from "./rig";
 import {ToolIcon} from "./ToolIcon";
 
-type Drag={pointer:number;x:number;y:number;start:number;id?:string;op?:Operation;tool?:Tool;cx:number;cy:number;last:number;angle:number;range:number;reach:number;travel:number;yaw:number;pitch:number;releasedAt?:number;supported?:boolean;ratchet?:boolean;ratchetAngle?:number;pan?:boolean;px:number;py:number;direct?:boolean};
+type Drag={pointer:number;x:number;y:number;start:number;id?:string;op?:Operation;tool?:Tool;cx:number;cy:number;last:number;angle:number;range:number;previousRange:number;reach:number;travel:number;yaw:number;pitch:number;releasedAt?:number;supported?:boolean;slip?:boolean;ratchet?:boolean;ratchetAngle?:number;pan?:boolean;px:number;py:number;direct?:boolean};
 type Props={hands:(value:boolean)=>void;b:TestBike;w:Work;board:Board;change:()=>void;container:HTMLElement};
 const reciprocating=(g:string)=>["rock","pump","scrub","plunge"].includes(g);
 const turns=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -18,6 +18,7 @@ const turns=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 export function Canvas({b,w,board,change,container,hands}:Props){
   const area=useRef<HTMLDivElement>(null),pins=useRef<HTMLDivElement>(null),bubble=useRef<HTMLDivElement>(null);
   const rig=useRef<Rig|undefined>(undefined),drag=useRef<Drag|undefined>(undefined);
+  const rebound=useRef<{travel:number;peak:number;work:Work;scene:string}|undefined>(undefined);
   const eye=useRef({yaw:0,pitch:0,zoom:1,x:0,y:0});
   const [orientation,rotate]=useState(0);
   const fingers=useRef(new Map<number,{x:number;y:number}>());
@@ -29,7 +30,24 @@ export function Canvas({b,w,board,change,container,hands}:Props){
   const brace=useRef<HTMLButtonElement>(null),grip=useRef<number|"space"|undefined>(undefined);
   const support=w.both?board.support:undefined;
   const dual=w.job.station==="cassette"&&w.v.family!==1||w.job.station==="disc"&&!w.bike.mechanical&&w.v.disc!==4;
+  function cancelStroke(){
+    const d=drag.current;
+    drag.current=undefined;cancelAnimationFrame(hold.current);
+    if(ghost.current)ghost.current.hidden=true;
+    if(bubble.current)bubble.current.hidden=true;
+    if(d?.id&&d.op&&rig.current){
+      if(support){
+        rig.current.holding=grip.current!==undefined;
+        rig.current.brace?.(rig.current.holding);
+      }
+      rig.current.drag(d.id,d.op.gesture,0);
+      if(d.id==="crown")rig.current.spring?.reset();
+      b.workDisplay?.();
+    }
+  }
   function gripTool(hold?:number|"space"){
+    const d=drag.current;
+    if(d?.supported&&hold===undefined)d.slip=true;
     grip.current=hold;
     const active=hold!==undefined;
     brace.current?.setAttribute("aria-pressed",String(active));
@@ -38,7 +56,7 @@ export function Canvas({b,w,board,change,container,hands}:Props){
     }
     const m=rig.current;
     if(m&&m.brace){
-      m.holding=active;m.brace(active);
+      m.holding=active&&!d?.slip;m.brace(m.holding);
       b.workDisplay?.();
       feedback(active?"brake":"click",.3);
     }
@@ -52,13 +70,32 @@ export function Canvas({b,w,board,change,container,hands}:Props){
       if(!e.repeat&&grip.current===undefined)gripTool("space");
     };
     const release=(e:KeyboardEvent)=>{if(e.code==="Space"&&grip.current==="space")gripTool()};
-    const clear=()=>{if(grip.current!==undefined)gripTool()};
-    window.addEventListener("keydown",key);window.addEventListener("keyup",release);window.addEventListener("blur",clear);
+    window.addEventListener("keydown",key);window.addEventListener("keyup",release);
     return ()=>{
-      window.removeEventListener("keydown",key);window.removeEventListener("keyup",release);window.removeEventListener("blur",clear);
+      window.removeEventListener("keydown",key);window.removeEventListener("keyup",release);
       grip.current=undefined;
     };
   },[w,support?.id]);
+  useLayoutEffect(()=>{
+    const abort=()=>{
+      cancelStroke();fingers.current.clear();pinch.current=undefined;hover("");
+      if(grip.current!==undefined)gripTool();
+    };
+    const hide=()=>{if(document.hidden)abort()};
+    const escape=(e:KeyboardEvent)=>{
+      if(e.key!=="Escape"||!drag.current)return;
+      e.stopPropagation();e.preventDefault();abort();
+    };
+    window.addEventListener("keydown",escape,true);
+    window.addEventListener("blur",abort);document.addEventListener("visibilitychange",hide);
+    return ()=>{
+      window.removeEventListener("keydown",escape,true);
+      window.removeEventListener("blur",abort);document.removeEventListener("visibilitychange",hide);
+      // Undo, a new operation or a changed layout invalidates the old
+      // pointer's projection. Never commit it against the new workpiece.
+      cancelStroke();fingers.current.clear();pinch.current=undefined;
+    };
+  },[b,w,w.counter,w.hints,w.done,w.both,board.scene,orientation]);
   useLayoutEffect(()=>()=>{cancelAnimationFrame(hold.current);stopFeedback()},[]);
   const doAction=(id:string,amount:number,withSupport=grip.current!==undefined)=>{
     const tool=w.tool;
@@ -87,12 +124,17 @@ export function Canvas({b,w,board,change,container,hands}:Props){
   useLayoutEffect(()=>{
     const m=rig.current=new Rig(b);
     expose(m,w,board);
+    const last=rebound.current;
+    if(last?.work===w&&last.scene===board.scene&&w.v.step>1)m.spring?.carry(last);
+    rebound.current=undefined;
+    let raf=0;
     m.holding=!support||grip.current!==undefined;
     m.brace?.(m.holding);
     const vector=new Vector3();
     const layout=()=>{
       const e=eye.current;m.lay(e.yaw,e.pitch,e.zoom,e.x,e.y);
       m.paint();
+      if(m.returning&&!raf)raf=requestAnimationFrame(()=>{raf=0;layout()});
       if(!pins.current)return;
       const width=b.canvas.clientWidth,height=b.canvas.clientHeight;
       const compact=width<670||height<378;
@@ -124,7 +166,8 @@ export function Canvas({b,w,board,change,container,hands}:Props){
       layout();
     });watch.observe(node);
     return ()=>{
-      watch.disconnect();node.removeEventListener("wheel",wheel);
+      watch.disconnect();node.removeEventListener("wheel",wheel);cancelAnimationFrame(raf);
+      if(m.spring)rebound.current={travel:m.spring.travel,peak:m.spring.peak,work:w,scene:board.scene};
       if(b.workDisplay===layout)b.workDisplay=undefined;
       m.dispose();rig.current=undefined;
     };
@@ -179,10 +222,7 @@ export function Canvas({b,w,board,change,container,hands}:Props){
       f.set(e.pointerId,{x,y});
       if(f.size>1){
         e.currentTarget.setPointerCapture(e.pointerId);
-        const prev=drag.current;
-        if(prev?.id&&prev.op)rig.current.drag(prev.id,prev.op.gesture,0);
-        drag.current=undefined;cancelAnimationFrame(hold.current);
-        if(bubble.current)bubble.current.hidden=true;
+        cancelStroke();
         const [a,z]=[...f.values()];
         pinch.current={x:(a.x+z.x)/2,y:(a.y+z.y)/2,size:Math.max(1,Math.hypot(z.x-a.x,z.y-a.y))};
         return;
@@ -197,7 +237,7 @@ export function Canvas({b,w,board,change,container,hands}:Props){
     const cx=origin?.x??p?.x??x,cy=origin?.y??p?.y??y;
     const d=drag.current={pointer:e.pointerId,x,y,start:performance.now(),id,op,tool,cx,cy,last:Math.atan2(y-cy,x-cx),
       px:eye.current.x,py:eye.current.y,pan:e.shiftKey,direct:!!origin,
-      angle:0,reach:0,travel:0,range:Math.hypot(y-cy,x-cx),yaw:eye.current.yaw,pitch:eye.current.pitch};
+      angle:0,reach:0,travel:0,previousRange:Math.hypot(y-cy,x-cx),range:Math.hypot(y-cy,x-cx),yaw:eye.current.yaw,pitch:eye.current.pitch};
     e.currentTarget.setPointerCapture(e.pointerId);
     e.preventDefault();
     clicks.current=0;
@@ -214,7 +254,7 @@ export function Canvas({b,w,board,change,container,hands}:Props){
         const push=()=>{
           if(drag.current!==d||!rig.current||!d.id)return;
           const t=limit((performance.now()-d.start)/400,0,1);
-          rig.current.drag(d.id,"press",t);rig.current.paint();
+          rig.current.drag(d.id,"press",t);b.workDisplay?.();
           cue(x,y,t>=1?"松手 · 已按住":"按压 "+Math.floor(t*100)+"%",t);
           if(t<1)hold.current=requestAnimationFrame(push);
         };
@@ -258,6 +298,14 @@ export function Canvas({b,w,board,change,container,hands}:Props){
     if(d.pan){
       eye.current.x=d.px;eye.current.y=d.py;changeView(1,0,0,dx,dy);return;
     }
+    // A tool dragged from the toolbar has its own docking path above.
+    // On the model itself, moving away from a tap target is an orbit,
+    // even when the pointer later crosses back over the same object.
+    if(d.id&&(!d.op||d.op.gesture==="tap")&&Math.hypot(dx,dy)>11){
+      if(d.op)m.drag(d.id,"tap",0);
+      d.id=undefined;d.op=undefined;
+    }
+    if(d.op?.gesture==="press"&&Math.hypot(dx,dy)>36){cancelStroke();return}
     if(!d.id){
       eye.current.yaw=limit(d.yaw+dx*.005,-.89,.89);
       eye.current.pitch=limit(d.pitch+dy*.005,-.66,.66);
@@ -270,8 +318,11 @@ export function Canvas({b,w,board,change,container,hands}:Props){
     let q=0;
     if(clockwise(g)){
       const a=Math.atan2(y-d.cy,x-d.cx);
-      if(Math.hypot(x-d.cx,y-d.cy)>11&&d.range>11)d.angle+=turns(a-d.last);
-      d.last=a;
+      const arm=Math.hypot(x-d.cx,y-d.cy),arc=turns(a-d.last);
+      // A drag through the centre has no lever arm. In particular it is
+      // not a half-turn when the pointer emerges on the opposite side.
+      if(arm>11&&d.previousRange>11&&Math.abs(arc)<Math.PI*.85)d.angle+=arc;
+      d.last=a;d.previousRange=arm;
       // A small screw may be grabbed directly on its axis. In this case
       // use horizontal motion as a short ratchet stroke.
       const radius=d.direct?limit(d.range,25,184):0;
@@ -280,28 +331,35 @@ export function Canvas({b,w,board,change,container,hands}:Props){
       else if(d.direct&&d.range>=16){
         const arc=d.angle*radius/span;
         if(Math.abs(arc)>Math.abs(q))q=arc;
-        if(Math.abs(dx)>Math.abs(dy)*2&&Math.abs(dx/span)>Math.abs(q)){
+        if(g==="spin"&&Math.abs(dx)>Math.abs(dy)*2&&Math.abs(dx/span)>Math.abs(q)){
           // A quick left/right flick can spin a free wheel from either
           // shoulder. A keyed interface still respects its turning sense.
-          q=g==="spin"&&q?Math.sign(q)*Math.abs(dx/span):Math.abs(d.angle)<.16?dx/span:q;
+          q=q?Math.sign(q)*Math.abs(dx/span):dx/span;
         }
       }
-    }else if(g==="press")q=(performance.now()-d.start)/360;
+    }else if(g==="press")q=(performance.now()-d.start)/400;
     else if(reciprocating(g)){
       const t=(g==="pump"?dy:dx)/span;
-      if(Math.abs(t)>Math.abs(d.reach))d.reach=t;
-      q=d.reach-t;
-      if(Math.abs(d.reach)<.43)q=0;
+      // Compress first, then return. Oscillating around rest cannot
+      // accumulate pressure, and a pull on a hard stop does no work.
+      const pump=g==="pump"||g==="plunge";
+      if(pump)d.reach=Math.max(t,d.reach);
+      else if(Math.abs(t)>Math.abs(d.reach))d.reach=t;
+      const peak=Math.min(1,Math.abs(d.reach));
+      q=Math.max(0,peak-Math.max(0,Math.sign(d.reach)*t));
     }else q=(g==="left"||g==="right"||g==="slide"?dx:dy)/span;
-    if(w.tool==="torque"&&clockwise(g)&&(!support||grip.current!==undefined)){
-      if(q>=.62*scale&&!d.ratchet){
+    // A counterhold must be continuous while the wrench is loaded.
+    // Re-gripping mid-stroke cannot retroactively hold a slipping tool.
+    if(support&&Math.abs(q)>.06&&grip.current===undefined)d.slip=true;
+    if(w.tool==="torque"&&clockwise(g)&&(!support||grip.current!==undefined&&!d.slip)){
+      if(q>=commitTravel*scale&&!d.ratchet){
         d.ratchet=true;feedback("click",1);
       }
       if(d.ratchet)q=.68*scale;
     }
     d.travel=d.op.radians?limit(q,-2.5,2.5):limit(q/scale,-4,4);
     d.releasedAt=undefined;
-    d.supported=grip.current!==undefined;
+    d.supported=grip.current!==undefined&&!d.slip;
     // Threshold is travel along the arc. Draw the true angular motion of
     // a grabbed wrench, so a longer handle stays under the finger.
     const arc=d.direct&&d.range>25&&Math.abs(d.angle)>.06&&g!=="spin"&&clockwise(g);
@@ -314,9 +372,9 @@ export function Canvas({b,w,board,change,container,hands}:Props){
     }
     b.workDisplay?.();
     const wrong=["cw","ccw","up","down","left","right"].includes(g)&&Math.sign(q)!==direction(g);
-    const complete=Math.min(1,Math.abs(d.travel)/(d.op.minimum??.62));
+    const complete=Math.min(1,Math.abs(d.travel)/(d.op.minimum??commitTravel));
     if(m.feedback){cue(x,y,m.feedback,complete);return}
-    if(support&&grip.current===undefined){cue(x,y,support.id==="brace"?"空转 · 扶住链鞭":"松脱 · 捏住刹把");return}
+    if(support&&(!d.supported||d.slip)){cue(x,y,d.slip&&grip.current!==undefined?"已打滑 · 松手重试":support.id==="brace"?"空转 · 扶住链鞭":"松脱 · 捏住刹把");return}
     cue(x,y,d.ratchet?"咔嗒 · 已到预设值":wrong&&q?"反向":complete>=1?"松手 · "+d.op.name:gestures[g]+" "+Math.floor(complete*100)+"%",wrong?0:complete);
   }
   function end(e:ReactPointer<HTMLElement>,cancel=false){
@@ -325,7 +383,7 @@ export function Canvas({b,w,board,change,container,hands}:Props){
       // this frame if the work stroke was completed under load, with
       // no later pointer motion, cancellation or keyboard release.
       const moving=drag.current;
-      if(!cancel&&moving?.supported&&Math.abs(moving.travel)>=.62&&e.pointerType==="touch")moving.releasedAt=e.timeStamp;
+      if(!cancel&&moving?.supported&&Math.abs(moving.travel)>=commitTravel&&e.pointerType==="touch")moving.releasedAt=e.timeStamp;
       gripTool();return;
     }
     fingers.current.delete(e.pointerId);
@@ -334,8 +392,14 @@ export function Canvas({b,w,board,change,container,hands}:Props){
     drag.current=undefined;cancelAnimationFrame(hold.current);hover("");
     if(ghost.current)ghost.current.hidden=true;
     if(bubble.current)bubble.current.hidden=true;
-    if(d.id&&d.op){rig.current?.drag(d.id,d.op.gesture,0);b.workDisplay?.()}
-    if(cancel||!rig.current)return;
+    const restore=()=>{
+      const m=rig.current;if(!m||!d.id||!d.op)return;
+      if(support){m.holding=grip.current!==undefined;m.brace?.(m.holding)}
+      m.drag(d.id,d.op.gesture,0);
+      if(d.id==="crown")m.spring?.reset();
+      b.workDisplay?.();
+    };
+    if(cancel||!rig.current){restore();return}
     const rect=area.current!.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
     let id=d.id;
     if(d.tool){
@@ -348,13 +412,16 @@ export function Canvas({b,w,board,change,container,hands}:Props){
     const a=pick(id);
     if(a?.tool===w.tool&&a.gesture!=="tap"){
       if(d.tool){note(w,a.name+" · 已对准，"+gestures[a.gesture]+"。","info");change();return}
-      if(a.gesture==="press")d.travel=performance.now()-d.start>=385?1:0;
-      if(Math.abs(d.travel)<(a.minimum??.62)){
+      if(a.gesture==="press")d.travel=performance.now()-d.start>=400?1:0;
+      if(Math.abs(d.travel)<(a.minimum??commitTravel)){
+        restore();
         note(w,gestures[a.gesture]+(clockwise(a.gesture)?"，沿圆弧施力，也可以在轴心处横拖。":reciprocating(a.gesture)?"，推过去再拉回来。":"，到标记满格再松手。"),"info");change();return;
       }
     }
     const simultaneous=e.pointerType==="touch"&&d.releasedAt!==undefined&&Math.abs(e.timeStamp-d.releasedAt)<50;
-    doAction(id,d.travel||1,!support||!!d.supported&&(grip.current!==undefined||simultaneous));
+    // Accepted actions replace the rig in the same layout pass. Painting
+    // its previous rest pose here would flash a just-removed part back in.
+    doAction(id,d.travel||1,!support||!!d.supported&&(!d.slip&&grip.current!==undefined||simultaneous));
   }
   const handlers={onPointerMove:move,onPointerUp:(e:ReactPointer<HTMLElement>)=>end(e),onPointerCancel:(e:ReactPointer<HTMLElement>)=>end(e,true),onLostPointerCapture:(e:ReactPointer<HTMLElement>)=>end(e,true)};
   return <>

@@ -1,5 +1,5 @@
-import {op,note,step,miss,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
-import {Rig,type Node,grey,silver,ink,gun,bright,teal,aqua,black,red,amber,brass} from "./rig";
+import {commitTravel,op,note,step,miss,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
+import {Rig,type XYZ,grey,silver,ink,gun,bright,teal,aqua,black,red,amber,brass} from "./rig";
 import {wheel,angle,keyTool} from "./parts";
 import {tag} from "./disc";
 
@@ -51,29 +51,50 @@ export function truing(w:Work):Board{
 export function truingModel(m:Rig,w:Work){
   const {v}=w;
   const spinner=m.group(m.root,288,261,0,"rim");
-  wheel(m,spinner,188,false);
-  for(let i=0;i<28;i++){
+  wheel(m,spinner,188,false,false);
+  const axle=m.group(m.root,288,261,23);axle.name="rim.axle";
+  m.bolt(axle,[0,0,0],12);
+  const section=m.group(spinner,0,0,0,"spoke");
+  const flex=m.group(section);flex.name="spoke.contact";
+  const foot:XYZ=[168,0,0],flange:XYZ=[25*Math.cos(.47),25*Math.sin(.47),14];
+  const upper=m.stay(section,amber,flange,[100,5,7],3.6);
+  const lower=m.stay(section,v.broken?red:amber,[100,5,7],foot,3.6);
+  for(let i=1;i<28;i++){
     const a=angle(i,28),b=a+(i%2?-.47:.47);
-    const t=i===0?m.group(spinner,0,0,10,"spoke"):spinner;
-    const dx=v.broken&&!i?94:168;
-    m.rod(t,i===0?amber:i%2?gun:grey,[dx*Math.cos(a),dx*Math.sin(a),0],[25*Math.cos(b),25*Math.sin(b),0],i?1.5:4);
-    if(i===0&&v.broken)m.rod(t,red,[168,0,0],[117,-14,0],4);
+    m.rod(spinner,i%2?gun:grey,[166*Math.cos(a),166*Math.sin(a),0],
+      [25*Math.cos(b),25*Math.sin(b),i%2?-14:14],1.5);
   }
+  function bend(q:number){
+    const force=limit(q,-1,1);
+    const mid:XYZ=v.broken?[95,6+force*21,7]:[104,5+force*5,7+force*4];
+    upper(flange,mid);lower(v.broken?[117,-14-force*6,6]:mid,foot);
+    flex.position.set(...mid);
+  }
+  bend(0);m.onDrag("spoke",bend);
   m.at("rim",spinner,[-173,-56,0],[-62,37],69);
-  m.at("spoke",spinner,[104,0,0],[26,-59]);
+  m.at("spoke",flex,[0,0,0],[26,-59]);
   const mount=m.group(m.root,731,277,0);
   m.box(mount,ink,[0,0,-55],[325,338,20],16);
-  const moving=m.group(mount,v.runout*12,0,0);
+  const moving=m.group(mount,v.runout*12,0,0);moving.name="rim.crossSection";
   m.box(moving,grey,[0,64,0],[61,89,53],8);
   for(const d of [-1,1]){
     m.box(moving,silver,[d*29,100,0],[9,68,52],2);
-    m.rod(moving,bright,[d*14,39,29],[d*81-v.runout*12,-124,30],4);
-    const id=d<0?"left":"right",a=m.group(mount,d*94,-96,63,id);
-    m.disk(a,brass,[0,0,0],28,12,6);m.box(a,ink,[0,0,9],[33,7,5],1,((d<0?v.lN:v.rN)||0)*.41);
-    m.label(a,d<0?"L":"R",[0,-48,0],33,24,bright);
-    if(w.tool==="spoke"&&Math.sign(v.runout)===-d)keyTool(m,a,15,"spoke",.66);
+    m.disk(moving,brass,[d*14,36,27],7,11,12);
+    const id=d<0?"left":"right",a=m.group(mount,d*94,-96,54,id);
+    const spoke=m.stay(mount,bright,[d*14,36,29],[d*94,-96,47],4);
+    m.follow(()=>spoke([moving.position.x+d*14,36,29],[a.position.x,a.position.y,49]));
+    const turns=d<0?v.lN||0:v.rN||0;
+    m.disk(a,brass,[0,0,0],28,14,6);
+    m.box(a,ink,[0,0,9],[33,7,5],1,-turns*.41);
+    m.label(mount,d<0?"L":"R",[a.position.x,-144,54],33,24,bright);
+    if(w.tool==="spoke"&&Math.sign(v.runout)===-d)keyTool(m,a,12,"spoke",.66);
     m.at(id,a,[0,0,16],[d*44,56]);
-    m.onDrag(id,q=>{a.rotation.z=-q;moving.position.x=(v.runout+q*d)*12});
+    m.onDrag(id,q=>{
+      const delta=limit(turns+limit(q/commitTravel,-1,1),-3,3)-turns;
+      const travel=limit(v.runout+delta*d,-4,4)-v.runout;
+      a.rotation.z=-travel*d*.41;
+      moving.position.x=(v.runout+travel)*12;
+    });
   }
   const gauge=m.group(mount,0,101,75,"gauge");
   for(const d of [-1,1])m.box(gauge,amber,[d*97,0,0],[57,11,12],4);
@@ -81,19 +102,21 @@ export function truingModel(m:Rig,w:Work){
   m.label(mount,"靠尺 · 正视",[0,196,0],207,24);
   m.label(mount,"辐条帽 · 轮圈外侧",[0,-203,0],217,24);
   m.at("gauge",gauge,[0,0,0],[57,-67]);
-  m.onDrag("rim",q=>{spinner.rotation.z=q*Math.PI*2;moving.position.x=v.runout*12*Math.cos(q*Math.PI*2)});
+  m.onDrag("rim",q=>{spinner.rotation.z=-q*Math.PI*2;moving.position.x=v.runout*12*Math.cos(q*Math.PI*2)});
   if(v.step===7)tag(m,m.root,752,284);
 }
 
 export function hub(w:Work):Board{
   const {v}=w,n=v.step,ops:Operation[]=[];
   const tools:Tool[]=["hand","rag","spare","grease","ruler"];
-  const drive=op("hub","塔基","hand","cw","从传动侧正转塔基，观察外壳标线是否跟随。",()=>{
+  const drive=op("hub","塔基","hand","cw","从传动侧正转塔基，观察外壳标线是否跟随。",d=>{
+    v.freeAngle=(v.freeAngle||0)-d;v.wheelAngle=(v.wheelAngle||0)-d*(v.slip?.14:1);
     if(n===0){step(w,v.slip?"塔基动了但外壳标线落后，存在空踩。":"驱动接合正常。");return}
     if(v.slip){miss(w,"接合仍不稳定，不能放行。");return}
     step(w,"驱动接合正常，检查反向空转。",8);
   });
-  const free=op("hub","塔基","hand","ccw","逆向转动，观察内外圈能否相对空转。",()=>{
+  const free=op("hub","塔基","hand","ccw","逆向转动，观察内外圈能否相对空转。",d=>{
+    v.freeAngle=(v.freeAngle||0)-d;
     if(n===8)finish(w,"正向接合、反向空转和端盖位置均已复查。");
     else step(w,"逆向能空转。当前为已卸飞轮的独立教学花鼓，端盖采用拔出式。");
   });
@@ -118,49 +141,101 @@ export function hub(w:Work):Board{
 export function hubModel(m:Rig,w:Work){
   const {v}=w,n=v.step,open=n>=4&&n<=6&&!v.in,cap=n>=3&&n<=6;
   const base=m.group(m.root,337,258,-25);
-  const shell=m.group(base);
+  const shell=m.group(base);shell.name="hub.shell";
+  const tray=m.group(m.root,741,238,0);tray.name="hub.tray";
+  const wheelAngle=v.wheelAngle||0,freeAngle=v.freeAngle||0;
   m.washer(shell,gun,[0,0,0],198,151,41);
+  m.washer(shell,silver,[0,0,19],189,183,6);
+  m.washer(shell,black,[0,0,-19],162,34,11);
   for(let i=0;i<27;i++){
     const a=angle(i,27);
     m.box(shell,silver,[147*Math.cos(a),147*Math.sin(a),0],[27,17,39],3,a-.36);
-    m.disk(shell,black,[179*Math.cos(a),179*Math.sin(a),22],7,2,12);
+    m.disk(shell,black,[173*Math.cos(a),173*Math.sin(a),22],7,2,12);
   }
   m.box(shell,amber,[0,175,23],[10,41,4]);
-  m.disk(base,black,[0,0,-19],139,11);
-  m.rod(base,silver,[0,0,0],[0,0,106],29,32);
-  const hub=open&&m.portrait?m.group(m.root,720,245,0,"hub"):m.group(base,open?382:0,0,21,"hub");
-  m.washer(hub,grey,[0,0,0],111,43,38);
-  m.washer(hub,gun,[0,0,15],67,38,9);
-  for(let i=0;i<4;i++){
-    const p=m.group(hub,0,0,21);
-    p.rotation.z=angle(i,4);
-    const pawl=m.group(p,91,26,11,!i?"pawl":undefined);
-    const d=!i&&v.slip?1.18:.47;pawl.rotation.z=d;
-    m.box(pawl,i?silver:amber,[25,-9,0],[65,28,24],6);
-    m.bolt(pawl,[0,0,13],10);
+  m.disk(base,silver,[0,0,18],29,104);
+  m.washer(base,grey,[0,0,-15],43,28,11);
+  const hub=m.group(base,0,0,0,"hub");
+  m.washer(hub,grey,[0,0,0],111,42,19);
+  m.washer(hub,gun,[0,0,9],67,38,18);
+  m.washer(hub,silver,[0,0,8],43,29,34);
+  m.washer(hub,black,[0,0,27],52,29,8);
+  const springs=Array.from({length:3},(_,i)=>{
+    const station=m.group(hub,0,0,10);station.rotation.z=angle(i,3);
+    const pawl=m.group(station,91,8,6,!i?"pawl":undefined);
+    pawl.name="hub.pawl";
+    m.box(pawl,i?silver:amber,[23,0,0],[60,23,17],5);
+    m.box(pawl,gun,[48,-2,1],[11,25,19],3,.16);
+    m.bolt(station,[91,8,16],10);
+    m.disk(station,grey,[69,41,5],8,14);
+    const spring=m.stay(station,brass,[69,41,6],[95,26,6],3);
+    const foot=m.pin(station,pawl,[22,9,3]);
+    m.follow(()=>spring([69,41,6],foot().toArray()));
     if(!i){
       m.at("pawl",pawl,[27,0,17],[38,-70]);
-      m.onDrag("pawl",q=>pawl.rotation.z=d+limit(q,0,1)*.52);
+      if(n===5&&w.tool==="rag"){
+        const cloth=m.group(station,99,39,28);
+        m.box(cloth,teal,[0,0,0],[55,40,9],4,-.31);
+        m.box(cloth,aqua,[0,7,4],[54,7,2],1,-.31);
+        m.onDrag("pawl",q=>cloth.position.x=99+limit(q,-1,1)*17);
+      }
     }
-  }
-  m.box(hub,aqua,[0,87,23],[9,32,5]);
-  m.at("hub",hub,[-78,21,38],[-76,-59],63);
-  const end=cap&&m.portrait?m.group(m.root,923,380,32,"end"):m.group(base,cap?412:0,cap?148:0,67,"end");
-  m.disk(end,ink,[0,0,0],52,21);
-  m.washer(end,silver,[0,0,15],45,28,13);
-  m.at("end",end,[0,0,22],[81,49]);
-  if(!open){
-    const side=m.group(m.root,771,226,0);side.rotation.y=.74;
-    m.disk(side,gun,[0,0,-58],108,27);
-    m.disk(side,grey,[0,0,22],64,137);
-    for(let i=0;i<12;i++){
-      const a=angle(i,12);m.box(side,silver,[64*Math.sin(a),64*Math.cos(a),20],[13,10,122],2,-a);
-    }
-    m.label(m.root,"花鼓剖面 · 传动侧",[750,65,0],246,22);
-  }
-  if(n!==3&&n!==6)m.onDrag("hub",q=>{
-    const k=v.slip?.14:1;
-    hub.rotation.z=-q;
-    shell.rotation.z=q>0?-q*k:0;
+    return pawl;
   });
+  m.box(hub,aqua,[0,87,12],[9,32,5]);
+  m.at("hub",hub,[-78,21,24],[-76,-59],63);
+  const end=m.group(base,0,0,44,"end");
+  m.washer(end,ink,[0,0,0],52,29,28);
+  m.washer(end,silver,[0,0,16],45,28,13);
+  m.washer(end,gun,[0,0,24],36,27,6);
+  m.at("end",end,[0,0,22],[81,49]);
+  // The tray also moves in portrait. Withdraw fully along the spindle
+  // before a free module can translate sideways, in either layout.
+  const hubSeat=m.pin(base,tray,[0,0,0]),capSeat=m.pin(base,tray,[155,155,19]);
+  let lift=open?1:0,withdraw=cap?1:0;
+  const slide=(node:typeof base,z:number,target:ReturnType<typeof hubSeat>,u:number)=>{
+    const k=limit((u-.28)/.47,0,1),t=k*k*(3-2*k);
+    const height=118*(u<.28?u/.28:u>.75?(1-u)/.25:1);
+    node.position.set(target.x*t,target.y*t,z+(target.z-z)*t+height);
+  };
+  function balance(push=0){
+    const tooth=(hub.rotation.z-shell.rotation.z)*27/(Math.PI*2);
+    const phase=tooth-Math.floor(tooth);
+    const click=Math.min(phase*1.24,(1-phase)*5);
+    springs.forEach((pawl,i)=>{
+      const spring=lift===0?click:lift<.4?Math.sin(lift*Math.PI/.4):0;
+      const stuck=!!v.slip&&(!i||!open);
+      const depressed=Math.max(stuck?n===5?1:.74:0,limit(spring,0,1),i?0:push);
+      pawl.rotation.z=.41+depressed*.84;
+    });
+  }
+  let push=0;
+  m.before=()=>{
+    slide(end,44,capSeat(),withdraw);
+    slide(hub,0,hubSeat(),lift);
+    balance(push);
+  };
+  if(n===4)m.onDrag("pawl",q=>push=limit(q,0,1));
+  if(n===3||n===6&&!v.in)m.onDrag("hub",q=>lift=limit((open?1:0)+q/commitTravel,0,1));
+  if(n===2||n===6&&v.in)m.onDrag("end",q=>withdraw=limit((cap?1:0)+q/commitTravel,0,1));
+  shell.rotation.z=wheelAngle;hub.rotation.z=freeAngle;
+  if(n<2||n>=7){
+    const side=m.group(tray,0,0,0);side.rotation.y=.74;
+    const body=m.group(side),driver=m.group(side);
+    m.disk(body,gun,[0,0,-58],108,27);
+    m.disk(body,amber,[0,92,-43],9,6);
+    m.disk(driver,grey,[0,0,22],64,137);
+    for(let i=0;i<12;i++){
+      const a=angle(i,12);m.box(driver,silver,[64*Math.sin(a),64*Math.cos(a),20],[13,10,122],2,-a);
+    }
+    m.washer(driver,black,[0,0,95],62,32,10);
+    m.washer(driver,grey,[0,0,101],36,19,6);
+    m.disk(side,gun,[0,0,103],18,26);
+    m.label(tray,"花鼓剖面 · 传动侧",[10,-185,0],246,22);
+    m.onDrag("hub",q=>{
+      driver.rotation.z=hub.rotation.z=freeAngle-q;
+      body.rotation.z=shell.rotation.z=wheelAngle-Math.max(0,q)*(v.slip?.14:1);
+    });
+    m.drag("hub","cw",0);
+  }
 }

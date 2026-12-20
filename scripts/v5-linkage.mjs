@@ -54,6 +54,32 @@ function sweep(){
   console.log(poses,"four-bar poses and dynamic feedback passed");
 }
 
+let worstSag=0;
+function checkStrands(original,pins) {
+  // The installed upper and return runs span the front and rear clusters.
+  // Ignore the wrap and its two neighbouring links at each end.
+  const n=pins.length/16;
+  const x=i=>original[16*((i+n)%n)+12];
+  const y=i=>original[16*((i+n)%n)+13];
+  let strands=0;
+  for(let i=0;i<n;i++){
+    if((x(i)+.75)*(x(i+1)+.75)>0||x(i+1)===-.75)continue;
+    const straight=j=>Math.abs((x(j)-x(j-1))*(y(j+1)-y(j))-(x(j+1)-x(j))*(y(j)-y(j-1)))<pitch**2*.008;
+    let a=i,b=i+1;
+    while(a>i-n&&straight(a))a--;
+    while(b<i+n&&straight(b))b++;
+    if(b-a<14)continue;
+    strands++;a+=3;b-=3;
+    const point=(j,k)=>pins[16*((j+n)%n)+12+k];
+    const dx=point(b,0)-point(a,0),dy=point(b,1)-point(a,1);
+    for(let j=a+1;j<b;j++){
+      const gap=Math.abs((point(j,0)-point(a,0))*dy-(point(j,1)-point(a,1))*dx)/Math.hypot(dx,dy);
+      worstSag=Math.max(worstSag,gap);
+      assert(gap<.001,`bowed strand between links ${a} and ${b} at link ${j}, sag ${gap}`);
+    }
+  }
+  assert.equal(strands,2);
+}
 function chain(meshes) {
   const pins=meshes[3].instanceMatrix.array,n=meshes[3].count;
   for(let i=0;i<n;i++){
@@ -120,6 +146,7 @@ async function exercise(selection,detail){
           check("rear_shock",{x:p.shockLength,y:0},fixedEye);
           near(gap(point.setFromMatrixPosition(unit("rear_shock").getObjectByName("lab.barrel").matrixWorld),fixedEye),0);
           chain(meshes);
+          checkStrands(original,meshes[3].instanceMatrix.array);
           if(t===48){
             restoreSuspension(body);
             assert.deepEqual(meshes[3].instanceMatrix.array,original);
@@ -128,6 +155,37 @@ async function exercise(selection,detail){
           }
         }
       }
+    }
+    if(gears.length>1){
+      const g=body.drive.gearing;
+      body.drive.setCadence(98);
+      let count=0,maxJump=0,maxError=0,prev;
+      // Shift through the entire cassette and back while compressing.
+      // Simultaneously rock the loose stack. This catches lost pin identity
+      // across a shift, crossing a link seam or changing the direction of travel.
+      for(const target of [gears[0],gears.at(-1),gears[0]]){
+        if(g.teeth===target)continue;
+        assert(body.drive.shiftTo(target));
+        while(g.shifting){
+          assert(++count<2400,"shift never finished");
+          const {world,sample}=tick();
+          const t=60+59*Math.sin(count*.067);
+          applySuspension(body,world,t,stockDesign,mm(1.35)*Math.sin(count*.31));
+          body.display(world,plan.visible,"");sample.displayChain();sample.commit();
+          const now=meshes[3].instanceMatrix.array;
+          const n=meshes[3].count;
+          for(let i=0;i<n;i++){
+            const k=16*i+12,j=16*((i+1)%n)+12;
+            const err=Math.abs(Math.hypot(now[k]-now[j],now[k+1]-now[j+1],now[k+2]-now[j+2])-pitch);
+            maxError=Math.max(err,maxError);
+            if(prev)maxJump=Math.max(maxJump,Math.hypot(now[k]-prev[k],now[k+1]-prev[k+1],now[k+2]-prev[k+2]));
+          }
+          prev=now.slice();
+        }
+        assert.equal(g.teeth,target);
+      }
+      console.log("Moving shift sweep",count,"frames",maxError,"max pitch error",maxJump,"max pin displacement");
+      assert(maxError<.0018&&maxJump<.12);
     }
     console.log(body.drivetrain.config,detail,frames,"moving rear, brake, shock, drivetrain and restoration passed");
   }finally{
@@ -139,4 +197,5 @@ try {
   sweep();
   for(const n of [0,1,2])await exercise({...fixtures[n].selection,"slot.rear_frame":"full_sus_horst_29"},n===2?"high":"low");
   await exercise(defaultSelection,"low");
+  console.log('Max strand error',worstSag,'scene units');
 }finally{await vite.close()}

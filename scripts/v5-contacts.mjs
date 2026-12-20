@@ -74,6 +74,17 @@ async function mouse(){
   const wrong=await work();assert.equal(wrong.step,9);assert.match(wrong.message.text,/反/);
   await arc(-.76,async()=>{await p.keyboard.up("Space");await p.waitForTimeout(180)});
   assert.equal((await work()).step,9,"premature brace release");
+  await arc(-.79,async()=>{await p.keyboard.down("Space")});
+  assert.equal((await work()).step,9,"gripping after slip must not undo the slip");
+  await arc(-.79,async()=>{await p.keyboard.up("Space");await p.keyboard.down("Space")});
+  assert.equal((await work()).step,9,"regripping must not restore torque mid-stroke");
+  await p.keyboard.up("Space");
+  await p.keyboard.down("Space");
+  const braced=await work();
+  await arc(-.81,async()=>p.evaluate(()=>window.dispatchEvent(new Event("blur"))));
+  assert.deepEqual(await work(),braced,"focus loss committed a wrench stroke");
+  assert.equal(await support.getAttribute("aria-pressed"),"false");
+  await p.keyboard.up("Space");
   await click("操作引导");await p.keyboard.down("Space");await settle();
   assert.equal(await support.getAttribute("aria-pressed"),"true");
   await shot("counterhold");await click("操作引导");

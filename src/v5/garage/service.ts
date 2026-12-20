@@ -170,7 +170,10 @@ export class Service{
     }
     b.fitting=true;b.lens="侧面";b.configure();
     this.offStand=()=>{
-      b.onPlace=b.onMount=undefined;b.fitting=false;b.seatCheck=false;b.stackPlay=0;
+      b.onPlace=b.onMount=undefined;
+      // Remove the temporary deflection before restoring a paused ride.
+      if(b.stackPlay&&b.body){b.stackPlay=0;b.draw()}
+      b.fitting=false;b.seatCheck=false;b.stackPlay=0;
       this.offStand=undefined;
       if(b.body)restore();
     };

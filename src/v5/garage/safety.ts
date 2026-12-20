@@ -1,6 +1,7 @@
-import {op,note,step,miss,finish,limit,type Work,type Board,type Operation} from "./model";
+import {commitTravel,op,note,step,miss,finish,limit,type Work,type Board,type Operation} from "./model";
 import {Rig,gun,ink,black,silver,bright,teal,aqua,grey,amber,red,rubber} from "./rig";
-import {chain,wheel} from "./parts";
+import {wheel} from "./parts";
+import {closedRoute,runningChain} from "./train";
 
 export function link(w:Work):Board{
   const {v}=w,n=v.step,ops:Operation[]=[];
@@ -37,53 +38,95 @@ export function link(w:Work):Board{
 export function linkModel(m:Rig,w:Work){
   const {v}=w,n=v.step,open=n===3||n===4;
   const cage=m.group(m.root,269,286,0);
-  m.box(cage,gun,[24,-26,-34],[79,316,36],18,-.27);
-  m.gear(cage,ink,[49,-143,-6],64,12,18,13);
-  m.bolt(cage,[49,-143,5],15);
-  const wheel=m.group(cage,-4,51,0,"pulley");
-  m.gear(wheel,ink,[0,0,0],99,17,19,12);m.bolt(wheel,[0,0,11],19);
-  m.at("pulley",wheel,[-28,-14,10],[-87,56],78);
-  chain(m,cage,[-100,41,15],[-7,-185,6],25,10);
-  chain(m,cage,[2,-193,9],[147,-215,4],25,10);
-  chain(m,cage,[-8,147,14],[152,147,9],25,10);
-  const marked=m.group(cage,-4,51,12);
-  for(let i=0;i<7;i++){
-    const a=Math.PI/2+i*.232,rad=v.stiff&&i===4?120:100;
-    m.box(marked,i===4?amber:grey,[Math.cos(a)*rad,Math.sin(a)*rad,0],[27,17,9],5,a+Math.PI/2);
-    m.disk(marked,silver,[Math.cos(a)*rad,Math.sin(a)*rad,5],6,4,16);
+  m.box(cage,gun,[24,-45,-34],[69,285,31],18,-.27);
+  const top=m.group(cage,-4,51,0,"pulley"),bottom=m.group(cage,49,-143);
+  for(const [idx,gear] of [top,bottom].entries()){
+    m.gear(gear,ink,[0,0,0],idx?64:98,idx?15:23,idx?16:23,13);
+    m.washer(gear,grey,[0,0,5],idx?26:32,11,6);
+    const axle=m.group(cage,gear.position.x,gear.position.y);
+    m.disk(axle,gun,[0,0,-9],14,35);
+    m.bolt(axle,[0,0,11],idx?13:17);
   }
-  const g=m.group(m.root,709,293,0);
-  m.label(g,"此段运行方向   →",[0,132,0],263,27);
-  for(const i of [-1,1]){
-    m.box(g,grey,[i*110,0,-18],[145,51,25],22);
-    for(const k of [57,160]){
-      m.disk(g,silver,[i*k,0,0],31,21);
-      m.disk(g,gun,[i*k,0,10],16,9);
+  m.at("pulley",top,[-28,-14,10],[-87,56],78);
+  const pitch=25.2,loop=closedRoute([[-4,51,0,92.25],[49,-143,0,60.15]]);
+  const links=runningChain(m,cage,pitch,10.2);
+  function turn(q:number){
+    const travel=-q*23/(Math.PI*2);
+    top.rotation.z=-q;bottom.rotation.z=-q*23/15;
+    links(loop,travel,11,!!v.stiff&&!open,open);
+  }
+  turn(0);if(n===0||n===7)m.onDrag("pulley",turn);
+
+  const g=m.group(m.root,709,273,0);
+  m.label(g,"此段运行方向   →",[0,170,0],263,27);
+  // Each half has one captive stud. The other stud slides from the
+  // wide mouth of the slot into the narrow locking seat.
+  const joint=m.group(g,0,0,0,"link");
+  const clasp=m.group(joint);clasp.name="link.clasp";clasp.visible=!open;
+  const sides=[-1,1].map(side=>{
+    const inner=m.group(joint);inner.name=side===1?"link.right":"link.left";
+    m.box(inner,grey,[side*54,0,0],[156,46,17],21);
+    m.disk(inner,gun,[0,0,0],25,29);
+    m.washer(inner,silver,[0,0,0],22,10,32);
+    m.disk(inner,silver,[side*105,0,2],25,26);
+    m.disk(inner,gun,[side*105,0,15],12,5);
+    const half=m.group(clasp);half.name=side===1?"stud.right":"stud.left";
+    m.linkPlate(half,amber,side);
+    m.disk(half,gun,[0,0,0],9,55);
+    m.disk(half,silver,[0,0,28],12,6);
+    m.disk(half,bright,[0,0,32],6,3);
+    return {inner,half,side};
+  });
+  m.label(clasp,"→",[0,0,31],31,27,ink);
+  m.at("link",joint,[0,0,28],[64,open?69:-80],57);
+  const pivot=m.group(g,0,-106,44);pivot.name="link.pivot";
+  const jaws=[-1,1].map(side=>{
+    const jaw=m.group(pivot);
+    m.rod(jaw,gun,[0,0,0],[0,116,0],8);
+    m.rod(jaw,gun,[0,116,0],[0,116,-17],7);
+    m.rod(jaw,gun,[0,0,0],[0,-129,0],9);
+    m.rod(jaw,teal,[0,-47,0],[0,-129,0],14);
+    m.rod(jaw,ink,[0,-111,0],[0,-119,0],14.5);
+    return {jaw,side};
+  });
+  m.bolt(pivot,[0,0,10],16);
+  pivot.visible=w.tool==="link"&&(n===2||n===5);
+  function seat(halfGap:number,flex=0){
+    joint.rotation.z=flex;
+    for(const {inner,half,side} of sides){
+      half.position.x=inner.position.x=side*halfGap;
+      inner.rotation.z=-flex*1.45;
     }
+    const x=halfGap+(n===2?12:-12);
+    pivot.position.y=-Math.sqrt(116*116-x*x);
+    for(const {jaw,side} of jaws)jaw.rotation.z=-side*Math.asin(x/116);
   }
-  function make(id:string,x:number,y:number,flip=false){
-    const p=m.group(g,x,y,21,id);p.rotation.z=flip?Math.PI:0;
-    m.box(p,amber,[0,0,0],[165,59,9],28);
-    for(const i of [-1,1]){
-      m.box(p,gun,[i*43,0,6],[41,19,4],8);
-      m.disk(p,gun,[i*30,0,7],15,5);
-      m.disk(p,silver,[i*(n===5?32:57),0,12],11,7);
+  seat(open||n===5?40:54);
+  if(n===1||n===6)m.onDrag("link",q=>seat(54,limit(q,-1,1)*(v.stiff?.035:.31)));
+  if(n===2||n===5)m.onDrag("link",q=>{
+    const t=n===2?1-limit(-q/commitTravel,0,1):limit(q/commitTravel,0,1);
+    seat(40+14*t);
+  });
+  if(open){
+    const spare=m.group(g,0,94,54,"spare");
+    const angle=v.orient?0:Math.PI;
+    spare.rotation.z=angle;
+    for(const side of [-1,1]){
+      const half=m.group(spare,40*side);
+      m.linkPlate(half,amber,side);
+      m.disk(half,gun,[0,0,0],9,55);
+      m.disk(half,silver,[0,0,28],12,6);
     }
-    m.label(p,"→",[0,0,17],31,27,ink);
-    m.at(id,p,[0,0,19],[69,-66],63);
-    return p;
+    m.label(spare,"→",[0,0,31],32,28,ink);
+    m.at("spare",spare,[0,0,26],[94,-36],53);
+    m.onDrag("spare",q=>spare.rotation.z=angle-limit(q/commitTravel,-1,1)*Math.PI);
+    m.onDrag("link",q=>{
+      const t=limit(q/commitTravel,0,1);
+      spare.position.y=94*(1-limit(t/.72,0,1));
+      spare.position.z=54*(1-(v.orient?limit((t-.72)/.28,0,1):0));
+      m.feedback=t>.5&&!v.orient?"箭头相反 · 暂不入槽":"";
+    });
   }
-  const active=open?m.group(g,0,0,0,"link"):make("link",0,0);
-  if(open){m.at("link",active,[0,0,10],[56,-59]);make("spare",0,-151,!v.orient)}
-  if(w.tool==="link"){
-    for(const s of [-1,1]){
-      m.rod(active,gun,[s*61,-28,28],[-s*62,-183,28],8);
-      m.rod(active,teal,[-s*9,-117,29],[-s*66,-189,29],14);
-    }
-    m.bolt(active,[0,-104,39],15);
-  }
-  m.onDrag("pulley",q=>{wheel.rotation.z=-q;marked.rotation.z=-q});
-  if(n===1||n===6)m.onDrag("link",q=>active.rotation.z=q*(v.stiff?.035:.34));
 }
 
 export function baggage(w:Work):Board{
@@ -107,38 +150,72 @@ export function baggage(w:Work):Board{
 export function baggageModel(m:Rig,w:Work){
   const {v}=w;
   const spin=m.group(m.root,378,221,-52,"wheel");
-  wheel(m,spin,173);m.at("wheel",spin,[-152,0,0],[-69,51]);
+  wheel(m,spin,173,true,false);m.at("wheel",spin,[-152,0,0],[-69,51]);
   const rails=m.group(m.root,471,245,0);
+  m.disk(rails,gun,[-93,-24,-27],14,57);
   for(const p of [-179,119])m.rod(rails,gun,[-93,-24,0],[p,181,0],9);
-  m.rod(rails,ink,[-259,181,0],[146,181,0],10);
+  m.rod(rails,ink,[-259,181,0],[201,181,0],10);
   m.rod(rails,grey,[-119,26,0],[148,26,0],9);
+  m.rod(rails,gun,[148,26,0],[196,181,0],7);
   m.bolt(rails,[-93,-24,12],12);
-  const bag=m.group(rails,106,58,76,"bag");
+  // The two hooks share a rail axis. The lower catch limits the swing
+  // while the soft shell can deflect independently of all three mounts.
+  const hanger=m.group(rails,106,181,0,"bag");
+  for(const side of [-1,1]){
+    const clip=m.group(hanger,side*71);clip.name="rack.clip";
+    m.washer(clip,black,[0,0,0],20,10.5,26).rotation.y=Math.PI/2;
+    m.box(clip,gun,[0,0,34],[26,27,48],5);
+    m.bolt(clip,[0,0,58],8);
+  }
+  const shell=m.group(hanger,0,0,76),bag=m.group(shell,0,-123);
   m.box(bag,teal,[0,0,0],[254,243,67],24);
   m.box(bag,gun,[0,-87,2],[256,67,72],17);
   m.box(bag,ink,[0,115,3],[267,35,80],15);
   for(const i of [-1,1]){
-    m.box(bag,ink,[i*71,23,45],[23,197,12],6);
-    m.box(bag,grey,[i*71,51,56],[39,30,12],6);
-    m.box(bag,black,[i*71,51,66],[22,16,11],3);
+    m.box(bag,ink,[i*71,23,39],[23,197,12],6);
+    m.box(bag,grey,[i*71,51,52],[39,30,16],6);
+    m.box(bag,black,[i*71,51,63],[22,16,11],3);
   }
-  m.box(bag,bright,[0,-88,43],[191,12,8],2);
-  m.label(bag,"BH / 20",[0,8,42],84,26,bright);
-  m.at("bag",bag,[0,28,27],[21,-80],88);
-  const hook=m.group(bag,-148,v.hook?-33:-76,-45,"hook");
-  m.box(hook,amber,[11,0,0],[72,23,15],6);
-  m.box(hook,gun,[-21,13,0],[17,51,24],6);
+  m.box(bag,bright,[0,-88,39],[191,12,8],2);
+  m.label(bag,"BH / 20",[0,8,37],84,26,bright);
+  m.at("bag",bag,[0,28,35],[21,-80],88);
+  m.box(hanger,gun,[-116,-179,39],[33,88,22],6);
+  m.box(hanger,silver,[-125,-179,25],[12,67,11],4);
+  const hook=m.group(hanger,-148,-214,0,"hook");
+  m.box(hook,amber,[14,0,9],[78,19,25],6);
+  m.box(hook,gun,[-19,13,-14],[21,44,15],5);
+  m.box(hook,gun,[-19,0,0],[21,18,31],5);
+  m.bolt(hook,[22,0,25],9);
   m.at("hook",hook,[-19,0,13],[-83,33]);
-  const end=m.group(bag,71,41,76,"end");
-  if(v.step<3)m.path(end,black,9,[0,0,0],[-14,-146,1],[-137,-216,1],[-272,-173,4]);
-  else m.box(end,black,[0,-44,0],[25,95,16],7);
-  m.at("end",end,[-263,-186,5],[-89,31]);
-  const loop=m.group(bag,71,-5,97,"loop");
-  m.box(loop,v.strap?silver:amber,[0,0,0],[35,15,8],5);m.at("loop",loop,[0,0,0],[103,36]);
+  function latch(t:number){hook.position.y=-214+40*t}
+  latch(v.hook?1:0);
+  m.onDrag("hook",q=>latch(limit(-q/commitTravel,0,1)));
+  // A single length of webbing, folded twice through articulated ends.
+  // Its first knot is captive inside the buckle, even on a loose bag.
+  const buckle=m.group(bag,71,46,66);buckle.name="strap.anchor";
+  const first=m.group(buckle),second=m.group(first,0,-102,6);
+  const end=m.group(second,0,-102,6,"end");
+  for(const part of [first,second,end]){
+    m.box(part,black,[0,-51,0],[20,103,6],3);
+    m.box(part,gun,[5,-51,3],[2,92,1]);
+    m.disk(part,black,[0,-102,3],10,10,18);
+  }
+  m.box(end,grey,[0,-93,4],[21,9,4],2);
+  m.at("end",end,[0,-98,6],[-89,31]);
+  const loop=m.group(bag,71,-5,82,"loop");
+  for(const s of [-1,1])m.box(loop,gun,[s*15,0,-22],[8,14,44],2);
+  m.box(loop,v.strap?silver:amber,[0,0,0],[38,15,8],4);m.at("loop",loop,[0,0,2],[103,36]);
+  function fold(t:number,sway=0){
+    const a=(-.18+sway)*(1-t),b=(-1.19+sway)*(1-t)-Math.PI*t,c=(-1.76+sway)*(1-t);
+    first.rotation.z=a;second.rotation.z=b-a;end.rotation.z=c-b;
+  }
+  fold(v.step>=3?1:0);
   m.onDrag("bag",q=>{
-    bag.rotation.z=q*(v.hook?.025:.19);
-    if(v.step===4)bag.position.y=58-limit(q,0,1)*14;
-    if(v.strap)end.rotation.z=q*.18;
+    const push=limit(q,-1,1);
+    if(v.step===4)shell.scale.y=1+.026*Math.max(0,push);
+    else hanger.rotation.x=v.hook?-push*.009:limit(-push*.2,-.23,.073);
+    if(v.strap)fold(0,push*.18);
   });
-  m.onDrag("end",q=>end.rotation.z=q*.38);
+  m.onDrag("end",q=>fold(limit(-q/commitTravel,0,1)));
+  m.onDrag("wheel",q=>{if(!v.strap)spin.rotation.z=-q*2.5});
 }

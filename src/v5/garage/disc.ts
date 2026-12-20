@@ -1,4 +1,4 @@
-import {op,step,miss,note,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
+import {commitTravel,op,step,miss,note,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
 import {Rig,type Node,grey,silver,ink,gun,bright,teal,aqua,black,red,amber,brass} from "./rig";
 import {wheel,rotor,lever,keyTool} from "./parts";
 
@@ -9,7 +9,8 @@ export function disc(w:Work):Board{
   const seat=v.seat,warp=!!v.bent;
   const rub=warp||!seat||v.offset!==0;
   const result=warp?"固定角度 · 每圈 1 次":!seat?"轴肩未贴合":missing?"防脱件缺失":v.offset<0?"靠右 · 擦片":v.offset>0?"靠左 · 擦片":"两侧有间隙";
-  const spin=op("disk","碟片","hand","spin","拨动轮圈转一周，同时看右侧两片之间的间隙。",()=>{
+  const spin=op("disk","碟片","hand","spin","拨动轮圈转一周，同时看右侧两片之间的间隙。",d=>{
+    v.phase=((v.phase??(v.bent?.61:0))-d*Math.PI*2)%(2*Math.PI);
     v.spin=(v.spin||0)+1;
     if(n===0)step(w,warp?"左侧只在黄色标记经过时碰擦。":rub?"整周都在擦同一侧。先看轮轴落座。":missing?"轮组正常转动，但来令片会窜动。":"轮组转动正常。");
     else if(n===7){
@@ -89,26 +90,55 @@ export function disc(w:Work):Board{
 }
 
 export function tag(m:Rig,parent:Node,x:number,y:number){
-  const t=m.group(parent,x,y,110,"tag");m.box(t,red,[0,0,0],[136,68,9],9);
+  const clip=m.group(parent,x,y+76,110);
+  m.box(clip,gun,[0,0,-4],[45,14,14],4);m.bolt(clip,[0,0,5],6);
+  const t=m.group(clip,0,-76,0,"tag");m.box(t,red,[0,0,0],[136,68,9],9);
   m.ring(t,gun,[0,43,0],18,3);m.label(t,"停用",[0,0,9],110,37,bright);m.at("tag",t,[0,0,0],[-81,36]);
+  m.hose(clip,gun,2.4,clip,[0,0,2],[0,-14,6],t,[0,57,0],[12,11,6]);
+  m.onDrag("tag",q=>{t.position.y=-76-63*limit(q,0,1)});
 }
 export function discModel(m:Rig,w:Work){
   const {v,bike}=w,qr=bike.qr,n=v.step;
-  const r=m.group(m.root,316,v.seat?253:240,-27,"disk");
-  wheel(m,r,194);rotor(m,m.group(r,0,0,41),137);
-  const a=v.bent?.61:(v.spin||0)*1.3;
+  const support=m.group(m.root,316,v.seat?253:240,-27);
+  const r=m.group(support,0,0,0,"disk");
+  wheel(m,r,194,true,false);
+  m.washer(r,gun,[0,0,30],25,11,28);rotor(m,m.group(r,0,0,41),137);
+  const a=v.phase??(v.bent?.61:0);
   r.rotation.z=a;
   m.at("disk",r,[-131,-85,0],[-47,64],64);m.at("warp",r,[129,0,40],[99,-36]);
-  const hub=m.group(r,0,0,54,"axle");m.bolt(hub,[0,0,0],26);
-  if(qr)m.box(hub,ink,[47,0,22],[111,21,14],7,n===11?.87:0);
+  const hub=m.group(support,0,0,54,"axle");m.bolt(hub,[0,0,0],26);
+  m.disk(hub,silver,[0,0,-35],11,74);
+  const skewer=m.group(hub,0,0,22);
+  const open=qr&&(n===11||n===12);
+  if(qr){
+    m.disk(hub,gun,[0,0,20],14,27);
+    m.box(skewer,ink,[47,0,0],[111,21,14],7);
+    m.box(skewer,teal,[85,0,0],[39,23,16],6);
+    m.bolt(hub,[0,0,33],11);
+    skewer.rotation.z=open?1.25:-.52;
+  }
   if(n===10||n===12)keyTool(m,hub,20,w.tool);
   m.at("axle",hub,[0,0,19],[-103,0]);
   const fixed=m.group(m.root,421,309,45);
-  m.box(fixed,teal,[0,34,11],[72,138,38],16,-.44);
-  m.box(fixed,gun,[12,31,30],[89,77,28],12,-.44);
+  // The bolts fasten to a fixed adapter, not to the rotating disc.
+  m.rod(fixed,gun,[-105,-56,-38],[-19,79,-17],16);
+  m.rod(fixed,gun,[-105,-56,-38],[33,-23,-17],14);
+  m.disk(fixed,gun,[-105,-56,-35],33,22);
+  const housing=m.group(fixed);housing.name="disc.body";
+  const shoes=[-1,1].map(side=>{
+    const shoe=m.group(housing);
+    m.box(shoe,brass,[0,6,-31+side*10],[40,48,6],2,-.44);
+    m.box(housing,gun,[0,6,-31+side*20],[49,57,14],5,-.44);
+    m.rod(housing,gun,[0,6,-31+side*20],[16,41,-31+side*20],11);
+    return shoe;
+  });
+  m.rod(housing,gun,[16,41,-53],[16,41,16],14);
+  m.box(housing,teal,[0,34,11],[72,138,38],16,-.44);
+  m.box(housing,gun,[12,31,30],[89,77,28],12,-.44);
   for(const i of [0,1]){
     const name="mount"+i,x=i?33:-18,y=i?-23:83;
     const bolt=m.group(fixed,x,y,50,name);
+    m.rod(fixed,gun,[x,y,-20],[x,y,44],11);
     m.bolt(bolt,[0,0,0],15);
     const loose=(v.looseBolt||0)&(1<<i)&&!((v.fixed||0)&(1<<i));
     if(loose)m.ring(bolt,amber,[0,0,0],20,2);
@@ -124,39 +154,69 @@ export function discModel(m:Rig,w:Work){
   const pistons:Node[]=[];
   for(const d of [-1,1]){
     m.box(cal,teal,[d*80,-8,0],[48,171,43],12);
-    const piston=m.group(cal);pistons.push(piston);
+    const piston=m.group(cal);piston.name=d===1?"pad.right":"pad.left";pistons.push(piston);
     m.box(piston,grey,[d*60,-21,7],[34,91,37],8);
     m.box(piston,brass,[d*41,-21,16],[14,98,23],4);
     m.box(piston,black,[d*30,-21,23],[12,88,28],3);
   }
   m.at("caliper",cal,[0,89,10],[84,-48],88);
+  for(const side of [-1,1]){
+    m.box(cal,gun,[side*54,85,29],[14,26,33],5);
+    m.box(cal,grey,[side*54,85,49],[16,23,6],3);
+  }
   const keeper=m.group(cal,47,85,43,"keeper");
   m.box(keeper,silver,[-42,0,0],[164,12,12],3);
   m.disk(keeper,black,[21,0,6],4,3);
   if(v.keeper){m.ring(keeper,amber,[21,23,9],8,3);m.box(keeper,amber,[21,-2,9],[5,35,4],1)}
   m.at("keeper",keeper,[21,0,8],[74,-33]);
-  const blade=m.group(inspect,v.seat?0:20,-43,40);
+  m.onDrag("keeper",q=>keeper.position.x=47+limit(q,-1,1)*(v.keeper?1:8));
+  const blade=m.group(inspect,v.seat?0:20,-43,40);blade.name="disc.edge";
   m.box(blade,silver,[0,0,0],[14,177,12],3);
   m.box(blade,bright,[0,0,7],[3,170,3],1);
-  const bent=(q:number)=>{blade.position.x=(v.seat?0:20)+(v.bent?25*Math.pow(Math.max(0,Math.cos(q*2*Math.PI)),16):0)};
-  bent(0);
-  const handle=m.group(m.root,692,91,4,"brake");
-  lever(m,handle);m.at("brake",handle,[83,-41,0],[60,-43]);
-  if(n===15)tag(m,m.root,750,115);
-  m.onDrag("disk",q=>{r.rotation.z=a-q*Math.PI*2;bent(q)});
-  m.onDrag("axle",q=>{if(n===11){r.position.y=240-limit(q,-1,0)*13;blade.position.x=20*(1+limit(q,-1,0))}
-    else if(n===1||n===13){blade.position.x=(v.seat?0:20)+q*(v.seat?1:19);r.rotation.y=q*(v.seat?.015:.18)}
-    else hub.rotation.z=-q});
-  m.onDrag("caliper",q=>cal.position.x=17*limit(v.offset+q,-3,3));
-  const squeeze=(stroke:number)=>{
-    const pressure=limit(stroke,0,1);
-    handle.rotation.z=pressure*.37;
-    const offset=n===3&&!bike.mechanical?17*v.offset*(1-pressure):17*v.offset;
-    cal.position.x=offset;
+  // Signed free travel to first contact. At a rub the rotor pushes the
+  // approaching pad back into its bore, it can never pass through it.
+  const settle=(raw:number,bx:number,pressure=0)=>{
+    const offset=limit(raw,-32,32);
+    cal.position.x=offset;blade.position.x=bx;
+    const dz=limit((offset-bx)*5/17,-5,5);
+    housing.position.z=dz;
     for(let i=0;i<2;i++){
       const side=i?1:-1;
-      pistons[i].position.x=-side*pressure*limit(17+offset*side,0,34);
+      const free=17+side*(offset-bx);
+      const travel=Math.min(0,free)+pressure*limit(free,0,34);
+      pistons[i].position.x=-side*travel;
+      shoes[i].position.z=-side*pressure*(5+side*dz);
     }
+  };
+  const bent=(angle:number)=>{
+    const warp=v.bent?25*Math.max(0,Math.cos(angle-.61))**16:0;
+    settle(17*v.offset,(v.seat?0:20)+warp);
+  };
+  bent(a);
+  const handle=m.group(m.root,692,91,4,"brake");
+  const pull=lever(m,handle);m.at("brake",handle,[83,-41,0],[60,-43]);
+  if(n===15)tag(m,m.root,750,115);
+  m.rod(handle,grey,[-8,35,-13],[145,35,-13],13);
+  m.rod(handle,ink,[79,35,-10],[151,35,-10],17);
+  // In portrait the close-up sits directly between the two fittings.
+  // Route behind its left edge, clear of the pad/rotor contact area.
+  m.hose(m.root,black,4.4,handle,[-20,14,0],m.portrait?[-287,-36,-96]:[-94,12,-4],
+    housing,[0,-9,16],m.portrait?[-431,-293,-95]:[64,-86,0]);
+  m.rod(housing,silver,[-5,5,16],m.portrait?[-8,-14,14]:[10,-19,16],7,8);
+  m.onDrag("disk",q=>{r.rotation.z=a-q*Math.PI*2;bent(r.rotation.z)});
+  m.onDrag("axle",q=>{if(n===11){const t=limit(-q/commitTravel,0,1);support.position.y=240+t*13;settle(17*v.offset,20*(1-t))}
+    else if(n===1||n===13){const t=limit(q,-1,1);settle(17*v.offset,(v.seat?0:20)+t*(v.seat?1:9)+(v.bent?25*Math.max(0,Math.cos(a-.61))**16:0));r.rotation.y=t*(v.seat?.005:.042)}
+    else if(qr)skewer.rotation.z=(open?1.25:-.52)-limit(q/commitTravel,-1,1)*1.77;
+    else hub.rotation.z=-q});
+  m.onDrag("caliper",q=>{
+    const x=limit(v.offset+limit(q/commitTravel,-1,1),-3,3);
+    settle(17*x,0);
+  });
+  const squeeze=(stroke:number)=>{
+    const pressure=limit(stroke,0,1);
+    pull(pressure*.37);
+    const offset=n===3&&!bike.mechanical?17*v.offset*(1-pressure):17*v.offset;
+    settle(offset,0,pressure);
   };
   if(n===5&&v.held)m.brace=holding=>squeeze(Number(holding));
   m.onDrag("brake",squeeze);

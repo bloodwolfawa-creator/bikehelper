@@ -6,7 +6,7 @@ import {arrange,marker,type Markers} from "../equipment/markers";
 import {inventory} from "../workshop/mount";
 import type {GarageProps} from "./Garage";
 import {byStation,lookup} from "./jobs";
-import {directProbe,handTests,LoadTest,pressTravel} from "./loadTest";
+import {directProbe,handTests,LoadTest,pressTravel,stackStroke} from "./loadTest";
 import {condition,observation,tasks} from "./stand";
 import {limit,titles,type Station} from "./model";
 import {type Intake,probes,type Probe} from "./calls";
@@ -114,8 +114,18 @@ export function Inspection({b,plan,service:s,call:c,change,move}:Props){
         }
       }
     };
+    const abort=()=>{
+      held.current=undefined;
+      const contact=pull.current;
+      if(contact&&!contact.once)releaseTouch(contact.pointer,true);
+    };
+    const hide=()=>{if(document.hidden)abort()};
+    window.addEventListener("blur",abort);
+    document.addEventListener("visibilitychange",hide);
     b.viewAt("侧面");
     return ()=>{
+      window.removeEventListener("blur",abort);
+      document.removeEventListener("visibilitychange",hide);
       bounds.disconnect();cancelAnimationFrame(frame.current);pull.current=undefined;
       if(active.current){
         c.line="检查已中断，点原来的检查点重做。";
@@ -153,7 +163,7 @@ export function Inspection({b,plan,service:s,call:c,change,move}:Props){
       const brake=test==="brake"?Math.min(1,movement*2)*(fault("leak",b.s.brakeLoss>.01)?1-.82*f:1):0;
       const load=(slow&&f>.5?.64:1)*feedback+(slow?.34*movement:0);
       const sag=load>0&&(test==="spring"||test==="shock")?pressTravel(b,rearDamper,load):0;
-      b.stackPlay=test==="stack"&&f<1?(c.has("spacer")?.085:.004)*Math.sin(f*Math.PI*4):0;
+      b.stackPlay=test==="stack"&&f<1?stackStroke(c.has("spacer"),Math.sin(f*Math.PI*4)):0;
       const travel=test==="spring"?sag:test==="head"?feedback*(fault("play",b.s.head>.01)?12:4):0;
       b.probe(dt,step,wheel,brake,initial+travel,initialRear+(test==="shock"?sag:0),test==="head"?movement:0);
       if(readout.current){

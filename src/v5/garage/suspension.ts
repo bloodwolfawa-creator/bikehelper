@@ -1,6 +1,6 @@
-import {op,note,step,miss,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
+import {commitTravel,op,note,step,miss,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
 import {dampers,staticFork} from "../physics";
-import {Rig,gun,black,teal,bright,grey,silver,ink,amber,aqua,red,brass} from "./rig";
+import {Rig,Rebound,type Node,type XYZ,gun,black,teal,bright,grey,silver,ink,amber,aqua,red,brass} from "./rig";
 
 const rear=(w:Work)=>w.job.station==="shock";
 export const psi=(w:Work)=>w.live?w.v.psi:rear(w)?172+w.v.air*30:76+w.v.air*15;
@@ -80,122 +80,196 @@ export function suspension(w:Work):Board{
     tools,ops,progress:w.done?1:n===5?.86:Math.min(.76,n*.14+(v.retest?.29:0)),
     extra:(_id,t)=>{if(t==="air"&&n===1){miss(w,"不要在连接气筒时加载。先测量，再调整。");return true}return false}};
 }
+// Travel is scaled once per cutaway. The witness ring remembers the
+// largest deflection on the shaft until the mechanic explicitly resets it.
+function slider(m:Rig,w:Work,crown:Node,seal:Node,zero:number,maximum:number){
+  const {v}=w,back=rear(w),factor=maximum/(back?120/2.1:60);
+  const mark=limit((v.sag||0)*factor,0,maximum);
+  let reset=v.step===0&&!v.sag?maximum*.36:mark;
+  const duration=90+720*Math.pow(reboundValue(w)/100,1.85);
+  const joint=m.spring=new Rebound(maximum,duration,(travel,peak)=>{
+    crown.position.y=-travel;
+    const witness=Math.max(reset,peak);
+    seal.position.y=zero+witness-travel;
+  });
+  m.onDrag("seal",q=>reset=(v.sag?mark:maximum*.36)*(1-limit(q/commitTravel,0,1)));
+  const load=w.live?w.bike.values[back?"rearLoad":"frontLoad"]:back?470:340;
+  m.onDrag("crown",q=>{
+    const amount=limit(q/commitTravel,0,1);
+    const force=(v.step===1?load:back?1180:900)*amount;
+    const travel=force?staticFork(force,{...dampers,psi:psi(w),locked:!!v.lock},back):0;
+    joint.load(travel*maximum/(back?120:60));
+  });
+  joint.advance();
+}
+function gauge(m:Rig,w:Work,stem:Node){
+  const {v}=w,back=rear(w),level=psi(w),max=back?280:145;
+  const dial=m.group(m.root,755,278);
+  m.disk(dial,ink,[0,0,0],103,29);m.disk(dial,grey,[0,0,14],96,9);
+  m.disk(dial,bright,[0,0,18],87,17);
+  for(let i=-6;i<=6;i++){
+    m.box(dial,i>4?amber:i===0?teal:gun,[Math.sin(i*.35)*71,Math.cos(i*.35)*71,33],
+      [4,i%3?10:17,5],1,-i*.35);
+  }
+  m.disk(dial,gun,[0,0,33],5,18);
+  const pointer=m.group(dial,0,0,41);pointer.name="air.needle";
+  const angle=(fraction:number)=>2.1-4.2*limit(fraction,0,1);
+  pointer.rotation.z=angle(v.pump?level/max:(v.sag||0)/(back?120/2.1:60));
+  m.box(pointer,red,[0,28,0],[6,60,4],2);m.disk(pointer,gun,[0,0,0],10,9);
+  m.label(dial,v.pump?level+" psi":v.sag?v.sag.toFixed(1)+" mm":"SAG",[0,-37,42],131,25);
+  if(v.pump){
+    m.rod(dial,gun,[-63,-135,0],[-63,-66,0],12);
+    m.rod(dial,grey,[-109,-130,0],[42,-130,0],18,24);
+    m.rod(dial,gun,[-108,-130,0],[31,-130,0],18.5,24);
+    m.rod(dial,black,[36,-130,0],[48,-130,0],16,20);
+    const piston=m.group(dial,62,-130,0,"pump");
+    m.rod(piston,silver,[-103,0,0],[43,0,0],7,16);
+    m.box(piston,teal,[43,0,0],[25,85,28],8);
+    for(const d of [-1,1])m.box(piston,ink,[43,34*d,0],[25,9,27],4);
+    m.at("pump",piston,[43,0,10],[-53,53]);
+    const bleed=m.group(dial,-63,-102,14,"bleed");
+    m.disk(bleed,red,[0,0,0],15,19);m.at("bleed",bleed,[0,0,7],[-72,-9]);
+    const inc=back?30:15;
+    m.onDrag("pump",q=>{
+      const t=limit(q,0,1);
+      piston.position.x=62+40*t;
+      pointer.rotation.z=angle((level+inc*t*.28)/max);
+    });
+    m.onDrag("bleed",q=>{
+      const t=limit(q,0,1);
+      bleed.position.z=14-8*t;
+      pointer.rotation.z=angle((level-inc*t)/max);
+    });
+    const chuck=m.group(stem,0,10,0);chuck.name="air.chuck";
+    m.rod(chuck,grey,[0,-12,0],[0,14,0],16,12);
+    m.rod(chuck,gun,[0,6,0],[0,19,0],11,14);
+    m.box(chuck,teal,[0,0,15],[7,15,3],1);
+    m.at("air",chuck,[0,4,14],[-89,-5]);
+    const inlet:XYZ=m.portrait?[-90,17,0]:[-58,82,0];
+    m.disk(dial,gun,inlet,13,21);
+    m.hose(m.root,black,5.5,chuck,[0,16,0],
+      m.portrait?[-229,109,0]:back?[-123,174,-39]:[48,92,-23],dial,inlet,
+      m.portrait?[-298,1,0]:[-83,112,-22]);
+    m.onDrag("air",q=>{
+      const t=limit(-q/commitTravel,0,1);
+      chuck.rotation.y=Math.min(1,t*1.7)*Math.PI*2;
+      chuck.position.y=10+t*8+limit((t-.62)/.38,0,1)*22;
+    });
+  }else m.label(dial,back?"后胆行程圈":"前叉行程圈",[0,-134,0],208,25);
+  m.stack(back?389:407,755,210,575,603,1000);
+}
+function dialControl(m:Rig,w:Work,dial:Node){
+  m.disk(dial,red,[0,0,0],22,28,14);
+  m.box(dial,bright,[0,0,17],[5,25,5],1);
+  const ratio=w.live?8:24;
+  const start=reboundValue(w);
+  dial.rotation.z=-(start-44)*.026;
+  m.onDrag("dial",q=>{
+    const target=limit(start+ratio*limit(q/commitTravel,-1,1),0,100);
+    dial.rotation.z=-(target-44)*.026;
+  });
+  m.at("dial",dial,[0,0,17],[80,16]);
+}
 export function suspensionModel(m:Rig,w:Work){
+  if(rear(w))return shockModel(m,w);
   const {v}=w;
   const base=m.group(m.root,407,40,0);
-  if(rear(w))return shockModel(m,w);
-  // The unladen tyre contact stays at ground level. Only the crown and
-  // attached stanchions move into the lowers in this front view.
-  m.box(base,grey,[0,-20,0],[421,7,47],3);
-  m.box(base,black,[0,118,0],[84,273,83],30);
-  for(let i=0;i<12;i++)for(const d of [-1,1])m.box(base,gun,[d*17,i*22+3,41],[24,11,9],2,d*.41);
-  m.rod(base,grey,[-107,72,0],[107,72,0],13);
-  const shift=v.packed?48:0;
-  const crown=m.group(base,0,-shift,0,"crown");
-  m.box(crown,ink,[0,362,14],[251,55,68],18);
-  m.box(crown,teal,[0,415,0],[66,85,49],14);
-  m.bolt(crown,[0,361,48],14);
-  for(const side of [-1,1]){
-    const x=side*97;
-    m.box(crown,brass,[x,261,5],[36,194,38],11);
-    m.box(crown,amber,[x-9,266,24],[6,178,3],1);
-    m.box(base,ink,[x,137,10],[59,205,63],19);
-    m.box(base,grey,[x,218,13],[62,27,63],8);
-    m.box(base,black,[x,231,16],[61,14,65],3);
-    m.box(base,teal,[x,119,42],[32,96,5],1);
-    m.label(base,side===1?"R":"L",[x,125,46],29,28,bright);
-    m.bolt(base,[x,68,43]);
+  const ground=m.box(base,grey,[0,-20,0],[420,8,85],3);ground.name="fork.floor";
+  // Front view: tyre and the through-axle belong to the lower casting.
+  // Both crown bores slide on the same pair of axes.
+  const rim=m.group(base,0,105);rim.name="fork.wheel";
+  m.ring(rim,black,[0,0,0],94,27,80).rotation.y=Math.PI/2;
+  m.washer(rim,gun,[0,0,0],73,60,37).rotation.y=Math.PI/2;
+  m.rod(rim,grey,[-41,0,0],[41,0,0],17);
+  m.rod(rim,silver,[-103,0,0],[103,0,0],10);
+  for(let i=0;i<28;i++){
+    const a=i*Math.PI/14,d=i%2?1:-1;
+    m.rod(rim,silver,[d*27,0,0],[d*8,65*Math.cos(a),65*Math.sin(a)],1.5,8);
+    const lug=m.group(rim);lug.rotation.x=a;
+    for(const side of [-1,1])m.box(lug,gun,[side*12,0,116],[20,9,7],2,side*.38);
   }
-  m.path(base,gun,16,[-96,213,5],[-79,251,0],[-53,272,0],[0,277,0],[53,272,0],[79,251,0],[96,213,5]);
-  const O=m.group(base,-97,239+Math.max(0,(v.sag||0)*2.2-shift),26,"seal");
-  m.box(O,red,[0,0,0],[53,8,34],3);m.at("seal",O,[0,0,12],[-90,6]);
-  const stem=m.group(crown,-97,401,20,"air");
-  m.disk(stem,silver,[0,0,0],20,18);m.disk(stem,black,[0,0,11],13,16);
-  m.at("air",stem,[0,0,6],[-84,11]);
-  const lock=m.group(crown,97,398,23,"lock");
-  m.disk(lock,teal,[0,0,0],26,23);m.box(lock,aqua,[13,0,17],[39,13,6],5,v.lock?1.37:0);
+  const crown=m.group(base,0,0,0,"crown");
+  const shoulder=m.box(crown,ink,[0,370,2],[248,54,64],17);shoulder.name="fork.crown";
+  m.rod(crown,gun,[0,386,0],[0,448,0],21,24);
+  m.rod(crown,teal,[0,401,0],[0,439,0],27,24);
+  m.rod(crown,black,[0,392,0],[0,402,0],30,24);
+  m.bolt(crown,[0,371,36],14);
+  for(const side of [-1,1]){
+    const x=side*94;
+    const shaft=m.rod(crown,brass,[x,187,0],[x,381,0],18,28);shaft.name="fork.shaft";
+    m.rod(crown,amber,[x-8,196,15],[x-8,368,15],2.2);
+    m.rod(base,ink,[x,62,0],[x,213,0],29,28);
+    m.rod(base,grey,[x,192,0],[x,211,0],31,28);
+    m.rod(base,black,[x,209,0],[x,222,0],30,28);
+    m.rod(base,teal,[x,159,0],[x,169,0],30,28);
+    m.rod(base,gun,[x,44,0],[x,68,0],22,22);
+    m.box(base,teal,[x,120,28],[28,68,6],2);
+    m.label(base,side===1?"R":"L",[x,124,33],26,24,bright);
+    m.rod(base,gun,[x,105,0],[x,105,31],13);
+    m.bolt(base,[x,105,32],10);
+    m.rod(crown,grey,[x,391,0],[x,403,0],23,16);
+  }
+  const arch=m.path(base,gun,14,[-94,199,0],[-76,230,0],[-48,246,0],[0,251,0],[48,246,0],[76,230,0],[94,199,0]);
+  arch.name="fork.arch";
+  const O=m.group(base,-94,228,0,"seal");
+  m.ring(O,red,[0,0,0],19,4,32).rotation.x=Math.PI/2;
+  m.at("seal",O,[0,0,19],[-90,6]);
+  const stem=m.group(crown,-94,408,0,"air");
+  m.rod(stem,brass,[0,-9,0],[0,10,0],9,12);
+  m.rod(stem,black,[0,4,0],[0,11,0],10,12);
+  m.at("air",stem,[0,5,8],[-84,11]);
+  const lock=m.group(crown,94,406,3,"lock");
+  m.disk(lock,teal,[0,0,0],24,27);
+  m.box(lock,aqua,[13,0,17],[39,13,6],5,v.lock?1.37:0);
   m.at("lock",lock,[0,0,16],[80,-12]);
-  const dial=m.group(base,97,26,27,"dial");
-  m.disk(dial,red,[0,0,0],21,28,14);m.box(dial,bright,[0,0,16],[6,21,3],1,-v.slow*.55);
-  m.at("dial",dial,[0,0,14],[83,17]);
-  m.label(base,"快    慢",[97,-6,26],93,20);
-  const scale=m.group(base,-159,242,15,"scale");
-  for(let i=0;i<12;i++)m.box(scale,i%2?grey:ink,[0,i*8,0],[i%2?16:32,2,4]);
-  m.at("scale",scale,[0,42,0],[-91,-13]);
-  m.at("crown",crown,[0,362,12],[-31,-73]);
-  const gauge=m.group(m.root,760,287,0);
-  m.disk(gauge,ink,[0,0,0],98,29);m.disk(gauge,bright,[0,0,18],85,17);
-  for(let i=-6;i<=6;i++)m.box(gauge,i>4?amber:gun,[Math.sin(i*.35)*68,Math.cos(i*.35)*68,33],[4,13,6],1,-i*.35);
-  const pointer=m.group(gauge,0,0,41);pointer.rotation.z= -v.air*.6;
-  m.box(pointer,red,[0,28,0],[6,60,4],2);m.disk(pointer,gun,[0,0,0],10,9);
-  m.label(gauge,v.pump?psi(w)+" psi":v.sag?v.sag.toFixed(1)+" mm":"SAG",[0,-37,44],118,25);
-  if(v.pump){
-    m.path(m.root,black,6,[310,451,22],[443,483,0],[650,473,0],[721,354,0]);
-    m.box(gauge,gun,[-41,-134,1],[158,29,33],9);
-    const pump=m.group(gauge,61,-134,0,"pump");
-    m.box(pump,silver,[0,0,0],[81,14,22],3);
-    m.box(pump,teal,[43,0,0],[25,83,27],7);
-    m.at("pump",pump,[43,0,10],[-54,54]);
-    const bleed=m.group(gauge,-104,-103,0,"bleed");m.disk(bleed,red,[0,0,8],14,20);m.at("bleed",bleed,[0,0,25],[-66,-32]);
-    m.onDrag("pump",q=>pump.position.x=61+q*37);
-  }else m.label(gauge,"行程圈读数",[0,-139,0],196,25);
-  m.onDrag("crown",q=>{
-    const travel=limit(q,0,1)*(v.step===1?reading(w)*2.2:v.lock?4:85);
-    crown.position.y=-Math.min(96,shift+travel);
-    O.position.y=239+Math.max(0,(v.sag||0)*2.2-shift-travel);
-  });
+  dialControl(m,w,m.group(base,94,39,16,"dial"));
+  m.label(base,"快    慢",[94,4,26],93,20);
+  const scale=m.group(base,-150,228,15,"scale");
+  for(let i=0;i<=12;i++)m.box(scale,i%2?grey:ink,[0,i*6,0],[i%2?16:32,2,4]);
+  m.at("scale",scale,[0,40,0],[-91,-13]);
+  m.at("crown",crown,[0,370,38],[-31,-73]);
+  slider(m,w,crown,O,228,72);
+  gauge(m,w,stem);
 }
+
 function shockModel(m:Rig,w:Work){
-  const v=w.v,shift=v.packed?42:0;
-  const base=m.group(m.root,389,55,0);
-  const eye=(o:typeof base,y:number)=>{
-    m.rod(o,teal,[-88,y+16,-25],[85,y-17,-25],17);
+  const {v}=w,base=m.group(m.root,389,55,0);
+  const eye=(o:Node,y:number)=>{
+    m.rod(o,teal,[-88,y+16,-22],[85,y-17,-22],17);
     m.disk(o,gun,[0,y,0],32,27);
-    m.washer(o,silver,[0,y,22],24,12,16);
-    m.bolt(o,[0,y,24],12);
+    m.washer(o,silver,[0,y,17],24,12,16);m.bolt(o,[0,y,24],12);
   };
-  eye(base,8);
-  m.box(base,grey,[0,113,0],[52,194,44],12);
-  m.box(base,silver,[-13,106,23],[8,168,4],2);
-  const head=m.group(base,0,-shift,0,"crown");eye(head,382);m.at("crown",head,[0,381,23],[-91,-31]);
-  m.box(head,black,[0,237,0],[118,251,102],26);
-  m.box(head,gun,[0,247,0],[122,189,105],22);
-  m.box(head,teal,[0,208,54],[110,66,8],4);
-  m.label(head,"AIR / R",[0,209,60],105,22,bright);
-  m.box(head,grey,[0,138,0],[119,23,99],11);
-  const seal=m.group(base,0,121-shift-Math.max(0,v.sag||0)*2.4,26,"seal");
-  m.box(seal,red,[0,0,0],[67,9,31],4);m.at("seal",seal,[0,0,0],[87,41]);
-  const scale=m.group(base,-81,37,0,"scale");
-  for(let i=0;i<11;i++)m.box(scale,i%2?grey:gun,[0,i*9,0],[i%2?13:29,2,7]);
-  m.at("scale",scale,[0,50,0],[-76,27]);
-  const valve=m.group(head,-79,279,28,"air");
-  m.box(valve,brass,[0,0,0],[58,22,24],5);
-  m.bolt(valve,[-17,0,10],11);m.at("air",valve,[-22,0,14],[-81,0]);
-  const lock=m.group(head,64,327,51,"lock");
+  eye(base,12);
+  const head=m.group(base,0,0,0,"crown");eye(head,395);
+  m.at("crown",head,[0,395,23],[-91,-31]);
+  m.rod(head,grey,[0,159,0],[0,380,0],25,28).name="shock.shaft";
+  m.rod(head,silver,[-12,175,21],[-12,373,21],2.4);
+  m.rod(head,gun,[0,351,0],[0,374,0],31,28);
+  m.rod(base,gun,[0,29,0],[0,66,0],38,28);
+  m.rod(base,black,[0,48,0],[0,226,0],55,28);
+  m.rod(base,gun,[0,67,0],[0,205,0],61,28);
+  m.rod(base,teal,[0,96,0],[0,157,0],62,28);
+  m.label(base,"AIR / R",[0,124,64],101,23,bright);
+  m.rod(base,grey,[0,206,0],[0,224,0],59,28);
+  m.rod(base,black,[0,221,0],[0,237,0],38,28);
+  const seal=m.group(base,0,244,0,"seal");
+  m.ring(seal,red,[0,0,0],26,5,36).rotation.x=Math.PI/2;
+  m.at("seal",seal,[0,0,27],[84,36]);
+  const scale=m.group(base,-75,244,0,"scale");
+  for(let i=0;i<=12;i++)m.box(scale,i%2?grey:gun,[0,i*6,0],[i%2?13:29,2,7]);
+  m.at("scale",scale,[0,40,0],[-79,27]);
+  const valve=m.group(base,-85,181,0,"air");
+  m.rod(valve,gun,[0,-18,0],[42,-18,0],14,14);
+  m.rod(valve,brass,[0,-21,0],[0,9,0],10,12);
+  m.at("air",valve,[0,3,10],[-85,-15]);
+  const lock=m.group(base,58,183,31,"lock");
+  m.rod(base,gun,[30,183,25],[61,183,25],15);
   m.disk(lock,teal,[0,0,0],24,26);
   m.box(lock,aqua,[12,0,17],[54,12,11],4,v.lock?1.18:0);
   m.at("lock",lock,[0,0,17],[84,-22]);
-  const dial=m.group(head,61,264,55,"dial");
-  m.disk(dial,red,[0,0,0],22,28,14);m.box(dial,bright,[0,0,17],[5,25,5],1,-v.slow*.61);
-  m.label(head,"快  /  慢",[107,227,46],95,22);m.at("dial",dial,[0,0,7],[74,-5]);
-  const gauge=m.group(m.root,740,293,0);
-  m.disk(gauge,ink,[0,0,0],102,24);
-  for(let i=-6;i<=6;i++)m.box(gauge,i?grey:aqua,[79*Math.sin(i*.34),79*Math.cos(i*.34),17],[5,12,6],1,-i*.34);
-  const needle=m.group(gauge,0,0,27);needle.rotation.z=-v.air*.49;
-  m.box(needle,red,[0,30,0],[5,60,6],1);m.disk(needle,silver,[0,0,0],11,9);
-  m.label(gauge,v.pump?psi(w)+" psi":v.sag?v.sag.toFixed(1)+" mm":"SAG",[0,-39,19],146,28,bright);
-  if(v.pump){
-    m.path(m.root,black,5,[288,334,26],[238,443,2],[612,474,0],[729,397,0]);
-    m.box(gauge,gun,[0,-143,1],[164,33,31],9);
-    const handle=m.group(gauge,87,-143,0,"pump");
-    m.box(handle,silver,[0,0,0],[91,14,16],5);
-    m.box(handle,teal,[49,0,0],[25,89,27],7);m.at("pump",handle,[37,0,0],[0,53]);
-    const bleed=m.group(gauge,-71,-110,0,"bleed");m.disk(bleed,red,[0,0,0],16,19);m.at("bleed",bleed,[0,0,0],[-73,9]);
-    m.onDrag("pump",q=>handle.position.x=87+q*49);
-  }else m.label(gauge,"参考杠杆比 2.1",[0,-143,0],232,23);
-  m.onDrag("crown",q=>{
-    const t=limit(q,0,1)*(v.step===1?reading(w)*2.4:v.lock?3:65);
-    head.position.y=-Math.min(82,shift+t);
-    seal.position.y=121-shift-Math.max(t,(v.sag||0)*2.4);
-  });
+  m.rod(base,gun,[29,75,29],[61,75,29],15);
+  dialControl(m,w,m.group(base,58,75,31,"dial"));
+  m.label(base,"快  /  慢",[139,74,46],94,22);
+  slider(m,w,head,seal,244,72);
+  gauge(m,w,valve);
 }

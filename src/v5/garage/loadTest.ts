@@ -1,8 +1,12 @@
+import {mm} from "../../engine/frameDatums";
 import type {TestBike} from "../runtime";
 import {staticFork} from "../physics";
 import {limit} from "./model";
 import type {Probe} from "./calls";
 
+// Optical play for this training fixture, in the same scale as the axle.
+// The hand may travel across the entire screen but the stack stays captive.
+export const stackStroke=(loose:boolean,amount:number)=>mm((loose?1.35:.08)*limit(amount,-1,1));
 export const handTests={
   brake:"向下捏住，观察阻力能否维持",
   spring:"向下压前叉，松手观察复位",
@@ -65,11 +69,11 @@ export class LoadTest{
     const brake=this.key==="brake"?force:0;
     const holding=brake*(leak?1-.85*limit(elapsed/1.25,0,1):1);
     const rock=this.key==="head"?force:0;
-    b.stackPlay=this.key==="stack"?(loose?.085:.004)*amount:0;
+    b.stackPlay=this.key==="stack"?stackStroke(loose,amount):0;
     b.probe(dt,0,0,brake,this.back?0:spring+rock*(play?12:4),this.back?spring:0,rock?1:0);
     const label=this.spring?(this.back?"后轮 ":"前叉 ")+spring.toFixed(1)+" mm":
       this.key==="brake"?"阻力 "+Math.round(holding*100)+"%":
-      this.key==="head"?(play?"碗口有相对位移":"对照头管"):(loose?"齿片轴向窜动":"对照轴肩");
+      this.key==="head"?(play?"碗口有相对位移":"对照头管"):(loose?"窜动 "+(b.stackPlay/mm(1)).toFixed(2)+" mm":"对照轴肩");
     return {label,progress:force,complete:k===1,record:!this.cancelled&&this.peak>=.48};
   }
 }

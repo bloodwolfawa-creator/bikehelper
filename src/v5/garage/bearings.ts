@@ -1,4 +1,4 @@
-import {op,note,step,miss,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
+import {commitTravel,op,note,step,miss,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
 import {Rig,gun,ink,black,silver,bright,teal,aqua,grey,amber,red,rubber} from "./rig";
 import {keyTool,lever} from "./parts";
 
@@ -101,21 +101,42 @@ export function bearingModel(m:Rig,w:Work){
     const guide=m.group(arm,0,161,38,"align");
     m.box(guide,amber,[0,0,33],[5,55,5]);
     m.at("align",guide,[0,4,36],[73,-15]);
-    m.onDrag("align",d=>arm.rotation.z=-.095+d*.108);
+    m.onDrag("align",d=>arm.rotation.z=-.095*(1-limit(Math.abs(d)/.72,0,1)));
     m.at("motion",arm,[224,125,72],[52,-33]);
     m.at("arm",arm,[-225,123,72],[-56,-54]);
   }else{
     m.rod(base,teal,[-13,34,-35],[-75,189,-35],29);
     m.rod(base,teal,[20,8,-44],[169,141,-44],22);
-    m.gear(base,gun,[0,0,-15],161,42,74,9);
-    m.washer(base,black,[0,0,-3],86,42,22);
+    // The cup is fixed to the frame. The spindle passes through both
+    // races even at maximum end play, and spins with the crank.
+    m.washer(base,ink,[0,0,-41],48,27,23).name="crank.cup";
+    m.washer(base,silver,[0,0,-30],37,23,12);
+    m.washer(base,black,[0,0,-24],34,22,5);
+    m.disk(arm,silver,[0,0,-29],22,72).name="crank.spindle";
+    m.washer(arm,grey,[0,0,-12],36,22,9);
+    m.gear(arm,gun,[0,0,-15],161,42,74,9);
+    m.washer(arm,black,[0,0,-3],86,42,22);
+    m.disk(arm,gun,[0,0,14],47,49);
+    for(let j=0;j<4;j++){
+      const spider=m.group(arm);spider.rotation.z=j*Math.PI/2+.28;
+      m.box(spider,gun,[69,0,-7],[70,19,16],6);
+      m.bolt(spider,[95,0,1],8);
+    }
     m.box(arm,gun,[0,-78,48],[69,202,35],14,.19);
     m.box(arm,black,[0,-105,67],[31,67,3],1,.19);
-    m.disk(arm,grey,[14,-169,50],29,21);m.box(arm,silver,[52,-169,72],[113,38,19],7);
-    m.box(arm,ink,[73,-169,86],[74,45,15],8);
-    const pin=m.group(arm,-74,v.pin?37:0,56,"pin");
-    m.box(pin,silver,[0,0,0],[41,15,8],5,.47);m.bolt(pin,[-12,-6,8],6);
-    m.at("pin",pin,[0,0,0],[-76,-35]);
+    m.disk(arm,grey,[14,-169,50],29,21);
+    m.disk(arm,silver,[14,-169,63],13,35).name="pedal.spindle";
+    const pedal=m.group(arm,14,-169,72);pedal.name="pedal.platform";
+    m.box(pedal,silver,[38,0,0],[113,38,19],7);
+    m.box(pedal,ink,[59,0,14],[74,45,15],8);
+    m.bolt(pedal,[0,0,11],9);
+    for(const side of [-1,1])for(let x=31;x<95;x+=15)m.disk(pedal,grey,[x,side*16,22],2,5,8);
+    m.follow(()=>pedal.rotation.z=-arm.rotation.z);
+    const pin=m.group(arm,-46,-1,56,"pin");
+    pin.rotation.z=v.pin?-1.03:0;
+    m.onDrag("pin",d=>pin.rotation.z=-limit((v.pin||0)-d/commitTravel,0,1)*1.03);
+    m.box(pin,silver,[-19,0,0],[51,16,12],5);m.bolt(arm,[-46,-1,65],7);
+    m.at("pin",pin,[-33,0,0],[-76,-35]);
     m.at("arm",arm,[10,-121,80],[-77,30]);
     m.at("motion",arm,[75,-173,76],[86,-12]);
   }
@@ -129,7 +150,7 @@ export function bearingModel(m:Rig,w:Work){
   for(const i of [0,1]){
     const id="bolt"+i;
     const bolt=m.group(arm,55,i?-21:21,66,id);
-    m.box(bolt,gun,[0,0,0],[52,39,31],7);
+    m.box(arm,gun,[55,i?-21:21,66],[52,39,31],7);
     m.bolt(bolt,[0,0,18],13);
     const loose=(open&(1<<i))&&!((v["tight"+i]||0)===2);
     m.ring(bolt,loose?amber:aqua,[0,0,21],16,2);
@@ -142,16 +163,21 @@ export function bearingModel(m:Rig,w:Work){
   m.box(cut,ink,[0,0,-20],[226,299,22],18);
   m.box(cut,silver,[0,-18,2],[49,204,22],4);
   const slide=m.group(cut,0,-Math.min(q,0)*10,0);
-  m.box(slide,gun,[0,59,5],[143,41,22],6);
+  m.box(slide,gun,[0,58.5,5],[143,41,22],6);
   m.box(slide,grey,[0,91,9],[101,28,23],5);
-  m.bolt(slide,[0,85,27],12);
+  m.bolt(slide,[0,85,22],12);
   for(const s of [-1,1]){
     m.box(cut,teal,[s*53,-47,4],[57,103,34],7);
     m.box(cut,silver,[s*53,8,7],[57,13,34],2);
     m.disk(cut,q>0?red:silver,[s*53,25,11],13,20);
   }
-  m.label(cut,q>0?"过紧":q<0?"游隙":"贴合",[0,-123,6],122,20,color);
-  m.onDrag("arm",v=>{base.position.x=329+Math.min(q,0)*-8*v;slide.position.y=-Math.min(q,0)*(10+v*8)});
-  m.onDrag("motion",v=>arm.rotation.z=(head&&!w.v.aligned?-.095:0)-v*(q>0?.038:head?.44:1.7));
-  m.onDrag("cap",v=>{cap.rotation.z=-v;slide.position.y=-Math.min(q+v,0)*10});
+  m.label(cut,q>0?"过紧":q<0?"游隙":"贴合",[0,-133,24],122,20,color);
+  m.onDrag("arm",d=>{
+    const t=limit(d,-1,1),play=Math.max(0,-q);
+    if(head)arm.rotation.x=play*t*.018;
+    else arm.position.z=play*t*2.7;
+    slide.position.y=play*(10+t*7);
+  });
+  m.onDrag("motion",v=>arm.rotation.z=(head&&!w.v.aligned?-.095:0)-(head?limit(v,-1,1):v)*(q>0?.038:head?.44:1.7));
+  m.onDrag("cap",v=>{cap.rotation.z=-v;slide.position.y=-limit(q+limit(v,-1,1),-3,0)*10});
 }

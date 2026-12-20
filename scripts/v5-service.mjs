@@ -33,13 +33,26 @@ try{
     assert.equal(await work(),undefined);
     const parts=()=>p.evaluate(()=>[...lab.fittedWorld].filter(([id])=>id.startsWith("cassette")).map(([,m])=>m.elements[14]));
     const base=await parts();assert(base.length>0,"no cassette on stand");
+    const pins=()=>p.evaluate(()=>{
+      const meshes=lab.body.items.map(i=>i.unit).filter(i=>i.mesh.isInstancedMesh&&/^chain_(1x|12s)$/.test(i.id));
+      const pin=meshes[3].mesh;
+      return Array.from({length:pin.count},(_,i)=>pin.instanceMatrix.array[16*i+14]);
+    });
+    const initial=await pins();
     const r=await button("摇飞轮").boundingBox();
     await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();
     await p.mouse.move(r.x+r.width/2+85,r.y+r.height/2,{steps:7});await settle();
-    assert((await parts()).some((pos,i)=>Math.abs(pos-base[i])>.044));
+    const moved=(await parts()).map((pos,i)=>pos-base[i]);
+    const travel=Math.max(...moved),offsets=(await pins()).map((v,i)=>v-initial[i]);
+    const mm=2*.758/622;
+    assert(travel>mm*.75&&travel<mm*1.5,"stack clearance "+travel/mm+" mm");
+    assert(moved.every(delta=>Math.abs(delta-travel)<1e-6),"disconnected sprockets");
+    assert(Math.abs(Math.max(...offsets)-travel)<1e-6,"engaged chain didn't follow sprockets");
+    assert(Math.abs(Math.min(...offsets))<1e-6,"chainring side was pulled off");
     await shot("loose-stack");await p.mouse.up();
     await p.waitForFunction(()=>service.call.tested.has("stack"));
     assert.deepEqual(await parts(),base);
+    assert.deepEqual(await pins(),initial);
     await click("拿工具维修");await click("维修换轮后整组晃");await settle();
   }else{
   await p.getByRole("button",{name:/^全部维修/}).click();await shot("01-cases");if(oldWheel||extra)await click(oldWheel?"接单辨认旧式飞轮":"接单换轮后整组晃");
