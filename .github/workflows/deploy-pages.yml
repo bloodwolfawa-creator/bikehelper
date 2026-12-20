@@ -6,10 +6,7 @@ on:
       - main
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: pages
@@ -18,12 +15,17 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      checksums: ${{ steps.release.outputs.checksums }}
     steps:
       # This repository uses 64-character commit IDs. Checkout v4 treats them as ref names.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -33,18 +35,54 @@ jobs:
       - env:
           VITE_BASE_PATH: /bikehelper/
         run: npm run build
-      - run: node scripts/generate-sw-manifest.mjs
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Record the public entry files
+        id: release
+        working-directory: dist
+        run: |
+          {
+            echo 'checksums<<EOF'
+            sha256sum index.html sw.js manifest.webmanifest
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist
 
   deploy:
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+      - name: Verify the public site matches this build
+        timeout-minutes: 5
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          CHECKSUMS: ${{ needs.build.outputs.checksums }}
+        run: |
+          set -eu
+          : "${PAGE_URL:?missing Pages URL}" "${CHECKSUMS:?missing build checksums}"
+          base=${PAGE_URL%/}
+          cd "$(mktemp -d)"
+          # Check the normal address visitors open, allowing time for CDN propagation.
+          for attempt in {1..12}; do
+            if curl -fsS --fail-early --max-time 15 -H 'Cache-Control: no-cache' \
+                -o index.html "$base/" -o sw.js "$base/sw.js" \
+                -o manifest.webmanifest "$base/manifest.webmanifest" &&
+              sha256sum --check --status <<< "$CHECKSUMS"; then
+              echo "Verified homepage, service worker and manifest at $base/"
+              exit 0
+            fi
+            echo "Waiting for Pages to serve this build ($attempt/12)"
+            sleep 10
+          done
+          echo "::error::The public site does not match the uploaded build."
+          sha256sum --check <<< "$CHECKSUMS"
+          exit 1
