@@ -68,7 +68,12 @@ function makeOverlay(parent:Group){
       color:i===7?0xff5b21:0xfff7cf,depthTest:false,depthWrite:false,transparent:true}));
     dot.renderOrder=201;group.add(dot);return dot;
   });
-  group.add(line);
+  const gaps=new LineSegments(new BufferGeometry(),new LineBasicMaterial({
+    color:0xf14a21,depthTest:false,depthWrite:false,transparent:true}));
+  const spans=new Float32BufferAttribute(new Float32Array(2*3*2*3),3);
+  gaps.geometry.setAttribute("position",spans);
+  gaps.renderOrder=202;gaps.frustumCulled=false;
+  group.add(line,gaps);
   return (s:Skeleton,show:boolean)=>{
     group.visible=show;
     if(!show)return;
@@ -80,6 +85,16 @@ function makeOverlay(parent:Group){
       points.setXYZ(i*2+1,...chain[i+1].toArray());
     }
     points.needsUpdate=true;
+    let count=0;
+    for(const {foot,pedal} of s.sides)if(foot!==pedal&&foot.distanceTo(pedal)>mm(1)){
+      spans.setXYZ(count++,foot.x,foot.y,foot.z);
+      spans.setXYZ(count++,pedal.x,pedal.y,pedal.z);
+      for(const p of [foot,pedal]){
+        spans.setXYZ(count++,p.x-.05,p.y,p.z);
+        spans.setXYZ(count++,p.x+.05,p.y,p.z);
+      }
+    }
+    gaps.visible=count>0;gaps.geometry.setDrawRange(0,count);spans.needsUpdate=true;
   };
 }
 
@@ -96,6 +111,8 @@ export class RiderRig {
   private readonly overlay=makeOverlay(this.head);
   private tube?:Mesh;
   private tubeSize=NaN;
+  paint="#068b91";
+  private tubePaint="";
   private body?:Body;
   private pedalId="";
   private pedalMesh?:Mesh;
@@ -124,14 +141,19 @@ export class RiderRig {
   // The suspension needs a raised seat cluster and a split tube to leave
   // space for the rear tyre and for the moving shock behind the rocker.
   private softTube(top:V,size:number){
-    if(this.tube&&this.tubeSize===size)return;
+    if(this.tube&&this.tubeSize===size&&this.tubePaint===this.paint)return;
+    this.tubePaint=this.paint;
     if(this.tube){this.tube.removeFromParent();this.tube.geometry.dispose()}
     const p=new Painter();
     for(const k of [-1,1]){
-      p.line("#84979f",.034,[bb.x,bb.y,.025*k],[-.313,.942,.067*k],[-.30,1.20,.079*k],
+      p.line(this.paint,.034,[bb.x,bb.y,.025*k],[-.313,.942,.067*k],[-.30,1.20,.079*k],
         [-.364,1.542,.091*k],[-.466,1.767,.081*k],[top.x+.063,top.y-.084,.042*k],top.toArray());
     }
-    p.egg("#84979f",top.toArray(),[.062,.064,.062]);
+    p.egg(this.paint,top.toArray(),[.062,.064,.062]);
+    p.line("#283440",.066,[top.x+.018,top.y-.059,0],[top.x+.005,top.y-.02,0]);
+    p.line("#bdcdd3",.068,[top.x+.008,top.y-.025,0],[top.x+.006,top.y-.02,0]);
+    p.line("#27323f",.019,[top.x-.054,top.y-.055,-.066],[top.x-.054,top.y-.055,.066]);
+    for(const k of [-1,1])p.egg("#a9bdc3",[top.x-.054,top.y-.055,k*.068],[.017,.017,.006]);
     this.tube=p.finish(this.metal,"V5 / split seat tube");
     this.frame.add(this.tube);
     this.tubeSize=size;
@@ -195,7 +217,7 @@ export class RiderRig {
     return {phase,handles};
   }
 
-  update(world:Map<string,M>,body:Body,f:RiderFit,visible:Set<string>){
+  update(world:Map<string,M>,body:Body,f:RiderFit,visible:Set<string>,checkReach=false){
     if(body!==this.body)this.mount(body);
     const road=isRoad(body.selection);
     const {phase,handles}=this.applyFit(world,body,f,visible,road);
@@ -209,7 +231,7 @@ export class RiderRig {
       return wobble.applyAxisAngle(sideAxis,phase+Math.PI/4).multiplyScalar(influence);
     };
     const left=influence?drift(mm(f.crank),-.29):undefined;
-    const s=skeleton(f,road,phase,handles,left);
+    const s=skeleton(f,road,phase,handles,left,checkReach);
     const {parts}=this;
     this.head.visible=true;
     this.figure.visible=f.visible;
@@ -228,8 +250,8 @@ export class RiderRig {
       orient(limb.shin,v.knee,v.ankle,width);
       place(limb.shoe,v.foot,s.scale,v.shoe);
       const {plate,tip}=this.pedals[i];
-      place(plate,v.foot,1,v.shoe);
-      const end=v.foot.clone().setZ(v.side*.18);
+      place(plate,v.pedal,1,v.shoe);
+      const end=v.pedal.clone().setZ(v.side*.18);
       const old=bb.clone().add(new V(.23,-.23,0).applyAxisAngle(sideAxis,phase+Math.PI/4)
         .multiplyScalar(v.side)).setZ(end.z);
       if(left&&i===1){

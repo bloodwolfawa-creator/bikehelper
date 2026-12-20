@@ -85,8 +85,9 @@ export function mountStudio(renderer: WebGLRenderer, scene: Scene, roots: readon
     const gap = Math.min(1, Math.max(0, separation));
     // Keep the compiled lighting variant; skip only the moving geometry's
     // depth pass. A stale shadow must not follow a separated component.
-    key.shadow.intensity = moving ? 0 : studio.contact * (1-gap);
-    key.shadow.needsUpdate = shadow.needsUpdate = !moving && gap < 1;
+    const outdoor=!!key.userData.ride;
+    key.shadow.intensity = outdoor ? .83 : moving ? 0 : studio.contact * (1-gap);
+    key.shadow.needsUpdate = shadow.needsUpdate = (outdoor||!moving) && gap < 1;
   }
   update(0);
   return { update, release() {

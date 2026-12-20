@@ -42,6 +42,10 @@ try{
   await page.goto("http://127.0.0.1:"+server.address().port+base+"?structure");
   await ready();
   for(const target of [version+"-update",version]){
+    if(target===version){
+      await page.goto("http://127.0.0.1:"+server.address().port+base);
+      await ready();await button("检查飞轮").waitFor();
+    }
     const title=await page.title();
     revision=target;
     await page.evaluate(async()=>{await (await navigator.serviceWorker.ready).update()});
@@ -57,19 +61,30 @@ try{
     const reload=await page.reload();
     assert.ok(reload.fromServiceWorker());
     assert.ok((await page.title()).startsWith(revision));
+    if(target===version){
+      await button("检查飞轮").click();
+      await button("接单拆装卡式飞轮").click();
+      await button("操作后指拨").press("ArrowDown");
+      await button("拿取内六角").waitFor();
+      await button("返回维修车库").click();
+      await button("本车上架").click();
+      await button("转曲柄").click();
+      await page.waitForFunction(()=>document.querySelector(".pt-pins [data-tested=true]"));
+      await button("结束本车检查").click();await button("结构与调校").click();
+    }
     await button("分解整车").waitFor();
     await button("急救").click();
     await page.getByRole("region",{name:"安全急救"}).waitFor();
     await page.locator(".u2-sheet").getByRole("button").nth(1).waitFor();
     await button("关闭面板").click();
-    await button("试验场").click();
+    await button("试骑").click();
     await button("开始试骑").click();
     await button("暂停").click();
     await button("结构与调校").click();
     await button("分解整车").waitFor();
     await page.context().setOffline(false);
     await ready();
-    console.log({base,revision,offline:true,aid:true});
+    console.log({base,revision,offline:true,aid:true,garage:target===version});
   }
   assert.deepEqual(errors,[]);
 }finally{

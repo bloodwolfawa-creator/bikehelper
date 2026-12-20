@@ -1,6 +1,6 @@
 import { CanvasTexture, Color, Vector2, type MeshStandardMaterial, type Vector3 } from "three";
 import { roadTubeEnd } from "../../assets/systems/frame/road";
-import { BB, HEAD } from "../../engine/frameDatums";
+import { BB, HEAD, RIM, TIRE, mm } from "../../engine/frameDatums";
 import { palette } from "../../engine/geometry";
 
 export type Surface = "enamel" | "downtube" | "bakedFrame" | "lower" | "bakedFork" | "rigid" | "rim";
@@ -23,6 +23,56 @@ export function wordmark() {
   return texture;
 }
 
+// A tyre sidewall print in wheel-local coordinates. The same draw rotates
+// and deforms with the casing, with no added geometry at the contact patch.
+export function sidewall(road:boolean,width:number,small:boolean){
+  if(typeof document==="undefined")return;
+  const canvas=document.createElement("canvas");
+  canvas.width=1024;canvas.height=144;
+  const g=canvas.getContext("2d");
+  if(!g)return;
+  const ink=road?"#202936":"#e8e4cd";
+  g.fillStyle=ink;g.font="italic 900 104px Arial";g.textAlign="left";
+  g.fillText(road?"VELOCE":"RIDGE",75,110,494);
+  g.fillStyle=road?"#af4222":"#ff9b47";
+  for(let i=0;i<3;i++){
+    g.beginPath();g.moveTo(587+28*i,108);g.lineTo(607+28*i,108);
+    g.lineTo(638+28*i,37);g.lineTo(618+28*i,37);g.fill();
+  }
+  g.fillStyle=ink;g.font="bold 59px Arial";
+  g.fillText(road?"700 × "+width:small?"27.5  TRAIL":"29  TRAIL",703,94,277);
+  const texture=new CanvasTexture(canvas);texture.colorSpace="srgb";
+  const radius=road?RIM+mm(width*.451):small?(TIRE+.058)*27.5/29-.058:TIRE;
+  const size=road?mm(width*.471):.044;
+  return {texture,radius,size};
+}
+export function letterTyre(mat:MeshStandardMaterial,mark:NonNullable<ReturnType<typeof sidewall>>){
+  mat.customProgramCacheKey=()=>"bikehelper/sidewall/1";
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.tyreBadge={value:mark.texture};
+    shader.uniforms.tyreData={value:new Vector2(mark.radius,mark.size)};
+    shader.vertexShader="varying vec3 casingRest;\n"+
+      shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n casingRest=position;");
+    shader.fragmentShader=`
+      varying vec3 casingRest;
+      uniform sampler2D tyreBadge;
+      uniform vec2 tyreData;
+    `+shader.fragmentShader.replace("#include <color_fragment>",`
+      #include <color_fragment>
+      float t=atan(casingRest.y,casingRest.x)+.38;
+      float r=(length(casingRest.xy)-tyreData.x)/tyreData.y;
+      float u=(fract(t/3.14159265)-.5)*3.14159265*tyreData.x/(tyreData.y*7.1);
+      vec2 uvMark=vec2(-sign(casingRest.z)*u,r)+.5;
+      vec4 printInk=texture2D(tyreBadge,uvMark);
+      float stipple=.5+.5*cos(t*560.+r*3.);
+      float area=1.-smoothstep(.03,.135,fwidth(t));
+      diffuseColor.rgb*=.94+.10*stipple*area;
+      diffuseColor.rgb=mix(diffuseColor.rgb,printInk.rgb,printInk.a*.91);
+      float ridge=abs(abs(r)-.811);
+      diffuseColor.rgb*=1.+.32*(1.-smoothstep(.025,.082,ridge))*area;
+    `);
+  };
+}
 const axis = new Vector2(HEAD[0] - BB[0], HEAD[1] - BB[1]).normalize();
 const centre = new Vector2((HEAD[0]+BB[0]) / 2, (HEAD[1]+BB[1]) / 2);
 

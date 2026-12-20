@@ -1,7 +1,8 @@
 // Portable local demo. The normal build remains a code-split, installable PWA.
 import { build } from "vite";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { publishPreview } from "./publish-preview.mjs";
 const file = resolve(process.argv[2] || "dist-preview/BikeHelper-V5.html");
 const { output } = await build({
   configFile: false,
@@ -27,6 +28,5 @@ const html = (await readFile("index.html", "utf8"))
   .replace(/<script type="module" src="\/src\/main.tsx"><\/script>/,
     () => '<script type="module">'+js.code.replace(/<\/script/gi,"<\\/script")+"</script>");
 if (/<script[^>]+\ssrc\s*=/i.test(html)) throw Error("External script in preview");
-await mkdir(dirname(file), {recursive:true});
-await writeFile(file, html);
+await publishPreview(file, html);
 console.log(file, Buffer.byteLength(html), "bytes");

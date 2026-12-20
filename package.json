@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:garage": "node scripts/v5-spline.mjs && node scripts/v5-service.mjs && node scripts/v5-service.mjs --thread --mobile && node scripts/v5-service.mjs --spacer --bare && node scripts/v5-service.mjs --patrol && node scripts/v5-repairs.mjs && node scripts/v5-repairs.mjs --bare --mobile && node scripts/v5-repairs.mjs --patrol && node scripts/v5-repairs.mjs --tickets && node scripts/v5-contacts.mjs && node scripts/v5-live-service.mjs && node scripts/v5-live-stations.mjs && node scripts/v5-stand.mjs && node scripts/v5-roadside.mjs && node scripts/v5-seat.mjs && node scripts/v5-tray.mjs",
     "test:lab": "node scripts/build-preview.mjs && node scripts/v5-lab.mjs",
-    "test:v5": "npm run typecheck && node scripts/v5-physics.mjs && node scripts/v5-linkage.mjs && node scripts/v5-rider.mjs && node scripts/v5-workshop.mjs --full && npm run test:lab",
+    "test:v5": "npm run typecheck && node scripts/v5-physics.mjs && node scripts/v5-linkage.mjs && node scripts/v5-rider.mjs && node scripts/v5-orders.mjs && node scripts/v5-fitments.mjs && node scripts/v5-clearance.mjs && npm run test:lab && npm run test:garage && node scripts/v5-custom.mjs && node scripts/v5-scenery.mjs && node scripts/v5-orbit.mjs && node scripts/v5-fleet.mjs && node scripts/v5-resilience.mjs && node scripts/v5-upgrade.mjs && node scripts/v5-workshop.mjs --full && node scripts/v5-journey.mjs",
     "build": "vite build && node scripts/generate-sw-manifest.mjs",
     "typecheck": "tsc --noEmit",
     "test:render": "node scripts/v4-render-check.mjs",

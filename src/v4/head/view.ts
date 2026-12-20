@@ -81,6 +81,8 @@ export class Stage {
   private lastProgress=0;
   private lastMotion=0;
   private motionHint=false;
+  // A ride lens can track the whole bike even in manual camera mode.
+  protected wideRide=false;
   private links?:MotionLink[];
   private overBudget=0;
   constructor(public canvas:HTMLCanvasElement,private plate:string) {
@@ -171,6 +173,32 @@ export class Stage {
   }
   moving() { this.motionHint=true; }
 
+  // Manual orbit, wheel, two-finger pan and a running ride can all move the
+  // near plane through the road. Limit elevation on the *orbit sphere*, so
+  // dragging at the bottom stop cannot shorten the next zoom or flip yaw.
+  protected floorAt(_x:number,_z:number){return .055}
+  constrainView(){
+    const {position:p}=this.camera,t=this.target;
+    const lift=this.floorAt(t.x,t.z)-t.y;
+    if(lift>0){t.y+=lift;p.y+=lift}
+    if(p.y>=this.floorAt(p.x,p.z))return;
+    const dx=p.x-t.x,dz=p.z-t.z,flat=Math.hypot(dx,dz);
+    const radius=Math.hypot(flat,p.y-t.y);
+    if(flat<1e-7||radius<1e-7){
+      p.y=this.floorAt(p.x,p.z);this.camera.lookAt(t);return;
+    }
+    let lo=Math.atan2(p.y-t.y,flat),hi=Math.PI/2;
+    const ux=dx/flat,uz=dz/flat;
+    for(let i=0;i<16;i++){
+      const angle=(lo+hi)/2,r=radius*Math.cos(angle);
+      if(t.y+radius*Math.sin(angle)<this.floorAt(t.x+ux*r,t.z+uz*r))lo=angle;
+      else hi=angle;
+    }
+    const reach=radius*Math.cos(hi);
+    p.set(t.x+ux*reach,t.y+radius*Math.sin(hi),t.z+uz*reach);
+    this.camera.lookAt(t);
+  }
+
   // Only resize the drawing buffer. Logical pixels, picking, camera fit and
   // pointer coordinates stay unchanged. On a slow renderer wait for *quiet
   // frames* as well as elapsed time so a long draw cannot trigger a resize loop.
@@ -226,7 +254,7 @@ export class Stage {
     const ratio=active?this.previewRatio:this.stillRatio;
     if(this.renderer.getPixelRatio()!==ratio)this.renderer.setPixelRatio(ratio);
     if(!this.plate && this.studio)this.studio.update(progress,active);
-    const preview=active && ratio < this.stillRatio && this.frame?.camera==="auto" && this.frame.level==="assembly";
+    const preview=active && (this.wideRide||ratio<this.stillRatio&&this.frame?.camera==="auto"&&this.frame.level==="assembly");
     const links=this.motionLinks();
     try {
       for(const link of links){
@@ -280,6 +308,7 @@ export function gestures(stage:Stage,select:(id?:string)=>void,manual:()=>void) 
     spherical.radius=T.MathUtils.clamp(spherical.radius*ratio,.19,18);
     camera.position.copy(target).add(offset.setFromSpherical(spherical));
     camera.lookAt(target);
+    stage.constrainView();
     stage.moving();
     stage.render();
   }

@@ -56,6 +56,12 @@ export function BenchBar({bench:d,locate}:{bench:Def;locate:ReactNode}){
         disabled={!b.availableWhen(selection)} aria-pressed={d.id===b.id}
         onClick={()=>{if(d.id!==b.id)openBench(b.id)}}>{benchNames[b.id]}</button>)}
     </div>
+    {!useView.getState().guide&&!useView.getState().l2Params._trial&&<button className="tb-physical" onClick={()=>{
+      cancelReturn();
+      const s=useView.getState();
+      saveBench(d.id,s.slotSelection,s.l2Params);
+      window.dispatchEvent(new CustomEvent("bike-lab",{detail:"tune:"+d.id}));
+    }}>动手调校</button>}
     {locate}
   </header>
 }

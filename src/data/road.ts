@@ -9,7 +9,7 @@ export const ROAD_ROLLOUT = Math.PI*(622+2*ROAD_WIDTH)/1000;
 export const roadOptions = {
   "road.cassette": [30,32,34],
   "road.rim": [30,45,60],
-  "road.width": [25,28,30,32],
+  "road.width": [25,28,30,32,38],
   "road.bar": [380,400,420,440],
 };
 export type RoadOption = keyof typeof roadOptions;
@@ -82,6 +82,8 @@ export function roadPart(id:string,slots?:Readonly<Slots>){
   if(!item)return;
   const width=roadWidth(slots);
   const [nameZh,nameEn,spec]=item;
+  if(id==="tires_tubeless"&&width>=38)return {nameZh:"700 × "+width+"C 碎石真空胎",nameEn:"Gravel tubeless tyre",
+    spec:"细颗粒胎面，两侧为交错肩齿。试着在同一碎石路段比较胎宽与胎压。"};
   if(id==="tires_tubeless")return {nameZh:"700 × "+width+"C 公路真空胎",nameEn,
     spec:width+" mm 是名义胎宽。"+spec};
   if(id==="cassette_12s")return {nameZh,nameEn,spec:"飞轮由 11T 至 "+roadCogs(slots)[0]+"T 的十二片齿轮组成。"+spec};

@@ -17,6 +17,7 @@ import {observeU3} from "/src/ui/shell/u3";
 import {Workshop,applyWorkshop} from "/src/v5/workshop";
 import {inventory} from "/src/v5/workshop/mount";
 import {stock,balance} from "/src/v5/workshop/assembly";
+import {reasonFor} from "/src/v5/workshop/reason";
 const type=location.hash.slice(1);
 patch({slotSelection:type==="road"?roadSelection:{...defaultSelection,
   ...type==="single"?{"slot.drivetrain_rear":"single_speed_kit"}:{},
@@ -33,6 +34,12 @@ b.change=()=>{
   ready=true;b.draw();
   window.inv=inventory(b);
   window.stock=stock;
+  window.card=()=>{
+    const k="bikehelper.v5.workshop."+window.inv.signature;
+    const state=JSON.parse(localStorage.getItem(k+"."+localStorage.getItem(k)));
+    const job=window.inv.jobs.find(j=>j.id===state.selected);
+    return reasonFor(job,Object.hasOwn(state.fitted,job.id),state.seed);
+  };
   window.balance=balance;
   root.render(createElement(Workshop,{bike:b,onComplete:()=>window.done=true}));
 };
@@ -67,6 +74,38 @@ try{
       await page.locator(".ws-action").click();
       await page.waitForSelector('.ws[data-busy=false]');
     };
+    const guided=async(id,exercise=false)=>{
+      const choices=page.locator(".ws-reason button");
+      await choices.first().waitFor();
+      const right=await page.evaluate(()=>window.card().choices.findIndex(c=>c.correct));
+      if(exercise){
+        const n=await count();
+        await choices.nth((right+1)%3).click();await step();
+        assert.equal(await count(),n,"wrong explanation must not fit part");
+      }
+      await choices.nth(right).click();
+      if(id==="faceBolts"||id==="pinch"){
+        const bolt=n=>page.getByRole("button",{name:"车上螺栓 "+n,exact:true});
+        const ordered=id==="pinch"?[2,1]:[2,4,1,3];
+        for(const n of ordered){
+          await bolt(n).click();await page.waitForSelector(".ws[data-busy=false]");
+          if(n===2&&id==="faceBolts"){
+            await bolt(1).click();
+            assert.match(await page.locator(".ws-hint").textContent(),/相邻/);
+          }
+        }
+        return;
+      }
+      const slider=page.locator(".ws-effort input");
+      if(await slider.count()){
+        if(id==="preload"){
+          await slider.fill("98");const n=await count();await step();
+          assert.equal(await count(),n,"too tight must not count");
+          await slider.fill("50");
+        }else await slider.fill(await slider.getAttribute("aria-label")==="推入位置"?"95":["bb","cassette"].includes(id)?"80":"70");
+      }
+      await step();
+    };
     const snap=async n=>{if(dir)await page.screenshot({path:resolve(dir,"workshop-"+type+"-"+n+".png")})};
     const part=k=>page.locator('[data-job="'+k+'"]').click();
     const count=async()=>Number(await page.locator(".ws").getAttribute("data-count"));
@@ -76,6 +115,7 @@ try{
     const size=await count();
     assert.ok(size>23);
     await snap("start");
+    await click("分步练习 开");
     // Pick the actual saddle in projected canvas coordinates. No route or
     // slider trigger is allowed to substitute for a real object hit.
     const seat=await page.evaluate(()=>{
@@ -115,6 +155,7 @@ try{
     await step();assert.equal(await count(),size-4,"remove complete wheel on bench");
     await page.reload();await page.waitForSelector(".ws");
     assert.equal(await count(),size-4,"restore removed wheel as bundle");
+    await click("分步练习 开");
     await step();assert.equal(await count(),size-1);
     await part("frontAxle");await click("内六角");
     await step();assert.equal(await count(),size);
@@ -148,7 +189,7 @@ try{
     assert.equal(priceCheck,true);
     await click("从零装车");
     assert.equal(await count(),0);
-    await step();
+    await guided("bearing",true);
     assert.equal(await count(),1);
     await page.reload();await page.waitForSelector(".ws");
     assert.equal(await count(),1);
@@ -163,9 +204,10 @@ try{
           for(const label of type==="single"?["牙盘","飞轮","张力轮"]:["牙盘","飞轮","导轮","张力轮"])
             await page.locator('.ws-route').getByRole("button",{name:label,exact:true}).click();
         }
-        await click(tool);await step();
+        await click(tool);await guided(id);
         assert.equal(await count(),i+1,id+" should fit");
       }
+      assert.match(await page.locator(".ws-bar").textContent(),new RegExp((size-1)+" / "+size));
       await click("完成并试骑");assert.equal(await page.evaluate(()=>window.done),true);
       assert.ok(await page.evaluate(()=>inv.rows.every(r=>r.root.visible&&r.root.matrix.equals(r.rest))));
     }

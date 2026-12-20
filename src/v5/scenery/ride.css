@@ -1,0 +1,123 @@
+/* The viewfinder stays attached to the bike. A compact instrument cluster
+   leaves the centre and skyline available to the follow camera. */
+.lab{--hud:#0a2632df;--aqua:#69ead2;--sea:#05766b;--line:#dfebeb}
+.v5-stage:not(.shopstage){container-type:size;container-name:ride}
+.v5-stage:not(.shopstage)::after{position:absolute;inset:0;pointer-events:none;content:"";background:linear-gradient(180deg,#0b243311,transparent 15%,transparent 82%,#071b2a57)}
+.v5-stage>:not(canvas){z-index:2}
+.v5-numbers,.v5-cameras,.v5-full{position:absolute;left:18px;gap:6px;color:#fff;background:var(--hud);box-shadow:0 3px 16px #071e3526;border:1px solid #ffffff29;border-radius:14px}
+.v5-numbers{top:16px;padding:10px 13px;font-size:11px;pointer-events:none;gap:14px;color:#cfe1e3;line-height:1.4}
+.v5-speed strong{color:var(--aqua);font-size:30px;font-weight:760;letter-spacing:-1.2px;line-height:1.09}
+.v5-speed small{font-size:12px}
+.v5-ratio{display:grid;gap:3px}
+.v5-ratio b{color:white;font-size:15px;letter-spacing:-.25px;margin-right:2px}
+.v5-travel,.v5-ratio{border-left:1px solid #fff3;padding-left:13px}
+.v5-travel{display:grid;gap:4px;font-size:10px;color:#aec8cd}
+.v5-travel span{display:inline-block;width:30px;color:#e7f5f4;font-size:11px}
+.v5-travel strong{color:white;font-size:13px}
+.v5-travel i{display:block;height:3px;margin-top:1px;border-radius:2px;background:linear-gradient(to right,var(--aqua) var(--fill),#ffffff35 var(--fill))}
+.v5-alert{left:18px;transform:none;top:100px;background:#163440e3;padding:5px 10px;border-radius:8px;max-width:min(320px,90%)}
+.v5-cameras,.v5-full{display:flex;align-items:center;bottom:16px;padding:4px;gap:2px;border-radius:13px}
+.v5-full{left:auto;right:16px;flex-direction:row-reverse}
+.v5-full span{font-size:12px;line-height:1.4;white-space:nowrap;padding:0 10px}
+.v5-cameras label,.v5-cameras button,.v5-full button{display:flex;align-items:center;justify-content:center;background:transparent;gap:4px;border:0;min-height:35px;padding:6px 9px;border-radius:9px;color:#dcebed;font-size:13px;box-shadow:none}
+.lab .v5-cameras select{color:#fff;height:23px;min-height:0;line-height:1;padding:0 18px 0 1px}
+.v5-cameras option{color:var(--ink)}
+.v5-cameras button[aria-pressed=true],.v5-full button[aria-pressed=true]{background:#1e5557;color:#8bffdf}
+.v5-cameras button:hover:not(:disabled),.v5-full button:hover:not(:disabled),.v5-cameras label:hover{color:#fff;background:#2f545e}
+.v5-full.clean{opacity:.13}
+.v5-full.clean:is(:hover,:focus-within){opacity:1}
+.lab:has(.v5-full.expanded){grid-template-rows:minmax(0,1fr)}
+.lab:has(.v5-full.expanded)>.v5-bar,.lab:has(.v5-full.expanded) .v5-panel{display:none}
+.lab .v5-grid:has(.v5-full.expanded){grid-template-columns:1fr;grid-template-rows:minmax(0,1fr)}
+.v5-left:has(.v5-full.clean) :is(.v5-dock,.v5-cameras,.v5-numbers,.v5-alert,.v5-full span,.v5-part-action,.v5-case-link){display:none}
+
+.v5-dock{background:#102b37;border:0;color:white;padding-block:10px 15px;--dim:#bdd1d3}
+.v5-dock .v5-timeline{color:var(--dim);margin-bottom:9px}
+.v5-dock .v5-timeline span{min-width:48px}
+.v5-dock button,.v5-dock select{color:#f5ffff;border-color:#385865;background:#1c3a47;font-size:14px}
+.v5-dock .v5-timeline select{font-size:12px}
+.v5-dock button:hover:not(:disabled){background:#345764;color:white}
+.v5-dock .v5-text{color:var(--aqua)}
+.lab .v5-dock button.v5-cta{background:var(--aqua);color:#092f36;border-color:transparent;font-size:14px}
+.lab .v5-dock button.v5-cta:hover:not(:disabled){background:#99ffe8;color:#092f36}
+.lab .v5-dock button.v5-road-tools{color:#93f9e0;border-color:#398072;background:#183f42;flex:0 0 auto;padding:5px 10px;gap:5px;font-size:12px}
+.lab .v5-dock .v5-road-tools svg{width:15px;height:15px}
+.lab .v5-dock button.v5-road-tools:hover{background:#285351}
+@media(max-width:540px){
+  .lab .v5-dock .v5-timeline{gap:5px}
+  .lab .v5-dock button.v5-road-tools{padding:6px;font-size:11px}
+  .lab .v5-dock .v5-road-tools svg{display:none}
+  .lab .v5-dock .v5-timeline span{min-width:35px}
+  .lab .v5-dock .v5-timeline select{min-width:56px;padding-inline:2px}
+}
+.v5-shift button{font-size:19px;font-weight:600}
+.v5-actions .v5-brake{background:#422f2b;border-color:#714937;color:#ffbc93}
+.v5-actions .v5-brake[aria-pressed=true]{color:white;background:#ac4b20}
+.v5-actions .v5-brake:hover:not(:disabled){background:#714329}
+.lab :is(.v5-range,.v5-timeline) input[type=range]{--active:var(--sea);--muted:#dce7e9;appearance:none;height:24px;background:transparent;border:0;padding:0}
+.lab .v5-timeline input[type=range]{--active:var(--aqua);--muted:#42616d}
+.lab :is(.v5-range,.v5-timeline) input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(to right,var(--active) var(--fill,0%),var(--muted) var(--fill,0%))}
+.lab :is(.v5-range,.v5-timeline) input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border:2px solid white;background:var(--active);box-shadow:0 1px 5px #072c3a52;margin-top:-5px;border-radius:50%}
+.lab .v5-timeline input[type=range]::-webkit-slider-thumb{border-color:var(--aqua)}
+.lab .v5-range input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.2)}
+.lab :is(.v5-range,.v5-timeline) input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:linear-gradient(to right,var(--active) var(--fill,0%),var(--muted) var(--fill,0%))}
+.lab .v5-routes button{background:#f5f8f9;justify-content:flex-start;gap:8px;padding:5px 6px;font-size:12px;border-radius:10px}
+.lab .v5-routes button[aria-pressed=true]{background:#e2f7f1;color:#005c55;border-color:#179687;box-shadow:0 0 0 1px #179687}
+.lab .v5-routes .v5-mini{width:44px;height:auto;border-radius:6px;flex-shrink:0}
+.v5-daylight{display:flex;border-radius:11px;padding:3px;gap:3px;background:#edf3f4;margin:9px 0 12px}
+.v5-daylight button{background:transparent;flex:1;font-size:13px;gap:7px;padding:6px;border:1px solid transparent;font-weight:550;color:#526573}
+.v5-daylight button[aria-pressed=true]{background:#fff;color:#13454c;box-shadow:0 1px 3px #0a35431c;border-color:#e5efed}
+.v5-daylight button[aria-pressed=true] svg{color:#dd8226}
+.v5-daylight button:last-child[aria-pressed=true] svg{color:#688daa}
+@container ride (max-width:775px) or (max-height:500px){
+ .v5-numbers{padding:6px 9px;top:10px;left:10px;gap:9px;font-size:10px;border-radius:11px}
+ .v5-ratio,.v5-travel{padding-left:8px;gap:1px}
+ .v5-speed strong{font-size:24px}
+ .v5-ratio b{font-size:12px}
+ .v5-travel strong{font-size:11px}
+ .v5-travel span{font-size:10px;width:25px}
+ .v5-full span{display:none}
+ .v5-alert{top:76px;left:10px}
+ .v5-cameras,.v5-full{bottom:9px;padding:3px}
+ .v5-cameras{left:10px}
+ .v5-full{right:9px}
+ .v5-cameras label,.v5-cameras button,.v5-full button{min-height:31px;padding:4px 7px}
+}
+@container ride (max-width:500px) or (max-height:405px){
+ .v5-numbers{padding:4px 8px;top:7px;left:7px;gap:6px}
+ .v5-travel{display:none}
+ .v5-speed strong{font-size:20px}
+ .v5-speed small{font-size:10px}
+ .v5-ratio b{font-size:11px}
+ .v5-alert{top:62px;font-size:10px;max-width:160px}
+ .v5-cameras label,.v5-cameras button,.v5-full button{min-height:29px;padding:4px 6px;font-size:11px}
+ .lab .v5-cameras select{font-size:11px;max-width:74px;padding-right:11px}
+ .v5-cameras label svg:last-child{display:none}
+ .v5-cameras,.v5-full{bottom:6px;padding:2px;gap:1px}
+ .v5-cameras{left:6px}
+ .v5-full{right:6px}
+}
+@container ride (max-width:360px){
+ .v5-cameras label>svg{display:none}
+ .v5-cameras button,.v5-full button{padding:4px 5px}
+}
+@media(max-width:970px){
+ .lab .v5-routes .v5-mini{width:33px}
+ .v5-dock{padding-block:6px 9px}
+ .v5-dock .v5-timeline{margin-bottom:3px}
+ .v5-dock button,.v5-dock select{font-size:13px}
+}
+@media(max-width:760px), (max-width:900px) and (orientation:portrait){
+ .lab .v5-routes button{gap:5px;padding:4px;font-size:11px}
+ .lab .v5-routes .v5-mini{width:29px}
+ .v5-dock button,.v5-dock select{font-size:12px}
+}
+@container ride (max-height:275px){
+ .v5-ratio,.v5-speed small{display:none}
+ .v5-numbers{font-size:10px}
+ .v5-alert{top:6px;left:auto;right:6px}
+}
+@media(max-width:365px){
+ .lab .v5-routes .v5-mini{width:22px}
+ .lab .v5-routes button{gap:3px;padding:3px}
+}

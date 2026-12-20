@@ -14,6 +14,7 @@ export type Job = {
   price:number;
   requires:string[];
   delta:XYZ;
+  quick?:boolean;
 };
 export type Route = "牙盘" | "飞轮" | "导轮" | "张力轮";
 export interface Build {
@@ -24,11 +25,24 @@ export interface Build {
   seed:number;
   errors:number;
   packs?:Record<string,string[]>;
+  checks?:Record<string,0|1>;
 }
 
+// Snapshot passed into the garage. Until the user completes the work
+// and hands it back, neither the inventory nor the budget has changed.
+export type BenchVisit={
+  signature:string;mode:Mode;build:Build;history:Build[];teaching:boolean;hint:boolean;
+  close:boolean;filter:string;answer?:number;miss:boolean;fine:boolean;
+  next?:Build;direction?:"remove"|"install";
+};
+export function receiveParts(visit:BenchVisit,accepted:boolean,mistakes:number):BenchVisit{
+  if(!accepted||!visit.next)return visit;
+  return {...visit,build:{...visit.next,errors:visit.next.errors+mistakes},
+    history:[...visit.history.slice(-49),visit.build],answer:undefined,miss:false,fine:false,next:undefined};
+}
 export function grouping(id:string, wheel?:string, role?:string) {
   if(wheel) {
-    if(role==="mount")return "";
+    if(role==="mount")return wheel+"Rim";
     const kind=role==="body"?"Rim":role==="tyre"||role==="cap"?"Tyre":"Axle";
     return wheel+kind;
   }
@@ -71,7 +85,7 @@ export function catalogue(available:ReadonlySet<string>, config:Record<string,st
   function add(id:string,title:string,tool:Tool,price:number,requires:string,delta:XYZ,remove?:Tool){
     if(!available.has(id))return;
     jobs.push({id,title,section,install:tool,remove:remove??(tool===torque?hex:tool),
-      price,requires:requires.split(" ").filter(k=>available.has(k)),delta});
+      price,quick:!!qr&&id.endsWith("Axle"),requires:requires.split(" ").filter(k=>available.has(k)),delta});
   }
   const up:XYZ=[-.095,.19,0],side:XYZ=[0,0,.25];
   add("bearing","碗组",hand,85,"",up);
@@ -180,6 +194,11 @@ export function readBuild(jobs:Job[],mode:Mode,key:string){
     if(!Number.isSafeInteger(raw.seed)||!Number.isSafeInteger(raw.errors)||raw.errors<0||
       !tools.includes(raw.tool)||!jobs.some(j=>j.id===raw.selected)||!raw.fitted||
       !Array.isArray(raw.route)||typeof raw.fitted!=="object"||Array.isArray(raw.fitted))return fallback();
+    if(raw.checks){
+      const checked=Object.entries(raw.checks).filter(([k,v])=>
+        (v===0||v===1)&&jobs.some(job=>k==="out/"+job.id||k==="in/"+job.id));
+      raw.checks=Object.fromEntries(checked);
+    }
     if(raw.packs)for(const [key,pack] of Object.entries(raw.packs)){
       if(mode!==modes[0]||!["frontRim","rearRim"].includes(key)||installed(raw,key)||!Array.isArray(pack)||
         pack.some(id=>!jobs.find(j=>j.id===id)?.requires.includes(key)))return fallback();

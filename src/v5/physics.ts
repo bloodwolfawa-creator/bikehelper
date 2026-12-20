@@ -9,12 +9,16 @@ export const dampers={psi:76,negative:94,low:36,high:43,rebound:44,locked:false}
 export type Damper=typeof dampers;
 export const defaults={
   route:"bumps" as Route, grade:7,wind:0,sideWind:0,wet:false,power:190,start:18,
-  front:0,rear:0,bump:55,pressure:1.9,road:false,soft:true,rigid:false,coil:false,
+  front:0,rear:0,bump:55,pressure:1.9,frontPressure:0,road:false,soft:true,rigid:false,coil:false,
   rim:30,width:58,mass:14.2,tyreRadius:.366,body:70,comX:.47,comY:.92,area:.45,
+  bikeX:.5,bikeY:.43,bikeZ:0,bagDrag:0,bagSide:0,gravelTyre:false,
   bar:740,ring:32,cog:24,frontDamper:{...dampers},rearDamper:{...dampers,psi:172},
   rub:0,slip:0,index:0,loose:0,runout:0,head:0,brakeLoss:0,shift:0,
 };
 export type Setup=typeof defaults;
+// A zero override keeps earlier one-pressure saves and synchronized controls.
+// The rear always reads pressure. Only an independent front wheel overrides it.
+export const tyrePressure=(s:Setup,rear=false)=>rear||!(s.frontPressure>0)?s.pressure:s.frontPressure;
 export type Link=(mm:number)=>{leverage:number,antiSquat:number,kickbackDeg:number};
 export const gradeOf=(s:Setup)=>s.route==="hill"?s.grade:s.route==="down"?-s.grade:0;
 export const slope=(s:Setup)=>Math.atan(gradeOf(s)*.01);
@@ -58,10 +62,18 @@ function spring(q:number,d:Damper,rear:boolean,coil:boolean){
   const force=coil?z*1250:p*(rear?740:530)*(Math.pow(1-.72*z,-1.28)-d.negative*.01*Math.pow(1+2.4*z,-1.28));
   return Math.max(0,force)+(d.locked?320000*q:0);
 }
+export function staticFork(force:number,damper:Damper,rear=false){
+  let lo=0,hi=rear?.12:.06;
+  for(let i=0;i<18;i++){
+    const mid=(lo+hi)/2;
+    if(force>spring(mid,damper,rear,false))lo=mid;else hi=mid;
+  }
+  return 500*(lo+hi);
+}
 function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,height:number,h:number){
   const d=rear?s.rearDamper:s.frontDamper;
   const fixed=rear?!s.soft:s.rigid;
-  const flat=clamp(load/(1650*s.pressure*Math.sqrt(s.width/30))*s.width*.0015,0,.021);
+  const flat=clamp(load/(1650*tyrePressure(s,rear)*Math.sqrt(s.width/30))*s.width*.0015,0,.021);
   const base=road-flat;
   const oldBase=rear?f.rearBase:f.frontBase;
   let q=(rear?f.rear:f.front)*.001;
@@ -107,19 +119,25 @@ function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,he
     f.frontFlat=flat;f.frontBase=base;f.frontY=base;f.u=v;f.front=q*1000;f.peakFront=Math.max(f.peakFront,f.front);
   }
 }
+export function combinedCentre(s:Setup){
+  const kg=s.body+s.mass;
+  return {x:(s.body*s.comX+s.mass*s.bikeX)/kg,y:(s.body*s.comY+s.mass*s.bikeY)/kg,z:s.mass*s.bikeZ/kg};
+}
 export function advance(f:Frame,s:Setup,link:Link,h=step){
   const mass=s.body+s.mass, theta=slope(s), grade=mass*g*Math.sin(theta);
   const n=mass*g*Math.cos(theta), r=s.tyreRadius, ratio=s.ring/s.cog;
-  const com=clamp((s.body*s.comX+s.mass*.5)/mass,.31,.75), height=(s.body*s.comY+s.mass*.43)/mass;
-  const air=f.v+s.wind/3.6, lateral=s.sideWind/3.6;
-  const area=s.area+(s.bar-(s.road?400:740))*.0001-(s.rim-30)*.00027+(s.width-30)*.00036;
-  f.drag=.6125*area*air*Math.hypot(air,lateral);
-  f.side=.6125*(.45+.0025*s.rim)*lateral*Math.abs(lateral);
+  const cg=combinedCentre(s),com=clamp(cg.x,.2,.895),height=cg.y;
+  const headwind=s.wind/3.6, lateral=s.sideWind/3.6;
+  const area=s.area+s.bagDrag+(s.bar-(s.road?400:740))*.0001-(s.rim-30)*.00027+(s.width-30)*.00036;
+  const dragAt=(air:number)=>.6125*area*air*Math.hypot(air,lateral);
+  f.drag=dragAt(f.v+headwind);
+  f.side=.6125*(.45+.0025*s.rim+s.bagSide)*lateral*Math.abs(lateral);
   const ideal=(s.road?4.8:1.9)*Math.sqrt(mass/82)*(s.road?30:58)/s.width;
   const rough=s.route==="gravel";
-  const pressure=s.pressure/ideal;
-  const crr=(rough?.026:s.road?.0045:.009)*(.87+.13/pressure**2+(rough?.34:.08)*pressure**2);
-  const resistance=n*crr+s.rub*23+s.runout*3;
+  const pressure=s.pressure/ideal,frontRatio=tyrePressure(s)/ideal;
+  const crr=(p:number)=>(rough?s.gravelTyre?.022:.026:s.gravelTyre?.0068:s.road?.0045:.009)*(.87+.13/p**2+(rough?.34:.08)*p**2);
+  const crrR=crr(pressure),crrF=frontRatio===pressure?crrR:crr(frontRatio);
+  const common=n*crrR+s.rub*23+s.runout*3;
   const rpm=60*f.v/(2*Math.PI*r*ratio);
   const watts=s.route==="stop"?0:s.power;
   const torque=Math.min(78,watts/Math.max(2.8,rpm*Math.PI/30))*clamp((170-rpm)/40,0,1);
@@ -129,7 +147,8 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   f.shiftShock=Math.max(s.shift*load,f.shiftShock-h*3);
   const efficiency=.968*(1-.16*s.loose)*(1-.44*f.shiftShock)*(f.slipping?.12:1);
   f.tension=torque/(.0127*s.ring/(2*Math.PI));
-  const mu=(s.wet?.43:rough?.55:.91)*clamp(1-.13*Math.abs(pressure-1),.6,1);
+  const grip=(p:number)=>(s.wet?.43:rough?s.gravelTyre?.62:.55:.91)*clamp(1-.13*Math.abs(p-1),.6,1);
+  const mu=grip(pressure),muF=frontRatio===pressure?mu:grip(frontRatio);
   const auto=s.route==="stop"&&f.t>=.7;
   f.frontPull=auto?Math.max(.73,s.front):s.front;
   f.rearPull=auto?Math.max(.4,s.rear):s.rear;
@@ -139,7 +158,8 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   let front=n*com/span,brake=0,roll=0;
   // Quasi-static load transfer with friction limits at each axle.
   for(let i=0;i<7;i++){
-    const capacity=Math.min(wantF,mu*front)+Math.min(wantR,mu*(n-front));
+    const resistance=common+front*(crrF-crrR);
+    const capacity=Math.min(wantF,muF*front)+Math.min(wantR,mu*(n-front));
     f.push=Math.min(torque*efficiency/(r*ratio),mu*(n-front));
     // At rest pressure limits the available holding force. Flat ground
     // with no external drive needs zero force, even with both levers held.
@@ -163,6 +183,9 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   f.energy+=torque*(2*Math.PI*rpm/60)*h;
   f.heat+=f.brake*dx;
   f.loss+=(f.roll+f.drag)*dx;
+  // Integrate with the force at the start of the step, report the drag
+  // at the resulting speed. Pausing and reselecting a grip must agree.
+  if(old!==f.v)f.drag=dragAt(f.v+headwind);
   f.climb+=grade*dx;
   f.kinetic=.5*(mass+inertia)*f.v*f.v;
   f.cog=s.cog;f.ring=s.ring;
@@ -170,7 +193,7 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   // the freehub without forcing the crank up to the wheel's speed.
   f.rpm=torque>0?rpm+(f.slipping?24:0):s.shift&&watts>0&&f.v>0?120:0;
   f.turns+=f.rpm*h/60;
-  const lockF=wantF>mu*front+1,lockR=wantR>mu*(n-front)+1;
+  const lockF=wantF>muF*front+1,lockR=wantR>mu*(n-front)+1;
   f.frontAngle-=lockF?0:dx/r;f.rearAngle-=lockR?0:dx/r;
   f.skid=f.v>.05&&(lockF||lockR);
   f.impact=Math.max(0,f.impact-h);

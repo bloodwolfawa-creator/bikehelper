@@ -115,7 +115,7 @@ export function U3Shell(p:U3Props){
   });
   return <div className="u2 u2-bike u3" data-full={full} data-active={sheet||"bike"}>
     <nav aria-label="整车功能" className="u2-nav u3-top" ref={triggers}>
-      <button className="iv-lab-link" disabled={!!sheet||!!waiting} onClick={()=>window.dispatchEvent(new Event("bike-lab"))}><Bike aria-hidden/>试验场</button>
+      <button className="iv-lab-link" disabled={!!sheet||!!waiting} onClick={()=>window.dispatchEvent(new Event("bike-lab"))}><Bike aria-hidden/>回车库</button>
       {main.map(([key,label,Icon])=><button key={key} data-sheet={key} className={key==="aid"?"u2-aid":undefined}
         aria-expanded={!!sheet&&owner(sheet)===key} disabled={!!waiting&&(key==="tools"||key==="find")}
         onClick={()=>open(key)}><Icon aria-hidden/>{label}</button>)}

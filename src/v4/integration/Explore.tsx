@@ -1,3 +1,6 @@
+import {Equipment} from "../../v5/equipment/Equipment";
+import {forSelection} from "../../v5/equipment/plans";
+import {defaultFit} from "../../v5/rider/fit";
 import { isRoad,roadPart,roadWidth } from "../../data/road";
 import { releaseEnd } from "../../motion/drive/feed";
 import { previewMm } from "../../motion/fork";
@@ -65,13 +68,30 @@ export default function Explore({switchBike,showCompare,openDesk,nav,active,atta
     try{b=new Bike(canvas.current!,initial,main?releases.current:{},false,!main)}
     catch{setError("无法启动 3D，请启用 WebGL 2。");return}
     if(main)releases.current={};
+    // The explorer and the workbench use the unmodified chassis pose.
+    // Hide bolt-ons while parts are separated, then bind to the new kit.
+    const extras=main?new Equipment(b.scene,b,true):undefined;
+    let bound:Bike["body"];
+    if(extras){
+      b.accessoryPose=world=>{
+        if(!b.body)return;
+        if(b.body!==bound){
+          bound=b.body;extras.sync(forSelection(bound.selection));
+        }
+        const shown=b.frame.level==="assembly"&&!b.frame.progress&&!b.inspect.detached;
+        for(const {mesh} of b.additional.values())mesh.visible=shown;
+        if(shown)extras.place(world,defaultFit);
+      };
+      b.onAccessory=id=>window.dispatchEvent(new CustomEvent("bike-lab",{detail:id}));
+    }
     b.change=refresh;
     setBike(b);attach(b);
     const detach=observeU3(canvas.current!.parentElement!,b.layoutChanged);
     if(new URLSearchParams(location.search).has("test"))Object.assign(window,{i1:b,state:useView});
     return ()=>{
       if(main&&isRoad(useView.getState().slotSelection)===road)releases.current=b.motion?.returns(performance.now())??{};
-      detach();attach();b.destroy();Reflect.deleteProperty(window,"i1");
+      b.accessoryPose=b.onAccessory=undefined;
+      extras?.dispose();detach();attach();b.destroy();Reflect.deleteProperty(window,"i1");
     };
   },[retry,active]);
   const f=bike?.frame,id=bike?.selected;

@@ -2,7 +2,7 @@ import { isRoad, roadPart, roadBar } from "../../data/road";
 import { readTuning } from "../../rideTuning";
 import { AXLE_Y, BB, CHAIN_Z, REAR_X, CROWN, HEAD, FRONT_X } from "../../engine/frameDatums";
 import type { FrontPose } from "../../motion/steer";
-import { Box3, InstancedMesh, Matrix4, Raycaster, Vector2, Vector3 } from "three";
+import { Box3, InstancedMesh, Matrix4, Mesh, Raycaster, Vector2, Vector3 } from "three";
 import { advance } from "../../engine/explode/whole";
 import { createRideFit, intersectRide, ScopeFlight } from "../../camera/fit/whole";
 import { Motion } from "./motion";
@@ -141,6 +141,7 @@ export class Bike extends Stage {
     this.facing="auto";
     gestures(this,id=>{
       this.stop();
+      if(id&&this.additional.has(id)&&this.onAccessory){this.onAccessory(id);return}
       this.select(id);
       if(!this.desk && id && this.frame.level==="assembly" && this.frame.camera==="auto"){
         this.level(bolts.has(id)||id.includes(".rail_")?"part":"local");
@@ -366,6 +367,8 @@ export class Bike extends Stage {
     }
     return createRideFit(lens,plan,this.selected,this.chainBounds(world))(frame,fitWorld);
   }
+  accessoryPose?:(world:Map<string,Matrix4>)=>void;
+  onAccessory?:(id:string)=>void;
   roadPose?:(world:Map<string,Matrix4>,visible:Set<string>)=>void;
   override draw(){
     if(!this.body || !this.layout || !this.studio || !this.motion || this.disposed)return;
@@ -385,6 +388,7 @@ export class Bike extends Stage {
     if(this.roadPose)this.roadPose(world,visible);
     else this.body.ground.align(world,f.level==="assembly"&&!f.progress&&!this.inspect.detached);
     if(!f.progress)this.inspect.shift(world);
+    this.accessoryPose?.(world);
     const camera=this.fitView(plan,sample.presented,world);
     this.hoses.update(this.scene,this.body,world,!f.progress && f.level==="assembly" &&
       !this.inspect.detached && !this.inspect.ids.some(key=>this.inspect.get(key).hidden));
@@ -420,14 +424,17 @@ export class Bike extends Stage {
     if(this.returning && !f.progress && !this.parking)this.returning--;
     if(!tick)this.schedule();
   }
+  readonly additional=new Map<string,{mesh:Mesh;box:Box3;variant:string}>();
   override pick(x:number,y:number){
     if(!this.body || !this.model)return;
     const {width,height}=this.layout.canvas;
     const ray=new Raycaster();
     ray.setFromCamera(new Vector2(2*x/width-1,1-2*y/height),this.camera);
     const units=[...this.model.units,...this.body.items.map(i=>i.unit)].filter(u=>u.mesh.visible);
-    for(const {object} of intersectRide(ray,units.map(u=>u.mesh))){
+    const roots=[...units.map(u=>u.mesh),...Array.from(this.additional.values(),u=>u.mesh).filter(m=>m.visible)];
+    for(const {object} of intersectRide(ray,roots)){
       if(!object.visible)continue;
+      if(this.additional.get(object.name)?.mesh===object)return object.name;
       const id=this.body.pick(object) || this.model.pick(object);
       if(id && !this.inspect.get(this.inspect.of(id)).hidden)return id==="frame_main"?this.body.frameId:id;
     }

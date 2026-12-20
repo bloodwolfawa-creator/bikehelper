@@ -27,6 +27,19 @@ assert.equal(settled.stopping,stop.end.stopping);
 const idle={...defaults,route:"plain",start:0,power:0};
 const parked=advance(initial(idle),idle,link,0);
 const held=advance(initial(idle),{...idle,front:1,rear:1},link,0);
+const sample=(pressure,frontPressure)=>advance(initial(idle),{...idle,pressure,frontPressure},link,0);
+const pBase=sample(1.9,0),pFront=sample(1.9,1.1),pRear=sample(1.1,1.9);
+assert.deepEqual(pBase,sample(1.9,1.9));
+assert.equal(pBase.rearFlat,pFront.rearFlat);
+assert(pFront.frontFlat>pBase.frontFlat&&pRear.rearFlat>pBase.rearFlat);
+assert.equal(pRear.frontFlat,pBase.frontFlat);
+// At low dry-road brake demand the traction ceiling need not bind.
+// Compare a grip-limited stop and the independent rolling loss instead.
+const stopNormal=run({route:"stop",wet:true}),stopLowFront=run({route:"stop",wet:true,frontPressure:.8});
+console.log("Wet braking",stopNormal.end.stopping,stopLowFront.end.stopping);
+assert(stopLowFront.end.stopping>stopNormal.end.stopping);
+assert(run({route:"plain",frontPressure:.8}).end.roll>run({route:"plain"}).end.roll);
+console.log("Dual pressure, contact deflection and braking loads OK");
 assert.equal(held.frontLoad,parked.frontLoad);
 assert.equal(held.rearLoad,parked.rearLoad);
 assert.equal(held.front,parked.front);
@@ -72,4 +85,9 @@ assert.deepEqual(run(),bump);
 const f=initial(defaults);
 for(let i=0;i<480;i++)advance(f,{...defaults,start:12,route:"gravel",pressure:1,sideWind:20},link);
 assert(f.side>0);
+// The latest drag reading refers to the speed on the same frame, including
+// on the first paused frame before any posture change or control input.
+const wind={...defaults,wind:12,sideWind:10};
+const rolling=advance(initial(wind),wind,link);
+assert.equal(rolling.drag,advance({...rolling},wind,link,0).drag);
 console.log("V5 road, suspension, traction, slip and deterministic replay checks passed");

@@ -230,7 +230,16 @@ function roadTyre(r:number,high:boolean,emit:Emit,width:number){
     new T.Vector2(r+.019,flank),new T.Vector2(r+.004,heel),new T.Vector2(r,.029)]
   const sides=[...wall,...wall.slice().reverse().map(p=>new T.Vector2(p.x,-p.y))]
   emit('tyre','casing','rubber',new T.LatheGeometry(sides,n).rotateX(Math.PI/2))
-  emit('tyre','tread','knob',new T.LatheGeometry(crown,n).rotateX(Math.PI/2))
+  const centre=new T.LatheGeometry(crown,n).rotateX(Math.PI/2)
+  if(width<38){emit('tyre','tread','knob',centre);return}
+  const tread:Geo[]=[centre]
+  for(let i=0;i<88;i++)for(const side of [-1,1]){
+    const a=(i+(side>0?.47:0))*Math.PI/44
+    const shoulder=side*(i%2?.51:.79)
+    tread.push(new T.BoxGeometry(.008,.028,.02).rotateX(side*.38).translate(tube+.001,0,0)
+      .rotateY(shoulder).translate(r+tube,0,0).rotateZ(a))
+  }
+  emit('tyre','tread','knob',batch(tread))
 }
 
 // Short slanted race stripes move with the rim and its truing deformation.
@@ -306,8 +315,21 @@ export function geometry(front:boolean,qr:boolean,tubeless:boolean,high:boolean,
     emit('mount','fixed-sleeve','oxide',z(sleeve(-half+.02,half-.02,drive?.0145:.019,bore,n)))
     emit('axle','lever-cam','dark',z(sleeve(-half-.045,-half-.001,.03,.011,n)))
     const lever=front?new V(-.125,-.035,0):new V(.097,.101,0)
-    const handle=new T.BoxGeometry(lever.length(),.026,.012)
-    handle.rotateZ(Math.atan2(lever.y,lever.x)).translate(lever.x/2,lever.y/2,-half-.022)
+    const length=lever.length(),outline=new T.Shape()
+    outline.moveTo(0,-.013)
+    outline.bezierCurveTo(.047,-.012,length*.50,-.011,length-.018,-.017)
+    outline.bezierCurveTo(length+.003,-.021,length+.003,.021,length-.018,.017)
+    outline.bezierCurveTo(length*.50,.011,.047,.012,0,.013)
+    outline.closePath()
+    const slot=new T.Path(),near=length*.53,end=length-.024
+    slot.moveTo(near,-.0045);slot.lineTo(end,-.0045)
+    slot.absarc(end,0,.0045,-Math.PI/2,Math.PI/2,false)
+    slot.lineTo(near,.0045);slot.absarc(near,0,.0045,Math.PI/2,Math.PI*1.5,false)
+    outline.holes.push(slot)
+    const handle=new T.ExtrudeGeometry(outline,{depth:.009,curveSegments:high?10:5,
+      bevelEnabled:true,bevelSegments:high?3:1,bevelThickness:.0015,bevelSize:.0012})
+    handle.rotateZ(Math.atan2(lever.y,lever.x)).translate(0,0,-half-.0265)
+    handle.userData.cam={z:-half-.022,x:lever.x,y:lever.y}
     emit('axle','lever','alloy',handle)
     emit('axle','cam-face','alloy',new T.SphereGeometry(1,n,n/2).scale(.036,.036,.022).translate(0,0,-half-.022))
     emit('axle','skewer','wire',z(sleeve(-half-.05,half-.008,shaft,.0001,n)))

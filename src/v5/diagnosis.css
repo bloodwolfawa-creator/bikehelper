@@ -1,0 +1,47 @@
+.v5-trail,.v5-choose,.v5-residual,.v5-proof,.v5-passed strong,.v5-complaint small,.v5-part-action,.v5-part-action>div{display:flex;align-items:center;gap:6px}
+.v5-trail{font-size:12px;color:#126059;background:#e3f6f0;padding:6px 7px 6px 10px;border:1px solid #bbe3da;border-radius:10px;margin-bottom:12px}
+.v5-trail span{flex:auto;font-weight:650;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.v5-trail button{font-size:12px;padding:5px 7px;gap:2px;border:0}
+.v5-trail button:last-child{padding-inline:3px;background:transparent}
+.v5-trail+.v5-title{margin-top:0;border-top:0;padding-top:0}
+.v5-choose{display:grid;grid-template-columns:auto 1fr auto;gap:5px}
+.lab .v5-choose select{min-width:0;width:100%;padding:8px 5px;font-size:12px}
+.v5-choose button{padding:8px 9px}
+.v5-complaint{border-radius:12px;color:#153e49;background:linear-gradient(135deg,#e8f3f0,#edf3f7);margin:10px 0 13px;padding:12px 13px}
+.v5-complaint small{font-size:11px;font-weight:600;color:#417076}
+.v5-complaint p,.v5-passed p{font-size:13px;line-height:1.65;margin:6px 0 9px}
+.v5-complaint button,.v5-residual button{font-size:12px;padding:5px 9px}
+.v5-complaint .v5-row{margin:0}
+.v5-proof{justify-content:space-between;font-size:11px;color:#536d77;margin-bottom:13px}
+.v5-proof span{padding:4px 0;border-block-start:3px solid #d9e5e6;text-align:center;flex:1}
+.v5-proof .ok{border-color:#099987;font-weight:700;color:#087267}
+.v5-evidence{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 9px;font-size:12px;padding:9px 12px;border-radius:9px;color:#f7fffd;background:#102f3c;margin-bottom:12px}
+.v5-evidence span{font-size:11px;color:#ffbd81}.v5-evidence span:nth-last-child(2):not(:first-child){color:#66ead3}
+.v5-why,.v5-passed{display:grid;gap:6px;font-size:13px}
+.v5-why button{white-space:normal;text-align:left;justify-content:flex-start;line-height:1.55;padding:8px 10px}
+.v5-why button[aria-pressed=true],.v5-retry{background:#fff4e7;border-color:#f6c492;color:#934716}
+.v5-retry,.v5-passed,.v5-deduction{padding:9px 12px;border-radius:10px;font-size:12px;margin:8px 0}
+.v5-deduction,.v5-passed{background:#e5f6ee;color:#066d61}
+.v5-deduction summary{cursor:pointer;font-weight:600}
+.v5-passed p{margin:2px 0}
+.v5-passed .v5-row{margin:0}
+.v5-running{font-size:12px}
+.v5-footnote,.v5-calibrate small{display:block;font-size:11px;color:#58737e;line-height:1.6;margin-top:8px}
+.lab .v5-jump{display:flex;gap:6px;width:100%;color:#086d6a;border:1px solid #acd8d3;background:#f1fbf8;margin-block:10px}
+.v5-calibrate{margin:10px auto 14px}
+.v5-calibrate .v5-faults button{font-size:12px;padding:7px 4px}
+.v5-residual{font-size:12px;gap:6px;justify-content:space-between}
+.v5-residual b{color:#006f63}
+.v5-residual button{color:#216771;background:#eff7f7}
+.v5-part-action{position:absolute;top:16px;right:16px;flex-direction:column;align-items:stretch;font-size:12px;background:var(--hud);border:1px solid #fff3;padding:7px;border-radius:12px;color:white;max-width:47%}
+.v5-part-action>div:last-child{flex-wrap:wrap}
+.v5-part-action>div:last-child button{white-space:nowrap}
+.v5-part-action b{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-left:5px}
+.v5-part-action button{font-size:12px;color:#fff;background:#254752;border-color:#55737c;padding:5px 8px;flex:auto}
+.v5-part-action button:hover:not(:disabled){color:#10424c}
+.v5-part-action>div:first-child button{padding:3px;flex:none;border:0;background:transparent}
+@container ride (max-width:655px){
+ .v5-part-action{top:7px;right:7px;padding:4px;gap:2px}
+ .v5-part-action button{padding:4px 6px;font-size:11px}
+ .v5-part-action>div{gap:3px}
+}
