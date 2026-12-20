@@ -70,17 +70,17 @@ try{
       await button("本车上架").click();
       await button("转曲柄").click();
       await page.waitForFunction(()=>document.querySelector(".pt-pins [data-tested=true]"));
-      await button("结束本车检查").click();await button("结构与调校").click();
+      await button("结束本车检查").click();
     }
     await button("分解整车").waitFor();
     await button("急救").click();
     await page.getByRole("region",{name:"安全急救"}).waitFor();
-    await page.locator(".u2-sheet").getByRole("button").nth(1).waitFor();
-    await button("关闭面板").click();
+    await page.getByRole("dialog",{name:"安全急救"}).getByRole("button").nth(1).waitFor();
+    await button("关闭急救").click();
     await button("试骑").click();
     await button("开始试骑").click();
     await button("暂停").click();
-    await button("结构与调校").click();
+    await button("车库").click();
     await button("分解整车").waitFor();
     await page.context().setOffline(false);
     await ready();

@@ -93,7 +93,7 @@ async function exercise(mode){
         const before=await ride();
         await click("车库");await click("本车上架");await click("试座高");
         await wait(()=>lab.seatCheck);await click("结束本车检查");
-        await p.getByRole("button",{name:/^拆装飞轮/}).click();await settle();
+        await p.getByRole("button",{name:/^全部维修/}).click();await p.getByRole("button",{name:"拆装飞轮",exact:true}).click();await settle();
         await button("操作后指拨").press("ArrowDown");await settle();await click("返回维修车库");
         await click("检查座高");await click("动手调座高");await settle();
         await click("返回维修车库");await click("试骑");await ready();await settle();

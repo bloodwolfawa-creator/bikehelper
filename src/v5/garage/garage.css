@@ -1,13 +1,8 @@
 .v5-shell{height:100dvh;overflow:hidden;background:#ebf1f0;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 .v5-shell>.lab{display:contents}
 .v5-shell .lab>.v5-bar{grid-row:1;min-width:0}
-.v5-shell .lab>.v5-grid,.v5-structured{grid-row:2;grid-column:1}
-.v5-shell>.lab[data-mounted=false]>.v5-grid{visibility:hidden;pointer-events:none;z-index:-1}
+.v5-shell .lab>.v5-grid{grid-row:2;grid-column:1}
 .v5-shell:has(.v5-full.expanded){grid-template-rows:0 minmax(0,1fr)}
-.v5-structured{isolation:isolate;overflow:auto;min-height:0;min-width:0;background:#0f1d28}
-.v5-structured #i1,.v5-structured #i1 .u2-bike{height:100%}
-.v5-structured #i1 .u3-top{background:#163741;min-height:46px;padding-block:4px}
-.v5-structured #i1 .u3-top button{padding-block:6px}
 .lab .v5-grid.v5-garage{grid-template-columns:100%;grid-template-rows:minmax(0,1fr)}
 .lab .garage-stage.gearstage{background:radial-gradient(ellipse at 50% 35%,#fdfaf3 0%,#f2f7f4 49%,#cfdedb 89%,#bdcecb)}
 .garage-stage:before{content:"";pointer-events:none;position:absolute;inset:0;background-image:radial-gradient(#356a6827 1px,transparent 1px);background-size:19px 19px;mask-image:linear-gradient(150deg,black,transparent 39%,transparent 71%,#0009)}

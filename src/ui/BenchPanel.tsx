@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState,type ReactNode,type CSSProperties} from "reac
 import { ArrowLeft,Check,Focus,Layers3,Minus,Plus,RotateCcw,Volume2,VolumeX,Vibrate,Pointer,Maximize2,Minimize2 } from "lucide-react";
 import { L2SubsystemRegistry, type L2Params, type L2SubsystemDefinition } from "../engine/subsystems";
 import {gearsFor} from "../engine/simulators/drivetrainTuner";
-import { matchesBike,saveBench } from "../rideTuning";
+import { matchesBike } from "../rideTuning";
 import {home,openBench,patch,useView} from "../state";
 import { actions,adjust,benchNames,cancelReturn,coastWheel,releaseStroke,resetBench,setAction } from "./benchActions";
 import {canSound,canVibrate,feedback,setFeedback,stopFeedback} from "./benchFeedback";
@@ -18,7 +18,7 @@ type Tab="动手调"|"精细调校"|"零件"|"指南";
 // ending on the same command. Preserve native scrolling, holds and multi-touch.
 function useRailTap(){
   useEffect(()=>{
-    const room=document.querySelector<HTMLElement>(".tb-zone");
+    const room=document.querySelector<HTMLElement>(".v5-garage .v5-left");
     if(!room)return;
     let tap:{button:HTMLButtonElement;x:number;y:number}|undefined;
     const reset=()=>{tap=undefined};
@@ -26,7 +26,7 @@ function useRailTap(){
       reset();
       const button=(e.target as Element).closest<HTMLButtonElement>("button");
       if(!button||button.disabled||e.touches.length!==1||
-        !button.closest(".tb-tabs,.tb-stack,.tb-switch,.tb-view,.tb-spread")||button.matches(".tb-press"))return;
+        !button.closest(".tb-tabs,.tb-stack,.gb-precise-head,.tb-view,.tb-spread,.gb-commit")||button.matches(".tb-press"))return;
       const {clientX:x,clientY:y}=e.touches[0];
       tap={button,x,y};
     }
@@ -46,30 +46,15 @@ function useRailTap(){
   },[]);
 }
 
-export function BenchBar({bench:d,locate}:{bench:Def;locate:ReactNode}){
-  useRailTap();
-  const selection=useView(s=>s.slotSelection);
-  return <header className="tb-bar">
-    <button aria-label="返回探索" onClick={()=>{patch({bench:""});home()}}><ArrowLeft/><span>探索</span></button>
-    <div className="tb-switch" role="group" aria-label="L2 工作台">
-      {L2SubsystemRegistry.map(b=><button key={b.id} aria-label={b.title} title={b.title}
-        disabled={!b.availableWhen(selection)} aria-pressed={d.id===b.id}
-        onClick={()=>{if(d.id!==b.id)openBench(b.id)}}>{benchNames[b.id]}</button>)}
-    </div>
-    {!useView.getState().guide&&!useView.getState().l2Params._trial&&<button className="tb-physical" onClick={()=>{
-      cancelReturn();
-      const s=useView.getState();
-      saveBench(d.id,s.slotSelection,s.l2Params);
-      window.dispatchEvent(new CustomEvent("bike-lab",{detail:"tune:"+d.id}));
-    }}>动手调校</button>}
-    {locate}
-  </header>
-}
+// Keep the opt-in through station changes in this tab. Audio resources
+// are released as soon as the detail view closes.
+const sessionFeedback={sound:false,vibrate:false};
 
 export function BenchTools({bench:d,big,enlarge,pins,showPins,ride}:{
   ride:(id:string,teeth?:number)=>void;
   bench:Def;big:boolean;enlarge:()=>void;pins:boolean;showPins:()=>void;
 }){
+  useRailTap();
   const spread=useView(s=>s.spread);
   const guide=useView(s=>!!s.guide);
   const trial=useView(s=>!!s.l2Params._trial);
@@ -77,14 +62,16 @@ export function BenchTools({bench:d,big,enlarge,pins,showPins,ride}:{
   const testRide=()=>{
     cancelReturn();
     const s=useView.getState();
-    saveBench(s.bench,s.slotSelection,s.l2Params);
     ride(s.bench,s.bench==="drivetrain_shift"?gearsFor(s.l2Params)[s.l2Params.gearIndex]:undefined);
   };
   const part=useView(s=>s.detail);
-  const [sound,audio]=useState(false), [vibrate,haptic]=useState(false);
+  const [sound,audio]=useState(sessionFeedback.sound), [vibrate,haptic]=useState(sessionFeedback.vibrate);
   const road=useView(s=>s.slotSelection["bike.type"]==="road");
   const hz=useView(s=>s.bench==="rear_hub_freehub"&&!s.l2Params.drive_mode?s.l2Params.hub_speed*12:0);
-  useEffect(()=>()=>{stopFeedback();cancelReturn()},[]);
+  useEffect(()=>{
+    if(sessionFeedback.sound||sessionFeedback.vibrate)setFeedback(sessionFeedback.sound,sessionFeedback.vibrate);
+    return ()=>{stopFeedback();cancelReturn()};
+  },[]);
   useEffect(()=>{
     if(!hz||(!sound&&!vibrate))return;
     const timer=window.setInterval(()=>feedback("ratchet",.5),1000/hz);
@@ -95,12 +82,12 @@ export function BenchTools({bench:d,big,enlarge,pins,showPins,ride}:{
       <h1>{d.parts.find(p=>p.id===part)?.label||(road?"公路车 · ":"")+d.title}</h1><span className="tb-tip">拖动零件或标记 · 拖空白处旋转</span>
       <button title="显示操作点" aria-label="显示操作点" aria-pressed={pins} onClick={showPins}><Pointer/></button>
       {canSound&&<button title="机械音效" aria-label="机械音效" aria-pressed={sound}
-        onClick={()=>{audio(!sound);setFeedback(!sound,vibrate);if(!sound)feedback("click")}}>{sound?<Volume2/>:<VolumeX/>}</button>}
+        onClick={()=>{sessionFeedback.sound=!sound;audio(!sound);setFeedback(!sound,vibrate);if(!sound)feedback("click")}}>{sound?<Volume2/>:<VolumeX/>}</button>}
       {canVibrate&&<button title="触感反馈" aria-label="触感反馈" aria-pressed={vibrate}
-        onClick={()=>{haptic(!vibrate);setFeedback(sound,!vibrate);if(!vibrate)feedback("click")}}><Vibrate/></button>}
+        onClick={()=>{sessionFeedback.vibrate=!vibrate;haptic(!vibrate);setFeedback(sound,!vibrate);if(!vibrate)feedback("click")}}><Vibrate/></button>}
       <button aria-label="复位视角" title="复位视角" onClick={()=>{patch({detail:""});home()}}><Focus/></button>
-      <button title={big?"还原画布":"放大画布"} aria-label={big?"还原画布":"放大画布"} onClick={enlarge}>
-        {big?<Minimize2/>:<Maximize2/>}</button>
+      {!guide&&<button title={big?"还原画布":"放大画布"} aria-label={big?"还原画布":"放大画布"} onClick={enlarge}>
+        {big?<Minimize2/>:<Maximize2/>}</button>}
     </div>
     <div className="tb-spread">
       <button onClick={()=>patch({spread:spread>.01?0:1})}><Layers3/>{spread>.01?"合拢":"拆开"}</button>
@@ -109,7 +96,7 @@ export function BenchTools({bench:d,big,enlarge,pins,showPins,ride}:{
       <output>{Math.round(spread*100)}%</output>
       <button onClick={()=>resetBench(d)}><RotateCcw/>复位参数</button>
       {!guide&&(compatible?
-        <button className="tb-ride" onClick={testRide}>{trial?"应用并试骑":"回整车试骑"}</button>:
+        <button className="tb-ride" onClick={testRide}>{trial?"应用并试骑":"保存并试骑"}</button>:
         <button className="tb-ride" onClick={()=>openBench(d.id)}>切回本车碟刹</button>)}
     </div>
   </>;
@@ -241,9 +228,9 @@ export function BenchTabs({bench:d,tab,choose,guide}:{bench:Def;tab:Tab;choose:(
   if(guide)tabs.push("指南");
   return <>
     <div className="tb-tabs">{tabs.map(k=><button key={k} aria-pressed={k===tab}
-      onClick={e=>{choose(k);e.currentTarget.closest("aside")!.scrollTop=0}}>{k}</button>)}
+      onClick={e=>{choose(k);e.currentTarget.closest<HTMLElement>(".tb-side")!.scrollTop=0}}>{k==="动手调"?"操作":k==="精细调校"?"参数":k}</button>)}
       {!guide&&<button className="tb-train" onClick={e=>{
-        choose("动手调");resetBench(d,{...trial.seed,_trial:1});e.currentTarget.closest("aside")!.scrollTop=0;
+        choose("动手调");resetBench(d,{...trial.seed,_trial:1});e.currentTarget.closest<HTMLElement>(".tb-side")!.scrollTop=0;
       }}>{p._trial?"重新练习":"开始练习"}</button>}
     </div>
     <div hidden={tab!=="动手调"} className="tb-stack">
@@ -258,7 +245,7 @@ export function BenchTabs({bench:d,tab,choose,guide}:{bench:Def;tab:Tab;choose:(
       <Quick bench={d} p={p} r={r}/>
       {warning&&<button data-stop={warning.stop} className="tb-warning" onClick={()=>choose("精细调校")}>
         {warning.stop?"停止操作 · ":""}{warning.messageZh.split(/[：。]/)[0]} · 详情</button>}
-      <small>{guide?"指南示范":p._trial?"练习参数仅在应用后带回整车":matchesBike(d.id,p,slots)?"调校自动同步至本车":"制式与本车不同，仅供练习"} · 教学模拟</small>
+      <small>{guide?"指南示范":p._trial?"练习参数仅在应用后带回整车":matchesBike(d.id,p,slots)?"应用后更新本车":"制式与本车不同，仅供练习"} · 教学模拟</small>
     </div>
     <div hidden={tab!=="精细调校"}><L2WorkbenchShell definition={d}/></div>
     {tab==="零件"&&<DetailPanel bench={d}/>}

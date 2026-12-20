@@ -10,12 +10,21 @@ import {setup} from "./board";
 import {Inspection} from "./Inspection";
 import {Reception} from "./Reception";
 import {Canvas} from "./Canvas";
+import {navigate,patch,useView} from "../../state";
+import {cancelReplay} from "../../ui/guidePlayer/guideStepEngine";
+import {adjust,Precision} from "./Precision";
 import "./garage.css";
+import "./workspace.css";
 
 export type GarageProps={b:TestBike;source?:"诊断"|"装车";back?:(accept:boolean)=>void;plan:Plan;service:Service;
-  move:(scene:"车库"|"试骑"|"配车"|"装车"|"诊断",part?:string)=>void;detail:(id?:string)=>void};
+  move:(scene:"车库"|"试骑"|"配车"|"装车"|"诊断"|"骑手"|"悬架",part?:string)=>void;
+  query:number;activate:(slots:Plan["slots"])=>boolean;aid:()=>void};
 export function Garage(props:GarageProps){
-  const {b,plan,service:s,move,detail,back,source}=props;
+  const {b,plan,service:s,move,back,source}=props;
+  const precision=useView(state=>state.bench);
+  useLayoutEffect(()=>()=>{
+    cancelReplay();navigate(0);patch({selected:"",spin:false,pressure:0,workTarget:false,spread:0,detail:""});
+  },[]);
   const [,redraw]=useState(0);
   const change=()=>redraw(i=>i+1);
   const begin=(job:Job,live=false,after:string[]=[])=>{s.start(b,plan,job,live,after);change()};
@@ -29,15 +38,16 @@ export function Garage(props:GarageProps){
     return ()=>{b.fitting=false;if(b.body)b.draw()};
   },[!!w,b]);
   useEffect(()=>{
-    if(!w)return;
+    if(!w||precision)return;
     const key=(e:KeyboardEvent)=>{
       if(e.key==="Escape"){if(reset)confirm(false);else if(w.tool!=="hand"){w.tool="hand";change()}}
       if((e.metaKey||e.ctrlKey)&&e.key==="z"){e.preventDefault();undo(w);change()}
     };
     window.addEventListener("keydown",key);return ()=>window.removeEventListener("keydown",key);
-  },[w,reset]);
+  },[w,reset,precision]);
   if(call&&!w)return <Inspection {...props} call={call} change={change}/>;
   if(!w)return <Reception {...props} begin={begin} receive={ticket=>{s.receive(ticket);change()}}/>;
+  if(precision)return <Precision {...props} change={change}/>;
   const board=setup(w),current=board.ops[0],job=w.job,station=job.station;
   const container=b.canvas.parentElement!.parentElement!;
   const where=mismatch(w),block=interlock(w);
@@ -67,7 +77,7 @@ export function Garage(props:GarageProps){
         <button onClick={()=>confirm(true)} aria-label="重新练习" title="重新练习"><RotateCcw/></button>
         <button aria-label="操作引导" aria-pressed={w.hints} onClick={()=>{w.hints=s.guide=!w.hints;change()}}>
           {w.hints?<CircleHelp/>:<EyeOff/>}<span>引导</span></button>
-        {w.live&&bench[station]&&<button aria-label="数值辅助" title="数值辅助" onClick={()=>detail(bench[station])}><Settings2/></button>}
+        {w.live&&bench[station]&&<button aria-label="数值辅助" disabled={!!block} title={block||"精调参数"} onClick={()=>adjust(props,bench[station]!)}><Settings2/><span>精调</span></button>}
         {w.live&&!w.done&&<button aria-label="保存本车调校" disabled={!!block} title={block||"保存本车调校"} onClick={commit}><Save/></button>}
         {(canPreview||w.live)&&!w.done&&<button aria-label="试骑当前状态" disabled={!!block} title={block||(w.live?"保存本车调校并去试骑":"试骑练习车")} className="v5-cta" onClick={ride}><Play/><span>{w.live?"保存并试骑":"试骑"}</span></button>}
       </div>

@@ -26,7 +26,7 @@ import {
   locate,
   openChecklist,
   openGuide,
-  patch,
+  navigate,
   useView,
 } from "../state";
 
@@ -51,7 +51,7 @@ export function TopicEntryCard({
           key={t.topicId}
           aria-pressed={open === t.topicId}
           onClick={() =>
-            open === t.topicId ? patch({ topic: "" }) : focusTopic(t)
+            open === t.topicId ? navigate(0) : focusTopic(t)
           }
         >
           <small>专题 · {systemNames[t.systemId]}</small>
@@ -125,7 +125,7 @@ export function TopicPanel({
 
   return (
     <>
-      <button className="back" onClick={() => patch({ topic: "" })}>
+      <button className="back" onClick={() => navigate(0)}>
         <ArrowLeft />
         返回面板
       </button>

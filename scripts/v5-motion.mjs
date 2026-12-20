@@ -25,7 +25,7 @@ const img=name=>shot("motion-"+(phone?"mobile-":"wide-")+name);
 try{
   if(phone)await p.setViewportSize({width:390,height:844});
   await goto();
-  await p.getByRole("button",{name:/^拆装飞轮/}).click();await settle();
+  await p.getByRole("button",{name:/^全部维修/}).click();await p.getByRole("button",{name:"拆装飞轮",exact:true}).click();await settle();
   if(bare)await click("操作引导");
   await operate("shifter","down");
   await operate("axle","ccw","内六角");

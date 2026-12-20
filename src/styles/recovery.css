@@ -1,0 +1,5 @@
+.i-recovery{max-width:940px;height:100dvh;margin:auto;overflow:auto;padding:16px;display:block;line-height:1.6}
+.i-recovery nav{display:flex;gap:10px;align-items:center}
+.i-recovery strong{margin-right:auto}
+.i-recovery button{padding:10px 16px;min-height:44px}
+.i-recovery nav button:first-of-type{color:#ffbc78}

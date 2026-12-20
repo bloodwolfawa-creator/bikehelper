@@ -94,7 +94,8 @@ export class Inspection {
     }
     const layer=document.createElement("div");
     layer.className="iv-labels";
-    layer.setAttribute("aria-hidden","true");
+    layer.setAttribute("role","group");
+    layer.setAttribute("aria-label","分件标注");
     b.canvas.parentElement?.appendChild(layer);
     this.labels=layer;
   }
@@ -113,6 +114,8 @@ export class Inspection {
   reason(id:string){
     if(!this.paths.has(id))return "该件保留为基准，或缺少独立退出轴。";
     for(const [child,parent] of this.parents){
+      // Internal anchors of one selectable part move back as a unit.
+      if(this.of(child)===this.of(parent))continue;
       if(this.of(parent)===id && bolt(child) && !this.get(this.of(child)).apart)
         return "先移出"+this.name(child)+"，再观察母件。";
       if(this.of(child)===id && this.get(this.of(parent)).apart && this.get(id).apart)
@@ -159,13 +162,23 @@ export class Inspection {
       if(Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1)continue;
       const x=(v.x+1)*width/2,y=(1-v.y)*height/2;
       const left=Math.min(width-136,Math.max(6,x+(v.x>0?-126:10)));
-      const top=[y-56,y+20,y-92,y+56].find(t=>t>3&&t<height-34&&
+      const top=[y-56,y+20,y-92,y+56,y+96,y-132].find(t=>t>(width<=610&&height>400?92:height<400?52:72)&&t<height-(height<400?80:102)&&
         !occupied.some(o=>Math.abs(o.x-left)<135&&Math.abs(o.y-t)<33));
       if(top===undefined)continue;
       occupied.push({x:left,y:top});
       let tag=layer.children[n++] as HTMLElement;
-      if(!tag){tag=document.createElement("span");tag.append(document.createElement("i"),document.createElement("b"));layer.append(tag)}
-      tag.lastElementChild!.textContent=this.name(id);
+      if(!tag){
+        tag=document.createElement("span");
+        const label=document.createElement("button");
+        label.onclick=()=>b.select(label.dataset.part);
+        tag.append(document.createElement("i"),label);layer.append(tag);
+      }
+      const label=tag.lastElementChild as HTMLButtonElement;
+      if(label.dataset.part!==id){
+        label.dataset.part=id;
+        label.textContent=this.name(id);
+        label.setAttribute("aria-label","定位"+label.textContent);
+      }
       tag.style.transform="translate("+left+"px,"+top+"px)";
       const dx=x-left-55,dy=y-top-14;
       const line=tag.firstElementChild as HTMLElement;

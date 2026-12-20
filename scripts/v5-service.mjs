@@ -56,7 +56,7 @@ try{
     await click("拿工具维修");await click("维修换轮后整组晃");await settle();
   }else{
   await p.getByRole("button",{name:/^全部维修/}).click();await shot("01-cases");if(oldWheel||extra)await click(oldWheel?"接单辨认旧式飞轮":"接单换轮后整组晃");
-  else {await click("关闭项目");await p.getByRole("button",{name:/^拆装飞轮/}).click()}}await settle();await shot("02-axle");
+  else await click("拆装飞轮")}await settle();await shot("02-axle");
   if(process.argv.includes("--bare"))await click("操作引导");
   await touch("shifter","down");
   if(oldWheel)await touch("lever","up");else{
@@ -114,7 +114,7 @@ try{
   }else{
   await click("试骑验证");
   await click("开始试骑");await p.waitForFunction(()=>lab.f.x>1);await click("返回维修现场");await click("回到车库");
-  await click("结构与调校");await button("分解整车").waitFor();await settle();await shot("11-structure");
+  await click("分解整车");await button("合拢整车").waitFor();await settle();await shot("11-structure");
   await click("试骑");await button("开始试骑").waitFor();await click("车库");await p.getByRole("button",{name:/^全部维修/}).click();await settle();
   }
   assert.equal(await p.evaluate(k=>service.results.has(k),oldWheel?"thread":extra?"spacer":"hg"),true);

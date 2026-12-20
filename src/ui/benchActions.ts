@@ -1,4 +1,4 @@
-import { neutral,saveBench } from "../rideTuning";
+import { neutral } from "../rideTuning";
 import { feedback } from "./benchFeedback";
 import type { L2Params, L2SubsystemDefinition } from "../engine/subsystems";
 import { patch, useView } from "../state";
@@ -103,12 +103,11 @@ export function adjust(values:L2Params){
   else if(p.hub_phase!==prev.hub_phase&&!p.drive_mode&&Math.floor(p.hub_phase*24)!==Math.floor(prev.hub_phase*24))feedback("ratchet");
   else for(const k of ["bGapMm","barrelTurns","topCapPreload","bb_preload","caliperOffset"])
     if(k in values&&Math.round(p[k]*10)!==Math.round(prev[k]*10)){feedback("click",.5);break}
-  if(s.bench&&!s.guide&&!p._trial)saveBench(s.bench,s.slotSelection,p,prev);
+  // Numeric and physical adjustments share one explicit commit in the garage.
   patch({l2Params:p,l2ParamsPreset:undefined});
 }
 export function resetBench(d:L2SubsystemDefinition, custom:L2Params={}){
   const s=useView.getState();
-  if(!s.guide&&!custom._trial)saveBench(d.id,s.slotSelection);
   patch({l2Params:{...neutral(d,s.slotSelection),
     _reset:(s.l2Params._reset??0)+1,...custom},
     spread:0,detail:"",cameraId:"",cameraPreset:undefined,focus:s.focus+1,l2ParamsPreset:undefined});

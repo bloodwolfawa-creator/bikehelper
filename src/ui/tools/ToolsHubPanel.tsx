@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { runBoundaryChecks } from "./boundaryChecks";
+import { useState } from "react";
 import { BikeFittingRuler } from "./BikeFittingRuler";
 import { GearRatioCalculator } from "./GearRatioCalculator";
 import { MyGaragePanel, type GarageActions } from "./MyGaragePanel";
@@ -16,11 +15,8 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 /** The three linked calculators plus 「我的爱车」, mounted by the app shell. */
-export function ToolsHubPanel({onActivate}: GarageActions) {
-  const [tab, setTab] = useState<TabId>("tyre");
-  const [showChecks, setShowChecks] = useState(false);
-  const checks = useMemo(() => (showChecks ? runBoundaryChecks() : []), [showChecks]);
-  const failed = checks.filter((check) => !check.pass).length;
+export function ToolsHubPanel({onActivate,start="tyre",fit}: GarageActions&{start?:TabId;fit?:import("../../engine/overlays/fittingOverlay").CurrentFit}) {
+  const [tab, setTab] = useState<TabId>(start);
 
   return (
     <section className="bh-tools bh-panel">
@@ -45,34 +41,9 @@ export function ToolsHubPanel({onActivate}: GarageActions) {
 
       {tab === "tyre" ? <TireSagCalculator /> : null}
       {tab === "gear" ? <GearRatioCalculator /> : null}
-      {tab === "fitting" ? <BikeFittingRuler /> : null}
+      {tab === "fitting" ? <BikeFittingRuler fit={fit}/> : null}
       {tab === "garage" ? <MyGaragePanel onActivate={onActivate} /> : null}
 
-      <footer className="bh-tools__foot">
-        <button
-          type="button"
-          className="bh-btn bh-btn--sm bh-touch"
-          aria-expanded={showChecks}
-          onClick={() => setShowChecks((value) => !value)}
-        >
-          {showChecks ? "收起边界自检" : "运行边界自检"}
-        </button>
-        {showChecks ? (
-          <div className="bh-tools__checks">
-            <p className="bh-tools__lead">
-              {checks.length - failed}/{checks.length} 项通过
-            </p>
-            {checks.map((check) => (
-              <div className="bh-tools__check" key={check.id} data-pass={check.pass}>
-                <span className="bh-tools__check-name">
-                  {check.pass ? "通过" : "未通过"} · {check.nameZh}
-                </span>
-                <span className="bh-tools__check-detail">{check.detailZh}</span>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </footer>
     </section>
   );
 }

@@ -6,7 +6,7 @@ import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 const file=pathToFileURL(resolve("dist-preview/BikeHelper-V5.html"));
 file.search="?structure";
-const shots=process.env.V4_SCREENSHOTS;
+const shots=process.env.V4_SCREENSHOTS||process.env.V5_SCREENSHOTS;
 if(shots)await mkdir(shots,{recursive:true});
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true,
   args:process.argv.includes("--native")?[]:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
@@ -30,6 +30,7 @@ try{
       await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
       await page.waitForTimeout(70);
       await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
       if(name==="开始练习")await button("重新练习").waitFor();
     };
     const pin=key=>page.locator(".tb-pin[data-action="+key+"]");
@@ -51,8 +52,10 @@ try{
     };
     const surfaces=["hydraulic_disc","drivetrain_shift","headset_threadless","wheel_truing","rear_hub_freehub","bottom_bracket_crank","air_suspension_fork"];
     const ready=async i=>{
-      if(i)await page.locator(".tb-switch button").nth(i).click();
-      const canvas=page.locator('canvas[data-bench="'+surfaces[i]+'"][data-frame]');
+      if(i)await click("退出精调");
+      const actuator=["碟刹","后拨","碗组","轮组","花鼓","曲柄中轴","气叉"][i];
+      await click(actuator+"数值辅助");
+      const canvas=page.locator('.gb-precise-orbit[data-bench="'+surfaces[i]+'"][data-frame]');
       await canvas.waitFor();
       const box=await canvas.boundingBox();
       assert.ok(box.height>(mobile?235:500),JSON.stringify(box));
@@ -66,8 +69,8 @@ try{
     const slider=(name,value)=>page.getByRole("slider",{name,exact:true}).fill(String(value));
     try{
       await page.goto(file.href);
-      await click("更多");
-      await page.locator('[data-to="tuning"]').click();
+      await click("合拢整车");
+      await page.getByRole("button",{name:/^调校本车/}).click();
       await ready(0);
       await click("开始练习");
       await drag(pin("caliperOffset"),48,0);
@@ -79,7 +82,7 @@ try{
       assert.equal(await button("机械音效").getAttribute("aria-pressed"),"true");
       await ready(1);
       // Start on the actual cassette mesh, away from the label. A real drag must shift, not orbit.
-      const canvas=page.locator(".tb-stage canvas"),dot=await page.locator(".tb-dot").first().boundingBox();
+      const canvas=page.locator(".gb-precise-orbit"),dot=await page.locator(".tb-dot").first().boundingBox();
       const at=[dot.x+5,dot.y+5-(mobile?40:80)];
       await drag(canvas,-75,0,null,at);
       assert.notEqual(await read("gearIndex"),"51T","drag the cassette mesh");
@@ -135,15 +138,15 @@ try{
           await page.waitForTimeout(120);
           const rect=await canvas.boundingBox();
           console.log("resized",w,rect);
-          assert.ok(rect.width<=w&&rect.height>140&&rect.y+rect.height+42<=h);
+          assert.ok(rect.width<=w&&rect.height>140&&rect.y+rect.height<=h+1);
           await snap("resize-"+w);
         }
       }
-      await click("关闭面板");
+      await click("退出精调");await click("关闭项目");
       await button("分解整车").waitFor();
       assert.deepEqual(errors,[]);
       console.log(width,"all 7 exercises passed");
-    }catch(err){console.error(errors,await page.locator(".tb-zone").innerText({timeout:500}).catch(()=>""));await snap("failure");throw err}
+    }catch(err){console.error(errors,await page.locator(".gb-precision-panel").innerText({timeout:500}).catch(()=>""));await snap("failure");throw err}
     await page.close();
   }
 }finally{await browser.close()}

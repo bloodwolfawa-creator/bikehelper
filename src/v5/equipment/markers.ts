@@ -23,7 +23,8 @@ function crosses(x:number,y:number,dx:number,dy:number,cx:number,cy:number,rx:nu
   const t=clip((u*vx+v*vy)/(vx*vx+vy*vy||1),0,1);
   return Math.abs(u-t*vx)<1&&Math.abs(v-t*vy)<1;
 }
-export function arrange(pins:Markers){
+export type Occupied={left:number;right:number;top:number;bottom:number};
+export function arrange(pins:Markers,controls:Occupied[]=[]){
   const placed:Leader[]=[];
   for(const {node,x,y,w,h,dx,dy,mx,my,topAt} of pins){
     let px=0,py=0,best=Infinity;
@@ -33,6 +34,7 @@ export function arrange(pins:Markers){
       const b=clip(y+dy+row*my*2,topAt(a),h-my);
       let cost=Math.hypot(a-goal,b-y-dy);
       if(cost>=best)continue;
+      if(controls.some(c=>a+mx>c.left&&a-mx<c.right&&b+my>c.top&&b-my<c.bottom))cost+=20000;
       if(placed.some(c=>Math.abs(c.x-a)<mx+c.mx-.1&&Math.abs(c.y-b)<my+c.my-.1))cost+=10000;
       if(pins.some(c=>Math.abs(c.x-a)<mx+6&&Math.abs(c.y-b)<my+6))cost+=1200;
       if(cost<best&&placed.some(c=>

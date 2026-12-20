@@ -340,12 +340,17 @@ export class Bike extends Stage {
     if(frame.camera!=="auto")return;
     const {canvas,safeArea,occlusions}=this.layout;
     const {fov,near,far}=this.camera;
-    const direction=this.facing==="auto"?undefined:views[this.facing];
+    const direction=this.facing==="auto"?undefined:this.facing==="left"?[0,.12,-1] as [number,number,number]:views[this.facing];
     const lens={...canvas,fov,near,far,direction,margin:14};
     // Fit the installed bike once, independent of wheel phase, pedalling,
     // shifting or brake chatter. A new model invalidates this in detach().
-    if(frame.level==="assembly"&&!frame.progress&&!this.inspect.detached){
-      const key=JSON.stringify([canvas.width,canvas.height,safeArea,occlusions,this.facing,fov,near,far]);
+    // A local crank view also needs a fixed envelope. Fitting the spinning
+    // pedals each frame otherwise moves the camera under the user's hand.
+    const localDrive=frame.level==="local"&&this.body!.items.some(
+      i=>i.unit.id==="pedals"&&plan.visible.has(i.anchor.partId));
+    if((frame.level==="assembly"||localDrive)&&!frame.progress&&!this.inspect.detached){
+      const key=JSON.stringify([canvas.width,canvas.height,safeArea,occlusions,this.facing,fov,near,far,
+        localDrive?[this.selected,...plan.focus]:null]);
       if(this.overview?.key===key)return this.overview.pose;
       const rest=new Map(frame.anchors.map(a=>[a.partId,new Matrix4().fromArray(a.world)]));
       const pose=createRideFit(lens,plan,this.selected)(frame,rest);
@@ -369,6 +374,7 @@ export class Bike extends Stage {
   }
   accessoryPose?:(world:Map<string,Matrix4>)=>void;
   onAccessory?:(id:string)=>void;
+  refineView?:(visible:Set<string>,focus:Set<string>)=>void;
   roadPose?:(world:Map<string,Matrix4>,visible:Set<string>)=>void;
   override draw(){
     if(!this.body || !this.layout || !this.studio || !this.motion || this.disposed)return;
@@ -378,6 +384,7 @@ export class Bike extends Stage {
     Object.assign(f,{safeArea,occlusions});
     const plan=planBike(f,this.body,this.selected);
     const {frame,visible,focus,offsets,muted}=plan;
+    this.refineView?.(visible,focus);
     this.focus=focus;
     const symptom=this.motion.symptom;
     const tick=this.motion.roadFrame;
@@ -425,6 +432,9 @@ export class Bike extends Stage {
     if(!tick)this.schedule();
   }
   readonly additional=new Map<string,{mesh:Mesh;box:Box3;variant:string}>();
+  // The garage masks roots only for the duration of the draw call.
+  // Hit testing must use the same set even after visibility is restored.
+  readonly maskedRoots=new Set<import("three").Object3D>();
   override pick(x:number,y:number){
     if(!this.body || !this.model)return;
     const {width,height}=this.layout.canvas;
@@ -432,7 +442,7 @@ export class Bike extends Stage {
     ray.setFromCamera(new Vector2(2*x/width-1,1-2*y/height),this.camera);
     const units=[...this.model.units,...this.body.items.map(i=>i.unit)].filter(u=>u.mesh.visible);
     const roots=[...units.map(u=>u.mesh),...Array.from(this.additional.values(),u=>u.mesh).filter(m=>m.visible)];
-    for(const {object} of intersectRide(ray,roots)){
+    for(const {object} of intersectRide(ray,roots.filter(root=>!this.maskedRoots.has(root)))){
       if(!object.visible)continue;
       if(this.additional.get(object.name)?.mesh===object)return object.name;
       const id=this.body.pick(object) || this.model.pick(object);

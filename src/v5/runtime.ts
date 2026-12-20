@@ -6,6 +6,7 @@ import { Motion } from "../v4/integration/motion";
 import type { RideTune } from "../rideTuning";
 import { observeU3 } from "../ui/shell/u3";
 import { Road,scale } from "./road";
+import type {Scope} from "./garage/scope";
 import {CycleComputer} from "./scenery/computer";
 import { advance,initial,slope,step,clamp,support,type Frame,type Setup } from "./physics";
 import { Sound } from "./experiments";
@@ -35,6 +36,7 @@ export class TestBike extends Bike {
   seatCheck=false;
   currentLegGap=0;
   stackPlay=0;
+  scope?:Scope;
   onMount?:(id:string)=>void;
   onPlace?:(world:Map<string,Matrix4>)=>void;
   private fittedWorld?:Map<string,Matrix4>;
@@ -140,7 +142,8 @@ export class TestBike extends Bike {
     if(this.workDisplay&&!this.seatView){this.workDisplay();return}
     if(this.body&&this.frame.camera==="manual")this.constrainView();
     if(this.shop&&this.body)applyWorkshop(this);
-    super.render();
+    if(this.scope)this.scope.render(()=>super.render(),this.fittedWorld);
+    else super.render();
     // Orbit and pinch only repaint the camera. Project after its final pose
     // on every paint, without advancing the drivetrain to move a label.
     if(this.onPlace&&this.fittedWorld){
@@ -322,6 +325,15 @@ export class TestBike extends Bike {
   }
   private place=(world:Map<string,Matrix4>,visible:Set<string>)=>{
     const b=this.body!,s=this.s,f=this.f;
+    // The authored extraction axes already include the assembly pose.
+    // Applying tyre support here would pull the wheels back together.
+    if(this.scope?.separate){
+      restoreSuspension(b);
+      this.road!.studio(true);this.rig!.hideFit();
+      this.computer?.update(visible.has("handlebar_grips")?world.get("handlebar_grips"):undefined,f,false);
+      this.fittedWorld=world;
+      return;
+    }
     if(s.soft||this.fitting||this.stackPlay)applySuspension(b,world,f.rear,this.config.design,this.stackPlay);
     const rear=world.get(b.ground.rear.id)!.elements,front=world.get(b.ground.front.id)!.elements;
     const rx=rear[12],ry=rear[13],dx=front[12]-rx,dy=front[13]-ry;
@@ -349,7 +361,7 @@ export class TestBike extends Bike {
     this.computer?.update(world.get("handlebar_grips"),f,this.lens==="第一视角"||this.lens==="自由");
     this.road!.studio(this.fitting);
     if(!this.fitting)this.road!.update(s,f,this.forces,horizontal/scale,this.ghost,this.ghostRadius);
-    this.frameCamera();
+    if(!this.scope?.fixedCamera)this.frameCamera();
     this.fittedWorld=this.fitting?world:undefined;
   };
   private frameCamera(){
@@ -416,7 +428,7 @@ export class TestBike extends Bike {
     c.updateProjectionMatrix();c.lookAt(t);
   }
   override destroy(){
-    this.pause();this.abort.abort();this.release?.();
+    this.scope?.dispose();this.pause();this.abort.abort();this.release?.();
     this.releaseBrakes?.();this.releaseBrakes=undefined;
     this.sound.dispose();
     if(this.body&&this.road)restoreSuspension(this.body);

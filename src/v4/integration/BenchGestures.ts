@@ -19,7 +19,7 @@ export class BenchGestures {
   private abort=new AbortController();
   private message=document.createElement("output");
   private lastParams?:object;
-  constructor(private canvas:HTMLCanvasElement, bench:string, units:Unit[],
+  constructor(private canvas:HTMLElement, bench:string, units:Unit[],
     private hit:(event:PointerEvent)=>Hit, private hover:(id:string,hint:string)=>void) {
     this.layer.className="tb-pins";
     const root=canvas.parentElement!;
@@ -61,6 +61,9 @@ export class BenchGestures {
     }
     // Capture only actionable parts. OrbitControls retains the background and pinch gestures.
     const signal=this.abort.signal;
+    // A drag handled by the pin is never a document pan. Cancel the
+    // browser's fling so a quick follow-up tap still receives its click.
+    root.addEventListener("touchmove",e=>{if(this.drag&&e.cancelable)e.preventDefault()},{passive:false,signal});
     root.addEventListener("pointerdown",this.start,{capture:true,signal});
     root.addEventListener("pointermove",this.move,{capture:true,signal});
     root.addEventListener("pointerup",this.end,{capture:true,signal});

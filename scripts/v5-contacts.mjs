@@ -41,7 +41,7 @@ const tips=loc=>loc.evaluate(el=>{
   return {anchor:[x+Number(el.dataset.anchorX),y+Number(el.dataset.anchorY)],pivot:[x+Number(el.dataset.pivotX),y+Number(el.dataset.pivotY)]};
 });
 const unfasten=async()=>{
-  await p.getByRole("button",{name:/^拆装飞轮/}).click();await settle();
+  await p.getByRole("button",{name:/^全部维修/}).click();await p.getByRole("button",{name:"拆装飞轮",exact:true}).click();await settle();
   if(await btn("双手操作").getAttribute("aria-pressed")!=="true")await click("双手操作");
   await run("shifter",["内六角"],"axle","axle","cage","wheel",["运输垫块"],"caliper","sprocket",
     ["锁环套筒"],"ring",["链鞭"],"sprocket",["活动扳手"]);

@@ -1,18 +1,19 @@
-import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import { Activity,Warehouse,Bike,ChartNoAxesCombined,ChevronDown,ChevronsDownUp, CircleHelp, Crosshair, Eye, EyeOff,Route,Settings2,UserRound,Volume2,VolumeX,Wrench,X } from "lucide-react";
+import {lazy,Suspense,useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
+import { Activity,Warehouse,Bike,ChartNoAxesCombined,ChevronDown,ChevronsDownUp, HeartPulse, Crosshair, Eye, EyeOff,Route,Search,UserRound,Volume2,VolumeX,Wrench,X } from "lucide-react";
 import {Boxes} from "lucide-react";
 import { Garage } from "./garage/Garage";
 import {handBack,orderSpec,canTune,partStation} from "./garage/dispatch";
-import {bench as benchKeys,byStation,lookup} from "./garage/jobs";
+import {byStation,lookup} from "./garage/jobs";
 import {titles,type Station} from "./garage/model";
 import { Service } from "./garage/service";
+import {useView} from "../state";
 import { Builder } from "./equipment/Builder";
 import { Packing } from "./equipment/Packing";
 import {extraKey} from "./equipment/Equipment";
 import {families,baseType,forSelection,recall,remember,recipe,signature,free,storedPlan,reframe,type Plan,type Family} from "./equipment/plans";
 import { activateGarageBike } from "../v4/integration/garage";
 import { readTuning } from "../rideTuning";
-import { type Slots,configure,tuneSetup } from "./experiments";
+import { type Slots,configure } from "./experiments";
 import { TestBike,type Config,views,type Lens } from "./runtime";
 import { defaultFit,RiderPanel } from "./rider";
 import { stockDesign } from "./suspension/kinematics";
@@ -26,8 +27,8 @@ import { Practice } from "./practice";
 import { repairs,faults,type Fault } from "./orders";
 import { clamp,routes } from "./physics";
 import {stand} from "./garage/stand";
-import { L2SubsystemRegistry } from "../engine/subsystems";
-import { loadGarage } from "../utils/garageStorage";
+import {cancelReplay} from "../ui/guidePlayer/guideStepEngine";
+
 import { inventory } from "./workshop/mount";
 import { Scenic } from "./scenery/Instruments";
 import "./lab.css";
@@ -40,8 +41,9 @@ const tabs=[
   ["试骑",Route],["悬架",ChevronsDownUp],["骑手",UserRound],["对比",ChartNoAxesCombined]
 ] as const;
 type Tab=typeof tabs[number][0];
-type Props={resume:(scene:string)=>void;attachment:React.RefObject<string|undefined>;slots:Slots;structure:(bench?:string)=>void;active:boolean};
-type Editor={choose:(next:Plan,stay:boolean,scene?:Tab)=>void;editing:Tab;undo:Plan[];rememberEntry:()=>void};
+const Safety=lazy(()=>import("../ui/safety").then(m=>({default:m.SafetyHubPanel})));
+type Props={slots:Slots;restored:boolean};
+type Editor={choose:(next:Plan,stay:boolean,scene?:Tab)=>void;editing:Tab;undo:Plan[];activate:(slots:Slots)=>boolean};
 const variant=(plan:Plan)=>plan.family===baseType(plan.slots)?"":plan.family+"/";
 function make(plan:Plan):Config{
   const {slots}=plan,stock=recipe(plan),tune=readTuning(slots);
@@ -97,7 +99,7 @@ function useBike(canvas:React.RefObject<HTMLCanvasElement|null>,config:Config,sh
   },[config,shop,enabled]);
   return bike;
 }
-function Session({slots,active,resume:backTo,structure,choose,editing,undo,attachment,rememberEntry}:Props&Editor){
+function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   const [base]=useState(()=>make(forSelection(slots)));
   const [tab,to]=useState<Tab>(editing);
   const plan=base.plan!;
@@ -107,49 +109,47 @@ function Session({slots,active,resume:backTo,structure,choose,editing,undo,attac
   const [handoff,linkTo]=useState<{from:"诊断"|"装车";key?:Fault;part?:string;checkpoint?:BenchVisit}>();
   const [written,stored]=useState(true);
   const recent=useRef<{group?:string;t:number}>({t:0});
-  useEffect(()=>{if(active)stored(remember(base.plan!))},[active,base]);
+  useEffect(()=>{stored(remember(base.plan!))},[base]);
   const shop=tab==="装车",compare=tab==="对比";
   const [p,practice]=useState<Practice>();
   const [focus,target]=useState<string>();
   const [saved,notify]=useState("");
-  const [help,show]=useState(false);
+  const [aid,help]=useState(false);
+  const alert=useRef<HTMLDialogElement>(null);
+  const [query,requestSearch]=useState(0);
+  const [notice,dismiss]=useState(!restored);
+  const desk=useView(s=>s.bench);
+  useLayoutEffect(()=>{
+    if(!aid)return;
+    b?.pause();
+    alert.current?.showModal();
+  },[aid]);
+  useEffect(()=>{
+    if(!aid)return;
+    const stop=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();help(false)}e.stopPropagation()};
+    window.addEventListener("keydown",stop,true);
+    return ()=>window.removeEventListener("keydown",stop,true);
+  },[aid]);
   const resume=useRef<(()=>void)|undefined>(undefined);
   const canvas=useRef<HTMLCanvasElement>(null),assembly=useRef<HTMLCanvasElement>(null);
-  const enabled=useRef(active);if(active)enabled.current=true;
-  const b=useBike(canvas,base,false,enabled.current);
+  const b=useBike(canvas,base,false,true);
   const packing=p?.order.goal==="stow"||p?.order.goal==="balance";
   const w=useBike(assembly,p&&b?.config.plan?b.config:p?.initial??base,true,shop);
   const current=shop?w:b;
   const ready=!!current?.body&&!current.error;
   const testing=new URLSearchParams(location.search).has("test");
   useLayoutEffect(()=>{
-    if(!testing||!active)return;
+    if(!testing)return;
     Object.assign(window,{lab:current,practice:p,service});
     return ()=>{Reflect.deleteProperty(window,"lab");Reflect.deleteProperty(window,"practice");Reflect.deleteProperty(window,"service")};
-  },[current,testing,active,p]);
+  },[current,testing,p]);
   useEffect(()=>{if(saved){const t=setTimeout(()=>notify(""),4000);return ()=>clearTimeout(t)}},[saved]);
-  useLayoutEffect(()=>{if(p&&active)p.update()});
-  useLayoutEffect(()=>{
-    if(!b?.body)return;
-    if(!active){b.pause();return}
-    if(!p&&!service.previewing){
-      const tune=readTuning(slots);
-      if(JSON.stringify(tune)!==JSON.stringify(base.tune)){
-        const sameFork=JSON.stringify(tune.air_suspension_fork)===JSON.stringify(base.tune.air_suspension_fork);
-        const fork={...base.s.frontDamper};
-        tuneSetup(base.s,tune);
-        if(sameFork)base.s.frontDamper=fork;
-        else if(!tune.air_suspension_fork)base.s.frontDamper={...fork,locked:false,rebound:44};
-        base.tune=tune;b.configure();
-        if(service.work?.live)service.start(b,plan,service.work.job,true);
-        notify("已载入调校结果，原路段可复跑");
-      }
-    }
-    b.draw();
-  },[active,b?.body,p]);
+  useLayoutEffect(()=>{if(p&&!aid)p.update()});
   const move=(t:Tab,part?:string)=>{
     if(!b?.body)return;
-    if(tab===t)return;
+    if(tab===t){if(t==="车库")service.goHome?.();return}
+    b.scope?.dispose();
+    cancelReplay();
     service.offStand?.();
     if(shop)returnTo(undefined);
     if(handoff){
@@ -200,23 +200,10 @@ function Session({slots,active,resume:backTo,structure,choose,editing,undo,attac
       if(w&&accept)notify(w.job.name+(w.job.transfer?" · 已更新零件箱":" · 已复查"));
     }
   }:undefined;
-  const tune=(id:string)=>{
-    const key=(Object.keys(benchKeys) as Station[]).find(k=>benchKeys[k]===id);
-    if(!key||!b||!L2SubsystemRegistry.some(d=>d.id===id&&d.availableWhen(slots))){explore(id);return}
-    service.start(b,plan,byStation(key)[0],true);
-    if(!garage)move("车库");else b.publish();
-  };
   const leave=()=>{
     if(!b||!p)return;
     resume.current?.();resume.current=undefined;
     p.cancel();p.restore();practice(undefined);to("试骑");
-  };
-  const explore=(id?:string)=>{
-    if(handoff){service.close();linkTo(undefined)}
-    if(p)leave();
-    else if(!garage)move("车库");
-    service.restore();
-    b?.pause();rememberEntry();structure(id);
   };
   const partAction=(t:Tab|"调校",id:string)=>{
     if(!b)return;
@@ -253,14 +240,6 @@ function Session({slots,active,resume:backTo,structure,choose,editing,undo,attac
     base.fit={...base.fit,...wantsGrip?{pose:"seated" as const}:{}};
     b.equipment?.sync(next);b.reset();
   }
-  useLayoutEffect(()=>{
-    if(active&&b?.body&&attachment.current){
-      const id=attachment.current;attachment.current=undefined;
-      if(id.startsWith("tune:"))tune(id.slice(5));
-      else if(id.startsWith("tab:"))move(id.slice(4) as Tab);
-      else move("配车",id);
-    }
-  },[active,b?.body,attachment]);
   function grip(gripping:boolean){
     if(!b||!b.config.plan?.kit.parts.extension||p&&p.order.goal!=="aerobar")return;
     const next={...b.config.plan,kit:{...b.config.plan.kit,gripping}};
@@ -285,31 +264,46 @@ function Session({slots,active,resume:backTo,structure,choose,editing,undo,attac
   const done=()=>move(p?"诊断":"试骑");
   const linked=p?.linked;
   const journey=b&&p?{b,p,move,leave,hands:repair}:undefined;
-  return <div className="lab" data-mounted={active}>
+  const search=()=>{
+    if(!b?.body||p||service.work||service.call||desk||aid)return;
+    if(!garage)move("车库");
+    requestSearch(n=>n+1);
+  };
+  useEffect(()=>{
+    const key=(e:KeyboardEvent)=>{
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&!e.repeat){
+        if(!p&&!service.call&&!service.work&&!desk&&!aid){e.preventDefault();search()}
+      }
+    };
+    window.addEventListener("keydown",key);return ()=>window.removeEventListener("keydown",key);
+  });
+  return <div className="lab">
     <div className="v5-bar">
-      <div className="v5-logo"><Bike/>BikeHelper <span>5.7.1</span></div>
-      <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={(active?tab:"车库")===t}
-        disabled={active&&!b?.body} onClick={()=>active?move(t):backTo(t)}><Icon/>{t}</button>)}</div>
+      <div className="v5-logo"><Bike/>BikeHelper <span>5.8</span></div>
+      <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={tab===t}
+        disabled={!b?.body} onClick={()=>move(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">
-        {active&&<select aria-label="选择车型" value={plan.family} onChange={e=>{
+        <select aria-label="选择车型" value={plan.family} onChange={e=>{
           const family=e.target.value as Family;
           const next=family===free?storedPlan(free)??reframe(plan,baseType(plan.slots)):recall(family);
           undo.length=0;choose(next,fitting||family===free,tab);
         }}>
           <option value={free}>{free}</option>
           {families.map(t=><option key={t}>{t}</option>)}
-        </select>}
-        <button onClick={()=>active?explore():backTo("车库")} title="整车分解、零件说明和精细调校"><Settings2/>{active?p?"退出到车库":"结构与调校":"收起结构"}</button>
-        <button className="v5-help" aria-label="操作帮助" onClick={()=>show(!help)}><CircleHelp/></button>
+        </select>
+        {p?<button onClick={leave} aria-label="结束练习并恢复原车"><X/><span>结束练习</span></button>:
+         !garage&&service.work?<button onClick={()=>move("车库")} aria-label="回到当前工位"><Wrench/><span>回工位</span></button>:
+         !desk&&!service.work&&!service.call?<button aria-label="搜索零件与故障" title="搜索零件与故障 (Ctrl+K)" className="gb-search" disabled={!b?.body} onClick={search}><Search/><span>查找</span></button>:null}
+        <button className="gb-aid-open" aria-label="急救" title="安全急救" onClick={()=>help(true)}><HeartPulse/><span>急救</span></button>
       </div>
     </div>
-    <div className={"v5-grid"+(garage?" v5-garage":"")} aria-hidden={!active}>
+    <div className={"v5-grid"+(garage?" v5-garage":"")}>
       <div className="v5-left">
         <div className={"v5-stage"+(shop?" shopstage":garage?" gearstage garage-stage":fitting?" gearstage":"")}>
           <canvas ref={canvas} aria-label="试验场整车" aria-hidden={shop} style={{visibility:shop?"hidden":"inherit"}}/>
           {shop&&<canvas ref={assembly} aria-label="三维装车工坊"/>}
           {!ready&&<div className="v5-load" role="status">{current?.error||"正在装配整车…"}</div>}
-          {ready&&active&&b&&garage&&<Garage b={b} plan={plan} service={service} move={move} detail={explore} back={back} source={handoff?.from}/>}
+          {ready&&b&&garage&&<Garage b={b} plan={plan} service={service} move={move} query={query} activate={activate} aid={()=>help(true)} back={back} source={handoff?.from}/>}
           {ready&&b&&!shop&&!fitting&&!garage&&<>
             <Readout b={b} blind={!!p}/>
             <Cameras b={b}/>
@@ -317,7 +311,7 @@ function Session({slots,active,resume:backTo,structure,choose,editing,undo,attac
             {!compare&&b.selectedPart&&<PartActions b={b} show={partAction} inOrder={!!p} occupied={!!(service.work||service.call)}/>}
           </>}
         </div>
-        {active&&ready&&b&&!shop&&!compare&&!fitting&&!garage&&<Dock b={b} service={dockService()}/>}
+        {ready&&b&&!shop&&!compare&&!fitting&&!garage&&<Dock b={b} service={dockService()}/>}
       </div>
       {!garage&&<aside className="v5-panel" key={tab} aria-label={tab+"设置"}>
         {tab==="试骑"&&!p&&!service.work&&service.call&&<div className="v5-return"><button className="v5-cta" onClick={()=>move("车库")}><Wrench/>{service.call.personal?"返回上架检查":"返回接车现场"}</button>
@@ -345,26 +339,20 @@ function Session({slots,active,resume:backTo,structure,choose,editing,undo,attac
             <small role="status">{saved||"骑手、悬架与路况"}</small></div>}
           <Readings b={b}/>
         </>)}
-        {active&&location.protocol!=="file:"&&<OfflineStatusBadge/>}
+        {location.protocol!=="file:"&&<OfflineStatusBadge/>}
       </aside>}
     </div>
-    {help&&<div className="v5-shade" onClick={()=>show(false)}><div role="dialog" aria-label="操作帮助" onClick={e=>e.stopPropagation()}>
-      <h2>从车库开始</h2>
-      <p>在整车上点选零件，或从底部挑一项维修。工具从下方拿取，在零件上做旋转、抽拉和复查。需要精确数值时，打开结构与调校。</p>
-      <p>拆卡式飞轮和夹器对中可开启双手操作。按住链鞭或刹把，另一根手指转扳手。电脑上按住空格键配合鼠标。双指缩放，按住 Shift 拖动可平移零件。</p>
-      <p>「本车上架」检查当前配置。压前叉、压后胆和捏刹把可以向下拖动，摇飞轮和推拉车头可以左右拖动。轻点看示范，按住曲柄或后轮连续试转。可从检查点拿工具，保存后回到原处复查。</p>
-      <p>「押后接车」只给出骑手描述。点选整车上的检查点，结合现象选维修项目。修完回整车做同样的检查，再决定交回领队还是停用送修。</p>
-      <p>「调校本车」会取用当前车辆。点「保存并试骑」带走调整结果。直接切到「试骑」可先骑原车，返回维修现场继续未完成的操作。故障练习使用独立样件。</p>
-      <p>选择路段和光线，按「开始试骑」。时间轴旁点「停车检修」可暂停并直接上架。保存前后的观察可以在「检查记录」对照。按住前刹或后刹制动，点 − 和 + 换挡。空格暂停，拖时间轴回看。</p>
-      <p>点右下角进入沉浸骑行，可以隐藏仪表。拖动画面旋转，滚轮或双指缩放，点零件可直接到对应调校台或工坊。</p>
-      <p>进入「配车」，可以在当前车上直接加装，也可复制到「自由组车」换车架。点「选件」挑配件，拖到车上的挂点。点装好的包可调位置、颜色和载重。</p>
-      <p>打开「诊断」复现报修，判断原因。有「拿工具进车库」的题目可以直接动手，复装后点「带回报修单验收」。其余题按提示调整，点「返回诊断」复跑。结束练习恢复原车与回放。</p>
-      <p>在「装车」里选择工具、说明原因、操作零件。关掉操作提示可以自测。所有数值和操作只用于仿真教学。</p>
-      <button className="v5-cta" onClick={()=>show(false)}>开始探索</button>
-    </div></div>}
+    {notice&&<button className="gb-notice" onClick={()=>dismiss(false)}>存档中的配件不兼容，已使用默认装配。<X/></button>}
+    {aid&&<dialog ref={alert} className="gb-safety" aria-label="安全急救" onClose={()=>help(false)}
+      onClick={e=>{if(e.target===e.currentTarget)help(false)}}>
+      <div><header><HeartPulse/>安全急救<button aria-label="关闭急救" onClick={()=>help(false)}><X/></button></header>
+        <section aria-label="安全急救"><Suspense fallback={<p>正在加载急救资料…</p>}><Safety/></Suspense></section>
+      </div>
+    </dialog>}
   </div>;
 }
-export default function Lab({slots,structure,active,attachment,resume}:Props){
+
+export default function Lab({slots,restored}:Props){
   const editing=useRef<Tab>("车库"),undo=useRef<Plan[]>([]);
   const [index,bump]=useState(0);
   const choose=(next:Plan,stay:boolean,scene:Tab="车库")=>{
@@ -374,21 +362,12 @@ export default function Lab({slots,structure,active,attachment,resume}:Props){
     remember(next);
     bump(i=>i+1);
   };
-  const key=useRef(""),last=useRef<string|null>(null);
-  // Only compare snapshots across a visit to the detailed model. Editing
-  // a bag inside this session must not invalidate its own replay key.
-  const before=useRef("");
-  const epoch=useRef(0);
-  if(active){
-    const id=loadGarage().activeBikeId;
-    if(last.current!==id){last.current=id;undo.current.length=0}
-    if(before.current){
-      if(before.current!==JSON.stringify(forSelection(slots))){epoch.current++;undo.current.length=0}
-      before.current="";
-    }
-    key.current=JSON.stringify([id,slots,index,epoch.current]);
-  }else editing.current="车库";
-  return <Session key={key.current} resume={resume} attachment={attachment} active={active} slots={slots} structure={structure} choose={choose}
-    editing={editing.current} undo={undo.current}
-    rememberEntry={()=>{before.current=JSON.stringify(forSelection(slots))}}/>;
+  // A named build may have the same groupset and different fitted bags.
+  const activate=(saved:Slots)=>{
+    if(!activateGarageBike(saved))return false;
+    editing.current="车库";undo.current.length=0;bump(i=>i+1);
+    return true;
+  };
+  return <Session key={index} slots={slots} restored={restored||index>0} choose={choose}
+    editing={editing.current} undo={undo.current} activate={activate}/>;
 }

@@ -10,7 +10,7 @@ import {
   L2SubsystemRegistry,
   type L2SubsystemDefinition,
 } from "../../engine/subsystems";
-import { changeSlot, home, locate, openBench, patch, useView } from "../../state";
+import { home, locate, openBench, patch, useView } from "../../state";
 
 type GuideConfiguration = Pick<RepairGuideFlow, "guideId" | "slotRequirements">;
 
@@ -80,10 +80,9 @@ export function cancelReplay() {
  */
 export function applyStep(guide: RepairGuideFlow, step: RepairStep): void {
   cancelReplay();
-  for (const [slotId, variantId] of Object.entries(guideRequirements(guide)))
-    if (useView.getState().slotSelection[slotId] !== variantId)
-      changeSlot(slotId, variantId);
   const selection = useView.getState().slotSelection;
+  // Consulting a procedure can never reconfigure the installed bicycle.
+  if(Object.entries(guideRequirements(guide)).some(([slot,id])=>selection[slot]!==id))return;
   if (stepFallback(guide.guideId, step.stepIndex, selection)) {
     // Do not reuse the preceding selection or apply a camera for an absent part.
     patch({ bench: "", selected: "", detail: "", highlight: [], workTarget: false,

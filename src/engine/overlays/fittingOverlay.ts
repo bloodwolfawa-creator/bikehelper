@@ -86,7 +86,8 @@ class Segments {
   }
 }
 
-export function buildFittingOverlay(params: FittingOverlayParams): FittingOverlayHandle {
+export type CurrentFit = {saddle:number;crank:number;offset:number};
+export function buildFittingOverlay(params: FittingOverlayParams, fit?:CurrentFit): FittingOverlayHandle {
   const solid = new Segments();
   const dashed = new Segments();
   const labels: OverlayLabel[] = [];
@@ -95,6 +96,8 @@ export function buildFittingOverlay(params: FittingOverlayParams): FittingOverla
   group.name = "fittingOverlay";
 
   const bb = v3(BB);
+  const top=fit?bb.clone().addScaledVector(SEAT_AXIS,mm(fit.saddle)).add(new T.Vector3(mm(fit.offset),0,0)):SADDLE_TOP;
+  const arm=fit?mm(fit.crank):CRANK_ARM;
   const side = new T.Vector3(0, 0, 1);
 
   if (params.showSaddle) {
@@ -103,13 +106,13 @@ export function buildFittingOverlay(params: FittingOverlayParams): FittingOverla
     // Tick across the seat tube, used at both ends of a dimension line.
     const tick = SEAT_AXIS.clone().cross(side).normalize().multiplyScalar(0.05);
     const end = (lengthUnits: number) => base.clone().addScaledVector(SEAT_AXIS, lengthUnits);
-    const marker = end(SADDLE_TOP.clone().sub(bb).dot(SEAT_AXIS));
+    const marker = end(fit?mm(fit.saddle):top.clone().sub(bb).dot(SEAT_AXIS));
     solid.add(base.clone().sub(tick), base.clone().add(tick));
     solid.add(marker.clone().sub(tick), marker.clone().add(tick));
     solid.add(base, marker);
     labels.push({
       position: base.clone().lerp(marker, 0.5).toArray() as Vec3,
-      textZh: `模型当前座高 ≈ ${MODEL_SADDLE_HEIGHT_MM} mm（示意）`,
+      textZh: `本车座高 ${fit?.saddle??MODEL_SADDLE_HEIGHT_MM} mm`,
       tone: "muted",
     });
     if (params.inseamMm !== null) {
@@ -118,7 +121,7 @@ export function buildFittingOverlay(params: FittingOverlayParams): FittingOverla
       dashed.add(marker, recommended);
       labels.push({
         position: recommended.toArray() as Vec3,
-        textZh: `座高 ${params.coefficient}×内腿长 ≈ ${Math.round(params.inseamMm * params.coefficient)} mm`,
+        textZh: `参考 ≈ ${Math.round(params.inseamMm * params.coefficient)} mm`,
         tone: "accent",
       });
     }
@@ -126,19 +129,19 @@ export function buildFittingOverlay(params: FittingOverlayParams): FittingOverla
 
   if (params.showHeel) {
     // Crank at six o'clock: the heel method's reference position.
-    const pedal = new T.Vector3(bb.x, bb.y - CRANK_ARM, PEDAL_Z);
+    const pedal = new T.Vector3(bb.x, bb.y - arm, PEDAL_Z);
     solid.ring(pedal, 0.045);
-    dashed.add(SADDLE_TOP.clone().setZ(PEDAL_Z), pedal);
+    dashed.add(top.clone().setZ(PEDAL_Z), pedal);
     labels.push({
       position: pedal.clone().add(new T.Vector3(0, -0.12, 0)).toArray() as Vec3,
-      textZh: "脚跟踩踏参考 · 曲柄 6 点位（起点参考，非合格线）",
+      textZh: "脚跟参考 · 6 点",
       tone: "target",
     });
   }
 
   if (params.showKops) {
     // Crank at three o'clock: the plumb line the knee is compared against.
-    const pedal = new T.Vector3(bb.x + CRANK_ARM, bb.y, PEDAL_Z);
+    const pedal = new T.Vector3(bb.x + arm, bb.y, PEDAL_Z);
     solid.ring(pedal, 0.045);
     dashed.add(
       new T.Vector3(pedal.x, pedal.y - 0.25, PEDAL_Z),
@@ -146,7 +149,7 @@ export function buildFittingOverlay(params: FittingOverlayParams): FittingOverla
     );
     labels.push({
       position: new T.Vector3(pedal.x, pedal.y + 0.8, PEDAL_Z).toArray() as Vec3,
-      textZh: "KOPS 垂线 · 曲柄 3 点位（仅作前后位置起点）",
+      textZh: "KOPS 垂线 · 3 点",
       tone: "target",
     });
   }
@@ -175,7 +178,7 @@ export function buildFittingOverlay(params: FittingOverlayParams): FittingOverla
     }
     labels.push({
       position: at(37.5).addScaledVector(axis, 0.06).toArray() as Vec3,
-      textZh: "刹把 30°–45° 候选起始观察带（非普适最优）",
+      textZh: "刹把参考区",
       tone: "accent",
     });
   }

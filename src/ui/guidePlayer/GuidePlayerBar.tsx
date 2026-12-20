@@ -133,13 +133,13 @@ export function GuidePlayerBar({ guide }: { guide: RepairGuideFlow }) {
           onClick={() => openBench(bench.id, step.l2ParamsPreset)}
         >
           <ScanLine />
-          进入{bench.title} L2 调校台
+          查看{bench.title.replace(/调校台$/, "")}演示
         </button>
       )}
       {bench && benchId === bench.id && (
         <p className="gp-live">
           <ScanLine />
-          已打开「{bench.title}」调校台，当前读数以模拟结果为准
+          {bench.title.replace(/调校台$/, "")}演示 · 不改动本车
         </p>
       )}
 
@@ -153,7 +153,7 @@ export function GuidePlayerBar({ guide }: { guide: RepairGuideFlow }) {
             >
               <span className="gp-steps__index">{s.stepIndex}</span>
               {s.titleZh}
-              {s.enterL2SubsystemId && <span className="bh-level">L2</span>}
+              {s.enterL2SubsystemId && <span className="bh-level">试动</span>}
             </button>
           </li>
         ))}

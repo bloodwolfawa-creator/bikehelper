@@ -174,9 +174,10 @@ try{
     await start();const ridden=await state();
     await click("诊断");await wait(()=>window.practice&&lab.additional.size===0);
     await click("结束练习，恢复原车");assert.deepEqual(await state(),ridden);
-    await click("结构与调校");await wait(()=>window.i1?.additional.size===11);
-    await tapExtra("i1","gear.right");await button("拆装右侧驮包").waitFor();
-    await click("去试骑");assert.deepEqual(await state(),ridden);
+    await click("车库");await wait(()=>window.lab?.scope&&lab.additional.size===11);await settle();
+    if(await p.evaluate(()=>lab.otherSide)){await click("翻到另一侧");await settle()}
+    await tapExtra("lab","gear.right");await button("拆装右侧驮包").waitFor();
+    await click("试骑");assert.deepEqual(await state(),ridden);
     await click("配车");await click("看载重");
     for(const [w,h] of [[390,844],[320,650],[844,390],[1024,768],[1366,820]])await inspectSize(w,h);
     await p.reload();await ready();const saved=await state();
@@ -248,7 +249,7 @@ try{
     console.log("aero reach, accessory dependencies, single speed, expanded tyres, bumpy replay and loaded brake passed");
   }
   assert.deepEqual(errors,[]);
-  console.log("5.7.1 standalone build passed",flag||"full fleet");
+  console.log("5.8 standalone build passed",flag||"full fleet");
 }catch(e){
   console.log((await p.locator("body").innerText()).slice(0,525),errors.slice(0,2));
   await shot("fleet-failed");throw e;

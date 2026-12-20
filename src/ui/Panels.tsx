@@ -76,7 +76,7 @@ function VerifiedRefs({ refs }: { refs?: LooseClaim[] }) {
   );
 }
 
-function KnowledgeCard({ info }: { info: PartKnowledgeEntry }) {
+export function KnowledgeCard({ info }: { info: PartKnowledgeEntry }) {
   return (
     <>
       {" "}
@@ -316,40 +316,37 @@ export function RepairPanel({
   const selection = useView((s) => s.slotSelection);
   const requestedId = useView((s) => s.guide);
   const [query, setQuery] = useState(""),
-    [category, setCategory] = useState<SystemId | "">(""),
-    [active, setActive] = useState(requestedId);
+    [category, setCategory] = useState<SystemId | "">("");
   const categories = (id: string) =>
     symptoms
       .filter((s) => s.possibleCauses.some((c) => c.recommendedGuideId === id))
       .map((s) => s.category);
-  const requested = guides.find((g) => g.guideId === active);
+  const requested = guides.find((g) => g.guideId === requestedId);
   const matches = (g: GuideConfiguration) =>
     Object.entries(requirements(g)).every(
       ([slot, id]) => selection[slot] === id,
     );
-  const guide =
-    requested && !matches(requested)
-      ? (guides.find(
-          (g) =>
-            legacyGuideRequirements[requested.guideId] &&
-            legacyGuideRequirements[g.guideId] &&
-            matches(g),
-        ) ?? requested)
-      : requested;
+  const guide = requested;
   // The step cursor and every 3D move belong to the player, so opening a guide
   // only has to point the panel at it.
   function open(g: RepairGuideFlow) {
-    setActive(g.guideId);
     patch({ guide: g.guideId });
   }
-  // A topic or another panel can request a guide by id; open it at step one.
-  useEffect(() => {
-    const g = guides.find((x) => x.guideId === requestedId);
-    if (g && g.guideId !== active) open(g);
-  }, [requestedId]);
-  if(guide?.guideId==="repair.rear_derailleur_indexing" && selection["slot.drivetrain_rear"]!=="cassette_11s_11_51t_rd"){
-    return <><p role="status">当前配置不适用这份 11 速后拨指南，已保留原配置。</p>
-      <button onClick={()=>{setActive("");patch({guide:""})}}>全部指南</button></>;
+  if (guide && (!matches(guide) || (guide.guideId === "repair.rear_derailleur_indexing" &&
+      selection["slot.drivetrain_rear"] !== "cassette_11s_11_51t_rd"))) {
+    const alternative = legacyGuideRequirements[guide.guideId] && guides.find(
+      g => g !== guide && legacyGuideRequirements[g.guideId] && matches(g),
+    );
+    const required = Object.entries(requirements(guide))
+      .map(([slot,id]) => variantNameZh(slot,{[slot]:id})).join("、") || "11 速后拨";
+    return <>
+      <h2>{guide.titleZh}</h2>
+      <p role="status">这份指南需要{required}。本车未装配对应零件，已保留原配置。</p>
+      {alternative && <button className="primary" onClick={() => open(alternative)}>
+        查看本车指南 · {alternative.titleZh}
+      </button>}
+      <button onClick={() => patch({guide:""})}>全部指南</button>
+    </>;
   }
   if (guide) {
     return (
@@ -357,8 +354,7 @@ export function RepairPanel({
         <button
           className="back"
           onClick={() => {
-            setActive("");
-            patch({ guide: "" });
+            patch({ guide: "",bench:"",guideStep:0,highlight:[],cameraId:"",explosion:0,cameraPreset:undefined });
           }}
         >
           <ArrowLeft />
@@ -426,7 +422,7 @@ export function RepairPanel({
           )
           .sort((a, b) => Number(matches(b)) - Number(matches(a)))
           .map((g) => (
-            <button key={g.guideId} onClick={() => open(g)}>
+            <button key={g.guideId} data-guide={g.guideId} onClick={() => open(g)}>
               {g.titleZh}
               <ChevronRight />
             </button>

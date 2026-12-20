@@ -4,10 +4,11 @@ import {psi,reboundValue} from "./suspension";
 import {tyreBar} from "./checks";
 import {mechanical} from "../../data/assembly";
 import {L2SubsystemRegistry} from "../../engine/subsystems";
-import {saveBench,readTuning,neutral,type RideTune} from "../../rideTuning";
+import {saveBench,readTuning,matchesBike,neutral,type RideTune} from "../../rideTuning";
 import {saveSuspension,savePressure,saveSaddle} from "../profile";
 import {baseType,quick,sealed,type Plan} from "../equipment/plans";
 import {tuneSetup} from "../experiments";
+import type {L2Params} from "../../engine/subsystems";
 import {Intake,optionsFor,type Call} from "./calls";
 import {bench,jobs,lookup} from "./jobs";
 import {create,limit,note,type Job,type Snapshot,type Work,type Station} from "./model";
@@ -179,6 +180,9 @@ export class Service{
     };
   }
   focus?:string;
+  goHome?:()=>void;
+  lastSearch=0;
+  startExploded=new URLSearchParams(location.search).has("structure");
   last?:string;
   results=new Set(record());
   temporary=false;
@@ -256,6 +260,38 @@ export class Service{
     b.config=structuredClone(b.config);
     apply(w,b.config);
     b.lens="侧面";b.configure();
+  }
+  // The precision tool is an editor for the same mounted component. It
+  // never commits a guide preset, incompatible brake or open repair.
+  precision(b:TestBike,plan:Plan,id:string,fields:L2Params,teeth?:number){
+    const w=this.work;
+    if(w&&(!w.live||id!==bench[w.job.station]||interlock(w)))return false;
+    if(!matchesBike(id,fields,plan.slots)||
+       !L2SubsystemRegistry.some(d=>d.id===id&&d.availableWhen(plan.slots)))return false;
+    b.scope?.restoreDrive();
+    const fork={...b.s.frontDamper};
+    const before=b.config.tune.air_suspension_fork;
+    this.volatile=!saveBench(id,plan.slots,fields);
+    const next=readTuning(plan.slots)[id];
+    if(!next)return false;
+    b.config.tune[id]=next;
+    if(teeth&&b.gear?.options.includes(teeth))b.s.cog=teeth;
+    tuneSetup(b.s,b.config.tune);
+    if(id!=="air_suspension_fork")b.s.frontDamper=fork;
+    else{
+      const variant=plan.family===baseType(plan.slots)?"":plan.family+"/";
+      if(w){b.s.frontDamper.psi=psi(w);fork.rebound=reboundValue(w)}
+      if((before?._slow??0)===next._slow)b.s.frontDamper.rebound=fork.rebound;
+      this.volatile=!saveSuspension(plan.slots,b.config,variant,false)||this.volatile;
+    }
+    b.configure();
+    b.scope?.rebase();
+    if(w){
+      this.open(b,plan,w.job,true);
+      this.work!.applied=JSON.stringify(this.work!.v);
+      note(this.work!,this.volatile?"已应用，本次窗口有效。":"已在本车应用精调，可继续复查。");
+    }
+    return true;
   }
   commit(b:TestBike,plan:Plan){
     const w=this.work;

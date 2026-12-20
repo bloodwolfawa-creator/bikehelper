@@ -219,6 +219,7 @@ export class RiderRig {
   }
 
   update(world:Map<string,M>,body:Body,f:RiderFit,visible:Set<string>,checkReach=false){
+    this.frame.visible=true;
     if(body!==this.body)this.mount(body);
     const road=isRoad(body.selection);
     const {phase,handles}=this.applyFit(world,body,f,visible,road);
@@ -267,6 +268,13 @@ export class RiderRig {
     return metrics;
   }
   hide(){this.figure.visible=false}
+  // The fit rig substitutes the seat tube and pedals as well as the rider.
+  // Disassembly uses the authored pieces with their own extraction tracks.
+  // Use the live fitted pedal including the crank length and any left-arm play.
+  pedalPoint(out:V,left:boolean){
+    return out.copy(this.pedals[left?1:0].plate.position).applyMatrix4(this.frame.matrix);
+  }
+  hideFit(){this.frame.visible=false}
   dispose(){
     this.frame.removeFromParent();
     this.frame.traverse(object=>{

@@ -27,7 +27,7 @@ const TOGGLES = [
  * point, never a universal optimum; the 3D overlay draws them on the 1:1
  * frame coordinates.
  */
-export function BikeFittingRuler() {
+export function BikeFittingRuler({fit}:{fit?:import("../../engine/overlays/fittingOverlay").CurrentFit}) {
   const showOverlay = useView((s) => s.fittingOverlay);
   const params = useTools((s) => s.fitting);
   const setFitting = useTools((s) => s.setFitting);
@@ -53,6 +53,7 @@ export function BikeFittingRuler() {
     setFitting({ inseamMm: overlayInseam, coefficient });
   }, [overlayInseam, coefficient, setFitting]);
 
+  useEffect(()=>()=>patch({fittingOverlay:false}),[]);
   const invalid = outcome.status === "invalid";
 
   return (
@@ -155,8 +156,7 @@ export function BikeFittingRuler() {
         <div className="bh-tools__note">
           <strong className="bh-tools__note-title">模型当前几何（示意）</strong>
           <p>
-            3D 模型座高约 {MODEL_SADDLE_HEIGHT_MM} mm、曲柄约 {MODEL_CRANK_LENGTH_MM} mm；
-            标注画在 1:1 前三角坐标上，仅用于对照，不是合格线。
+            当前座高 {fit?.saddle??MODEL_SADDLE_HEIGHT_MM} mm，曲柄 {fit?.crank??MODEL_CRANK_LENGTH_MM} mm。标注用于对照。
           </p>
           <ul className="bh-tools__list">
             {outcome.notesZh.map((note) => (

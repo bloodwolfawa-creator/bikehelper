@@ -142,8 +142,8 @@ try{
  assert(await p.evaluate(()=>!window.lab.f.front&&!window.lab.f.rear));
  await shot("08-road");
  const previous=await read();
- await click("结构与调校");
- await button("分解整车").waitFor();await click("试骑");
+ await click("车库");await click("分解整车");
+ await button("合拢整车").waitFor();await click("试骑");
  await wait(()=>window.lab?.s.road&&window.lab?.history.length);
  assert.deepEqual(await read(),previous);
  for(const [width,height] of [[390,844],[320,700],[844,390]]){
