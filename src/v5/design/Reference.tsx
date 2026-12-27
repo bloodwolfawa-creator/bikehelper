@@ -4,6 +4,31 @@ import type {Plate} from "../sandbox/breakdown";
 
 // Links are optional. Geometry and labels have no network dependencies.
 const images={
+  breakerTool:["CT-3.3 · 截链器","https://www.parktool.com/en-us/product/chain-tool-ct-3-3"],
+  pistonTools:["PP-1.2 · 活塞推片","https://www.parktool.com/en-us/product/hydraulic-brake-piston-press-pp-1-2"],
+  bleedTool:["BKM-1.2 · 排气工具","https://www.parktool.com/en-us/product/hydraulic-brake-bleed-kit-mineral-bkm-1-2"],
+  cassetteTool:["SR-12.2 · 链鞭","https://www.parktool.com/en-us/product/sprocket-remover-chain-whip-sr-12-2"],
+  torqueTools:["TW-5.2 · 扭力扳手","https://www.parktool.com/en-us/product/ratcheting-click-type-torque-wrench-tw-5-2"],
+  wearChain:["Park Tool · 链条磨耗尺与传动级别","https://www.parktool.com/en-us/product/chain-checker-cc-4-2"],
+  wearPads:["SHIMANO · 液压碟刹摩擦面","https://si.shimano.com/en/pdfs/um/8VR0A/UM-8VR0A-010-ENG.pdf#page=4"],
+  wearTire:["Schwalbe · 外胎磨损与气压","https://www.schwalbe.com/en/technology-faq/tire-wear/"],
+  wearHub:["DT Swiss · 花鼓轴承与预载","https://www.dtswiss.com/en/wheels/wheels-technology/bearing-technology"],
+  toolsPatch:["Park Tool · 内胎漏点与补片","https://www.parktool.com/en-us/blog/repair-help/inner-tube-repair"],
+  bikeThread:["Park Tool · 螺纹与扭矩","https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts"],
+  tubelessref:["Schwalbe · 小孔密封","https://www.schwalbe.com/en/technology-faq/puncture-protection/"],
+  spokeHandle:["TM-1 · 张力计","https://www.parktool.com/en-int/product/spoke-tension-meter-tm-1"],
+  hangerSetup:["DAG-3 · 对边与气嘴基准","https://www.parktool.com/assets/doc/product/DAG-3_instructions.pdf#page=2"],
+  wiperDrag:["RockShox · 滑动摩擦与润滑","https://www.sram.com/en/rockshox/rockshox-technology/friction-story"],
+  oilCup:["SHIMANO · 排气块与油杯","https://si.shimano.com/en/pdfs/dm/RADBR10/DM-RADBR10-07-ENG.pdf#page=63"],
+  hangerTool:["DAG-3 · 尾钩校正仪","https://www.parktool.com/en-us/product/derailleur-hanger-alignment-gauge-dag-3"],
+  wearDirty:["SHIMANO · 清洁与传动","https://bike.shimano.com/en-NA/stories/article/a-clean-chain.html"],
+  brakesReset:["SHIMANO · 来令片与活塞回位","https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-30-ENG.pdf#page=110"],
+  threadFix:["Böllhoff · 金属螺纹衬套","https://www.boellhoff.com/us-en/products/special-fasteners/repair-solutions/"],
+  wearCog:["Park Tool · 链条与齿面磨损","https://www.parktool.com/en-us/blog/repair-help/when-to-replace-a-chain-on-a-bicycle"],
+  wearHeat:["SHIMANO · 碟片与散热","https://bike.shimano.com/stories/article/shimano-road-and-gravel-hydraulic-disc-brakes.html"],
+  chainOil:["SHIMANO · 刹车片与碟片沾油","https://si.shimano.com/en/pdfs/si/8JZ0A/SI-8JZ0A-004-ENG.pdf#page=1"],
+  stayPin:["Transition · 左右枢轴实物","https://www.transitionbikes.com/SupportFiles/Scout_Sentinel_SBG_Pivot_Bearing_Serivce2.pdf#page=4"],
+  linkPins:["BOLD · 两侧短轴与后胆安装图","https://asset-misc.scott-sports.com/Bol/Bold_Linkin_Manual_A4_2022_EN.pdf#page=23"],
   rocker:["Trek · 摇臂与枢轴","https://media.trekbikes.com/image/upload/v1696528373/TK_PowerFly_FS_ServiceManual_MY23_Rev1_EN-US_2023-10-03.pdf#page=4"],
   rockerImg:["Cascade · 摇臂与轴承实物","https://cascadecomponents.bike/products/stumpjumper-alloy-link"],
   spider:["FC-M5100-1 · 四孔盘片","https://si.shimano.com/it/pdfs/ev/FC-M5100-1-4668/EV-FC-M5100-1-4668.pdf#page=1"],
@@ -53,23 +78,31 @@ const images={
 export const plates={
   frame:["head","seat","bb"],wheel:["rim","tyre","frontHub","spokeNut","pawl","hub"],
   drive:["cass","rear","shifter","cluster","cassette","frontSide","single","crank","pedals","chain"],
-  cockpit:["leverAngle","lever105","brakeimg","brake2","shifter","cap","head"],link:["forkLook","forkLeg","fox","airOff","shock"],rack:["rack"],
+  cockpit:["leverAngle","lever105","brakeimg","brake2","shifter","cap","head"],link:["forkLook","forkLeg","fox","airOff","shock","stayPin","linkPins"],rack:["rack"],
   hub:["pawl","hub","rim"],brake:["brakeimg","brake","brake2"],bearing:["bearing","head","bicycleimg"],
   chain:["chain","rear","cluster","cassette"],shock:["fox","shock"],
 } satisfies Record<Cut|Zone,(keyof typeof images)[]>;
-const brake=["sixRotor","brakeParts","brakeimg","brake","cableLook","mechBrake"] as const;
+const brake=["sixRotor","brakeParts","brakeimg","brake","oilCup","cableLook","mechBrake"] as const;
 const subsystems={
   body:["seat","head","hangerQ","hangerT"],head:["head","cap","bearing"],bar:["leverAngle","lever105","shifter","brake2","cap"],
-  fork:["forkLook","forkLeg","fox","airOff"],shock:["shock","rocker","rockerImg","bearing"],
+  fork:["forkLook","forkLeg","fox","airOff"],shock:["stayPin","linkPins","shock","rocker","rockerImg","bearing"],
   front:["frontHub","tyre","spokeNut","rim","hub"],rear:["rim","tyre","spokeNut","frontHub","hub"],
   frontBrake:brake,rearBrake:brake,driver:["cluster","cassette","pawl","hub"],
   shift:["cass","rear","single","hangerT","hangerQ"],frontShift:["frontSide","lever105"],
   chain:["chain","cluster"],cranks:["spider","arm","crank","bb","bicycleimg","threaded","pedals","footThread"],
   cables:["brakeParts","brake2","mechBrake","frontSide","rear","shifter"],load:["rack"],
 } satisfies Record<Plate,readonly (keyof typeof images)[]>;
+const upkeep=["breakerTool","pistonTools","bleedTool","cassetteTool","torqueTools","wearChain","wearCog","wearDirty","wearPads","brakesReset","chainOil","wearHeat","wearTire","wearHub","toolsPatch","tubelessref","bikeThread","threadFix","spokeHandle","hangerTool","hangerSetup","wiperDrag","oilCup"] as const;
+export function ServiceSources(){
+  return <details className="ds-reference">
+    <summary>量具与维修资料</summary>
+    <small>按具体型号核对实车规格。里程、热量、损伤和消耗速度为仿真值。</small>
+    {upkeep.map(k=><a key={k} href={images[k][1]} target="_blank" rel="noopener noreferrer">{images[k][0]} ↗</a>)}
+  </details>;
+}
 export function Reference({section,assembly,mechanical}:{section:Cut|Zone;assembly?:Plate;mechanical?:boolean}){
   const links=assembly?subsystems[assembly]:plates[section];
-  const visible=links.filter(key=>mechanical===undefined||!(mechanical?["brake","brakeimg","brake2","brakeParts"]:["mechBrake","cableLook"]).includes(key));
+  const visible=links.filter(key=>mechanical===undefined||!(mechanical?["brake","brakeimg","brake2","brakeParts","oilCup"]:["mechBrake","cableLook"]).includes(key));
   return <details className="ds-reference" open={assembly?true:undefined}>
     <summary>对照原厂图</summary>
     <small>联网查看外形与装配关系。图中型号仅供对照，仿真车采用通用结构。</small>

@@ -77,7 +77,16 @@ console.log("thread handedness, unmatched screw lengths, safety plate, captive p
   no(install("shiftCable"));no(spin("clamp",2,4));
   for(const side of ["front","rear"]){
     no(install(side+"Union"));no(apply(side+"Union","wrench",10,8));
-    assert(effects(w,s).losses[side]>.6);no(apply(side+"Caliper","bleed",4));
+    assert(effects(w,s).losses[side]>.6);
+    const c=side+"Caliper",l=side+"Lever";
+    refuses(apply(c,"bleed",4));no(spin(side+"Axle",-12,6));no(lift(side+"Wheel"));
+    no(spin(side+"PadPin",-9,3));no(lift(side+"Pads"));
+    refuses(apply(c,"bleed",4));no(apply(c,"block"));refuses(install(side+"Pads"));
+    refuses(apply(c,"bleed",4));no(apply(l,"bleed",1));
+    no(apply(c,"bleed",4));no(apply(c,"block"));no(install(side+"Pads"));
+    no(install(side+"PadPin"));no(spin(side+"PadPin",9,3));
+    no(install(side+"Wheel"));no(install(side+"Axle"));no(spin(side+"Axle",10,6));
+    assert(effects(w,s).stop.some(v=>v.includes("油杯")));no(apply(l,"bleed",-1));
     close(effects(w,s).losses[side],0);
   }
   assert(!hollow());assert.deepEqual(s.tray,{});
@@ -97,9 +106,12 @@ console.log("thread handedness, unmatched screw lengths, safety plate, captive p
   no(install("frontPadPin"));no(spin("frontPadPin",8,3));no(install("frontCaliper"));
   no(spin("rearAxle",-10,6));no(lift("rearWheel"));
   for(const k of ["shockEye","shockFoot","rockerPivot","rockerEye","swingEye"])no(spin(k,-10,6));
-  no(lift("shock"));no(lift("link"));no(lift("rocker"));
-  for(const id of ["shock","rocker","link"])no(install(id));
-  for(const k of ["shockEye","shockFoot","rockerPivot","rockerEye","swingEye"]){no(install(k));no(spin(k,10,6))}
+  no(lift("shock"));no(lift("link"));refuses(lift("rocker"));refuses(lift("leftLink"));
+  refuses(install("swingEye"));assert(effects(w,s).stop.some(x=>x.includes("悬架")));
+  no(spin("leftRockerEye",-10,6));refuses(lift("leftLink"));
+  no(spin("leftSwingEye",-10,6));no(lift("leftLink"));no(lift("rocker"));
+  for(const id of ["shock","rocker","link","leftLink"])no(install(id));
+  for(const k of ["shockEye","shockFoot","rockerPivot","rockerEye","swingEye","leftRockerEye","leftSwingEye"]){no(install(k));no(spin(k,10,6))}
   assert(!effects(w,s).stop.some(x=>x.includes("悬架")));
 }
 {

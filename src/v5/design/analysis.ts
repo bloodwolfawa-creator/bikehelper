@@ -1,3 +1,4 @@
+import type {RoadWear} from "../sandbox/age";
 import {advance,clamp,initial,step,support,type Frame,type Link,type Setup} from "../physics";
 import {along,cogZ,datums,gearR,length,linkage,matched,pitch,rad,tensioner,type Design,type XY,type Zone} from "./geometry";
 
@@ -36,6 +37,12 @@ export function review(d:Design){
   if(full){
     if(travel.some(p=>!p.closed))flag("link","行程中连杆无法闭合",g.axis,true);
     else if(travel.some(p=>p.ratio<=0||p.shock<60))flag("link","后胆支点出现反向行程或触底",g.foot,true);
+    if(travel.some(p=>[g.pivot,g.axis,g.foot,p.eye].some(q=>length(p.x,q)<g.r+14)))
+      flag("link","贯通转轴进入后轮扫掠范围",g.axis,true);
+    if(travel.some(p=>distance(g.foot,g.bb,g.down)<(d.bars==="drop"?38:42)||
+        distance(p.eye,g.bb,g.tube)<35||distance(along(p.eye,g.foot,.45),g.bb,g.tube)<42||
+        distance(g.foot,g.bb,g.tube)<35))
+      flag("link","后胆安装空间与车架管壁重叠",g.foot,true);
     if(k.sample(120).compression>67)flag("link","全压缩时后胆行程超过 67 mm",g.foot);
   }
   if(d.rack!=="none"){
@@ -76,7 +83,7 @@ export function settings(d:Design,base:Setup,cog:number){
   const s:Setup={...base,road,wheelbase:fulcrum,tyreRadius:g.r/1000,width:d.width,rim:d.depth,
     bar:d.bar,mass,comX,comY,bikeX,bikeY,bikeZ,front:0,rear:0,shift:0,
     soft:d.suspension==="full",rigid:d.suspension==="rigid",coil:base.coil&&d.suspension==="front",
-    frontDamper:{...base.frontDamper},rearDamper:{...base.rearDamper},
+    wear:base.wear&&{...base.wear},frontDamper:{...base.frontDamper},rearDamper:{...base.rearDamper},
     gravelTyre:road&&d.width>=37,ring,cog,bagDrag:load.wind,bagSide:load.side,forkSweep:Math.cos(g.head)/1000,
     area:clamp(base.area+(d.stack-605)*.00025-(d.reach+d.stem-520)*.00023,.2,.74)};
   return s;
@@ -89,7 +96,7 @@ export function motionRatio(k:Spring,s:Setup,d:Design):Link{
   return (mm:number)=>{
     const q=clamp(mm,0,120),a=samples[Math.floor(q)],b=samples[Math.ceil(q)],t=q%1;
     const stay=a.stay+(b.stay-a.stay)*t;
-    return {leverage:clamp(a.leverage+(b.leverage-a.leverage)*t,.85,8),
+    return {leverage:clamp(a.leverage+(b.leverage-a.leverage)*t,.85,8),compression:a.compression+(b.compression-a.compression)*t,
       antiSquat:clamp(100*(d.pivotY+gearR(s.cog)-gearR(s.ring))/Math.max(55,k.home.stay*.17),0,200),
       kickbackDeg:(stay-k.home.stay)*360/(s.ring*pitch)};
   };
@@ -125,7 +132,7 @@ export class Trial{
   axes=false;
   private g;
   private slip:number;
-  constructor(public drawing:Design,base:Setup){
+  constructor(public drawing:Design,base:Setup,public upkeep?:RoadWear){
     this.g=datums(drawing);
     this.gear=this.request=nearest(drawing,base.cog);
     this.s=settings(drawing,base,drawing.cogs[this.gear]);
@@ -135,10 +142,12 @@ export class Trial{
     this.f=initial(this.s);this.reset();
   }
   reset(){
+    const keep=this.upkeep?[this.position,this.request,this.f.turns,this.travel,this.f.frontAngle,this.f.rearAngle] as const:undefined;
     this.rolling=false;this.travel=this.residual=this.shift=this.s.shift=this.s.front=this.s.rear=0;
     this.gear=this.request;this.s.cog=this.drawing.cogs[this.gear];
     this.f=advance(initial(this.s),this.s,this.link,0);
-    this.syncDrive();
+    if(keep)this.seat(...keep);
+    else this.syncDrive();
   }
   private syncDrive(){
     const d=this.drawing;
@@ -177,6 +186,7 @@ export class Trial{
   get position(){return this.gear+Math.sign(this.request-this.gear)*this.shift}
   tick(dt:number){
     const {s,f}=this;
+    if(this.upkeep?.halted){this.rolling=false;return}
     this.residual+=dt;
     while(this.residual>=step){
       if(this.request!==this.gear&&s.power>0&&!s.disconnected&&s.route!=="stop"){
@@ -195,10 +205,14 @@ export class Trial{
       const cogs=this.drawing.cogs,pos=this.position;
       s.cog=cogs[Math.floor(pos)]+(cogs[Math.ceil(pos)]-cogs[Math.floor(pos)])*(pos%1);
       s.shift=this.shift||this.inner!==this.innerTarget?1:0;
-      const old=f.turns;
+      const old=f.turns,x=f.x,energy=f.energy;
       advance(f,s,this.link);
       if(!s.disconnected)this.travel+=(f.turns-old)*s.ring/this.drawing.ring;
       this.residual-=step;
+      if(this.upkeep){
+        this.upkeep.run(s,f,step,f.x-x,f.energy-energy,pos,this.inner);
+        if(this.upkeep.halted){this.residual=0;this.rolling=false;break}
+      }
     }
     if(s.route==="stop"&&f.stoppedFor>.7&&f.t>1)this.rolling=false;
   }

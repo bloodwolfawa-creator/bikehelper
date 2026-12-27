@@ -9,8 +9,9 @@ const retained:Record<string,string[]>={
   cap:seat("capBolt"),face:faceBolts,bar:seat("face"),spacers:seat("stem"),headset:seat("spacers"),
   splitRing:seat("headset"),upperRace:seat("splitRing"),lowerRace:seat("fork"),
   stem:seat("cap"),fork:seat("cap","stem","spacers","headset","splitRing"),
-  lowers:seat("leftFoot","rightFoot"),swing:seat("mainPivot","swingEye"),link:seat("swingEye","rockerEye"),
-  rocker:seat("rockerEye","shockEye","rockerPivot"),shock:seat("shockEye","shockFoot"),
+  lowers:seat("leftFoot","rightFoot"),swing:seat("mainPivot","swingEye","leftSwingEye"),
+  link:seat("swingEye","rockerEye"),leftLink:seat("leftSwingEye","leftRockerEye"),
+  rocker:seat("rockerEye","leftRockerEye","shockEye","rockerPivot"),shock:seat("shockEye","shockFoot"),
   leftArm:seat("preload"),crank:seat("leftArm"),bb:seat("crank","rightCup"),
   leftCup:seat("crank"),rightCup:seat("crank"),
   chainring:ringBolts,innerRing:ringBolts,fd:seat("fdMount","fdCable"),
@@ -113,6 +114,10 @@ export function twistingLimit(w:World,s:State,id:string,turns:number){
   if(id==="preload"&&armBolts.some(k=>lockedOn(w,s,k))&&turns>0)return "夹紧螺栓锁住了左曲柄，预紧盖不能再改变轴向间隙。";
 }
 export function mountingLimit(w:World,s:State,id:string){
+  if(/^(mainPivot|rockerPivot|shockEye|shockFoot|(?:leftS|s)wingEye|(?:leftR|r)ockerEye)$/.test(id)){
+    const detached=["swing","link","leftLink","rocker","shock"].find(k=>retained[k].includes(id)&&parked(s,k));
+    if(detached)return w.parts.get(detached)!.name+"还没有对准轴孔。";
+  }
   if(/Cup$/.test(id)&&attached(w,s,"crank"))return "轴组遮住了中轴孔。";
   if(id==="cassette"&&!parked(s,"lockring"))return "锁环封住了塔基。";
   if(id==="lockring"&&(parked(s,"driver")||parked(s,"cassette")||!s.stack.length))return "没有可压住的片组或塔基。";

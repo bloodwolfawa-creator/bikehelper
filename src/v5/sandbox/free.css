@@ -32,7 +32,7 @@
 .fw-top{position:absolute;top:14px;left:14px;right:22px;gap:12px}
 .fw-name{background:#f2faf8d9;padding:5px 8px;border-radius:10px;display:flex;flex-direction:column;gap:4px;margin-right:10px;min-width:0;pointer-events:none}
 .fw-name b{font-size:19px;letter-spacing:.4px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fw-name small{font-size:12px;color:#476770}
+.fw-name small{font-size:12px;color:#476770;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fw-row,.fw-rail,.fw-play,.fw-pick{
   border:1px solid #f9ffff;background:var(--panel);padding:4px;border-radius:14px;box-shadow:var(--shadow);
 }
@@ -125,6 +125,7 @@
   .lab .fw-ui>.fw-toast{top:102px;max-width:94%;width:max-content}
   .fw-name b{font-size:15px}
   .fw-name small{font-size:10px}
+  .fw-name small span{display:none}
   .fw-row{gap:0;padding:2px}
   .fw-history{margin-left:auto}
   .fw-lens{margin-left:0}

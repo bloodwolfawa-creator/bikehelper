@@ -69,10 +69,14 @@ export function datums(d:Design){
   const crown=ray(top,-head,d.bars==="drop"?131:102);
   const stem=ray(top,-head,-48),bar=ray(stem,d.rise*rad,d.stem);
   const pivot=plus(bb,[d.pivotX,d.pivotY]),axis=ray(bb,seat,242);
-  const foot=along(bb,crown,d.mount/Math.max(40,crown[0]-bb[0]));
+  // Dimension the tab along the down tube. Its bore is above the
+  // tube wall, never on the centre line of the tube itself.
+  const down=ray(crown,-head,-23),incline=Math.atan2(down[1]-bb[1],down[0]-bb[0]);
+  const mountSeat=along(bb,down,d.mount/Math.max(40,down[0]-bb[0]));
+  const foot=ray(mountSeat,incline+Math.PI/2,d.bars==="drop"?44:48);
   const deck:XY=[d.rackX,r*2+d.rackY];
   const trail=(r*Math.cos(head)-d.offset)/Math.sin(head);
-  return {bb,head,seat,front,rear,top,tube,saddle,crown,stem,bar,pivot,axis,foot,deck,r,trail};
+  return {bb,head,seat,front,rear,top,tube,saddle,crown,stem,bar,pivot,axis,foot,down,mountSeat,incline,deck,r,trail};
 }
 export type Datums=ReturnType<typeof datums>;
 export function forkLength(d:Design,g=datums(d)){
@@ -81,12 +85,37 @@ export function forkLength(d:Design,g=datums(d)){
   return {hand,shoulder,shaft,slider:Math.max(30,shaft-150)};
 }
 
+// Separate outboard pivots leave the entire swept rim and spoke disc free.
+export function linkSpacing(d:Design){
+  const joint=Math.max(44,d.width*.5+10),tip=Math.max(37,d.width*.5+9);
+  return {joint,tip,shoulder:12,bolt:22};
+}
+// Lay out stays on the outside of the spoke and tyre envelopes; sweep the
+// dropout outboard first so the chain passes between the stays intact.
+export function stays(d:Design,g:Datums,xt:XY){
+  const soft=d.suspension==="full";
+  const hinge=soft?g.pivot:g.bb;
+  const trim=(a:XY,b:XY,mm:number)=>along(a,b,Math.min(.44,mm/Math.max(1,length(a,b))));
+  const relief=plus(along(g.rear,hinge,.49),[0,soft?-34:-18]);
+  const bend=plus(along(g.rear,hinge,.785),[0,soft?-17:-10]);
+  const span=d.width*.5+15;
+  const seatAt=(t:number,z:number)=>[...along(g.rear,xt,t),z] as [number,number,number];
+  const lower:[number,number,number][]=[
+    [...trim(g.rear,relief,12),76],[...relief,Math.max(51,span)],[...bend,span],[...trim(hinge,bend,soft?12:24),soft?23:27]];
+  const upper:[number,number,number][]=soft?[
+    [...trim(g.rear,xt,10),83],seatAt(.27,87),seatAt(.64,72),[...trim(xt,g.rear,9),linkSpacing(d).joint]]:[
+    [...trim(g.rear,xt,10),83],seatAt(.18,87),seatAt(.48,64),seatAt(.78,span),[...trim(xt,g.rear,9),16]];
+  const arch=(t:number,h:number,z:number)=>[...plus(along(xt,hinge,t),[0,h]),z] as [number,number,number];
+  const strut:[number,number,number][]=[
+    [...trim(xt,hinge,10),linkSpacing(d).joint],arch(.33,36,span),arch(.54,41,span),arch(.73,31,25),[...trim(hinge,xt,11),23]];
+  return {lower,upper,strut};
+}
 // Single-pivot swingarm driving a two-arm bell crank via a dog bone.
 // The link length is cut at rest, then closed by intersecting circles.
 export function linkage(d:Design,g=datums(d)){
   const {rear,pivot,axis,foot,bb}=g;
   const arm=length(pivot,rear);
-  const ear=plus(along(pivot,rear,.55),[0,45]);
+  const ear=plus(along(pivot,rear,.55),[0,112]);
   const coeff=minus(ear,pivot);
   const base=Math.asin(clamp((rear[1]-pivot[1])/Math.max(1,arm),-1,1));
   const link=length(ear,ray(axis,174*rad,d.rocker));

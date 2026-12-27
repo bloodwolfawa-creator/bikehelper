@@ -1,10 +1,10 @@
 import type {TestBike} from "../runtime";
-import {along,datums,forkLength,length,linkage,plus,rad,ray,type Datums,type Design,type XY} from "./geometry";
+import {along,datums,forkLength,length,linkage,linkSpacing,stays,plus,rad,ray,type Datums,type Design,type XY} from "./geometry";
 import {offset,emptyKit} from "../equipment/catalog";
 import {baggageLoads,unitColor} from "../sandbox/equipment";
 import {accessories} from "../sandbox/luggage";
 import {aim,screw,bearingUnit} from "../sandbox/fasteners";
-import {ringsFor,pivots} from "../sandbox/kit";
+import {ringsFor} from "../sandbox/kit";
 import {trigger} from "../garage/shiftingParts";
 import {wheel,transmission} from "./hardware";
 import {wall,black,bright,carbon,dark,gold,grey,gun,ink,Drawing,polar,rubber,silver,tau,xyz,type Node,type XYZ} from "./art";
@@ -91,6 +91,7 @@ function cockpit(m:Drawing,d:Design,g:Datums){
       m.box(lever,black,[14,-8,0],[42,37,28],7);
       const blade=m.group(lever,22,-12,0);blades.push(blade);
       m.path(blade,gun,5,[0,0,0],[25,-14,side*23],[21,-25,side*81]);
+      m.ball(blade,gun,[21,-25,side*81],5.24,12);
       m.disk(lever,grey,[22,-10,0],4.8,29,16);
       screw(m,lever,key+"LeverBolt",[0,0,-side*14],5,20,[0,0,-side]);
       screw(m,grip,(side>0?"right":"left")+"GripBolt",[-16,8,side*(inner+8)],4,10,[0,-1,0]);
@@ -129,7 +130,7 @@ function chassis(m:Drawing,d:Design,g:Datums){
   const frame=m.group(m.root,0,0,0,"frame");
   const light=d.bars==="drop",finish=d.paint;
   const joint=ray(tube,seat,-32),size=light?23:27;
-  const t=ray(top,-head,21),u=ray(crown,-head,-23);
+  const t=ray(top,-head,21),u=g.down;
   const inset=(a:XY,b:XY,n:number)=>along(a,b,n/Math.max(1,length(a,b)));
   const seatBase=inset(bb,tube,25);
   m.rod(frame,finish,xyz(inset(joint,t,15)),xyz(inset(t,joint,21)),light?16:19,24);
@@ -257,25 +258,24 @@ function fork(m:Drawing,d:Design,g:Datums,front:ReturnType<typeof wheel>){
 function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear:ReturnType<typeof wheel>){
   const soft=d.suspension==="full",swing=m.group(m.root,0,0,0,"swing");
   const {axis,pivot,bb,tube,foot}=g;
-  const hinge=soft?pivot:bb,xt=soft?k.home.joint:along(bb,tube,.86);
+  const {joint,tip:tipZ,shoulder,bolt}=linkSpacing(d);
+  const xt=soft?k.home.joint:along(bb,tube,.86);
   const trim=(a:XY,b:XY,mm:number)=>along(a,b,Math.min(.44,mm/Math.max(1,length(a,b))));
+  const tubes=stays(d,g,xt);
   for(const side of [-1,1]){
     const z=side*76;
+    const flip=([x,y,t]:XYZ):XYZ=>[x,y,t*side];
     // A dropped yoke leaves the upper chain run and the chainring clear.
     // It stays outside the tyre until the chainstay clears the casing.
-    const relief=plus(along(g.rear,hinge,.49),[0,soft?-34:-18]);
-    const bend=plus(along(g.rear,hinge,.785),[0,soft?-17:-10]);
-    const span=d.width*.5+15;
-    m.path(swing,d.paint,12,xyz(trim(g.rear,relief,12),z),xyz(relief,side*Math.max(51,span)),
-      xyz(bend,side*span),xyz(trim(hinge,bend,soft?12:24),side*(soft?23:27)));
-    m.rod(swing,soft?carbon:d.paint,xyz(trim(g.rear,xt,12),z),xyz(trim(xt,g.rear,soft?10:9),side*(soft?44:16)),soft?12:10);
+    m.path(swing,d.paint,12,...tubes.lower.map(flip));
+    m.path(swing,soft?carbon:d.paint,soft?11:10,...tubes.upper.map(flip));
     if(soft){
-      m.rod(swing,carbon,xyz(trim(xt,hinge,10),side*44),xyz(trim(hinge,xt,11),side*23),11);
-      m.washer(swing,gun,xyz(xt,side*44),14,4.16,11,28);
+      m.path(swing,carbon,10,...tubes.strut.map(flip));
+      m.washer(swing,gun,xyz(xt,side*joint),14,4.16,11,28);
     }
     m.dropout(swing,d.paint,xyz(g.rear,z),18,rear.quick?5.3:6.5,11,rear.quick);
   }
-  m.rod(swing,gun,xyz(along(g.rear,xt,.18),-70),xyz(plus(g.rear,rear.calXY),-59),8);
+  m.rod(swing,gun,xyz(along(g.rear,xt,.18),-84),xyz(plus(g.rear,rear.calXY),-59),8);
   if(soft){
     m.washer(swing,carbon,xyz(pivot),19,6.12,65,30);
     for(const s of [-1,1])m.washer(swing,gun,xyz(pivot,s*32),14,6.12,4,24);
@@ -285,12 +285,17 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
     m.washer(braces,d.paint,xyz(axis),16,4.15,47,28);
     for(const s of [-1,1]){
       m.washer(braces,d.paint,xyz(foot,s*22.5),14,4.16,11,24);
-      m.rod(braces,d.paint,xyz(trim(foot,bb,10),s*22.5),xyz(trim(foot,bb,36),s*19),8);
+      const tab=m.group(braces,...foot,s*22.5);
+      tab.rotation.z=g.incline;
+      const height=length(foot,g.mountSeat)-10;
+      m.shape(tab,d.paint,[0,0,0],[[-13,-4],[-32,-height],[-13,-height-2],[26,-height],[12,-4]],
+        9,1.4,[],[[[-6,-16],[6,-16],[13,5-height],[-14,5-height]]]);
+      m.rod(braces,d.paint,xyz(g.mountSeat,s*16),xyz(trim(g.mountSeat,foot,16),s*22),7);
     }
   }
   m.batch(swing);
   if(!soft)return (_mm:number)=>g.rear;
-  const dog=m.group(m.root,0,0,0,"link"),rock=m.group(m.root,0,0,0,"rocker");
+  const rock=m.group(m.root,0,0,0,"rocker");
   const shock=m.group(m.root,0,0,0,"shock");
   const valve=m.group(shock,0,0,0,"shockValve");
   m.rod(valve,gun,[0,0,10],[0,0,35],6);m.disk(valve,silver,[0,0,36],5,8,9);
@@ -307,13 +312,17 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
       part.rotation.set(0,-Math.atan2(t-z,Math.hypot(dx,dy)),Math.atan2(dy,dx),"ZYX");
     };
   }
-  const pins=[axis,k.home.joint,k.home.tip,k.home.eye,foot];
-  const depth=[76,124,103,60,60];
-  const ends=pins.map((xy,i)=>{
-    const pin=m.group(i===1?dog:i===4?shock:rock,...xy,0);
-    screw(m,pin,pivots[i],[0,0,depth[i]/2],8,depth[i],[0,0,1],"hex",1.25);return pin;
-  });
+  // Through axles at the frame and damper only. A transverse tube at
+  // either dogbone eye would intersect the spinning wheel.
+  const eyePin=m.group(rock);
+  screw(m,rock,"rockerPivot",xyz(axis,36),8,76,[0,0,1],"hex",1.25);
+  screw(m,eyePin,"shockEye",[0,0,29],8,60,[0,0,1],"hex",1.25);
+  screw(m,shock,"shockFoot",xyz(foot,29),8,60,[0,0,1],"hex",1.25);
   const arms=[-1,1].map(side=>{
+    const dog=m.group(m.root,0,0,0,side>0?"link":"leftLink");
+    const lower=m.group(dog),upperPin=m.group(dog);
+    screw(m,lower,side>0?"swingEye":"leftSwingEye",[0,0,side*(joint+shoulder+5)],8,bolt,[0,0,side],"hex",1.25);
+    screw(m,upperPin,side>0?"rockerEye":"leftRockerEye",[0,0,side*(tipZ+shoulder+5)],8,bolt,[0,0,side],"hex",1.25);
     const rod=web(dog,k.link,gun),upper=web(rock,length(axis,k.home.tip),carbon),bell=web(rock,length(axis,k.home.eye),carbon);
     function lug(host:Node,z:number){
       const mount=m.group(host,0,0,z*side);
@@ -321,15 +330,14 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
       bearingUnit(m,mount,10,4.13,10.5);
       return (xy:XY)=>mount.position.set(...xy,side*z);
     }
-    const outer=lug(dog,56),inner=lug(dog,44),tip=lug(rock,32),ax=lug(rock,30),eye=lug(rock,23);
+    const outer=lug(dog,joint+shoulder),inner=lug(dog,tipZ+shoulder),tip=lug(rock,tipZ),ax=lug(rock,30),eye=lug(rock,23);
     return (p:ReturnType<typeof k.pose>)=>{
-      rod(p.joint,p.tip,side*56,side*44);
-      upper(p.tip,axis,side*32,side*30);bell(axis,p.eye,side*30,side*23);
+      lower.position.set(...p.joint,0);upperPin.position.set(...p.tip,0);
+      rod(p.joint,p.tip,side*(joint+shoulder),side*(tipZ+shoulder));
+      upper(p.tip,axis,side*tipZ,side*30);bell(axis,p.eye,side*30,side*23);
       outer(p.joint);inner(p.tip);tip(p.tip);ax(axis);eye(p.eye);
     };
   });
-  const bridge=m.group(dog);m.washer(bridge,gun,[0,0,0],11,4.18,80,28);
-  const cross=m.group(rock);m.washer(cross,carbon,[0,0,0],11.5,4.18,55,28);
   const eyes=[0,1].map(()=>{
     const ring=m.group(shock);
     m.washer(ring,carbon,[0,0,0],15.2,7.82,24,28);
@@ -344,11 +352,10 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
     const a=swing.rotation.z;
     swing.position.set(pivot[0]*(1-Math.cos(a))+pivot[1]*Math.sin(a),pivot[1]*(1-Math.cos(a))-pivot[0]*Math.sin(a),0);
     for(const move of arms)move(p);
-    [axis,p.joint,p.tip,p.eye,foot].forEach((v,i)=>ends[i].position.set(...v,0));
+    eyePin.position.set(...p.eye,0);
     const t=(distance:number)=>along(p.eye,foot,Math.min(.91,distance/Math.max(1,p.shock)));
     const len=k.home.shock*.49;
     valve.position.set(...t(len*.48),0);
-    bridge.position.set(...p.joint,0);cross.position.set(...p.tip,0);
     eyes[0].position.set(...p.eye,0);eyes[1].position.set(...foot,0);
     rod(t(len*.55),trim(foot,p.eye,11));can(t(11),t(len));sleeve(t(len*.24),t(len*.38));seal(t(len*.92),t(len));
     return p.x;
@@ -372,7 +379,8 @@ function baggage(m:Drawing,d:Design,g:Datums,kit=emptyKit()){
     }else{
       const soft=d.suspension==="full";
       const body=along(g.rear,soft?linkage(d,g).home.joint:along(g.bb,g.tube,.86),t);
-      m.rod(p,gun,xyz(body,side*(76-t*(soft?21:60))),xyz(body,z),7);
+      const tab=soft?(t<.27?81+t*22:t<.64?87-40.5*(t-.27):72-(72-linkSpacing(d).joint)*(t-.64)/.36):76-t*60;
+      m.rod(p,gun,xyz(body,side*tab),xyz(body,z+side*3),7);
       m.rod(p,dark,xyz(body,z),[x-L*.72,y,z],6);
       m.rod(p,dark,xyz(body,z),[x+L*.72,y,z],6);
       screw(m,p,(side<0?"left":"right")+"RackBolt",xyz(body,z+side*5),5,16,[0,0,side]);
@@ -449,7 +457,8 @@ export class Bicycle extends Drawing{
     const back=this.rearFrame(rear);
     const nose:XY=[this.d.wheelbase-front*Math.cos(head),r+front*Math.sin(head)];
     this.frontWheel.place(nose,frontAngle);this.rearWheel.place(back,rearAngle);
-    this.fork(nose);this.drive.place(back,turns,gear,drive?.error,drive?.offset,drive?.tilt,drive?.open,drive?.absent,drive?.travel,drive?.inner,drive?.aim,drive?.trim,drive?.derailed,drive?.missingMech);this.updateAttachments();
+    this.rearWheel.caliper.rotation.z=this.items.get("swing")!.rotation.z;
+    this.fork(nose);this.drive.place(back,turns,gear,drive?.error,drive?.offset,drive?.tilt,drive?.open,drive?.absent,drive?.travel,drive?.inner,drive?.aim,drive?.trim,drive?.derailed,drive?.missingMech,this.rearWheel.caliper.rotation.z);this.updateAttachments();
     return {back,nose};
   }
 }

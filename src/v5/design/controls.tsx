@@ -185,7 +185,10 @@ export function RoadPanel({s}:Panel){
     {range("踩踏功率","power","W",0,650,5)}
     {v.route==="hill"||v.route==="down"?range("坡度","grade","%",0,20):v.route==="bumps"||v.route==="gravel"?range("起伏","bump","mm",0,88):null}
     {s.bench?<small>胎压 · 前 {v.frontPressure.toFixed(2)} / 后 {v.pressure.toFixed(2)} bar</small>:range("胎压","pressure","bar",.6,8,.1)}
-    {s.bench?.notices.notes.map(n=><small key={n} className="fw-warning">{n}</small>)}
+    {trial.upkeep?.halted&&<div role="status" className="fw-warning">{trial.upkeep.halted}</div>}
+    {s.bench&&<Stats list={[["前碟",s.bench.s.life.front.temperature.toFixed(0),"°C"],["后碟",s.bench.s.life.rear.temperature.toFixed(0),"°C"],
+      ["累计",s.bench.s.life.km.toFixed(2),"km"]]}/>}
+    {s.bench?.text&&s.bench.notices.notes.map(n=><small key={n} className="fw-warning">{n}</small>)}
     {range("迎风","wind","km/h",-30,55)}
     {range("起步速度","start","km/h",0,55)}
     <div className="ds-options"><button aria-pressed={trial.axes} onClick={()=>{trial.axes=!trial.axes;s.change()}}>受力</button>

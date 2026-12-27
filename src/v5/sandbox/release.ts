@@ -131,9 +131,9 @@ export function release(w:World,p:Piece,normal:T.Vector3){
     case "shock":{
       if(id==="shock")along(-156);
       else if(id==="swing")offset(-64,-47,33);
-      else if(id==="rocker")along(115);
-      else if(id==="link")along(-68);
-      else if(pivots.includes(id)||id==="mainPivot"){along(210);step=0}
+      else if(id==="rocker")along(80);
+      else if(id==="link"||id==="leftLink")along(id==="link"?149:-98);
+      else if(pivots.includes(id)||id==="mainPivot"){along(237,n);step=0}
       break;
     }
     case "load":{

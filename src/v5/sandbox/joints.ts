@@ -12,13 +12,14 @@ export type Joint={
 export function joints(parts:Inventory,d:Design,build:Build){
   const map=new Map<string,Joint>();
   const reach:Record<string,number>={postBolt:29,saddleBolt:40,capBolt:25,clamp:12,triggerBolt:13,leftTriggerBolt:13,fdAnchor:11,
-    leftGripBolt:10,rightGripBolt:10,leftRackBolt:14,rightRackBolt:14,hangerBolt:12,fdMount:18};
+    leftGripBolt:10,rightGripBolt:10,leftRackBolt:14,rightRackBolt:14,hangerBolt:12,fdMount:18,
+    mountBolt:22,mainPivot:69,rockerPivot:76,swingEye:22,rockerEye:22,leftSwingEye:22,leftRockerEye:22,shockEye:60,shockFoot:60};
   const bolt=(id:string,name:string,host:string,size:number,target:number,diameter=6,pitch=1,threads=8,
     drive:Tool="hex",hand:1|-1=1)=>{
     const p=parts.get(host)!;
-    const length=reach[id]??(/stemPinch/.test(id)?24:/faceBolt|Caliper|LeverBolt/.test(id)?20:/DiscBolt/.test(id)?9:
+    const length=reach[id]??(/stemPinch/.test(id)?24:/faceBolt|Caliper|LeverBolt/.test(id)?(id.endsWith("LeverBolt")&&d.bars==="drop"?22:20):/DiscBolt/.test(id)?9:
       /armPinch/.test(id)?31:/ringBolt/.test(id)?parts.has("innerRing")?12:9:/upperBolt|lowerBolt|Foot/.test(id)?18:
-      /PadPin/.test(id)?40:Math.round(pitch*threads));
+      /PadPin/.test(id)?40:/Union/.test(id)?build.mechanical?12:9:Math.round(pitch*threads));
     map.set(id,{id,host,length,drive,size,diameter,pitch,threads,target,hand,yieldAt:target*1.56,stiffness:target/.17});
     if(!parts.has(id))parts.set(id,{id,name,host,cut:p.cut,zone:p.zone,size:"M"+diameter+" × "+Number(pitch.toFixed(2))+" · "+length+" mm",family:"M"+diameter});
   };
@@ -38,8 +39,8 @@ export function joints(parts:Inventory,d:Design,build:Build){
   }
   if(d.suspension==="full"){
     bolt("mainPivot","摇臂主转轴","linkMount",8,15,12,1.5,8);
-    const labels=["上摇臂转轴","下连杆转轴","上连杆转轴","后胆上轴","后胆下轴"];
-    const hosts=["rocker","link","rocker","rocker","shock"];
+    const labels=["上摇臂转轴","右推杆下轴","右推杆上轴","后胆上轴","后胆下轴","左推杆下轴","左推杆上轴"];
+    const hosts=["rocker","link","link","rocker","shock","leftLink","leftLink"];
     pivots.forEach((k,i)=>bolt(k,labels[i],hosts[i],6,10,8,1.25,7));
   }
   for(const side of sides){

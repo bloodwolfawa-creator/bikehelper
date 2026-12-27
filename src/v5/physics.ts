@@ -18,11 +18,15 @@ export const defaults={
 // A custom drawing supplies its axle spacing in metres. Profiles and
 // recordings made on the original chassis retain its original datum.
 export type Payload={mass:number;mx:number;my:number;mz:number;wind:number;side:number};
-export type Setup=typeof defaults & {ringSet?:number[];frontIndex?:number;frontAim?:number;canShiftFront?:boolean;canShiftRear?:boolean;payload?:Payload;wheelbase?:number; forkSweep?:number; frontLoss?:number; rearLoss?:number; disconnected?:boolean};
+export type WearForces={
+  front:number;rear:number;rubF:number;rubR:number;cable:boolean;
+  gripF:number;gripR:number;loss:number;skip:number;drag:number;sealF?:number;sealR?:number;
+};
+export type Setup=typeof defaults & {wear?:WearForces;ringSet?:number[];frontIndex?:number;frontAim?:number;canShiftFront?:boolean;canShiftRear?:boolean;payload?:Payload;wheelbase?:number; forkSweep?:number; frontLoss?:number; rearLoss?:number; disconnected?:boolean};
 // A zero override keeps earlier one-pressure saves and synchronized controls.
 // The rear always reads pressure. Only an independent front wheel overrides it.
 export const tyrePressure=(s:Setup,rear=false)=>rear||!(s.frontPressure>0)?s.pressure:s.frontPressure;
-export type Link=(mm:number)=>{leverage:number,antiSquat:number,kickbackDeg:number};
+export type Link=(mm:number)=>{leverage:number,antiSquat:number,kickbackDeg:number,compression?:number};
 export const gradeOf=(s:Setup)=>s.route==="hill"?s.grade:s.route==="down"?-s.grade:0;
 export const slope=(s:Setup)=>Math.atan(gradeOf(s)*.01);
 export const span=1.095;
@@ -56,7 +60,7 @@ export function initial(s:Setup){
   const v=s.start/3.6;
   return {t:0,x:0,v,a:0,front:0,rear:0,frontLoad:0,rearLoad:0,frontY:0,rearY:0,
     u:0,w:0,frontBase:0,rearBase:0,frontAngle:0,rearAngle:0,turns:0,rpm:0,
-    tension:0,drag:0,roll:0,push:0,brake:0,side:0,energy:0,heat:0,kinetic:0,stopping:-1,
+    frontBrake:0,rearBrake:0,lockF:false,lockR:false,tension:0,drag:0,roll:0,push:0,brake:0,side:0,energy:0,heat:0,kinetic:0,stopping:-1,
     stopAt:-1,stoppedFor:0,skid:false,slipping:false,impact:0,peakFront:0,peakRear:0,frontPull:0,rearPull:0,
     cog:s.cog,ring:s.ring,kick:0,shiftShock:0,loss:0,climb:0,frontFlat:0,rearFlat:0};
 }
@@ -68,9 +72,12 @@ export function spring(q:number,d:Damper,rear:boolean,coil:boolean){
   const force=coil?z*1250:p*(rear?740:530)*(Math.pow(1-.72*z,-1.28)-d.negative*.01*Math.pow(1+2.4*z,-1.28));
   return Math.max(0,force)+(d.locked?320000*q:0);
 }
-export function damperLoss(d:Damper,rate:number){
+export function damperLoss(d:Damper,rate:number,seal=0){
   const damping=rate<0?220+34*d.rebound:280+22*d.low;
-  return rate<=.23?rate*damping:.23*damping+(rate-.23)*(110+11*d.high);
+  // Smooth dry friction, opposing both directions. The extra term is an
+  // estimate for dirty wipers, independent of the oil-valve adjusters.
+  const oil=rate<=.23?rate*damping:.23*damping+(rate-.23)*(110+11*d.high);
+  return oil+(seal>0?36*seal*seal*Math.tanh(rate/.017):0);
 }
 export function staticFork(force:number,damper:Damper,rear=false){
   let lo=0,hi=rear?.12:.06;
@@ -96,7 +103,10 @@ function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,he
     const p=rear?link(x*1000):null;
     const factor=p?clamp(2.1/p.leverage,.55,1.7):1;
     const bob=p?f.push*(.31*Math.sin(4*Math.PI*f.turns)-height/(s.wheelbase??span)*p.antiSquat*.01):0;
-    const net=Math.max(0,load+bob)-spring(x*factor,d,rear,s.coil&&!rear)*factor;
+    // Stroke is the integral of the changing motion ratio, not the final
+    // slope multiplied by travel. Legacy links only supply a local ratio.
+    const stroke=p?.compression===undefined?x*factor:clamp(p.compression*.0021,.55*x,1.7*x);
+    const net=Math.max(0,load+bob)-spring(stroke,d,rear,s.coil&&!rear)*factor;
     return {net,factor};
   }
   if(fixed){q=0;v=0}
@@ -114,9 +124,9 @@ function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,he
     const speed=(base-oldBase)/h;
     // v is the downward sprung-mass speed in the road reference frame.
     const rate=v+speed;
-    const loss=damperLoss(d,rate);
+    const loss=damperLoss(d,rate*factor,rear?s.wear?.sealR:s.wear?.sealF);
     const m=(s.body+s.mass)*(rear?.53:.47);
-    v+=h*(net-loss*factor*factor)/m;
+    v+=h*(net-loss*factor)/m;
     q+=h*(v+speed);
     if(q>=max){q=max;v=Math.min(-speed,v,0);f.impact=Math.max(f.impact,.18)}
     if(q<=0){q=0;v=Math.max(0,v)}
@@ -147,18 +157,20 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   const pressure=s.pressure/ideal,frontRatio=tyrePressure(s)/ideal;
   const crr=(p:number)=>(rough?s.gravelTyre?.022:.026:s.gravelTyre?.0068:s.road?.0045:.009)*(.87+.13/p**2+(rough?.34:.08)*p**2);
   const crrR=crr(pressure),crrF=frontRatio===pressure?crrR:crr(frontRatio);
-  const common=n*crrR+s.rub*23+s.runout*3;
+  const common=n*crrR+s.rub*23+s.runout*3+(s.wear?.drag??0);
   const rpm=60*f.v/(2*Math.PI*r*ratio);
   const watts=s.route==="stop"?0:s.power;
   const torque=s.disconnected?0:Math.min(78,watts/Math.max(2.8,rpm*Math.PI/30))*clamp((170-rpm)/40,0,1);
   const load=clamp(torque/42,0,1);
-  f.slipping=torque>0&&((s.slip>.18&&(f.turns*3)%1<.32*s.slip)||
+  const wearSkip=s.wear?.skip??0;
+  f.slipping=torque>0&&((wearSkip>.12&&load>.16&&((f.turns*2.6)%1)<(.04+.33*load)*wearSkip)||
+    (s.slip>.18&&(f.turns*3)%1<.32*s.slip)||
     (s.index>.55&&((f.turns*2)%1)<(.06+.18*load)*s.index));
   f.shiftShock=Math.max(s.shift*load,f.shiftShock-h*3);
-  const efficiency=.968*(1-.16*s.loose)*(1-.44*f.shiftShock)*(f.slipping?.12:1);
+  const efficiency=.968*(1-(s.wear?.loss??0))*(1-.16*s.loose)*(1-.44*f.shiftShock)*(f.slipping?.12:1);
   f.tension=torque/(.0127*s.ring/(2*Math.PI));
   const grip=(p:number)=>(s.wet?.43:rough?s.gravelTyre?.62:.55:.91)*clamp(1-.13*Math.abs(p-1),.6,1);
-  const mu=grip(pressure),muF=frontRatio===pressure?mu:grip(frontRatio);
+  const mu=grip(pressure)*(s.wear?.gripR??1),muF=grip(frontRatio)*(s.wear?.gripF??1);
   const auto=s.route==="stop"&&f.t>=.7;
   f.frontPull=auto?Math.max(.73,s.front):s.front;
   f.rearPull=auto?Math.max(.4,s.rear):s.rear;
@@ -166,11 +178,12 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   const wantR=f.rearPull*n*.68*(1-s.brakeLoss)*(1-(s.rearLoss??0));
   if((wantF+wantR)>0&&f.stopAt<0)f.stopAt=f.x;
   if(wantF+wantR===0){f.stopAt=-1;f.stopping=-1}
-  let front=n*com/base,brake=0,roll=0;
+  let front=n*com/base,brake=0,roll=0,fCap=0,rCap=0;
   // Quasi-static load transfer with friction limits at each axle.
   for(let i=0;i<7;i++){
     const resistance=common+front*(crrF-crrR);
-    const capacity=Math.min(wantF,muF*front)+Math.min(wantR,mu*(n-front));
+    fCap=Math.min(wantF,muF*front);rCap=Math.min(wantR,mu*(n-front));
+    const capacity=fCap+rCap;
     f.push=Math.min(torque*efficiency/(r*ratio),mu*(n-front));
     // At rest pressure limits the available holding force. Flat ground
     // with no external drive needs zero force, even with both levers held.
@@ -182,6 +195,8 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   }
   f.frontLoad=front;f.rearLoad=n-front;
   f.brake=Math.abs(brake);f.roll=Math.abs(roll);
+  f.frontBrake=fCap+rCap>0?f.brake*(fCap/(fCap+rCap)):0;
+  f.rearBrake=f.brake-f.frontBrake;
   const inertia=2*(.68+s.rim*.005+s.width*.008);
   f.a=clamp((f.push-f.drag-roll-brake-grade)/(mass+inertia),-g,g);
   const old=f.v;
@@ -204,7 +219,7 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   // the freehub without forcing the crank up to the wheel's speed.
   f.rpm=s.disconnected&&watts>0?Math.min(103,watts*.57):torque>0?rpm+(f.slipping?24:0):s.shift&&watts>0&&f.v>0?120:0;
   f.turns+=f.rpm*h/60;
-  const lockF=wantF>muF*front+1,lockR=wantR>mu*(n-front)+1;
+  const lockF=f.lockF=wantF>muF*front+1,lockR=f.lockR=wantR>mu*(n-front)+1;
   f.frontAngle-=lockF?0:dx/r;f.rearAngle-=lockR?0:dx/r;
   f.skid=f.v>.05&&(lockF||lockR);
   f.impact=Math.max(0,f.impact-h);

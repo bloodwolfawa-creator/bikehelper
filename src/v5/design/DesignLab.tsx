@@ -56,11 +56,13 @@ export function DesignLab({s}:Panel){
     if(test)Object.assign(window,{studio:s,studioStage:stage});
     const blur=()=>{
       if(s.trial){s.trial.s.front=s.trial.s.rear=0;s.trial.rolling=false}
-      s.bench?.cancel();s.active=s.spinning=s.spring=false;s.change();
+      s.bench?.cancel();s.active=s.spinning=s.spring=false;s.checkpoint();s.change();
     };
-    window.addEventListener("blur",blur);
+    const save=()=>s.checkpoint();
+    window.addEventListener("blur",blur);window.addEventListener("pagehide",save);
     return ()=>{
       if(test){Reflect.deleteProperty(window,"studio");Reflect.deleteProperty(window,"studioStage")}
+      save();window.removeEventListener("pagehide",save);
       s.change=()=>{};window.removeEventListener("blur",blur);el.removeEventListener("readings",read);stage.dispose();
     };
   },[s]);

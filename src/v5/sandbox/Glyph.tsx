@@ -1,10 +1,19 @@
-import {Gauge,Hand,ScanLine,SlidersHorizontal} from "lucide-react";
+import {Axis3D,Bandage,Droplet,Gauge,Hand,Milk,ScanLine,SlidersHorizontal,SprayCan,Syringe,Thermometer,Nut,Wind} from "lucide-react";
 import {tools,type Tool} from "./kit";
 
 export function ToolIcon({id}:{id:Tool}){
   const {shape}=tools[id];
   if(id==="hand")return <Hand/>;
   if(id==="gauge")return <Gauge/>;
+  if(id==="oil")return <Droplet/>;
+  if(id==="wash")return <SprayCan/>;
+  if(id==="sealant")return <Milk/>;
+  if(id==="leakTest")return <Wind/>;
+  if(id==="grease")return <Syringe/>;
+  if(id==="thermometer")return <Thermometer/>;
+  if(id==="patch")return <Bandage/>;
+  if(id==="hangerGauge")return <Axis3D/>;
+  if(id==="insert")return <Nut/>;
   if(id==="tension")return <SlidersHorizontal/>;
   if(id==="chainGauge")return <ScanLine/>;
   const path=({
@@ -22,6 +31,7 @@ export function ToolIcon({id}:{id:Tool}){
     bb:"M4 17h31l-2 17H6L4 17zM4 17V8h31v9M6 10v6m5-6v6m5-6v6m6-6v6m6-6v6m5-6v6",
     preload:"M5 21a14 14 0 1 0 28 0a14 14 0 1 0-28 0M13 21a6 6 0 1 0 12 0a6 6 0 1 0-12 0M6 21h7m6-14v8m6 6h8m-14 6v7",
     puller:"M19 4v31M10 6h18M4 27h30m-25 0v8h4m17-8v8h-4M7 16h25v4H7z",
+    pullBolt:"M7 7h25m-13-4v30l6-9-10-4 10-4-10-4",
     press:"M19 4v33M3 13h32v5H3zM3 28h32v5H3zM10 5h18",
     bleed:"M6 34L27 13m-19 12 16-16 6 6-16 17zM24 4l11 11m-4-5 5-5m-4-2 6 6"
   } as Partial<Record<Tool,string>>)[id]??(shape==="pump"?"M4 3h19M14 4v9M9 13h10v20H9zM5 35h18M18 30C37 48 36 23 33 17l-3-2v-4h5":"M6 3l9 3 21 26-4 4-26-23zM11 9l4 5");

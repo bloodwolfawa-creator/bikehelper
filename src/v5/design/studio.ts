@@ -1,3 +1,5 @@
+import {RoadWear} from "../sandbox/age";
+import {playAt} from "../sandbox/life";
 import {pedal} from "../sandbox/state";
 import {FreeBench} from "../sandbox/bench";
 import type {TestBike} from "../runtime";
@@ -121,6 +123,29 @@ export class Studio{
     const trial=this.trial;
     const settingsNow=trial?.s??settings(this.drawing,this.bench?.setup??this.b.s,this.cog);
     const p=parameters(settingsNow,this.drawing,this.cut,settingsNow.cog);
+    const b=this.bench;
+    if(b){
+      const {life:l}=b.s,front=b.selected.startsWith("front")||["fork","lowers","airValve"].includes(b.selected);
+      const side=front?"front":"rear",c=l[side];
+      if(this.cut==="chain"){
+        p.wear=Number(l.stretch.toFixed(3));
+        p.cog=this.drawing.cogs[b.s.gear];
+      }
+      if(this.cut==="hub")p.wear=Math.round(l.driver*100);
+      if(this.cut==="brake"&&!b.w.build.mechanical)p.wear=Math.round(b.s[side].air*470);
+      if(this.cut==="bearing"){
+        const id=b.selected;
+        const worn=id==="leftCup"||id==="rightCup"||id==="lowerRace"||id==="upperRace"?l[id]:
+          id.endsWith("BearingL")?c.bearingL:id.endsWith("BearingR")?c.bearingR:playAt(c);
+        p.clearance=Math.round(10+30*worn);
+        if(/Race|headset/.test(id))p.wear=clamp(Math.round(12*b.s.head),0,40);
+      }
+      if(this.cut==="shock"){
+        const rear=this.drawing.suspension==="full"&&!front;
+        p.air=b.s[rear?"rear":"front"].gas;
+        p.wear=(rear?settingsNow.rearDamper:settingsNow.frontDamper).rebound;
+      }
+    }
     if(trial?.f.t&&this.cut==="chain"&&trial.f.tension>0)p.force=Math.min(1300,Math.round(trial.f.tension));
     return p;
   }
@@ -129,7 +154,24 @@ export class Studio{
     this.change();
   }
   private makeTrial(){
-    if(!this.trial)this.trial=new Trial(this.drawing,{...this.bench?.setup??this.b.s,cog:this.cog});
+    const b=this.bench,upkeep=b?new RoadWear(b.w,b.s):undefined;
+    if(!this.trial)this.trial=new Trial(this.drawing,{...b?.setup??this.b.s,cog:this.cog},upkeep);
+    else this.trial.upkeep=upkeep;
+  }
+  private lastWrite=0;
+  checkpoint(){
+    const b=this.bench,t=this.trial;
+    if(!b)return;
+    if(this.riding&&t){
+      const {s}=b;
+      this.turns=s.turns=t.f.turns;
+      s.guide=t.position;
+      this.gear=s.gear=Math.round(s.guide);s.aim=t.request;s.travel=t.travel;
+      s.inner=t.inner;s.small=!!t.innerTarget;
+      s.front.wheel=-t.f.frontAngle;s.rear.wheel=-t.f.rearAngle;
+      this.lastWrite=s.life.seconds;
+    }
+    if(!b.origin)b.save();
   }
   go(mode:Mode,cut?:Cut,returning=false){
     if(mode==="ride"&&!this.review.closed){
@@ -146,16 +188,7 @@ export class Studio{
     if(this.mode==="free"&&this.bench){this.bench.exploded=undefined;this.bench.settle()}
     if(this.riding&&this.trial){
       this.gear=this.trial.gear;
-      if(this.bench){
-        this.turns=this.trial.f.turns;
-        const {s}=this.bench;
-        s.guide=this.trial.position;
-        this.gear=s.gear=Math.round(s.guide);s.aim=this.trial.request;
-        s.turns=this.turns;s.travel=this.trial.travel;
-        s.inner=this.trial.inner;s.small=!!this.trial.innerTarget;
-        s.front.wheel=-this.trial.f.frontAngle;s.rear.wheel=-this.trial.f.rearAngle;
-        this.bench.settle();
-      }
+      this.checkpoint();
       this.trial.rolling=false;
       this.trial.s.front=this.trial.s.rear=0;
     }
@@ -199,7 +232,13 @@ export class Studio{
       return;
     }
     if(this.mode==="inside"){if(this.active)this.clock+=this.rate*dt}
-    else if(this.riding){if(this.trial!.rolling)this.trial!.tick(dt)}
+    else if(this.riding){
+      const t=this.trial!;
+      if(t.rolling){
+        t.tick(dt);
+        if(this.bench&&(!t.rolling||this.bench.s.life.seconds-this.lastWrite>=5))this.checkpoint();
+      }
+    }
     else {
       if(this.spinning&&this.bench&&this.mode==="free"){
         pedal(this.bench.w,this.bench.s,dt*.85);
@@ -217,7 +256,8 @@ export class Studio{
     if(this.riding){
       const trial=this.trial!;
       if(trial.s.route==="stop"&&trial.f.stoppedFor>.7)trial.reset();
-      trial.rolling=!trial.rolling;
+      trial.rolling=!trial.rolling&&!trial.upkeep?.halted;
+      if(!trial.rolling)this.checkpoint();
     }else if(this.mode==="inside")this.active=!this.active;
     else this.spinning=!this.spinning;
     this.change();

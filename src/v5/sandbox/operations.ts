@@ -1,3 +1,6 @@
+import {blankBolt,playAt,resistance,service,unit,wearGap} from "./life";
+import {deposit} from "./age";
+import {maintain} from "./care";
 import {suspensionContact,supported} from "./response";
 import {lockedOn,armBolts,stemBolts,limit,twistingLimit,mountingLimit} from "./constraints";
 import {clamp} from "../physics";
@@ -5,11 +8,8 @@ import {cn,sideOf,type Grip,type Side} from "./kit";
 import {fit,rotate,jointState} from "./joints";
 import {uncoupled,connection,interchangeable,boltIn,gapAt,pedal,held,hostInTray,inPlace,parked,position,runsTrue,thread,type State,type World} from "./state";
 
-export type Feel="free"|"turn"|"resist"|"hit"|"slip"|"spin"|"flow"|"loose"|"measure"|"seat"|"press";
-export type Result={feel:Feel;message:string;detail?:string;fault?:boolean;part?:string};
-export const report=(message:string,feel:Feel="free",part?:string):Result=>({feel,message,part});
-export const fault=(message:string,detail?:string,feel:Feel="resist"):Result=>({fault:true,message,detail,feel});
-export type Stroke={amount:number;action?:"use"|"lift"|"install"|"shake"|"slide";source?:string;spoke?:number};
+import {fault,report,type Result,type Stroke} from "./contact";
+export {fault,report,type Feel,type Result,type Stroke} from "./contact";
 const contact=(message:string)=>fault(message,"接触形状、尺寸或施力方向不符，载荷没有传到目标零件。","slip");
 const f=(n:number)=>Number(n.toFixed(2));
 const adjust=(n:number,d:number,min:number,max:number)=>f(clamp(n+d,min,max));
@@ -26,8 +26,27 @@ function twist(w:World,s:State,id:string,g:Grip,turns:number){
   const {j,metal,short,bottom,delta}=connection(w,s,id);
   const conflict=twistingLimit(w,s,id,turns);
   if(conflict)return fault(conflict);
-  const mismatch=fit(g,metal.drive,metal.size);
-  if(mismatch)return contact(mismatch);
+  const l=s.life,tip=l.bolts[metal.id],pull=g.tool==="pullBolt";
+  const socket=metal.drive==="hex"||metal.drive==="star";
+  if(pull){
+    if(!socket||!tip||tip.socket<.42)return fault("反向刃没有抓到变形内孔。");
+    if(turns*j.hand>=0)return fault("刃口退出了受力面。");
+  }else{
+    const mismatch=fit(g,metal.drive,metal.size);
+    if(mismatch){
+      // An oversize key never enters. Only a close undersize bit can
+      // bear on the corners and round the recess when forced repeatedly.
+      if(socket&&(g.tool===metal.drive||g.tool==="torque"&&metal.drive==="hex")&&g.size<metal.size&&
+          g.size>=.68*metal.size&&Math.abs(turns)>1.15&&thread(w,s,id).held){
+        const d=l.bolts[metal.id]??=blankBolt();
+        d.socket=unit(d.socket+Math.min(.52,(Math.abs(turns)-1)*.28));
+        if(d.socket>.8)service(l,"工具孔磨圆",w.parts.get(metal.id)!.name);
+        return fault(d.socket>.8?"工具孔已磨圆，扳手空转。":"扳手滑脱，孔角留下压痕。","小一号的工具只能顶住少量材料，继续用力会挤坏受力棱角。","slip");
+      }
+      return contact(mismatch);
+    }
+    if(socket&&tip&&tip.socket>.8&&(turns*j.hand>0||thread(w,s,id).held))return fault("套入后仍然打滑。","螺头棱角已被磨圆，无法传递松脱扭矩。","slip");
+  }
   if(id==="lockring"){
     if(!parked(s,"rearWheel"))return fault("右后叉端挡住了套筒。","在这个车架上，后叉和轴头占据了套筒需要的轴向空间。");
     if(turns<0&&!s.whip&&thread(w,s,id).held){
@@ -42,16 +61,31 @@ function twist(w:World,s:State,id:string,g:Grip,turns:number){
   if((id==="capBolt"||stemBolts.includes(id))&&!stemBolts.some(k=>held(w,s,k))){
     s.head=parked(s,"capBolt")||parked(s,"cap")?0:clamp((s.threads.capBolt??.17)/.17,0,4);
   }
+  if(pull&&tip)tip.socket=1;
   if(q<=-j.threads){
     if(id==="lockring")s.whip=false;
     return consign(w,s,id);
   }
   if(short&&q>=0)return fault("螺杆短了 "+f(-delta)+" mm，啮合深度不足。","槽口相合，但承载牙数不足。","loose");
   if(bottom&&q>=0)return fault("孔底顶住螺杆，承压面还有 "+f(bottom)+" mm 间隙。","力矩来自孔底，夹紧面没有得到预紧。","hit");
-  if(now.over)return fault(f(now.torque)+" N·m · 预紧过大","螺栓已贴合，继续转动主要增加轴向力，可能使铝制螺纹或夹紧件受损。","hit");
+  if(turns*j.hand>0&&q>0){
+    const overload=now.torque*(1+.22*(tip?.lubed??0))/j.yieldAt;
+    if(overload>1){
+      const d=l.bolts[metal.id]??=blankBolt();
+      const effort=Math.min(1,Math.abs(turns)*1.8);
+      if(d.thread>.33&&socket&&j.diameter<=6&&/stemPinch|faceBolt|Caliper\d|DiscBolt|postBolt|hangerBolt/.test(id))
+        l.holes[id]=unit((l.holes[id]??0)+effort*Math.min(.92,.38+1.42*(overload-1)));
+      d.thread=unit(d.thread+effort*Math.min(.52,.15+1.04*(overload-1)));
+      const stripped=!thread(w,s,id).held;
+      service(l,stripped?"预紧失效":"螺纹屈服",w.parts.get(metal.id)!.name);
+      return stripped?fault("力矩骤降，螺纹已无法保持夹紧。","继续紧固使承载牙形破坏。螺杆与安装孔的损伤分别保留。","slip"):
+        fault(f(now.torque)+" N·m · 预紧过大","承压面已接触，继续加力使螺纹产生永久变形。","hit");
+    }
+    if(thread(w,s,id).threadLoss>=.7)return fault("螺纹滑脱，预紧力不足。","名义扭矩无法转化成可靠的夹持力。","slip");
+  }
   if(now.clearance)return report("退出 "+f(now.clearance)+" mm · 啮合 "+Math.round(100*now.engagement)+"%","turn");
   const click=g.tool==="torque"&&Math.abs(now.torque-g.limit)<.05;
-  return report((click?"咔哒 · ":"")+f(now.torque)+" N·m · "+Math.round(now.load)+" N",click?"hit":"seat");
+  return report((click?"咔哒 · ":"")+f(now.torque)+" N·m · "+Math.round(thread(w,s,id).load)+" N",click?"hit":"seat");
 }
 export function lift(w:World,s:State,id:string){
   const side=sideOf(id),c=s[side];
@@ -93,11 +127,13 @@ export function lift(w:World,s:State,id:string){
     if(c.seat>=1)return fault("胎唇仍包在圈钩下。");
     if(!parked(s,side+"Wheel"))return fault("内胎仍环绕叉腿，无法完整移出。");
     if(c.bar>.25)return fault("内胎还在撑紧外胎。");
+    c.bar=0;
   }else if(id===side+"Tyre"){
     if(c.bar>.25)return fault("胎压把胎唇顶在圈钩上。");
     if(c.seat>0)return fault("胎唇仍在轮圈内。","两侧胎唇分别位于圈床中，抬起外胎需要释放它们。");
     if(!parked(s,side+"Wheel"))return fault("胎圈仍环绕叉腿，无法完整移出。");
     if(w.parts.has(side+"Tube")&&!parked(s,side+"Tube"))return fault("气门仍把内胎固定在轮圈上。");
+    if(w.build.sealed){s.life[side].latex=0;c.bar=0}
   }else if(["post","seatClamp","saddle"].includes(id)){
     const key=id==="saddle"?"saddleBolt":"postBolt";
     if(held(w,s,key))return fault("夹具仍有预紧力。","夹紧正压力形成静摩擦，阻止座管滑动或座弓移位。");
@@ -156,7 +192,8 @@ export function install(w:World,s:State,source:string,target=source){
   if(source===side+"Tyre")c.seat=0;
   if(source===side+"Caliper"&&!parked(s,side+"Wheel")&&!parked(s,side+"Rotor")&&(c.travel>=1||c.block))
     return fault("碟片无法穿过夹器狭缝。");
-  if(source===side+"Pads"&&c.travel>1)return fault("活塞间隙不足。");
+  if(source===side+"Pads"&&c.block)return fault("排气垫块占着来令片槽。");
+  if(source===side+"Pads"&&(c.travel>1||s.life[side].takeup-wearGap(s.life[side])>.72))return fault("活塞间隙不足。");
   if(source==="chain"){s.open=true;s.unshipped=false}
   if(source==="quickLink"){
     if(parked(s,"chain"))return fault("快扣两端都没有链节。");
@@ -171,6 +208,11 @@ export function install(w:World,s:State,source:string,target=source){
 
 function tyre(w:World,s:State,side:Side,id:string,g:Grip,t:number,spoke:number){
   const c=s[side],label=cn(side);
+  if(parked(s,side+"Tube")&&(id===side+"Tube"||id===side+"Valve")&&["pump","gauge","hand"].includes(g.tool)){
+    if(g.tool==="pump")c.bar=adjust(c.bar,t*.07,0,.14);
+    if(g.tool==="hand")c.bar=adjust(c.bar,-Math.abs(t)*.1,0,.14);
+    return report(label+"内胎 "+c.bar.toFixed(2)+" bar",g.tool==="gauge"?"measure":"flow");
+  }
   if((id.endsWith("Valve")||id.endsWith("Tyre"))&&["pump","gauge"].includes(g.tool)){
     if(g.tool==="gauge")return report(label+"胎 "+c.bar.toFixed(2)+" bar","measure");
     if(parked(s,side+"Tyre")||parked(s,side+"Valve")||parked(s,side+"Rim")||c.seat<1||(w.parts.has(side+"Tube")&&parked(s,side+"Tube")))
@@ -188,6 +230,7 @@ function tyre(w:World,s:State,side:Side,id:string,g:Grip,t:number,spoke:number){
     if(c.bar>.25)return fault("高压下胎唇不会离开圈钩。","胎腔的压力把两边胎唇压在轮圈侧壁上。");
     if(t<0&&c.seat===.5&&w.parts.has(side+"Tube")&&!parked(s,side+"Tube"))return fault("内胎夹在胎唇下方。");
     c.seat=adjust(c.seat,Math.sign(t)*.5,0,1);
+    if(w.build.sealed&&c.seat<1)c.bar=0;
     return report(c.seat===0?"两侧脱开":c.seat===1?"胎唇就位":"一侧脱开","seat");
   }
   if(/(Spokes|Spoke\d+|Nipple\d+|Rim)$/.test(id)&&["nipple","tension"].includes(g.tool)){
@@ -212,12 +255,20 @@ function brake(w:World,s:State,side:Side,id:string,g:Grip,t:number){
   }
   if(id===side+"Lever"&&g.tool==="hand"){
     if(!held(w,s,side+"Union")||parked(s,side+"Hose")||parked(s,side+"Caliper"))return fault(hydraulic?"油路不能保压。":"钢索没有拉动摇臂。");
+    if(hydraulic&&c.funnel)return fault("刹把上的排气口开着，回路未封闭。");
     const noDisc=parked(s,side+"Wheel")||parked(s,side+"Rotor")||parked(s,side+"Pads");
     if(hydraulic&&noDisc&&!c.block){
       c.travel=adjust(c.travel,Math.abs(t)*1.35,0,3.8);
       return fault("无碟限位，活塞向内伸出 "+c.travel.toFixed(1)+" mm。","液体排量推动两只活塞。密封圈只能让活塞退回一小段，剩余位移会保留。","flow");
     }
+    if(!noDisc&&t>0){
+      const used=s.life[side];
+      if(hydraulic)used.takeup=Math.max(used.takeup,wearGap(used));
+      deposit(used);
+    }
     if(hydraulic&&!noDisc&&!held(w,s,root+0)&&!held(w,s,root+1)){c.offset=0;c.tilt=0}
+    if(!noDisc&&t>0&&s.life[side].padOil>.25&&c.wheel!==0)
+      return fault("有夹持感，碟片仍然打滑。","压紧力已经建立，摩擦界面没有传递足够的切向力。","slip");
     return c.air>.3?fault("手感绵软，刹把行程变长。","气泡被压缩，主缸排出的部分液量没有转化成夹紧力。","flow"):
       report(c.block?"垫块接触":"来令片夹紧","hit");
   }
@@ -232,18 +283,33 @@ function brake(w:World,s:State,side:Side,id:string,g:Grip,t:number){
   if(!["spreader","block","bleed"].includes(g.tool))return;
   if(!hydraulic)return fault("这台车使用拉线夹器，没有液压活塞。");
   if(g.tool==="bleed"){
-    if(parked(s,side+"Hose")||!held(w,s,side+"Union"))return fault("油路没有闭合，无法排气。");
+    if(id===side+"Lever"){
+      c.funnel=t>0;
+      return report(c.funnel?"油杯接通上端排气口":"油杯取下，排气口封闭","seat");
+    }
+    if(id!==root)return fault("没有接到夹器排气嘴。");
+    if(parked(s,side+"Hose")||!held(w,s,side+"Union")||!inPlace(w,s,side+"Lever"))return fault("油路断开，无法排气。");
+    if(t>0){
+      if(!parked(s,side+"Pads"))return fault("来令片仍裸露在油路开口旁。","油液一旦渗入摩擦材料，夹紧时制动力也会衰减。");
+      if(!c.block)return fault("两侧活塞缺少排气垫块的支撑。","推动油液会挤出活塞，改变缸内容积。");
+      if(!c.funnel)return fault("刹把端封闭，气泡没有出口。","排气套件的油杯接在同一回路的刹把端。");
+    }
     c.air=adjust(c.air,-t*.26,0,1);
     return t>0?report("管路中气泡占比 "+Math.round(100*c.air)+"%","flow"):fault("回路吸入空气。","气体可压缩，容积损失会增加手柄行程。","flow");
   }
   if(!parked(s,side+"Caliper")&&!parked(s,side+"Wheel")&&!parked(s,side+"Rotor"))return fault("碟片仍在两片之间。");
   if(g.tool==="block"){
-    if(c.travel>.45&&!c.block)return fault("垫块宽于现有净距。");
-    c.block=!c.block;return report(c.block?"垫块就位":"垫块已取出","seat");
+    const bleed=parked(s,side+"Pads");
+    if(c.travel+(bleed?s.life[side].takeup:0)>.45&&!c.block)return fault("活塞已向内伸出，垫块宽于现有净距。");
+    c.block=!c.block;return report(c.block?bleed?"排气垫块抵住两侧活塞":"运输垫块就位":"垫块已取出","seat");
   }
   if(c.block)return fault("垫块挡住了工具。");
-  c.travel=adjust(c.travel,-Math.abs(t)*1.8,0,4);
-  return report("活塞伸出 "+c.travel.toFixed(1)+" mm","seat");
+  let distance=Math.abs(t)*1.8;
+  const used=s.life[side];
+  const open=Math.min(c.travel,distance);distance-=open;
+  c.travel=adjust(c.travel,-open,0,4);
+  used.takeup=adjust(used.takeup,-distance,0,6);
+  return report("活塞伸出 "+(c.travel+used.takeup).toFixed(1)+" mm","seat");
 }
 
 export function operate(w:World,s:State,id:string,g:Grip,stroke:Stroke):Result{
@@ -252,6 +318,9 @@ export function operate(w:World,s:State,id:string,g:Grip,stroke:Stroke):Result{
   if(!p||!Number.isFinite(t))return fault("没有接触到实体。");
   if(stroke.action==="install"&&stroke.source)return install(w,s,stroke.source,id);
   const side=sideOf(id),c=s[side],tray=hostInTray(w,s,id);
+  if(stroke.action!=="lift"){
+    const result=maintain(w,s,id,g,t);if(result)return result;
+  }
   if(/Bearing[LR]$/.test(id)&&["puller","press"].includes(tool)){
     if(tool==="puller"){
       if(parked(s,id))return fault("轴承已经离开座孔。");
@@ -264,11 +333,10 @@ export function operate(w:World,s:State,id:string,g:Grip,stroke:Stroke):Result{
   }
   if(tool==="caliper"){
     const bolt=w.bolts.get(boltIn(s,id));
-    const dimension=bolt&&bolt.diameter<=6?"M"+bolt.diameter+" × "+f(bolt.pitch)+" · "+bolt.length+" mm":p.size??(bolt?"Ø "+bolt.diameter+" × "+(bolt.pitch*bolt.threads)+" mm":
+    const dimension=bolt&&bolt.diameter<=6?"M"+bolt.diameter+" × "+f(bolt.pitch)+" · "+bolt.length+" mm":p.size??(bolt?"Ø "+bolt.diameter+" × "+bolt.length+" mm":
       id.endsWith("Caliper")?("单侧余隙 "+gapAt(s,side).toFixed(2)+" mm"):"");
     return dimension?report(p.name+" · "+dimension,"measure"):fault("测爪没有夹到一对相对表面。");
   }
-  if(tool==="chainGauge"&&(id==="chain"||id==="quickLink"))return report("12 节 · 152.40 mm","measure");
   if(stroke.action==="lift")return tool==="hand"?lift(w,s,id):contact("工具没有抓住整个零件。");
   if(tray===id&&tool==="hand"){
     const v=s.tray[id];v.angle=(v.angle+45*t)%360;return report(p.name+" · "+Math.round(v.angle)+"°");
@@ -315,6 +383,8 @@ export function operate(w:World,s:State,id:string,g:Grip,stroke:Stroke):Result{
       return report("顶针后退","turn");
     }
     if(parked(s,"quickLink"))return fault("快扣已取下。");
+    if(parked(s,"chain")&&t>0)return fault("链条不在传动路径上。");
+    if(s.cut&&t>0)return fault("还有一处断口，快扣无法接合两处。");
     s.open=t<0;
     return s.open?report("快扣松开","loose"):report("快扣锁止","seat");
   }
@@ -357,10 +427,12 @@ export function operate(w:World,s:State,id:string,g:Grip,stroke:Stroke):Result{
   if(/(Wheel|Tyre|Hub|Rim|Spokes|Rotor)$/.test(id)){
     if(stroke.action==="shake"){
       const play=w.build.quick?!c.qr:!held(w,s,side+"Axle");
+      if(!play&&!parked(s,side+"Axle")&&playAt(s.life[side])>.62)return fault("夹紧后仍可感到侧向旷量。","轴端固定，游隙来自花鼓内部支承。","loose");
       return play||parked(s,side+"Axle")?fault("轮轴横向松旷。","轴端缺少夹持，胎面会放大轴向间隙。","loose"):report("无明显游隙","hit");
     }
     const drag=gapAt(s,side)<0&&!tray&&["Caliper","Rotor","Pads"].every(k=>inPlace(w,s,side+k));
-    c.wheel+=t*(drag?.48:1.72);
+    c.wheel+=t*(drag?.48:1.72)/(1+2.6*resistance(s.life[side]));
+    if(!drag&&playAt(s.life[side])>.61)return fault("空转很快停下，轴心有颗粒感。","滚道不平顺，摩擦阻力增加。","loose");
     if(drag)return fault("碟片擦过来令片。","轮子能转动，但每一圈都要克服额外摩擦。","hit");
     return runsTrue(c)>.42?fault("轮圈左右摆动。","左右辐条拉力不对称。","spin"):report("滚动","spin");
   }
@@ -381,6 +453,7 @@ export function operate(w:World,s:State,id:string,g:Grip,stroke:Stroke):Result{
   if(["chain","crank","rightArm","leftArm","rightPedal","leftPedal","chainring"].includes(id)){
     pedal(w,s,t*.35);
     if(uncoupled(w,s))return fault("传动没有形成闭环。","曲柄能转，扭矩传不到后轮。","spin");
+    if(s.life.film<.12||s.life.dirt>.85)return fault("链节经过导轮时发涩。","滚子和销轴铰接的摩擦增加。","spin");
     return report("曲柄 "+Math.round(s.turns*360)+"°","spin");
   }
   const location=suspensionContact(id);

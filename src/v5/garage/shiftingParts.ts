@@ -138,15 +138,15 @@ export function rearMech(m:Rig,root:Node,working?:{m:Drawing;single:boolean}){
     // linkage or cable on the single-speed specimen.
     for(const o of clutch.children)if(o.type==="Mesh"&&o.position.y>12)o.visible=false;
   }
-  const set=(axle:XY,G:XY,J:XY,z:number,turns:number,tilt=0)=>{
-    const h:XY=plus(axle,[-23,-27]),p=plus(G,[-17,-10]),dz=z+18-mountZ;
+  const set=(axle:XY,G:XY,J:XY,z:number,turns:number,tilt=0,swing=0)=>{
+    const h:XY=plus(axle,[-23*Math.cos(swing)+27*Math.sin(swing),-23*Math.sin(swing)-27*Math.cos(swing)]),p=plus(G,[-17,-10]),dz=z+18-mountZ;
     const len=Math.hypot(p[0]-h[0],p[1]-h[1]);
     const a=70,b=104;
     const angle=Math.atan2(p[1]-h[1],p[0]-h[0]);
     const open=Math.acos(Math.max(-1,Math.min(1,(len*len+a*a+dz*dz-b*b)/(2*a*Math.max(.01,len)))));
     const elbow=ray(h,angle+open,a);
     if(working){
-      hanger.position.set(...axle,80);
+      hanger.position.set(...axle,80);hanger.rotation.z=swing;
       hangerSeat.position.set(-10,8,3.7);
     }
     mount?.([...axle,76],[...h,77]);base.position.set(...h,mountZ);

@@ -1,0 +1,40 @@
+.life-odo {
+  padding:17px 18px;position:relative;overflow:hidden;border-radius:15px;
+  color:#e1f5f3;background:radial-gradient(circle at calc(100% - 25px) 67px,transparent 81px,#8ddde62b 82px,#abefdb0c 83px 94px,#abefdb09 95px 103px,transparent 104px),radial-gradient(circle at 96% 25%,#308a8047,transparent 46%),#123e47;
+  font-size:12px;font-variant-numeric:tabular-nums;
+}
+.life-odo span,.life-used b {display:flex;align-items:center;gap:7px}
+.life-odo span {color:#c6efe8}
+.life-odo strong {display:inline-block;line-height:1.2;font-size:34px;margin:10px 0 15px;color:white}
+.life-odo .fw-line:last-child {border-top:1px solid #a3ddda40;padding-top:11px}
+.fw-swap,.life-used {border-radius:13px;background:#ecf5f3;display:grid;gap:9px;padding:10px;align-items:center}
+.fw-swap:has(small:empty)>small:empty {display:none}
+.fw-swap select {min-width:0}
+.life-log {display:grid;gap:0}
+.life-entry {display:grid;grid-template-columns:98px auto;gap:12px;align-items:center;
+  padding:10px 4px 10px 14px;border-left:1px solid #bcd9d5;position:relative}
+.life-entry:before {content:"";width:9px;height:9px;background:#128274;border-radius:50%;position:absolute;left:-5px;top:calc(50% - 5px)}
+.life-entry>div {display:grid;gap:4px}
+.life-entry>small {font-variant-numeric:tabular-nums}
+.lab .fw-ui .fw-rail button {padding:9px 8px}
+.lab .fw-ui .fw-list svg {width:17px;height:17px}
+.fw-drawer .ds-reference {background:#eff6f5;border-radius:10px;padding:12px 15px;font-size:12px}
+.fw-drawer .ds-reference a {color:#006e64}
+.fw-drawer .ds-reference summary {cursor:pointer;font-weight:700}
+.fw-drawer .ds-reference[open]>*+* {display:block;margin-top:9px}
+.fw-scroll .fw-entry small {white-space:normal;text-align:start}
+.lab .fw-ui .fw-assortment button:has(small) {height:90px;gap:4px}
+.lab .fw-ui button.fw-dose {font-size:11px;color:#00776b;gap:4px}
+@container stage (max-width:700px){
+  .lab .fw-ui .fw-rail button{padding:7px 6px;gap:3px}
+}
+@container stage (max-width:385px){
+  .lab .fw-ui .fw-rail button{padding:7px 4px;font-size:11px;gap:2px}
+}
+@container stage (max-height:580px) and (min-width:701px){
+  .lab .fw-ui .fw-rail button{padding:6px;gap:3px}
+}
+@container stage (max-height:490px) and (min-width:651px){
+  .fw-rail{flex-direction:column;transform:translateY(-50%)}
+  .lab .fw-ui .fw-rail button{padding:4px 6px;gap:4px;flex-direction:row;min-height:26px}
+}

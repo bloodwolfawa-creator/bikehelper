@@ -2,7 +2,7 @@ import type {Loadout,Mount} from "../equipment/catalog";
 import {inventoryExtras} from "./equipment";
 import type {Design,Zone,Cut} from "../design/geometry";
 
-export type Category="常用"|"紧固"|"传动"|"轮组"|"制动"|"轴承"|"测量";
+export type Category="常用"|"紧固"|"传动"|"轮组"|"制动"|"轴承"|"测量"|"养护";
 export type Kind="touch"|"socket"|"wrench"|"torque"|"lever"|"pump"|"pliers"|"gauge"|"bottle"|"block"|"press"|"whip";
 type ToolSpec={name:string;shape:Kind;category:Category;sizes?:number[];unit?:string};
 const hexes=[2,2.5,3,4,5,6,8,10];
@@ -19,15 +19,20 @@ export const tools={
   gauge:tip("气压表","gauge","测量"),nipple:tip("辐条扳手","wrench","轮组",[3.23,3.30,3.45]),
   lever:tip("撬胎棒","lever","轮组"),tension:tip("张力计","gauge","测量"),
   caliper:tip("卡尺","gauge","测量"),chainGauge:tip("链条尺","gauge","测量"),
-  spreader:tip("活塞推片","lever","制动"),block:tip("运输垫块","block","制动"),
-  bleed:tip("排气注射器","bottle","制动"),
+  spreader:tip("活塞推片","lever","制动"),block:tip("夹器垫块","block","制动"),
+  bleed:tip("排气套件","bottle","制动"),
+  oil:tip("链条油","bottle","养护"),wash:tip("清洗液","bottle","养护"),
+  grease:tip("装配脂","bottle","养护"),patch:tip("自粘补片","block","养护"),
+  sealant:tip("补胎液","bottle","养护"),leakTest:tip("检漏液","bottle","测量"),
+  pullBolt:tip("断丝取出器","press","紧固"),insert:tip("螺孔衬套","press","紧固"),
+  hangerGauge:tip("尾钩校正仪","gauge","测量"),thermometer:tip("红外测温仪","gauge","测量"),
   bb:tip("中轴套筒","socket","轴承"),preload:tip("预紧盖扳手","socket","轴承"),
   puller:tip("内拉拔器","press","轴承"),press:tip("轴承压具","press","轴承")
 };
 export type Tool=keyof typeof tools;
 export type Grip={tool:Tool;size:number;limit:number};
 export const favorites:Tool[]=["hand","hex","wrench","driver","whip","socket","pliers","pump","nipple","caliper"];
-export const sections:Category[]=["常用","紧固","传动","轮组","制动","轴承","测量"];
+export const sections:Category[]=["常用","紧固","传动","轮组","制动","轴承","测量","养护"];
 export const grip=(tool:Tool,size?:number,limit=5):Grip=>({tool,size:size??({hex:5,torque:5,driver:2,star:25,wrench:15} as Partial<Record<Tool,number>>)[tool]??tools[tool].sizes?.[0]??0,limit});
 export const sizeName=(g:Grip)=>g.size?(tools[g.tool].unit==="T"?"T"+g.size:g.size+" "+tools[g.tool].unit):"";
 export const sides=["front","rear"] as const;
@@ -59,7 +64,7 @@ export function ringsFor(d:Design,rings:number[]=[]){
   return outer-gap>=20?[outer,outer-gap]:[outer];
 }
 export const serial=(prefix:string,n:number)=>Array.from({length:n},(_,i)=>prefix+i);
-export const pivots=["rockerPivot","swingEye","rockerEye","shockEye","shockFoot"];
+export const pivots=["rockerPivot","swingEye","rockerEye","shockEye","shockFoot","leftSwingEye","leftRockerEye"];
 export function inventory(d:Design,build:Build){
   const all:Inventory=new Map();
   const add=(id:string,name:string,zone:Zone,host?:string,cut?:Cut,size?:string,family?:string)=>
@@ -77,7 +82,8 @@ export function inventory(d:Design,build:Build){
   add("lowers",d.suspension==="rigid"?"一体叉腿":"前叉外管","link","fork",d.suspension==="rigid"?undefined:"shock");
   if(d.suspension!=="rigid"&&!build.coil)add("airValve","气叉气嘴","link","fork","shock");
   if(d.suspension==="full"){
-    add("linkMount","主轴座","link","frame","bearing");add("link","推杆","link","frame","bearing");
+    add("linkMount","主轴座","link","frame","bearing");add("link","右推杆","link","frame","bearing");
+    add("leftLink","左推杆","link","frame","bearing");
     add("rocker","摇臂","link","frame","bearing");add("shock","后避震器","link","frame","shock");add("shockValve","后胆气嘴","link","shock","shock");
   }
   for(const side of sides){
@@ -108,7 +114,7 @@ export function inventory(d:Design,build:Build){
     a("PadSpring","片簧",side+"Pads","brake");
     a("Hose",build.mechanical?"制动线":"刹车油管",side+"Lever","brake");
     if(build.mechanical)a("InPad","固定片调节盘",brake,"brake");
-    if(!build.mechanical)a("Block","运输垫块",brake,"brake");
+    if(!build.mechanical)a("Block","夹器垫块",brake,"brake");
   }
   const drive=(id:string,name:string,parent?:string,size?:string,cut:Cut="chain",family?:string)=>add(id,name,"drive",parent,cut,size,family);
   const {loose,outer}=cluster(d),geared=d.cogs.length>1;

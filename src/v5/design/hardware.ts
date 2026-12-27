@@ -16,13 +16,14 @@ export function wheel(m:Drawing,d:Design,g:Datums,front:boolean){
   const wide=d.width>38,bead=d.rim*.5,half=d.width*.5,inner=bead-d.depth;
   const casing=bead+half;
   const flank=wheelSection(m,d,rim,tire);
+  const treads=m.group(tire);
   if(wide){
     for(let i=0;i<104;i++){
       const a=i*tau/104;
-      const body=m.box(tire,rubber,polar(a,g.r-1),[4,12,d.width*.37]);
+      const body=m.box(treads,rubber,polar(a,g.r-1),[4,12,d.width*.37]);
       body.rotation.z=a;
       const side=i%2?-1:1;
-      m.box(tire,rubber,polar(a+.015,g.r-half*.115,half*.5*side),[5,13,d.width*.2]).rotation.set(0,-side*.49,a,"ZYX");
+      m.box(treads,rubber,polar(a+.015,g.r-half*.115,half*.5*side),[5,13,d.width*.2]).rotation.set(0,-side*.49,a,"ZYX");
     }
   }
   for(const side of [-1,1]){
@@ -46,7 +47,7 @@ export function wheel(m:Drawing,d:Design,g:Datums,front:boolean){
   const fixed=m.group(m.root,0,0,0,key+"Axle");
   const {rays,quick}=hubAndRays(m,d,key,hub,spokes,fixed);
   const {qr,nut}=axleClasp(m,fixed,key,quick);
-  rotor(m,disc,key,radius);
+  const track=rotor(m,disc,key,radius);
   const cable=m.b.config.plan?.slots["slot.brakes"]===mechanical;
   const caliper=m.group(m.root,0,0,0,key+"Caliper");
   const pad=m.group(caliper,0,0,0,key+"Pads");
@@ -54,17 +55,23 @@ export function wheel(m:Drawing,d:Design,g:Datums,front:boolean){
   const block=m.group(caliper,...calXY,-45);
   const shim=m.group(caliper,...calXY,-45,key+"Block");
   shim.visible=false;
-  const pads:Node[]=[];
+  const pads:Node[]=[],pistons:Node[]=[],linings=[] as ReturnType<Drawing["box"]>[];
   const ears=m.group(caliper,...calXY,-45);
   block.rotation.z=ears.rotation.z=Math.atan2(calXY[1],calXY[0]);
   for(const sign of [-1,1]){
     m.box(block,dark,[-4,0,sign*12],[29,57,14],5);
-    const plate=m.group(pad,...calXY,-45+sign*3.1,key+(sign>0?"Inboard":"Outboard"));pads.push(plate);
+    const plate=m.group(pad,...calXY,-45+sign*2.92,key+(sign>0?"Inboard":"Outboard"));pads.push(plate);
     plate.rotation.z=block.rotation.z;
     m.box(plate,gun,[-2,0,sign*1.16],[23,40,1.75],.5);
-    m.box(plate,"#a36742",[-2,0,-sign*.82],[21,36,2.32],.7);
+    linings.push(m.box(plate,"#a36742",[-2,0,-sign*.68],[21,36,2],.45));
     m.shape(plate,grey,[11,0,sign*1.16],[[-5,-9],[5,-5],[5,5],[-5,9]],1.75,0,[[.4,0,2.2]]);
-    if(!cable)for(const y of [-15,15])m.disk(block,gun,[-3,y,sign*18],8,6,24);
+    if(!cable){
+      const piston=m.group(block);pistons.push(piston);
+      for(const y of [-15,15]){
+        m.disk(block,gun,[-3,y,sign*18],8,6,24);
+        m.washer(piston,grey,[-4,y*.73,sign*6.3],7,5.8,2.7,20);
+      }
+    }
   }
   const spring=m.group(pad,...calXY,-45,key+"PadSpring");spring.rotation.z=block.rotation.z;
   for(const s of [-1,1]){
@@ -90,7 +97,9 @@ export function wheel(m:Drawing,d:Design,g:Datums,front:boolean){
     port=m.group(block,16,21,-12);
     screw(m,port,key+"Union",[0,0,0],6,9,[1,0,0],"union",.75);
     m.rod(block,gun,[7,-17,-14],[16,-18,-14],5);
-    m.rod(block,black,[14,-18,-14],[22,-18,-14],3.8);
+    m.rod(block,black,[14,-18,-14],[21,-18,-14],3.8);
+    m.washer(block,silver,[19,-18,-21],4.3,1.3,10,6);
+    m.washer(block,gun,[19,-18,-28],3.45,1.3,5,16);
   }
   m.box(shim,fire,[-6,0,0],[41,40,2.5],1);
   m.box(shim,fire,[-30,0,0],[9,47,6],1);shim.rotation.copy(block.rotation);
@@ -100,8 +109,8 @@ export function wheel(m:Drawing,d:Design,g:Datums,front:boolean){
     m.rod(ears,gun,[1,0,-22],[8,side*38,-22],6);
     screw(m,ears,key+"Caliper"+j,[8,side*38,-26],6,20,[0,0,-1]);
   }
-  for(const p of [tire,rim,disc,hub,spokes,block])m.batch(p);
-  return {axle,caliper,calXY,fixed,qr,nut,pads,tube,block,rays,actuator,port,cable,quick,place(pos:XY,angle:number){
+  for(const p of [treads,tire,rim,disc,hub,spokes,block])m.batch(p);
+  return {axle,caliper,calXY,fixed,qr,nut,pads,tube,block,treads,track,linings,pistons,rays,actuator,port,cable,quick,place(pos:XY,angle:number){
     for(const g of [axle,caliper,fixed])g.position.set(...pos,0);
     axle.rotation.z=angle;
   }};
@@ -122,7 +131,7 @@ export function transmission(m:Drawing,d:Design,g:Datums){
   const carrier=loose<d.cogs.length?m.group(cassette,0,0,0,"carrier"):undefined;
   for(let i=0;i<d.cogs.length;i++){
     const n=d.cogs[i],z=cogZ(i,d.cogs.length),ring=m.group(i<loose?cassette:carrier!,0,0,z,i<loose?"cog"+i:undefined);
-    m.sprocket(ring,n>40?gun:i%2?silver:grey,0,n,gearR(n));
+    m.sprocket(ring,n>40?gun:i%2?silver:grey,0,n,gearR(n)).userData.tooth=i;
     if(i>=loose&&n>=18)for(let j=0;j<5;j++){
       m.disk(ring,gun,polar(j*tau/5,gearR(n)*.71,1.15),2.1,1.38,10);
     }
@@ -149,9 +158,10 @@ export function transmission(m:Drawing,d:Design,g:Datums){
   const quick=m.group(chain,0,0,0,"quickLink");
   for(const z of [4.8,-4.8])m.box(quick,gold,[0,0,z],[20,8,1.8],.65);
   for(const x of [-pitch/2,pitch/2])m.disk(quick,grey,[x,0,5.8],2.3,1);
+  const contact={point:[0,0,0] as XYZ,angle:0,tilt:0};
   let last=0,spindle=0;
   const start=rings[1]===d.ring?1:0;
-  const place=(rear:XY,turns:number,gear:number,error=0,offset=0,tilt=0,open=false,absent=false,travel=turns,inner=start,aim=inner,trim=0,derailed=false,missingMech=false)=>{
+  const place=(rear:XY,turns:number,gear:number,error=0,offset=0,tilt=0,open=false,absent=false,travel=turns,inner=start,aim=inner,trim=0,derailed=false,missingMech=false,swing=0)=>{
     const ring=fd?rings[0]+(rings[1]-rings[0])*inner:d.ring;
     fd?.place(aim,trim);
     const a=Math.floor(gear),b=Math.ceil(gear),f=gear-a;
@@ -164,7 +174,7 @@ export function transmission(m:Drawing,d:Design,g:Datums){
     const [, ,u,v]=path;
     u[1]-=offset;v[1]-=offset;
     u[2]-=error;v[2]-=error;
-    mech.set(rear,[u[0],u[1]],[v[0],v[1]],u[2],travel*d.ring,tilt);
+    mech.set(rear,[u[0],u[1]],[v[0],v[1]],u[2],travel*d.ring,tilt,swing);
     if(derailed)path[0]=[...g.bb,37,23];
     if(missingMech)path.splice(2,2);
     if(absent&&path.length>2)path.splice(1,1);
@@ -193,6 +203,18 @@ export function transmission(m:Drawing,d:Design,g:Datums){
     quick.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);
     quick.rotation.set(0,-Math.atan2(q[2]-p[2],Math.hypot(q[0]-p[0],q[1]-p[1])),Math.atan2(q[1]-p[1],q[0]-p[0]),"ZYX");
     quick.visible=!open;
+    // Pick a real roller on the loaded span. Orient a gauge or chain
+    // tool in that span's plane even on a large cross-chain angle.
+    let best=Infinity;
+    const fwd=.63,x=rear[0]*(1-fwd)+g.bb[0]*fwd,y=(rear[1]+gearR(n))*(1-fwd)+(g.bb[1]+gearR(ring))*fwd;
+    for(let i=0;i<d.links;i++){
+      const v=pins[i],score=(v[0]-x)**2+(v[1]-y)**2;
+      if(score>=best)continue;
+      const u=pins[(i+1)%d.links],k=u[0]<v[0]?-1:1;
+      contact.point=v;best=score;
+      contact.angle=Math.atan2((u[1]-v[1])*k,(u[0]-v[0])*k);
+      contact.tilt=Math.atan2((v[2]-u[2])*k,Math.hypot(v[0]-u[0],v[1]-u[1]));
+    }
   };
-  return {place,mech,knuckle:mech.ferrule,crank,chain,cassette,rings,fd};
+  return {place,mech,contact,knuckle:mech.ferrule,crank,chain,cassette,rings,fd};
 }

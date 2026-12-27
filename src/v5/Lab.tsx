@@ -309,7 +309,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   });
   return <div className="lab">
     <div className="v5-bar">
-      <div className="v5-logo"><Bike/>BikeHelper <span>6.0</span></div>
+      <div className="v5-logo"><Bike/>BikeHelper <span>6.1</span></div>
       <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={tab===t}
         disabled={!b?.body} onClick={()=>move(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">

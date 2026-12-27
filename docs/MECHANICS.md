@@ -51,3 +51,18 @@ BikeHelper 的几何体由程序生成。下表记录用于核对外形、相对
 - 逐件视图按每件的包围体单独取景，分页包含所有展示单元。计数对应可辨认的维修件或总成，包括螺栓及每根辐条。铆合片组、焊接构件、内部密封、部分轴销弹簧与轴承内件不会任意散开。剖面显示内部原理，并不意味着零件可无损单拆。
 - 实际操作按连接、自由空间、气压和啮合限制。螺纹按有效工作圈数计算退出量，预紧后用集总刚度计算扭矩。根据 T ≈ 0.2 F d 估算夹紧载荷。螺纹与配合均为通用示例，未模拟各表面摩擦系数和弹塑性场。
 - 轮圈偏摆用相邻七根辐条的张力差近似，对应变形随车轮旋转。每个气室按局部手力与回弹阻尼积分，后悬架使用当前几何的传动比。车库中两轮接地点按刚性平地求解，忽略按压时的骑手重量转移。
+
+## 磨耗、维护和量具
+
+| 对象 | 采用的关系与近似 | 实物和原厂资料 |
+|---|---|---|
+| 后悬架 | 两侧短轴止于轴眼，穿轴只用于能避开车轮的主轴、摇臂轴及避震器安装点。车架结构采用通用单转点和摇臂推杆。左右支承的位置参考实拍与装配图，没有照搬特定厂商的几何。 | [Transition · 枢轴实物](https://www.transitionbikes.com/SupportFiles/Scout_Sentinel_SBG_Pivot_Bearing_Serivce2.pdf#page=4)、[BOLD · 上连杆与后叉](https://asset-misc.scott-sports.com/Bol/Bold_Linkin_Manual_A4_2022_EN.pdf#page=23) |
+| 避震摩擦 | 用带方向的平滑干摩擦项近似润滑不足、尘封污损造成的滑动阻力。气压、压缩阻尼、回弹阻尼各自起作用。 | [RockShox · 摩擦与润滑](https://www.sram.com/en/rockshox/rockshox-technology/friction-story) |
+| 尾钩与辐条 | 校正仪轴肩和后拨安装座不能同时占用尾钩。轮圈按同一气门位置转向四个方位。读差采用导轮横向偏差换算的单平面偏角。张力计贴合实际辐条，张力按仿真轮组的等效刚度估计。 | [DAG-3 · 安装与基准](https://www.parktool.com/assets/doc/product/DAG-3_instructions.pdf#page=2)、[TM-1 · 张力计](https://www.parktool.com/en-int/product/spoke-tension-meter-tm-1) |
+| 传动 | 链条尺以滚子为接触点，读数由节距与磨耗率换算。用机械功和污染系数估计铰接面与齿形磨损，分开跟踪飞轮各挡与每张盘。新链与磨损齿形配合也会跳齿。 | [Park Tool · 链条磨耗尺与传动级别](https://www.parktool.com/en-us/product/chain-checker-cc-4-2)、[Park Tool · 链条与齿面磨损](https://www.parktool.com/en-us/blog/repair-help/when-to-replace-a-chain-on-a-bicycle)、[SHIMANO · 清洁与传动](https://bike.shimano.com/en-NA/stories/article/a-clean-chain.html)、[CT-3.3 · 截链器](https://www.parktool.com/en-us/product/chain-tool-ct-3-3)、[SR-12.2 · 链鞭](https://www.parktool.com/en-us/product/sprocket-remover-chain-whip-sr-12-2) |
+| 制动 | 按轴分配制动力与摩擦功，锁死滑移时能量计入胎面。温升采用集总热容和对流模型。前后制动独立，单动机械夹器固定片与对置液压活塞行为不同。油污可从碟片转移到来令片。 | [SHIMANO · 液压碟刹摩擦面](https://si.shimano.com/en/pdfs/um/8VR0A/UM-8VR0A-010-ENG.pdf#page=4)、[SHIMANO · 刹车片与碟片沾油](https://si.shimano.com/en/pdfs/si/8JZ0A/SI-8JZ0A-004-ENG.pdf#page=1)、[SHIMANO · 碟片与散热](https://bike.shimano.com/stories/article/shimano-road-and-gravel-hydraulic-disc-brakes.html) |
+| 排气与回位 | 模拟刹把油杯、夹器注射器、活塞与排气垫块，保留气泡造成的行程损失。接头阀门与油液处理合并在工具动作内，省略油品兼容、排气螺钉转角、拧紧复核与泄漏检查。 | [SHIMANO · 排气系统](https://si.shimano.com/en/pdfs/dm/RADBR10/DM-RADBR10-07-ENG.pdf#page=63)、[SHIMANO · 来令片与活塞回位](https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-30-ENG.pdf#page=110)、[BKM-1.2 · 排气工具](https://www.parktool.com/en-us/product/hydraulic-brake-bleed-kit-mineral-bkm-1-2)、[PP-1.2 · 活塞推片](https://www.parktool.com/en-us/product/hydraulic-brake-piston-press-pp-1-2) |
+| 轮组 | 胎面剩余量、胎体破损、内胎漏点、补胎液和轴承阻力分别计算。模型用指数衰减描述慢漏，液体流动和真实撕裂形状均未直接计算。 | [Schwalbe · 外胎磨损与气压](https://www.schwalbe.com/en/technology-faq/tire-wear/)、[Park Tool · 内胎漏点与补片](https://www.parktool.com/en-us/blog/repair-help/inner-tube-repair)、[Schwalbe · 小孔密封](https://www.schwalbe.com/en/technology-faq/puncture-protection/)、[DT Swiss · 花鼓轴承与预载](https://www.dtswiss.com/en/wheels/wheels-technology/bearing-technology) |
+| 紧固件 | 套口损伤跟随螺栓，孔壁损伤留在母件。衬套操作是对可修复金属孔的抽象，未判断具体零件的材料、壁厚或返修许可。 | [Park Tool · 螺纹与扭矩](https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts)、[Böllhoff · 金属螺纹衬套](https://www.boellhoff.com/us-en/products/special-fasteners/repair-solutions/)、[TW-5.2 · 扭力扳手](https://www.parktool.com/en-us/product/ratcheting-click-type-torque-wrench-tw-5-2) |
+
+各处损伤阈值、热参数、消耗量、换件里程与退化系数是为实验设置的近似值。旧车经历为虚构样本。数值测试以模型内部一致性为目标，不能验证实车安全或预测寿命。实际维护需遵循具体型号的说明与检测要求。

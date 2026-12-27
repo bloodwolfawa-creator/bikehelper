@@ -1,4 +1,5 @@
 import * as T from "three";
+import {Finish} from "./finish";
 import {Batches} from "./batches";
 import {clamp} from "../physics";
 import {along,cogZ,gearR,plus,ray,type XY} from "../design/geometry";
@@ -7,7 +8,7 @@ import type {Bicycle} from "../design/bicycle";
 import {sideOf,sides,type Side,type Tool} from "./kit";
 import {boltIn,inPlace,deflection,hostInTray,lateral,parked,thread,type Corner} from "./state";
 import type {FreeBench} from "./bench";
-import {makeTool} from "./implements";
+import {bleedCup,makeTool} from "./implements";
 
 const rot=new T.Quaternion(),rotation=new T.Quaternion();
 function basis(node:T.Object3D){
@@ -51,6 +52,7 @@ function warp(records:Distorted[],c:Corner){
 
 export class WorkView{
   private bundles:Batches;
+  private finish:Finish;
   private cache=new Map<Tool,Node>();
   private reset:(()=>void)[]=[];
   private shards:{mesh:T.Mesh;id:string;visible:boolean}[]=[];
@@ -59,11 +61,12 @@ export class WorkView{
   private permutation="{}";
   private screws=new Map<string,T.Object3D[]>();
   private highlighted:{mesh:T.Mesh;original:T.Material;glow:T.MeshStandardMaterial}[]=[];
+  private cups:Node[];
   private handle:T.Group;
   private backup:T.Group;
   private objects:Map<string,Node>;
   constructor(readonly bench:FreeBench,readonly bike:Bicycle){
-    this.objects=bike.items;
+    this.objects=bike.items;this.finish=new Finish(bike);
     const {d}=bike;
     const a=bike.root;
     a.traverse(m=>{
@@ -74,11 +77,16 @@ export class WorkView{
       bike.frontWheel.qr,bike.rearWheel.qr,...bike.frontWheel.pads,...bike.rearWheel.pads])){
       this.reset.push(basis(m));
     }
+    for(const wheel of [bike.frontWheel,bike.rearWheel]){
+      for(const o of [wheel.treads,wheel.track,...wheel.pistons,...wheel.linings])this.reset.push(basis(o));
+    }
     for(const id of bench.w.bolts.keys()){
       const n=bike.items.get(id);
       if(n)this.screws.set(id,n.children.filter(o=>o instanceof T.Mesh));
     }
     this.bundles=new Batches(a);
+    this.cups=bike.bars.levers.map(o=>bleedCup(bike,o));
+    for(const cup of this.cups)this.reset.push(basis(cup));
     this.handle=bike.group(a);this.backup=bike.group(a);
     for(const x of [this.handle,this.backup])x.userData.accessory=true;
     const chain=bike.group(this.backup);
@@ -89,6 +97,7 @@ export class WorkView{
       for(const z of [-5,5])bike.box(chain,"#899eac",[at[0],at[1],z],[15,8,2],.8,angle+Math.PI/2);
       bike.disk(chain,"#152b36",at,3,13,10);
     }
+    this.backup.name="counterhold";
     const fixed=makeTool(bike,this.backup,"whip");fixed.position.set(0,r+10,0);fixed.visible=true;
     this.backup.visible=false;
     this.backup.traverse(o=>o.userData.accessory=true);
@@ -109,7 +118,9 @@ export class WorkView{
     for(const shard of this.shards)shard.id=ownerOf(shard.mesh,this.bench);
   }
   before(){
+    if(this.bench.owner.mode==="design"){this.clear();this.chosen="";this.finish.clear();this.handle.visible=this.backup.visible=false}
     this.bundles.reset();
+    for(const cup of this.cups)cup.visible=false;
     for(const revert of this.reset)revert();
     for(const s of this.shards)s.mesh.visible=s.visible;
     for(const side of sides){
@@ -118,7 +129,7 @@ export class WorkView{
     }
   }
   prepareDrawing(){
-    this.before();this.swap(true);
+    this.before();this.swap(true);this.clear();this.chosen="";this.finish.clear();
     this.clear();this.chosen="";
     this.handle.visible=this.backup.visible=false;
     const {s}=this.bench;
@@ -148,13 +159,20 @@ export class WorkView{
     if(id.endsWith("Hose"))return this.bike.ports[side==="front"?0:1].localToWorld(new T.Vector3(0,0,1));
     if(id==="shiftCable")return this.bike.drive.knuckle.localToWorld(new T.Vector3());
     if(id==="fdCable")return this.bike.drive.fd?.lug.localToWorld(new T.Vector3());
-    if(id==="hanger")return this.node("hangerBolt")?.getWorldPosition(new T.Vector3());
+    if(id==="hanger")return this.bench.grip.tool==="hangerGauge"?local(-23,-27,4.75):this.node("hangerBolt")?.getWorldPosition(new T.Vector3());
+    if(id.endsWith("Caliper")&&this.bench.grip.tool==="bleed"&&!wheel.cable)
+      return wheel.block.localToWorld(new T.Vector3(19,-18,-30.5));
     if(id==="innerPlate"||id==="cage")return local(57,5,id==="cage"?7:-7);
     if(id==="face"||id==="bar")return local(12);
     if(id==="fitFrontGuard"||id==="fitRearGuard")return local(0,g.r+14);
     if(id==="fitExtension")return local(125,24,72);
     if(id.endsWith("Caliper")||id.endsWith("Pads"))return local(...wheel.calXY,-60);
     if(id.endsWith("Rotor"))return local(34,-65,-1);
+    const spoke=/(Spokes|Spoke\d+|Nipple\d+|Rim)$/.test(id)?wheel.rays[+(id.match(/\d+$/)?.[0]??this.bench.spoke)]:undefined;
+    if(spoke){
+      if(this.bench.grip.tool==="nipple")return spoke.nipple.localToWorld(new T.Vector3(0,0,-6));
+      if(this.bench.grip.tool==="tension"||/Spoke\d+$/.test(id))return spoke.ray.localToWorld(new T.Vector3(0,.077,0));
+    }
     if(id.endsWith("Spokes"))return local(...polar(this.bench.spoke*tau/d.spokes,d.rim*.5-d.depth-6));
     if(id.endsWith("Rim"))return local(0,d.rim*.5-d.depth*.6,0);
     if(id.endsWith("Tyre")||id.endsWith("Tube"))return local(0,g.r-d.width*.41,0);
@@ -163,7 +181,7 @@ export class WorkView{
     if(id==="post")return local(...along(g.tube,g.saddle,.45));
     if(id==="seatClamp")return local(0,0,22);
     if(id==="stem")return local(...along(g.bar,g.stem,.55));
-    if(id==="chain")return this.bike.drive.chain.localToWorld(new T.Vector3(...along(g.bb,g.rear,.5),55).add(new T.Vector3(0,(gearR(d.ring)+gearR(d.cogs[this.bench.s.gear]))*.5,0)));
+    if(id==="chain")return this.bike.drive.chain.localToWorld(new T.Vector3(...this.bike.drive.contact.point));
     if(id==="frontWheel"||id==="rearWheel"||id==="cassette"||id==="driver")return local(0,0,id==="driver"?45:57);
     if(id==="frame")return local(...along(g.bb,g.crown,.55));
     if(id==="chainring"||id==="innerRing")return local(0,-gearR(this.bike.drive.rings[id==="innerRing"?1:0]),0);
@@ -172,7 +190,7 @@ export class WorkView{
     if(id==="rack")return local(...g.deck,75);
     if(id==="shock")return this.node("shockValve")!.getWorldPosition(new T.Vector3());
     if(id==="leftGrip"||id==="rightGrip")return local(-20,d.bars==="flat"?20:-121,(id==="leftGrip"?-1:1)*(d.bar*.5-(d.bars==="flat"?58:0)));
-    if(id==="link")return this.node("swingEye")!.getWorldPosition(new T.Vector3());
+    if(id==="link"||id==="leftLink")return this.node(id==="link"?"swingEye":"leftSwingEye")!.getWorldPosition(new T.Vector3());
     if(id==="rocker")return this.node("rockerPivot")!.getWorldPosition(new T.Vector3());
     if(id==="linkMount")return local(...g.pivot,28);
     if(id==="carrier")return local(0,-gearR(d.cogs.at(-1)!)*.76,37);
@@ -197,32 +215,52 @@ export class WorkView{
   private rolling(side:Side,flat:number){
     const b=this.bench,s=b.s,corner=s[side],m=this.bike,wheel=side==="front"?m.frontWheel:m.rearWheel;
     const r=m.g.r;
-    const vposed=b.selected.startsWith(side)?b.pad:0;
+    const used=s.life[side];
+    const braking=b.owner.riding?(side==="front"?b.owner.trial!.f.frontPull:b.owner.trial!.f.rearPull):0;
+    const vposed=braking||((b.selected===side+"Lever"&&b.grip.tool==="hand"&&b.amount>0)?b.pad:0);
     const port=m.ports[side==="front"?0:1];
     if(parked(s,side+"Union"))port.position.set(25,11,-17);
     if(wheel.actuator)wheel.actuator.rotation.z+=vposed*.21;
     wheel.block.position.z+=corner.offset;
     wheel.block.rotation.x=corner.tilt*.021;
     wheel.pads.forEach((p,i)=>{
-      const shift=corner.travel*.5+(b.selected===side+"Lever"&&b.grip.tool==="hand"?vposed*.34:0);
-      const travel=wheel.cable?(i?corner.fixed:-2*shift):(i?1:-1)*shift;
-      p.position.z+=corner.offset-travel;
+      const sign=i?1:-1,depth=i?used.inboard:used.outboard;
+      const lining=wheel.linings[i];
+      lining.scale.z=Math.max(.005,depth/2);
+      lining.position.z=sign*(.32-depth/2);
+      const shift=(corner.travel+used.takeup)*.5+vposed*.34;
+      const travel=wheel.cable?(i?corner.fixed:-2*shift):sign*shift;
+      if(wheel.pistons[i])wheel.pistons[i].position.z=-travel;
+      p.position.z+=corner.offset-(parked(s,side+"Pads")?0:travel);
       p.rotation.x=corner.tilt*.021;
     });
+    wheel.track.scale.z=Math.max(.064,used.rotor/1.8);
+    wheel.treads.scale.set(1-(1-used.tread)*4.2/r,1-(1-used.tread)*4.2/r,1);
     if(wheel.cable){
       const q=this.node(side+"InPad")!;q.rotation.z=-corner.fixed*tau/.49;q.position.z-=corner.fixed;
     }
     wheel.qr.visible=wheel.nut.visible=b.w.build.quick;
     wheel.nut.position.z+=corner.nut;wheel.nut.rotation.z=corner.nut*tau/.8;
     wheel.qr.rotation.z=corner.qr?-.45:1.48;
-    this.node(side+"Block")!.visible=corner.block;
+    const spacer=this.node(side+"Block")!;
+    spacer.visible=corner.block;
+    spacer.scale.z=parked(s,side+"Pads")?3.22:1;
+    this.cups[side==="front"?0:1].visible=corner.funnel&&!wheel.cable&&(hostInTray(b.w,s,side+"Lever")??"")===b.isolated;
     const tube=wheel.tube,tyre=this.node(side+"Tyre")!;
     tube.visible=!b.w.build.sealed&&(corner.seat<1||parked(s,side+"Tyre")||b.isolated===side+"Tube");
     if(corner.seat<1)tyre.position.z+=(1-corner.seat)*m.d.width*.81;
-    if(b.selected===side+"Lever"){
+    if(vposed>0){
       const blade=m.bars.blades[side==="front"?0:1];
       if(m.d.bars==="flat")blade.rotation.y+=vposed*(side==="rear"?-1:1)*.24;
       else blade.rotation.z-=vposed*.15;
+    }
+    // Present the measured span on the open side of the wheel, away
+    // from the fork, caliper and stays. Index by the actual rim hole.
+    if(!b.owner.riding&&b.selected.startsWith(side)&&/(Spokes|Spoke\d+|Nipple\d+|Rim)$/.test(b.selected)&&
+      (b.grip.tool==="tension"||b.grip.tool==="nipple")){
+      const k=+(b.selected.match(/\d+$/)?.[0]??b.spoke);
+      const open=side==="front"?(k%2?.34:.83):Math.PI-(k%2?.83:.34);
+      wheel.axle.rotation.z=open-(k+.5)*tau/m.d.spokes;
     }
     const pressure=clamp(flat,0,m.d.width*.72);
     if(pressure&&tyre.visible){
@@ -267,6 +305,12 @@ export class WorkView{
       this.backup.rotation.z=.36;
     }
     const {tool}=b.grip,id=b.selected;
+    if(tool==="bleed"&&id.endsWith("Lever")){
+      if(!b.w.build.mechanical&&!b.s[sideOf(id)].funnel){
+        const cup=this.cups[id==="frontLever"?0:1];cup.visible=true;cup.position.y+=14;
+      }
+      return;
+    }
     if(!id||tool==="hand"||tool==="block"||tool==="whip"&&b.s.whip||b.spare)return;
     const point=this.point(id);
     if(!point)return;
@@ -277,13 +321,48 @@ export class WorkView{
     handle.userData.part=id;handle.visible=true;handle.position.copy(m.root.worldToLocal(point));
     handle.quaternion.identity();
     const ob=this.node(id);
+    if(tool==="hex")t.scale.setScalar(b.grip.size/5);
+    if(tool==="star")t.scale.setScalar(b.grip.size/25);
+    if(tool==="wrench")t.scale.setScalar(b.grip.size/15);
     if(ob&&b.w.bolts.has(id)){
       m.root.getWorldQuaternion(rot).invert();ob.getWorldQuaternion(rotation);handle.quaternion.copy(rot).multiply(rotation);
       if(id.endsWith("Axle")&&b.w.build.quick)handle.rotateY(Math.PI);
     }
     else if(id.includes("Caliper")||id.endsWith("Pads")||id.endsWith("Rotor"))handle.rotateY(Math.PI);
-    const tAngle=b.held&&!b.w.bolts.has(id)?-b.amount*tau:b.result?.feel==="slip"?Math.sin(27*b.shake)*.18*b.shake:0;
-    handle.rotateZ(.52+tAngle);
+    const tAngle=b.result?.feel==="slip"?Math.sin(27*b.shake)*.18*b.shake:0;
+    if(id==="chain"&&(tool==="breaker"||tool==="chainGauge")){
+      const p=m.drive.contact;
+      handle.rotation.set(0,p.tilt,p.angle,"ZYX");
+    }else if(tool==="hangerGauge"&&id==="hanger"){
+      // The indicator follows the same point of the rim at four angles.
+      // The arm pivots around the hanger bore, offset from the hub axle.
+      const a=(b.indicator+1)*Math.PI/2,r=m.d.rim*.5-4;
+      const dx=r*Math.cos(a)+23,dy=r*Math.sin(a)+27;
+      const free=parked(b.s,"derailleur")&&parked(b.s,"mountBolt");
+      handle.position.z+=free?0:48;
+      handle.rotateX(Math.atan(b.s.hanger/70));handle.rotateZ(Math.atan2(dy,dx));
+      t.getObjectByName("indicator")!.position.x=Math.hypot(dx,dy);
+      t.getObjectByName("stylus")!.position.z=(m.d.width>38?15.5:12.5)-84.75+66+(free?0:33);
+      if(free)m.rearWheel.axle.rotation.z=a+Math.PI/2;
+    }else if((tool==="tension"||tool==="nipple")&&/(Spokes|Spoke\d+|Nipple\d+|Rim)$/.test(id)){
+      const side=sideOf(id),k=+(id.match(/\d+$/)?.[0]??b.spoke);
+      const wheel=side==="front"?m.frontWheel:m.rearWheel;
+      const {ray,from}=wheel.rays[k];
+      const a=m.root.worldToLocal(ray.localToWorld(new T.Vector3(0,-.5,0)));
+      const z=m.root.worldToLocal(ray.localToWorld(new T.Vector3(0,.5,0)));
+      const axis=z.sub(a).normalize();
+      const y=new T.Vector3(0,0,Math.sign(from[2])).cross(axis).normalize();
+      const n=axis.clone().cross(y);
+      handle.quaternion.setFromRotationMatrix(tool==="tension"?new T.Matrix4().makeBasis(axis,y,n):new T.Matrix4().makeBasis(n,y.negate(),axis));
+      if(tool==="tension")t.getObjectByName("needle")!.rotation.z=-clamp(.73+b.s[side].spokes[k]*.39,-1.2,1.17);
+    }else if(tool==="bleed"){
+      const stroke=clamp(b.result?.feel==="flow"?b.amount:0,-.55,1)*39;
+      const fluid=t.getObjectByName("fluid")!;
+      handle.rotateZ(-.61+tAngle);
+      fluid.scale.z=54-stroke;fluid.position.z=44-stroke/2;
+      t.getObjectByName("piston")!.position.z=-stroke;
+    }else handle.rotateZ(.52+tAngle);
+    if(b.held&&!b.w.bolts.has(id)&&["socket","driver","wrench","nipple","pullBolt","insert"].includes(tool))handle.rotateZ(-b.amount*tau);
     const gap=b.result?.feel==="resist"||b.result?.feel==="slip"?b.shake*16:0;
     handle.translateZ(gap);
   }
@@ -335,6 +414,7 @@ export class WorkView{
       mesh.visible=visible&&(seen.get(id)??"")===off;
       if(off&&id==="quickLink"&&off===id)this.node(id)!.visible=true;
     }
+    this.finish.sync(s,()=>{this.clear();this.chosen=""});
     this.tint(active?b.selected:"");
     this.handle.visible=this.backup.visible=false;
     m.updateAttachments();m.root.updateWorldMatrix(true,true);
@@ -344,7 +424,8 @@ export class WorkView{
   dispose(){
     this.clear();
     for(const x of this.meshSets.values())for(const r of x.records)r.mesh.geometry.dispose();
-    this.bundles.dispose();
+    this.finish.dispose();this.bundles.dispose();
+    for(const cup of this.cups)cup.removeFromParent();
     this.handle.removeFromParent();this.backup.removeFromParent();
   }
 }

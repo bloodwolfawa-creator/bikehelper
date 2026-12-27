@@ -1,3 +1,7 @@
+import {replacePart} from "./stock";
+import {fluids,service,supplies,type Supply} from "./life";
+import {accrue,cleanExposure} from "./age";
+import {usedBike} from "./secondhand";
 import {HandLoad,suspensionContact} from "./response";
 import {Blueprint} from "./breakdown";
 import {quick,sealed} from "../equipment/plans";
@@ -11,7 +15,7 @@ import {effects,fresh,world,checkedState,hostInTray,parked,ridingSetup,type Stat
 import {grip,sideOf,sides,type Category,type Grip,type Tool} from "./kit";
 import {fault,operate,report,type Result,type Stroke} from "./operations";
 
-export type Drawer="tools"|"parts"|"snapshots"|"tray"|"settings"|"details"|"issues";
+export type Drawer="care"|"tools"|"parts"|"snapshots"|"tray"|"settings"|"details"|"issues";
 export type Save={drawing:Design;state:State};
 type Card=Save&{name:string;time:number};
 type File={current:Save;cards:Card[]};
@@ -42,6 +46,7 @@ export class FreeBench{
   labels=true;
   written=true;
   spoke=0;
+  indicator=0;
   result?:Result;
   origin?:State;
   amount=0;
@@ -120,7 +125,7 @@ export class FreeBench{
     this.owner.turns=this.s.turns;
     this.revision++;
   }
-  private save(){
+  save(){
     try{
       const file:File={current:this.current,cards:this.cards};
       localStorage.setItem(this.key,JSON.stringify(file));this.written=true;
@@ -153,6 +158,9 @@ export class FreeBench{
     this.grip=grip(tool,this.sizes[tool],this.grip.limit);
     this.layer=undefined;this.result=undefined;
     if(tool!=="hand")this.spare="";
+    if(this.selected==="chain"&&["oil","wash","breaker","chainGauge","pliers"].includes(tool)||
+        tool==="hangerGauge"&&this.selected==="hanger"||tool==="bleed"&&this.selected.endsWith("Caliper")||
+        (tool==="tension"||tool==="nipple")&&/(Spokes|Spoke\d+|Nipple\d+|Rim)$/.test(this.selected))this.focus(this.selected);
     feedback("click",.47);this.touch();
   }
   size(size:number){this.sizes[this.grip.tool]=size;this.grip.size=size;this.result=undefined;this.touch()}
@@ -264,14 +272,51 @@ export class FreeBench{
     this.history.push(this.current);this.future.length=0;
     this.layer=undefined;this.selected=this.isolated=this.compare="";this.restore(saved);this.focus("");
   }
+  renew(id:string,index=-1){
+    this.cancel();
+    const next=copy(this.s);
+    const r=replacePart(this.w,next,id,index);
+    this.process(this.s,next,r);
+  }
+  refill(only?:Supply){
+    const next=copy(this.s);
+    for(const k of fluids)if(!only||k===only)next.life.stock[k]=supplies[k][2];
+    const item=only?supplies[only][0]:"全部耗材";
+    service(next.life,"补给",item);
+    this.process(this.s,next,report(item+" · 已补足"));
+  }
+  discard(index:number){
+    const next=copy(this.s);
+    const old=next.life.bin.splice(index,1)[0];
+    if(!old)return;
+    service(next.life,"回收旧件",this.w.parts.get(old.id)!.name);
+    this.process(this.s,next,report("已回收","seat"));
+  }
+  rest(minutes:number){
+    const next=copy(this.s);
+    accrue(this.w,next,{...cleanExposure(),seconds:minutes*60});
+    service(next.life,"静置 "+minutes+" min","整车");
+    this.process(this.s,next,report("静置 "+minutes+" min","measure"));
+  }
+  bringIn(index:number){
+    if(this.cards.length<10)this.snapshot("接车前 · "+this.s.life.km.toFixed(1)+" km");
+    this.load({drawing:this.w.d,state:usedBike(this.w,index,this.owner.gear)});
+  }
   newBuild(){this.load({drawing:this.w.d,state:fresh(this.w,this.owner.gear)})}
   reconfigure(drawing:Design){
     if(drawing===this.w.d)return;
     const before=this.w,state=this.s;
     this.w=this.create(drawing);
     const s=copy(state);
+    const l=s.life;
+    if(drawing.links!==before.d.links){l.stretch=0;l.film=.94;l.dirt=0}
+    l.rings=this.w.rings.map(n=>l.rings[before.rings.indexOf(n)]??0);
+    l.sprockets=drawing.cogs.map(n=>l.sprockets[before.d.cogs.indexOf(n)]??0);
+    for(const key of ["bolts","holes"] as const)
+      for(const id of Object.keys(l[key]))if(!this.w.bolts.has(id))delete l[key][id];
+    l.bin=l.bin.filter(part=>this.w.parts.has(part.id));
     if(drawing.spokes!==before.d.spokes)for(const side of sides)s[side].spokes=Array.from({length:drawing.spokes},(_,i)=>s[side].spokes[i]??0);
-    if(!equal(this.w.rings,before.rings)){
+    if(!equal(this.w.rings,before.rings)||this.w.rings.length===1){
       s.inner=+(this.w.rings[1]===drawing.ring);s.small=!!s.inner;
     }
     if(!equal(drawing.cogs,before.d.cogs)){

@@ -54,7 +54,7 @@ export function screw(m:Drawing,parent:Node,id:string,pos:XYZ,diam=5,length=12,
     hole.closePath();body.holes.push(hole);
     return new T.ExtrudeGeometry(body,{depth:h,bevelEnabled:true,bevelSegments:1,bevelThickness:.14,bevelSize:.11,curveSegments:10});
   });
-  m.mesh(p,geo,drive==="star"?gun:silver,[0,0,0]);m.disk(p,black,[0,0,h*.23],R*.63,.35,12);
+  m.mesh(p,geo,drive==="star"?gun:silver,[0,0,0]).userData.socket={R,h};m.disk(p,black,[0,0,h*.23],R*.63,.35,12);
   return p;
 }
 export function bearingUnit(m:Drawing,p:Node,r:number,bore:number,h:number){

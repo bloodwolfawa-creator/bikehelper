@@ -460,7 +460,11 @@ export class StudioView{
     if(/(Rim|Wheel|Tyre|Tube|Spokes)$/.test(id)){
       width=this.bike!.g.r*2.48;
       p=tools.point(sideOf(id)+"Wheel")??p;
-    }else if(["frame","swing","chain","bar","rack"].includes(id))width=1180;
+    }else if(id==="chain"&&["chainGauge","breaker","oil","wash","pliers"].includes(b.grip.tool))width=318;
+    else if(id==="hanger"&&b.grip.tool==="hangerGauge")width=1250;
+    else if(id.endsWith("Caliper")&&b.grip.tool==="bleed")width=570;
+    else if(/Spoke\d+|Nipple\d+/.test(id)&&b.grip.tool==="tension")width=490;
+    else if(["frame","swing","chain","bar","rack"].includes(id))width=1180;
     else if(b.w.bolts.has(id)||["barrel","H","L","B","clamp","quickLink"].includes(id)||id.endsWith("Valve"))width=id==="lockring"?410:280;
     else if(/^(spacer|cog)/.test(id))width=169;
     const c=this.camera;
@@ -468,7 +472,8 @@ export class StudioView{
     const half=Math.max(.43,this.height<375?.54:.74);
     const dist=Math.max(width/c.aspect,width/half)*unit/(2*Math.tan(c.fov*Math.PI/360));
     const reverse=/Caliper|Inboard|Outboard|InPad|PadSpring|PadPin|Union|Hose|Pads|Rotor|DiscBolt|(^left)|^frontLever|Block|^airValve|armPinch|preload|safetyPlate|EndL|BearingL/.test(id);
-    const sign=reverse?-1:1;
+    const sign=b.grip.tool==="tension"&&/(Spokes|Spoke\d+|Nipple\d+|Rim)$/.test(id)?
+      (+(id.match(/\d+$/)?.[0]??b.spoke)%2?1:-1):reverse?-1:1;
     const aim=new T.Vector3(-.25,.18,sign);
     const part=this.bike!.items.get(id);
     if(part&&b.w.bolts.has(id)&&!id.endsWith("Axle")&&!id.endsWith("Pedal")){

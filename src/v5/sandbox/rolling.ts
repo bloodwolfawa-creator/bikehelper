@@ -132,12 +132,13 @@ export function rotor(m:Drawing,p:Node,key:Side,r:number){
     }
     return new T.ExtrudeGeometry(shape,{depth:1.8,bevelEnabled:false,curveSegments:10}).translate(0,0,-.9);
   });
-  m.mesh(p,geometry,track,[0,0,0]);
+  const surface=m.mesh(p,geometry,track,[0,0,0]);
   for(let j=0;j<6;j++){
     const u=tau*j/6;
     screw(m,p,key+"DiscBolt"+j,polar(u,22,-1.1),5,9,[0,0,-1],"star");
   }
   m.label(p,String(r*2),polar(.12,31,-1.08),9,3.8,bright).rotation.y=Math.PI;
+  return surface;
 }
 export function axleClasp(m:Drawing,fixed:Node,key:Side,isQuick:boolean){
   const h=key==="front"?66:87;

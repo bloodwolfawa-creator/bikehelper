@@ -5,12 +5,12 @@ import type {Side} from "./kit";
 
 export function suspensionContact(id:string):Side|undefined{
   if(id==="fork"||id==="lowers")return "front";
-  if(id==="shock"||id==="rocker"||id==="swing")return "rear";
+  if(id==="shock"||id==="rocker"||id==="swing"||id==="link"||id==="leftLink")return "rear";
 }
 export function supported(w:World,s:State,side:Side){
   const rear=side==="rear";
   if(rear?w.d.suspension!=="full":w.d.suspension==="rigid")return false;
-  const parts=rear?["shock","link","rocker","swing","rockerEye","swingEye","mainPivot","shockFoot","shockEye","rockerPivot"]:
+  const parts=rear?["shock","link","leftLink","leftSwingEye","leftRockerEye","rocker","swing","rockerEye","swingEye","mainPivot","shockFoot","shockEye","rockerPivot"]:
     ["fork","lowers","leftFoot","rightFoot"];
   return parts.every(k=>inPlace(w,s,k)&&(!w.bolts.has(k)||held(w,s,k)));
 }
@@ -41,7 +41,7 @@ export class HandLoad{
       for(let i=0;i<count;i++){
         const arm=rear?this.rig!.sample(f.q*1000):null;
         const leverage=arm?clamp(arm.ratio*2.1,.55,1.7):1;
-        const loss=damperLoss(damper,f.v*leverage)*leverage;
+        const loss=damperLoss(damper,f.v*leverage,s.life[key].seal)*leverage;
         const compression=arm?clamp(arm.compression*.0021,.55*f.q,1.7*f.q):f.q;
         const net=force-spring(compression,damper,rear,coil)*leverage-loss;
         f.v+=net*h/(rear?22:16);
