@@ -57,7 +57,7 @@ export class Rig{
   points=new Map<string,Mount>();
   items=new Map<string,Node>();
   private geometries=new Map<string,T.BufferGeometry>();
-  private coatings=new Map<string,T.Material>();
+  protected coatings=new Map<string,T.Material>();
   private ground:T.Mesh;
   private key=new T.DirectionalLight(0xfff4df,1.83);
   private ray=new T.Raycaster();
@@ -135,7 +135,7 @@ export class Rig{
     obj.castShadow=obj.receiveShadow=true;obj.frustumCulled=false;
     this.batches.push(obj);r.add(obj);return obj;
   }
-  private batches:T.InstancedMesh[]=[];
+  protected batches:T.InstancedMesh[]=[];
   before?:()=>void;
   spring?:Rebound;
   returning=false;
@@ -167,12 +167,12 @@ export class Rig{
     this.geometries.set("floor",ground.geometry);this.coatings.set("floor",ground.material);
     ground.position.set(0,0,-146);ground.receiveShadow=true;this.scene.add(ground);
   }
-  private geo(key:string,create:()=>T.BufferGeometry){
+  protected geo(key:string,create:()=>T.BufferGeometry){
     let g=this.geometries.get(key);
     if(!g){g=create();this.geometries.set(key,g)}
     return g;
   }
-  private mesh(root:Node,g:T.BufferGeometry,c:string,p:XYZ){
+  protected mesh(root:Node,g:T.BufferGeometry,c:string,p:XYZ){
     const obj=new T.Mesh(g,this.skin(c));
     obj.castShadow=true;obj.receiveShadow=true;obj.position.set(...p);root.add(obj);
     return obj;
@@ -190,6 +190,19 @@ export class Rig{
     const g=round?this.geo("r"+size+"/"+round,()=>new RoundedBoxGeometry(...size,2,round)):
       this.geo("cube",()=>new T.BoxGeometry());
     const ob=this.mesh(r,g,c,p);if(!round)ob.scale.set(...size);ob.rotation.z=angle;return ob;
+  }
+  sphere(r:Node,c:string,p:XYZ,radius:number,n=24){
+    const g=this.geo("sph"+n,()=>new T.SphereGeometry(1,n,n/2));
+    const mesh=this.mesh(r,g,c,p);mesh.scale.setScalar(radius);return mesh;
+  }
+  half(r:Node,c:string,y:number,outer:number,bore:number,h:number){
+    const geo=this.geo("half"+[outer,bore,h],()=>{
+      const shape=new T.Shape();
+      shape.absarc(0,0,outer,0,Math.PI,false);shape.lineTo(-bore,0);
+      shape.absarc(0,0,bore,Math.PI,0,true);shape.closePath();
+      return new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:27}).translate(0,0,-h/2);
+    });
+    const shell=this.mesh(r,geo,c,[0,y,0]);shell.rotation.x=-Math.PI/2;return shell;
   }
   disk(r:Node,c:string,p:XYZ,radius:number,depth:number,edges=56,rotation=0){
     const g=this.geo("d"+edges,()=>new T.CylinderGeometry(1,1,1,edges).rotateX(Math.PI/2));
@@ -343,10 +356,11 @@ export class Rig{
     Object.assign(this.camera,{left:-w/(2*s),right:w/(2*s),top:h/(2*s),bottom:-h/(2*s)});
     this.camera.updateProjectionMatrix();
   }
+  updateAttachments(){for(const update of this.followers)update()}
   paint(){
     this.returning=this.spring?.advance()??false;
     this.before?.();
-    for(const update of this.followers)update();
+    this.updateAttachments();
     const renderer=this.b.renderer;
     if(!this.mounted){renderer.render(this.scene,this.camera);return}
     if(!this.b.body||!this.b.canvas.clientHeight)return;

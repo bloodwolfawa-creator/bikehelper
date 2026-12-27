@@ -1,0 +1,171 @@
+/* The viewport is shared by the workstand, prototype and its road test. */
+.lab .garage-stage:has(.ds-stage){
+  background:radial-gradient(ellipse at 49% 35%,#fff 4%,#f0f7f6 64%,#d9e6e5);
+}
+.lab .garage-stage:has(.ds-design):before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:radial-gradient(#5a8d932d .75px,transparent .85px);
+  background-size:18px 18px;mask-image:linear-gradient(transparent,#000 21%,#000 87%,transparent);
+}
+.lab .garage-stage:has(.ds-inside){background:radial-gradient(ellipse at 52% 42%,#f9fbf8,#ccdcdf)}
+.ds-stage,.ds-canvas,.ds-markers{position:absolute;inset:0;overflow:hidden;user-select:none;touch-action:none}
+.ds-canvas{cursor:grab}
+.ds-canvas:active{cursor:grabbing}
+.ds-stage,.ds-panel{color:#12363c;font-variant-numeric:tabular-nums}
+.ds-stage svg,.lab .ds-panel svg,.lab .ds-actions svg,.lab .ds-builder svg{width:17px;height:17px;flex:none}
+.lab .ds-stage button,.lab .ds-stage select,.lab .ds-panel button,.lab .ds-actions button,.lab button.ds-builder{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:620;min-width:0
+}
+.lab .ds-actions button,.lab button.ds-builder{background:#e7f5f2;color:#085e57;border-color:#c7e5dd}
+.lab .ds-actions button{flex:1;font-size:13px;padding:9px 3px}
+.lab button.ds-builder{width:100%;justify-content:space-between}
+.lab .ds-stage :is(button,select){padding:9px;color:#173d46;font-size:13px}
+.ds-corner{position:absolute;top:19px;left:22px;display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.ds-corner b{font-size:19px;letter-spacing:.025em}
+.ds-corner span{font-size:12px;color:#436970}
+.ds-ride .ds-corner{padding:9px 15px;border-radius:14px;background:#fffefaf0;box-shadow:0 6px 22px #183d4619}
+.ds-cam,.ds-motion{position:absolute;display:flex;align-items:center;gap:5px;border:1px solid #cad9d9;background:#ffffffef;
+  border-radius:16px;box-shadow:0 5px 23px #14333d12;z-index:4;padding:5px}
+.ds-cam{right:17px;top:17px}
+.lab .ds-cam button{height:33px;min-width:33px;padding:6px;border-color:transparent;background:transparent}
+.lab .ds-cam button[aria-pressed=true]{background:#d7f4ed;color:#01665c}
+.ds-motion{bottom:20px;left:50%;transform:translateX(-50%);max-width:calc(100% - 14px);gap:9px;padding:7px}
+.ds-motion>button{flex:none}
+.ds-motion>input{width:clamp(100px,22cqw,288px);min-width:19px;accent-color:#08776e}
+.ds-inline input[type=range]{flex:1;min-width:36px}
+.ds-shift{display:flex;align-items:center}
+.lab .ds-shift :is(button,select){border-radius:0}
+.lab .ds-shift button{height:36px;font-size:16px;width:32px}
+.lab .ds-shift select{border-inline:none;height:36px;padding:4px}
+.ds-shift button:first-child{border-radius:10px 0 0 10px}
+.ds-shift button:last-child{border-radius:0 10px 10px 0}
+.lab .ds-motion .ds-run,.lab .ds-motion .ds-run[aria-pressed=true]{color:#f4fffa;background:#085957;border-color:#06534f;min-height:36px}
+.lab .ds-motion .ds-run[aria-pressed=true]{background:#146c66}
+.lab .ds-motion .ds-brake{touch-action:none}
+.lab .ds-motion .ds-brake[aria-pressed=true]{background:#ffefe1;border-color:#e09560;color:#984215}
+.ds-markers{inset:0;pointer-events:none}
+.ds-markers[hidden]{display:none!important}
+.lab .ds-markers button,.ds-label{
+  position:absolute;left:0;top:0;white-space:nowrap;min-width:0;
+  font-size:12px;border:0;background:#173d46;color:#fff;box-shadow:0 3px 9px #173d4621;line-height:1.23;
+  width:max-content;gap:5px;isolation:isolate;border-radius:7px;padding:6px 9px;pointer-events:none;
+}
+.lab .ds-markers button{cursor:grab;pointer-events:auto;touch-action:none}
+.lab .ds-markers button:active{cursor:grabbing}
+.lab .ds-markers button span{color:#96f6dd;font-weight:600}
+.lab .ds-markers button[aria-pressed=true],.lab .ds-markers button:hover:not(:disabled){background:#00655d;color:white}
+.ds-label:before,.lab [data-dimension]:before{
+  content:"";position:absolute;top:50%;left:50%;height:1px;width:max(0px,calc(var(--line) - 14px));pointer-events:none;
+  background:#1c565aa8;transform-origin:left;transform:rotate(var(--angle)) translateX(14px);z-index:-1
+}
+.ds-label:after,.lab [data-dimension]:after{
+  position:absolute;content:"";pointer-events:none;left:calc(50% - 4px);top:calc(50% - 4px);height:7px;width:7px;background:#03b39c;border:1px solid white;
+  transform:rotate(var(--angle)) translateX(var(--line));border-radius:50%;box-shadow:0 0 0 2px #0a625e36
+}
+.lab .ds-markers [data-error]{background:#c84e27;border:2px solid white;border-radius:50%;width:27px;height:27px;font-weight:bold;cursor:pointer}
+.lab .ds-panel{background:#fbfdfc}
+.lab .ds-panel header{gap:7px;padding-inline:12px}
+.lab .ds-panel>header button:disabled{opacity:.36}
+.lab .ds-panel header b{white-space:nowrap}
+.ds-panel .gb-scroll{padding:14px 17px;gap:12px;scrollbar-gutter:stable}
+.ds-groups{border-bottom:1px solid #d5e3df;background:#fff;display:grid;grid-template-columns:repeat(6,1fr);padding:0 8px;flex:none}
+.ds-groups.cut{grid-template-columns:1fr 1.6fr 1.25fr 1fr 1fr}
+.lab .ds-groups button{background:none;border:none;border-radius:0;border-bottom:3px solid transparent;font-size:13px;padding:14px 2px 11px;white-space:nowrap}
+.lab .ds-groups button[aria-pressed=true]{color:#007264;border-color:#079583}
+.ds-stats{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:12px 13px;border-radius:12px;background:#133d43;color:#fcfffc;min-height:65px}
+.ds-stats>div{display:grid;gap:1px}
+.lab .ds-stats small{font-size:11px;color:#b5d8d4}
+.ds-stats b{font-size:17px;line-height:1.25;white-space:nowrap;letter-spacing:-.02em}
+.ds-stats em{color:#a6ece1;margin-left:4px;font-size:10px;font-style:normal;font-weight:500}
+.ds-name,.ds-field>div,.ds-inline,.ds-row,.ds-options,.ds-colors,.ds-panel>footer{display:flex;align-items:center;gap:7px}
+.ds-colors{justify-content:space-evenly}
+.lab .ds-colors button{border-radius:50%;height:28px;width:28px;padding:0;color:white;border:2px solid #fbfdfc}
+.lab .ds-colors button[aria-pressed=true]{outline:1.5px solid #31545d}
+.ds-colors button svg{filter:drop-shadow(0 1px 2px #153b48aa)}
+.ds-row,.ds-field>div,.ds-name{font-weight:610;font-size:13px;gap:5px;min-height:27px}
+.ds-panel .ds-field small{min-width:29px;font-weight:500}
+.ds-field span,.ds-inline>input,.ds-row select,.ds-name span,.ds-row span{flex:1}
+.ds-field strong,.ds-name span,.ds-row span{text-align:right;color:#076d63}
+.ds-panel .ds-field input[type=number],.ds-panel input[type=text]{
+  font:600 13px/1.4 system-ui,sans-serif;border:1px solid #ccdddd;border-radius:7px;width:73px;text-align:center;padding:3px;color:#124848
+}
+.ds-field>input[type=range]{width:100%;height:14px;display:block;margin:7px 0 0;accent-color:#08776e}
+.ds-row input,.ds-inline input{accent-color:#08776e}
+.lab .ds-panel input[type=text]{min-width:0;text-align:left;padding:8px;font-weight:500}
+.lab .ds-panel button{font-size:13px}
+.lab .ds-panel header button{padding:7px}
+.ds-cogs,.ds-library,.ds-route{display:grid;gap:9px}
+.ds-route{grid-template-columns:repeat(3,1fr);gap:6px}
+.lab .ds-route button,.lab .ds-options button{font-size:12px;flex:1;padding:9px 3px}
+.lab .ds-library button:first-child{flex:1;justify-content:space-between;white-space:normal;overflow-wrap:anywhere}
+.lab .ds-library button small{white-space:nowrap;font-size:11px}
+.lab .ds-bad{color:#a1401a}
+.ds-problems{display:flex;align-items:center;flex-wrap:wrap;max-height:110px;overflow:auto;background:#fff4e1;border-top:1px solid #f8e0c1}
+.lab .ds-problems button{border:none;flex:auto;background:transparent;padding:8px;color:#874209;font-size:12px;text-align:left}
+.ds-problems.stop{background:#fff1ea}
+.lab .ds-panel footer{border-top:1px solid #d7e6e3;background:white;justify-content:flex-end;padding:12px;flex:none}
+.lab .ds-panel footer small{margin-right:auto;display:inline-flex;align-items:center;gap:4px;color:#08776e;font-size:12px;white-space:nowrap}
+.lab .ds-panel footer button{padding:11px 9px}
+.lab .ds-panel footer .v5-cta{background:#0b746b;color:white;border-color:#08675f}
+@media(max-width:1250px){
+  .lab .ds-panel footer small{display:none}
+  .lab .ds-panel footer button{flex:1}
+}
+@media(max-height:585px),(max-width:760px){
+  .lab .ds-panel>header{padding:5px 9px}
+  .lab .ds-panel header button{padding:6px}
+  .lab .ds-panel footer{padding:6px 9px}
+  .lab .ds-panel footer button,.lab .ds-groups button{padding-block:8px}
+  .ds-panel .gb-scroll{padding:9px 12px;gap:8px}
+  .ds-stats{padding:7px 9px;min-height:48px}
+  .ds-stats b{font-size:15px}
+  .ds-stats em{font-size:9px}
+  .ds-problems{max-height:64px}
+}
+@container stage (max-height:560px) and (min-width:610px){
+  .lab .gb-rail button{padding:6px 7px;font-size:11px}
+}
+@container stage (max-width:610px) or (max-height:400px){
+  .lab .gb-rail button{gap:2px;padding:6px 4px;flex-direction:column;font-size:11px;min-width:36px}
+  .ds-cam{top:8px;right:7px;padding:2px;gap:0;border-radius:10px}
+  .lab .ds-cam button{min-width:28px;height:30px;font-size:12px;padding:4px}
+  .ds-stage svg{width:15px;height:15px}
+  .ds-corner,.ds-ride .ds-corner{left:8px;top:7px}
+  .ds-corner b{font-size:14px}
+  .ds-corner span{font-size:10px}
+  .ds-motion{bottom:7px;padding:4px;gap:4px;border-radius:12px}
+  .lab .ds-motion button,.lab .ds-motion select{font-size:12px;padding:7px 6px;height:32px;min-height:30px}
+  .lab .ds-motion .ds-run{min-height:30px}
+  .lab .ds-shift button{padding:0;width:27px;height:32px;font-size:16px}
+  .lab .ds-shift select{height:32px;padding:2px}
+  .lab .ds-markers button,.ds-label{font-size:10px;padding:5px;gap:3px}
+}
+@container stage (max-width:385px){
+  .ds-motion .ds-run span{display:none}
+  .ds-corner{max-width:43%}
+  .lab .ds-markers button b{font-weight:500}
+}
+@container stage (max-width:345px){
+  .lab .ds-markers button b{display:none}
+}
+
+@container stage (max-width:610px) or (max-height:400px){
+  .lab .garage-stage .gb-rail button{min-width:36px;flex-direction:column;padding:4px 5px;gap:2px;font-size:11px}
+  .lab .garage-stage .ds-motion {bottom:6px}
+  .lab .garage-stage .ds-motion button{padding:5px 6px}
+}
+@container stage (max-width:360px) {
+  .lab .garage-stage .gb-rail button{min-width:34px;padding:5px 4px}
+}
+@container stage (max-height:400px) and (min-width:600px){
+  .lab .garage-stage .gb-rail button{min-width:32px;font-size:10px;padding-inline:3px}
+}
+.lab .garage-stage .ds-motion button:not(.ds-run):hover{color:#09554d}
+.lab .ds-panel .ds-stats small{line-height:1.3;color:#b5d8d4}
+.lab .ds-panel .ds-groups button[aria-pressed=true]{border-bottom:3px solid #00887b;background:#f3fbf8}
+.lab .ds-panel .ds-stats{font-family:system-ui, "Microsoft YaHei",sans-serif}
+.lab .ds-ride .ds-corner span{display:block}
+
+.ds-reference {border-top:1px solid var(--line,#d8e3e4);margin-top:14px;padding:10px 2px 16px;font-size:13px}
+.ds-reference summary {cursor:pointer;padding:6px 0;font-weight:650}
+.ds-reference a {display:block;padding:6px 0;color:#006e63;text-decoration:underline;text-underline-offset:3px}

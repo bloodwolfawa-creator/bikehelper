@@ -38,27 +38,44 @@ export function link(w:Work):Board{
 export function linkModel(m:Rig,w:Work){
   const {v}=w,n=v.step,open=n===3||n===4;
   const cage=m.group(m.root,269,286,0);
-  m.box(cage,gun,[24,-45,-34],[69,285,31],18,-.27);
-  const top=m.group(cage,-4,51,0,"pulley"),bottom=m.group(cage,49,-143);
-  for(const [idx,gear] of [top,bottom].entries()){
-    m.gear(gear,ink,[0,0,0],idx?64:98,idx?15:23,idx?16:23,13);
-    m.washer(gear,grey,[0,0,5],idx?26:32,11,6);
+  // Upper guide and tension pulley must turn in opposite directions. Keep
+  // the chain on both the sprocket and the front ring during the check.
+  const top=m.group(cage,-118,-15,0,"pulley"),bottom=m.group(cage,-52,-141);
+  const rear=m.group(cage,-100,101),front=m.group(cage,129,2);
+  for(const [gear,n,r] of [[rear,18,53],[front,28,78],[top,12,37],[bottom,12,37]] as const){
+    m.gear(gear,gear===rear?grey:ink,[0,0,0],r,n,r*.57,10);
+    m.disk(gear,gun,[0,0,0],13,14);
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*.4;
+      m.rod(gear,grey,[0,0,0],[r*.63*Math.cos(a),r*.63*Math.sin(a),0],4.4);
+    }
     const axle=m.group(cage,gear.position.x,gear.position.y);
-    m.disk(axle,gun,[0,0,-9],14,35);
-    m.bolt(axle,[0,0,11],idx?13:17);
+    m.disk(axle,gun,[0,0,-9],9,44);
+    m.bolt(axle,[0,0,17],8);
   }
-  m.at("pulley",top,[-28,-14,10],[-87,56],78);
-  const pitch=25.2,loop=closedRoute([[-4,51,0,92.25],[49,-143,0,60.15]]);
-  const links=runningChain(m,cage,pitch,10.2);
+  for(const z of [-16,16]){
+    m.rod(cage,gun,[-118,-15,z],[-52,-141,z],7);
+    m.path(cage,gun,3.5,[-118,-15,z],[-93,-34,z],[-55,-101,z],[-52,-141,z]);
+  }
+  m.disk(cage,ink,[-143,-7,-12],17,29);
+  m.rod(cage,gun,[-100,101,-21],[-57,44,-21],9);
+  m.rod(cage,gun,[-57,44,-21],[-143,-7,-21],10);
+  m.rod(cage,gun,[-143,-7,-21],[-118,-15,-21],10);
+  m.rod(cage,teal,[-100,101,-29],[129,2,-29],12);
+  m.at("pulley",top,[0,0,16],[-78,43],42);
+  const pitch=17.4,loop=closedRoute([[129,2,0,28*pitch/(2*Math.PI)],[-100,101,0,18*pitch/(2*Math.PI)],
+    [-118,-15,0,-12*pitch/(2*Math.PI)],[-52,-141,0,12*pitch/(2*Math.PI)]]);
+  const links=runningChain(m,cage,pitch,6.2);
   function turn(q:number){
-    const travel=-q*23/(Math.PI*2);
-    top.rotation.z=-q;bottom.rotation.z=-q*23/15;
-    links(loop,travel,11,!!v.stiff&&!open,open);
+    const travel=-q*12/(Math.PI*2);
+    top.rotation.z=q;bottom.rotation.z=-q;
+    front.rotation.z=-q*12/28;rear.rotation.z=-q*12/18;
+    links(loop,travel,12,!!v.stiff&&!open,open);
   }
   turn(0);if(n===0||n===7)m.onDrag("pulley",turn);
 
   const g=m.group(m.root,709,273,0);
-  m.label(g,"此段运行方向   →",[0,170,0],263,27);
+  m.label(g,"上链段放大   →",[0,170,0],263,27);
   // Each half has one captive stud. The other stud slides from the
   // wide mouth of the slot into the narrow locking seat.
   const joint=m.group(g,0,0,0,"link");
@@ -158,6 +175,14 @@ export function baggageModel(m:Rig,w:Work){
   m.rod(rails,grey,[-119,26,0],[148,26,0],9);
   m.rod(rails,gun,[148,26,0],[196,181,0],7);
   m.bolt(rails,[-93,-24,12],12);
+  m.rod(rails,ink,[-259,181,-110],[201,181,-110],10);
+  for(const x of [-250,-174,-53,40,118,194])m.rod(rails,gun,[x,181,-112],[x,181,0],7);
+  for(const x of [-179,119])m.rod(rails,gun,[-93,-24,-110],[x,181,-110],9);
+  for(const z of [-110,0]){
+    m.rod(rails,grey,[189,181,z],[292,157,z],7);
+    m.disk(rails,gun,[292,157,z],14,8);
+    m.bolt(rails,[292,157,z+6],8);
+  }
   // The two hooks share a rail axis. The lower catch limits the swing
   // while the soft shell can deflect independently of all three mounts.
   const hanger=m.group(rails,106,181,0,"bag");

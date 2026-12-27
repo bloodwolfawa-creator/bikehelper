@@ -159,19 +159,29 @@ export function bearingModel(m:Rig,w:Work){
     m.at(id,bolt,[0,0,27],[111,i?43:-45]);
   }
   const cut=m.group(m.root,783,270,0);
-  m.label(cut,"轴向配合 · 放大",[0,176,0],249,25);
-  m.box(cut,ink,[0,0,-20],[226,299,22],18);
-  m.box(cut,silver,[0,-18,2],[49,204,22],4);
+  m.label(cut,head?"上碗组 · 轴向剖视":"左中轴 · 轴向剖视",[0,176,0],271,25);
   const slide=m.group(cut,0,-Math.min(q,0)*10,0);
-  m.box(slide,gun,[0,58.5,5],[143,41,22],6);
-  m.box(slide,grey,[0,91,9],[101,28,23],5);
-  m.bolt(slide,[0,85,22],12);
-  for(const s of [-1,1]){
-    m.box(cut,teal,[s*53,-47,4],[57,103,34],7);
-    m.box(cut,silver,[s*53,8,7],[57,13,34],2);
-    m.disk(cut,q>0?red:silver,[s*53,25,11],13,20);
+  // A longitudinally cut ring leaves the spindle and rolling contacts
+  // visible without suggesting that the bearing separates into two blocks.
+  const section=m.half.bind(m);
+  const tube=(p:typeof cut,c:string,y:number,h:number,r:number)=>m.rod(p,c,[0,y-h/2,0],[0,y+h/2,0],r,40);
+  tube(slide,grey,-7,191,25);
+  tube(slide,gun,79,36,61);
+  tube(slide,ink,101,12,66);
+  tube(slide,silver,110,6,43);
+  tube(slide,black,117,9,16);
+  section(slide,head?black:grey,53,62,25,13);
+  section(slide,silver,43,52,25,8);
+  section(cut,head?teal:gun,-55,82,55,107);
+  section(cut,ink,7,83,68,35);
+  section(cut,grey,14,68,56,22);
+  section(cut,silver,5,60,33,12);
+  section(slide,gun,25,37,25,32);
+  for(let i=0;i<=9;i++){
+    const a=i*Math.PI/9;
+    m.sphere(cut,q>0?red:silver,[48*Math.cos(a),25,-48*Math.sin(a)],12);
   }
-  m.label(cut,q>0?"过紧":q<0?"游隙":"贴合",[0,-133,24],122,20,color);
+  m.label(cut,q>0?"过紧":q<0?"游隙（放大）":"贴合",[0,-139,24],153,22,color);
   m.onDrag("arm",d=>{
     const t=limit(d,-1,1),play=Math.max(0,-q);
     if(head)arm.rotation.x=play*t*.018;

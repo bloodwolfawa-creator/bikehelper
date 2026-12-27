@@ -1,3 +1,6 @@
+import {Microscope,PenTool} from "lucide-react";
+import {zoneOf} from "../design/projection";
+import {cuts,type Cut} from "../design/geometry";
 import {useReducer,useState} from "react";
 import {Box,Boxes,ChevronRight,EyeOff,Focus,Glasses,Layers2,Scan,Settings2,Slice,Undo2,Wrench} from "lucide-react";
 import {mechanicalGuides,mechanicalSymptoms} from "../../data/knowledge";
@@ -81,6 +84,11 @@ export function PartCard({p,ctx}:{p:Picked;ctx:Actions}){
   const detail=part&&benchFor(part,plan.slots);
   const station=p.station??(detail?stationOf(detail.id):undefined);
   const group=related(station,b.s.soft);
+  const internal:Cut|undefined=station==="disc"?"brake":station==="fork"||station==="shock"?"shock":
+    station==="cassette"||station==="hub"?"hub":station==="headset"||station==="rim"?"bearing":
+    station==="crank"||station==="chain"||station==="shift"?"chain":undefined;
+  const zone=station==="rack"?"rack":station==="disc"?"cockpit":station==="fork"||station==="shock"?"link":
+    station==="tube"||station==="rim"||station==="hub"?"wheel":station==="cassette"||station==="crank"||station==="chain"||station==="shift"?"drive":zoneOf(p.key);
   const practice=jobs.filter(j=>group.includes(j.station));
   const ids=[id,origin,part?.baseId].filter(Boolean);
   const info=knowledge.find(k=>k.partId===id)??knowledge.find(k=>k.partId===origin||k.partId===part?.baseId);
@@ -93,6 +101,10 @@ export function PartCard({p,ctx}:{p:Picked;ctx:Actions}){
       <h2>{p.name}</h2>
       {p.term&&<span lang="en">{p.term}</span>}
       {p.spec&&<p>{p.spec}</p>}
+    </div>
+    <div className="gb-row ds-actions">
+      <button onClick={()=>ctx.design({mode:"design",zone,part:id})}><PenTool/>自由设计</button>
+      {internal&&<button onClick={()=>ctx.design({mode:"inside",zone,cut:internal,part:id})}><Microscope/>{cuts[internal]}内部</button>}
     </div>
     <Adjustments ctx={ctx} group={group}/>
     <div className="gb-row gb-links">

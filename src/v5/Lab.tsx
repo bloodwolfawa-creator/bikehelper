@@ -1,6 +1,8 @@
 import {lazy,Suspense,useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import { Activity,Warehouse,Bike,ChartNoAxesCombined,ChevronDown,ChevronsDownUp, HeartPulse, Crosshair, Eye, EyeOff,Route,Search,UserRound,Volume2,VolumeX,Wrench,X } from "lucide-react";
 import {Boxes} from "lucide-react";
+import { DesignLab } from "./design/DesignLab";
+import { Studio,type Visit } from "./design/studio";
 import { Garage } from "./garage/Garage";
 import {handBack,orderSpec,canTune,partStation} from "./garage/dispatch";
 import {byStation,lookup} from "./garage/jobs";
@@ -103,7 +105,8 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   const [base]=useState(()=>make(forSelection(slots)));
   const [tab,to]=useState<Tab>(editing);
   const plan=base.plan!;
-  const fitting=tab==="配车",garage=tab==="车库";
+  const [studio,workWith]=useState<Studio>();
+  const fitting=tab==="配车",garage=tab==="车库"||!!studio;
   const [service]=useState(()=>new Service());
   const [visit,returnTo]=useState<BenchVisit>();
   const [handoff,linkTo]=useState<{from:"诊断"|"装车";key?:Fault;part?:string;checkpoint?:BenchVisit}>();
@@ -145,7 +148,21 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   },[current,testing,p]);
   useEffect(()=>{if(saved){const t=setTimeout(()=>notify(""),4000);return ()=>clearTimeout(t)}},[saved]);
   useLayoutEffect(()=>{if(p&&!aid)p.update()});
+  function design(visit:Visit){
+    if(!b?.body||p||service.work||service.call)return;
+    b.pause();b.scope?.dispose();
+    const next=new Studio(b,visit,v=>{
+      if(!v){workWith(undefined);service.focus=visit.part;to("车库")}
+      else to(v.mode==="ride"?"试骑":"车库");
+    });
+    workWith(next);to("车库");
+  }
   const move=(t:Tab,part?:string)=>{
+    if(studio){
+      if(t==="试骑"){studio.go("ride");return}
+      if(t==="车库"){if(studio.riding)studio.go("design");else studio.close();return}
+      workWith(undefined);
+    }
     if(!b?.body)return;
     if(tab===t){if(t==="车库")service.goHome?.();return}
     b.scope?.dispose();
@@ -266,7 +283,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   const journey=b&&p?{b,p,move,leave,hands:repair}:undefined;
   const search=()=>{
     if(!b?.body||p||service.work||service.call||desk||aid)return;
-    if(!garage)move("车库");
+    if(studio)studio.close();else if(!garage)move("车库");
     requestSearch(n=>n+1);
   };
   useEffect(()=>{
@@ -279,7 +296,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   });
   return <div className="lab">
     <div className="v5-bar">
-      <div className="v5-logo"><Bike/>BikeHelper <span>5.8</span></div>
+      <div className="v5-logo"><Bike/>BikeHelper <span>5.8.5</span></div>
       <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={tab===t}
         disabled={!b?.body} onClick={()=>move(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">
@@ -303,7 +320,8 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
           <canvas ref={canvas} aria-label="试验场整车" aria-hidden={shop} style={{visibility:shop?"hidden":"inherit"}}/>
           {shop&&<canvas ref={assembly} aria-label="三维装车工坊"/>}
           {!ready&&<div className="v5-load" role="status">{current?.error||"正在装配整车…"}</div>}
-          {ready&&b&&garage&&<Garage b={b} plan={plan} service={service} move={move} query={query} activate={activate} aid={()=>help(true)} back={back} source={handoff?.from}/>}
+          {ready&&b&&studio&&<DesignLab s={studio}/>}
+          {ready&&b&&garage&&!studio&&<Garage design={design} b={b} plan={plan} service={service} move={move} query={query} activate={activate} aid={()=>help(true)} back={back} source={handoff?.from}/>}
           {ready&&b&&!shop&&!fitting&&!garage&&<>
             <Readout b={b} blind={!!p}/>
             <Cameras b={b}/>
@@ -319,7 +337,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
         {tab==="试骑"&&!p&&service.work&&<div className="v5-return"><button className="v5-cta" onClick={()=>move("车库")}><Wrench/>返回维修现场</button>
           <small>{service.previewing?"练习车 · 返回后恢复原车":service.changed(b!)?"数值已变，回库重新上架":service.applied?"已应用本车调校":"正在骑原车 · 工位已保留"} · {service.work.live?liveName(service.work.job.station):service.work.job.name}</small></div>}
         {journey&&(!fitting||packing)&&<Trail {...journey} tab={tab}/>}
-        {ready&&b&&(fitting&&packing&&journey?<Packing {...journey}/>:fitting?<Builder b={b} plan={plan} change={replace} saved={written} start={focus} activate={next=>{undo.length=0;choose(next,true)}}
+        {ready&&b&&(fitting&&packing&&journey?<Packing {...journey}/>:fitting?<Builder design={design} b={b} plan={plan} change={replace} saved={written} start={focus} activate={next=>{undo.length=0;choose(next,true)}}
           undo={undo.length?()=>replace(undo.pop()!,undefined,true):undefined}
           shop={id=>move("装车",id)} ride={()=>move("试骑")}/>:shop?<Workshop bike={w} visit={visit} hands={p?undefined:assemblyJob} onComplete={done} focus={focus} link={p&&linked?{
           fault:linked,order:p.order,adjust:p.edit[linked]??0,draft:p.draft,

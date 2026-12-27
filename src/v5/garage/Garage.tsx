@@ -16,7 +16,7 @@ import {adjust,Precision} from "./Precision";
 import "./garage.css";
 import "./workspace.css";
 
-export type GarageProps={b:TestBike;source?:"诊断"|"装车";back?:(accept:boolean)=>void;plan:Plan;service:Service;
+export type GarageProps={b:TestBike;design:import("../design/DesignLab").Open;source?:"诊断"|"装车";back?:(accept:boolean)=>void;plan:Plan;service:Service;
   move:(scene:"车库"|"试骑"|"配车"|"装车"|"诊断"|"骑手"|"悬架",part?:string)=>void;
   query:number;activate:(slots:Plan["slots"])=>boolean;aid:()=>void};
 export function Garage(props:GarageProps){

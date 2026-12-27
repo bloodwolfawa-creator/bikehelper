@@ -74,33 +74,47 @@ export function truingModel(m:Rig,w:Work){
   m.at("rim",spinner,[-173,-56,0],[-62,37],69);
   m.at("spoke",flex,[0,0,0],[26,-59]);
   const mount=m.group(m.root,731,277,0);
-  m.box(mount,ink,[0,0,-55],[325,338,20],16);
   const moving=m.group(mount,v.runout*12,0,0);moving.name="rim.crossSection";
-  m.box(moving,grey,[0,64,0],[61,89,53],8);
+  // Two adjacent spoke seats seen along the rim. Nipple flats turn at
+  // the rim bed, while the opposite ends stay on their own hub flange.
+  for(const dir of [-1,1]){
+    m.box(moving,gun,[dir*46,92,0],[9,79,92],3);
+    m.box(moving,grey,[dir*40,127,0],[16,13,92],3);
+    m.box(moving,grey,[dir*34,44,0],[9,41,92],3,dir*-.54);
+    m.box(moving,gun,[dir*10,64,0],[66,6,91],1);
+    m.box(moving,brass,[dir*15,29,dir*22],[24,12,24],4);
+  }
+  m.box(moving,silver,[0,31,0],[53,8,91],2);
+  m.rod(mount,grey,[-115,-128,-15],[115,-128,-15],14);
   for(const d of [-1,1]){
-    m.box(moving,silver,[d*29,100,0],[9,68,52],2);
-    m.disk(moving,brass,[d*14,36,27],7,11,12);
-    const id=d<0?"left":"right",a=m.group(mount,d*94,-96,54,id);
-    const spoke=m.stay(mount,bright,[d*14,36,29],[d*94,-96,47],4);
-    m.follow(()=>spoke([moving.position.x+d*14,36,29],[a.position.x,a.position.y,49]));
+    const id=d<0?"left":"right",a=m.group(moving,d*17,15,22*d,id);
+    const nipple=m.group(a);
+    m.rod(nipple,brass,[0,-13,0],[0,14,0],10,4).rotation.y=Math.PI/4;
+    m.rod(nipple,silver,[0,-19,0],[0,-11,0],7,18);
+    m.rod(mount,gun,[d*93,-128,-15],[d*110,-128,-15],33,24);
+    m.disk(mount,silver,[d*100,-109,7],7,16,12);
+    const spoke=m.stay(mount,grey,[d*15,0,22*d],[d*100,-109,7],3.6);
+    m.follow(()=>{
+      const x=moving.position.x+d*17;
+      spoke([x,15,22*d],[d*100,-109,7]);
+      a.rotation.z=Math.atan2(100*d-x,124);
+    });
     const turns=d<0?v.lN||0:v.rN||0;
-    m.disk(a,brass,[0,0,0],28,14,6);
-    m.box(a,ink,[0,0,9],[33,7,5],1,-turns*.41);
-    m.label(mount,d<0?"L":"R",[a.position.x,-144,54],33,24,bright);
-    if(w.tool==="spoke"&&Math.sign(v.runout)===-d)keyTool(m,a,12,"spoke",.66);
-    m.at(id,a,[0,0,16],[d*44,56]);
+    m.label(mount,d<0?"L":"R",[d*101,-165,24],35,21,ink);
+    if(w.tool==="spoke"&&Math.sign(v.runout)===-d)keyTool(m,a,10,"spoke",.47);
+    m.at(id,a,[0,0,12],[d*86,50],21);
     m.onDrag(id,q=>{
       const delta=limit(turns+limit(q/commitTravel,-1,1),-3,3)-turns;
       const travel=limit(v.runout+delta*d,-4,4)-v.runout;
-      a.rotation.z=-travel*d*.41;
+      nipple.rotation.y=-travel*d*Math.PI*.5;
       moving.position.x=(v.runout+travel)*12;
     });
   }
   const gauge=m.group(mount,0,101,75,"gauge");
-  for(const d of [-1,1])m.box(gauge,amber,[d*97,0,0],[57,11,12],4);
+  for(const d of [-1,1])m.box(gauge,amber,[d*112,0,0],[53,11,12],4);
   m.box(gauge,aqua,[0,0,0],[2,86,3]);
   m.label(mount,"靠尺 · 正视",[0,196,0],207,24);
-  m.label(mount,"辐条帽 · 轮圈外侧",[0,-203,0],217,24);
+  m.label(mount,"相邻辐条 · 侧向放大",[0,-203,0],217,24);
   m.at("gauge",gauge,[0,0,0],[57,-67]);
   m.onDrag("rim",q=>{spinner.rotation.z=-q*Math.PI*2;moving.position.x=v.runout*12*Math.cos(q*Math.PI*2)});
   if(v.step===7)tag(m,m.root,752,284);

@@ -139,8 +139,8 @@ export class Road {
     const cg=combinedCentre(s);
     this.dot.position.set(cg.x,cg.y,.26+cg.z);
     const weight=(s.mass+s.body)*9.81;
-    const vec=[[0,f.rearY,0,f.rearLoad],[1.095,f.frontY,0,f.frontLoad],[0,0,f.push,0],
-      [1.095,.03,-f.brake,0],[s.comX,s.comY,-f.drag,0],[cg.x,cg.y,-Math.sin(pitch)*weight,-Math.cos(pitch)*weight]];
+    const vec=[[0,f.rearY,0,f.rearLoad],[base,f.frontY,0,f.frontLoad],[0,0,f.push,0],
+      [base,.03,-f.brake,0],[s.comX,s.comY,-f.drag,0],[cg.x,cg.y,-Math.sin(pitch)*weight,-Math.cos(pitch)*weight]];
     this.arrows.forEach((a,i)=>{
       const [x,y,dx,dy]=vec[i],n=Math.hypot(dx,dy);
       a.visible=forces&&n>.5;

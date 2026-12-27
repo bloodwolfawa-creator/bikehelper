@@ -131,10 +131,18 @@ export function hydraulicModel(m:Rig,w:Work){
   const v=w.v;
   const arm=m.group(m.root,224,335,0,"lever");arm.scale.setScalar(2.1);const squeeze=lever(m,arm);
   m.at("lever",arm,[99,-42,10],[-47,85],82);
-  m.box(m.root,gun,[342,420,-35],[417,48,39],12);
+  m.rod(m.root,gun,[132,420,-35],[553,420,-35],23);
+  m.rod(m.root,black,[369,420,-35],[548,420,-35],30);
+  m.rod(arm,gun,[0,10,-6],[0,39,-17],18);
+  for(const x of [367,544])m.rod(m.root,grey,[x,420,-35],[x+6,420,-35],31);
 
   const unit=m.group(m.root,740,267,0,"unit");unit.scale.setScalar(2.24);forkGap(m,unit);
   m.at("unit",unit,[0,0,19],[61,81]);
+  m.box(unit,silver,[0,-16,-12],[4,96,44],1);
+  for(const side of [-1,1]){
+    m.rod(unit,gun,[side*48,-3,-9],[side*34,-3,-9],17);
+    m.rod(unit,grey,[side*45,-3,-9],[side*25,-3,-9],12);
+  }
   const joint=m.group(m.root,626,252,4,"joint");m.box(joint,silver,[0,0,0],[48,64,39],9,-.19);m.bolt(joint,[0,0,22],16);
   m.at("joint",joint,[0,0,18],[43,70]);
   m.hose(m.root,black,8,arm,[-19,14,0],[-83,-12,0],joint,[0,-24,0],[-44,-221,0]);

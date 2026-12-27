@@ -1,0 +1,356 @@
+import * as T from "three";
+import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
+import {scale} from "../road";
+import {REAR_X} from "../../engine/frameDatums";
+import {slope,clamp} from "../physics";
+import {roadPose} from "./analysis";
+import {Bicycle} from "./bicycle";
+import {Section} from "./sections";
+import {handles,layout,position,zoneOf,type Handle} from "./projection";
+import {datums,type XY} from "./geometry";
+import type {Studio} from "./studio";
+
+const unit=scale/1000;
+const local=new T.Vector3();
+export class StudioView{
+  private camera=new T.PerspectiveCamera(30,1,.008,300);
+  private scene=new T.Scene();
+  private root=new T.Group();
+  private orbit:OrbitControls;
+  private bike?:Bicycle;
+  private inside?:Section;
+  private section="";
+  private mode="";
+  private width=0;
+  private height=0;
+  private frame=0;
+  private stamp=0;
+  private start=0;
+  private pending=true;
+  private painting=false;
+  private close=false;
+  private dirty=true;
+  private resize:ResizeObserver;
+  private abort=new AbortController();
+  private ray=new T.Raycaster();
+  private arrow=new T.Vector2();
+  private pointer?:{x:number;y:number;id:string;part?:boolean;time:number};
+  private drag?:{v:number;x:number;y:number;a:number;b:number;handle:Handle};
+  private road;
+  private modelRoot=new T.Group();
+  private view="whole";
+  private light=new T.DirectionalLight(0xffedd6,2.5);
+  private floor:T.Mesh<T.PlaneGeometry,T.ShadowMaterial>;
+  private outlines=new T.Group();
+  private stock?:Bicycle["d"];
+  constructor(private s:Studio,private node:HTMLDivElement){
+    const b=s.b;
+    this.road=b.road!;
+    this.scene.environment=b.scene.environment;
+    this.orbit=new OrbitControls(this.camera,node);
+    this.orbit.enableDamping=false;this.orbit.enablePan=true;
+    this.orbit.minDistance=.27;this.orbit.maxDistance=38;
+    this.orbit.screenSpacePanning=true;
+    this.orbit.addEventListener("change",this.redraw);
+    const fill=new T.DirectionalLight(0xcdefff,1.47);
+    fill.position.set(5,4,8);
+    const rim=new T.DirectionalLight(0xe5fbff,1.94);
+    rim.position.set(3,7,-5);
+    this.light.position.set(-4,7,6);this.light.castShadow=true;
+    this.light.shadow.mapSize.set(1024,1024);this.light.shadow.bias=-.00007;this.light.shadow.normalBias=.004;
+    Object.assign(this.light.shadow.camera,{near:.3,far:22,left:-3.6,right:3.6,top:3.9,bottom:-3});
+    this.light.shadow.camera.updateProjectionMatrix();
+    this.scene.add(this.root,fill,rim,this.light,new T.HemisphereLight(0xf0fcff,0xc1d1cc,1.04));
+    this.root.add(this.modelRoot);
+    this.floor=new T.Mesh(new T.PlaneGeometry(12,12),new T.ShadowMaterial({opacity:.16,color:0x14323a}));
+    this.floor.rotation.x=-Math.PI/2;this.floor.receiveShadow=true;this.scene.add(this.floor);
+    this.modelRoot.add(this.outlines);
+    this.resize=new ResizeObserver(()=>{this.dirty=true;this.redraw()});this.resize.observe(node);
+    const events={signal:this.abort.signal,capture:true};
+    node.addEventListener("pointerdown",this.down,events);
+    node.parentElement!.addEventListener("pointermove",this.move,events);
+    for(const event of ["pointerup","pointercancel"] as const)node.parentElement!.addEventListener(event,this.up,events);
+    node.addEventListener("dblclick",this.zoom,events);
+    document.addEventListener("visibilitychange",this.visible,{signal:this.abort.signal});
+    s.camera=this.cameraAt;s.paint=this.refresh;
+    b.workDisplay=this.redraw;
+    this.draw(performance.now());
+  }
+  private get tags(){return this.node.parentElement!.querySelector<HTMLDivElement>(".ds-markers")!}
+  private visible=()=>{this.start=0;this.redraw()};
+  private pick(e:MouseEvent){
+    const r=this.node.getBoundingClientRect();
+    this.arrow.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
+    this.ray.setFromCamera(this.arrow,this.camera);
+    for(const hit of this.ray.intersectObjects(this.modelRoot.children,true)){
+      let id="";
+      for(let o:T.Object3D|null=hit.object;o;o=o.parent){
+        if(!o.visible){id="";break}
+        if(!id&&o.userData.part)id=o.userData.part;
+      }
+      if(id)return {id,point:hit.point};
+    }
+  }
+  private zoom=(e:MouseEvent)=>{
+    const dest=this.pick(e)?.point;
+    if(!dest)return;
+    const offset=this.camera.position.clone().sub(this.orbit.target);
+    const far=offset.length()>4;
+    if(!far){this.cameraAt("whole");return}
+    this.orbit.target.copy(dest);this.camera.position.copy(dest).add(offset.setLength(2.83));this.orbit.update();this.redraw();
+  };
+  private down=(e:PointerEvent)=>{
+    if(!e.isPrimary){this.pointer=undefined;return}
+    if(e.button||this.drag)return;
+    const s=this.s,hit=this.pick(e);
+    if(!hit)return;
+    const part=s.mode==="inside";
+    this.pointer={x:e.clientX,y:e.clientY,id:hit.id,part,time:s.clock};
+    if(part){
+      this.node.setPointerCapture(e.pointerId);e.stopImmediatePropagation();e.preventDefault();
+      s.active=false;s.change();
+    }
+  };
+  private move=(e:PointerEvent)=>{
+    if(!e.isPrimary)return;
+    const drag=this.drag,pt=this.pointer;
+    if(drag){
+      const {a,b,x,y,v,handle}=drag;
+      const q=((e.clientX-x)*a+(e.clientY-y)*b)/Math.max(.00001,a*a+b*b);
+      this.s.set(handle.key,v+q*handle.gain);
+      e.preventDefault();return;
+    }
+    if(pt?.part){
+      e.stopImmediatePropagation();
+      this.s.clock=Math.max(0,pt.time+((e.clientX-pt.x)+(e.clientY-pt.y))*.014);
+      this.s.change();
+    }
+  };
+  private up=(e:PointerEvent)=>{
+    if(!e.isPrimary)return;
+    const pt=this.pointer;
+    this.pointer=undefined;
+    if(this.drag){this.drag=undefined;this.s.last=undefined;return}
+    if(!pt||e.type==="pointercancel")return;
+    if(pt.part){e.stopImmediatePropagation();return}
+    if(Math.hypot(e.clientX-pt.x,e.clientY-pt.y)>5)return;
+    if(this.s.mode==="design")this.s.select(zoneOf(pt.id));
+  };
+  begin(e:PointerEvent,h:Handle){
+    if(this.drag||!e.isPrimary)return;
+    this.s.last=undefined;this.s.current=h.key;
+    const [x,y]=this.project(new T.Vector3(...h.point),this.bike!.root);
+    const [u,v]=this.project(new T.Vector3(...h.point).addScaledVector(local.set(...h.along),100),this.bike!.root);
+    let a=(u-x)/100,b=(v-y)/100;
+    if(a*a+b*b<.017){a=this.width/2500;b=0}
+    this.drag={handle:h,a,b,x:e.clientX,y:e.clientY,v:this.s.drawing[h.key]};
+    this.s.change();
+  }
+  private project(p:T.Vector3,root:T.Object3D):XY{
+    p.applyMatrix4(root.matrixWorld).project(this.camera);
+    return [(p.x+1)*this.width*.5,(1-p.y)*this.height*.5];
+  }
+  private overlay(){
+    const {s,width:w,height:h}=this;
+    const pad=h<365?46:h<455?55:67;
+    const used:XY[]=[];
+    const mark=(el:HTMLElement,x:number,y:number)=>{
+      el.hidden=!(x>=4&&x<=w-4&&y>=4&&y<=h-4);
+      if(!el.hidden)position(el,x,y);
+    };
+    if(s.mode==="inside"&&this.inside){
+      this.inside.labels.forEach(({node,point,x,y},i)=>{
+        const el=this.tags.children[i] as HTMLElement;
+        if(!el)return;
+        const [px,py]=this.project(local.set(...point),node);
+        mark(el,px,py);
+        if(!el.hidden)layout(el,w,h,w*(.5+.446*x),h*.5+y*(h*.5-pad),px,py,used,pad);
+      });
+    }else if(s.mode==="design"&&this.bike){
+      const grips=handles(s);
+      for(const el of this.tags.querySelectorAll<HTMLElement>("[data-dimension]")){
+        const handle=grips.find(v=>v.key===el.dataset.dimension);if(!handle)continue;
+        const [x,y]=this.project(local.set(...handle.point),this.bike.root);
+        mark(el,x,y);
+        if(!el.hidden)layout(el,w,h,x+(x<w*.5?-13:16),y+(y<h*.5?-33:36),x,y,used,pad);
+      }
+      const flag=this.tags.querySelector<HTMLElement>("[data-error]");
+      if(flag&&s.review.issues.length){
+        const [x,y]=this.project(local.set(...s.review.issues[0].point,80),this.bike.root);
+        mark(flag,x,y);
+      }
+    }
+  }
+  private makeOutline(){
+    const {s}=this;
+    this.outlines.visible=s.compare&&s.mode==="design";
+    if(!this.outlines.visible||this.stock===s.stock)return;
+    this.stock=s.stock;
+    const g=datums(s.stock);
+    const line=(points:XY[])=>{
+      const geo=new T.BufferGeometry().setFromPoints(points.map(([x,y])=>new T.Vector3(x,y,96)));
+      const l=new T.Line(geo,new T.LineDashedMaterial({color:0xe36735,dashSize:22,gapSize:12,
+        depthTest:false,transparent:true,opacity:.88,toneMapped:false}));
+      l.computeLineDistances();l.renderOrder=4;
+      this.outlines.add(l);
+    };
+    for(const [x,y] of [g.rear,g.front]){
+      line(Array.from({length:121},(_,i)=>[x+Math.cos(i*Math.PI/60)*g.r,y+Math.sin(i*Math.PI/60)*g.r]));
+    }
+    line([g.bb,g.rear,g.tube,g.top,g.crown,g.bb,g.saddle]);
+    line([g.front,g.crown,g.stem,g.bar]);
+  }
+  private assemble(){
+    const {s}=this;
+    const sceneChanged=this.mode!==s.mode;
+    if(sceneChanged){
+      this.mode=s.mode;this.view="whole";
+      this.floor.visible=s.mode==="design";
+      this.start=0;
+      if(s.riding){this.scene.add(this.road.group);this.road.studio(false)}
+      else if(this.road.group.parent===this.scene)this.reclaim();
+      this.bike?.root && (this.bike.root.visible=s.mode!=="inside");
+      this.outlines.visible=false;
+    }
+    let focus=sceneChanged;
+    if(s.mode==="inside"){
+      const id=s.cut+(s.cut==="chain"?s.params.cog:"");
+      if(this.section!==id){
+        this.section=id;
+        this.inside?.dispose();this.inside=new Section(s.b,s.cut,s.params);
+        this.modelRoot.add(this.inside.root);focus=true;
+        this.tags.replaceChildren(...this.inside.labels.map(l=>{
+          const el=document.createElement("span");el.className="ds-label";el.textContent=l.name;return el;
+        }));
+      }
+      this.modelRoot.scale.setScalar(3.72/this.inside!.width);
+      this.root.position.set(0,0,0);this.root.rotation.z=0;
+      this.modelRoot.position.set(0,0,0);this.modelRoot.rotation.z=0;
+    }else{
+      if(this.inside){this.inside.dispose();this.inside=undefined;this.section=""}
+      if(this.bike?.d!==s.drawing){
+        this.bike?.dispose();this.bike=new Bicycle(s.b,s.drawing);this.modelRoot.add(this.bike.root);
+      }
+      this.makeOutline();
+      this.modelRoot.scale.setScalar(unit);
+    }
+    const {clientWidth:w,clientHeight:h}=this.node;
+    if(this.width!==w||this.height!==h){
+      this.width=w;this.height=h;
+      this.camera.aspect=w/h;
+      this.camera.updateProjectionMatrix();focus=true;
+    }
+    if(focus)this.cameraAt(this.view);
+  }
+  private reclaim(){
+    this.s.b.scene.add(this.road.group);this.road.studio(true);
+  }
+  private cameraAt=(view:string)=>{
+    this.view=view;
+    const {camera:c,s}=this;
+    const {r,bb,top,tube}=s.datums;
+    const dx=s.drawing.wheelbase;
+    const width=(dx+2*r)*unit;
+    let w=width*1.14,h=(Math.max(1100,s.datums.saddle[1]+60,top[1]+155))*unit*1.28;
+    let x=0,y=h*.407,z=0,yaw=-.245,elevation=.115;
+    if(s.riding){
+      x=REAR_X+dx*.5*unit;y+=Math.sin(slope(s.trial!.s))*dx*.55*unit;
+      yaw=-.12;elevation=.12;
+      if(view==="follow"){yaw=-1.17;elevation=.23;w*=.93}
+    }else if(this.inside){
+      const section=this.inside,a=3.72/section.width;
+      w=section.width*a*1.11;h=section.height*a*1.11;
+      [x,y,z]=section.focus.map(q=>q*a);
+      yaw=section.yaw;elevation=section.elevation;
+    }else if(view==="detail"){
+      const [u,v,radius]=({
+        frame:[bb[0]+177,tube[1]-112,900],drive:[bb[0]*.45,r-64,850],
+        wheel:[0,r,2*r+110],cockpit:[top[0],top[1],640],
+        link:[bb[0]-50,bb[1]+160,590],rack:[0,2*r,690],
+      })[s.zone];
+      x=(u-dx/2)*unit;y=v*unit;w=h=radius*unit;
+      yaw=s.zone==="cockpit"?.91:-.29;elevation=.18;
+    }
+    if(view==="side"){yaw=0;elevation=0}
+    if(view==="reverse"){yaw=Math.PI-.25}
+    if(view==="top"){yaw=0;elevation=Math.PI*.494}
+    this.orbit.maxPolarAngle=s.mode==="inside"?Math.PI-.005:Math.PI*.64;
+    const available=Math.max(.42,1-(this.height<365?76:109)/this.height);
+    const dist=Math.max(w/c.aspect,h/available)/(2*Math.tan(c.fov*Math.PI/360));
+    this.orbit.maxDistance=Math.max(38,dist*1.6);
+    this.orbit.target.set(x,y,z);
+    c.position.set(Math.sin(yaw)*Math.cos(elevation),Math.sin(elevation),Math.cos(yaw)*Math.cos(elevation));
+    c.position.multiplyScalar(dist).add(this.orbit.target);
+    c.lookAt(this.orbit.target);this.orbit.update();this.redraw();
+  };
+  private place(){
+    const {s,modelRoot:o,root}=this;
+    if(s.mode==="inside"){
+      s.info=this.inside!.update(s.clock,s.params);
+      return;
+    }
+    const {d,g}=this.bike!;
+    if(s.riding){
+      const {s:setup,f,k,position,axes}=s.trial!;
+      const pose=roadPose(d,f,setup,k);
+      this.bike!.pose(f.front,f.rear,f.turns,position,f.frontAngle,f.rearAngle);
+      const [x,y]=pose.rear;
+      root.rotation.z=slope(setup);root.position.set(REAR_X,0,0);
+      o.rotation.z=pose.pitch;
+      o.position.set(unit*(-x*Math.cos(pose.pitch)+y*Math.sin(pose.pitch)),
+        unit*(g.r-y*Math.cos(pose.pitch)-x*Math.sin(pose.pitch))+f.rearY*scale,0);
+      this.road.group.visible=true;
+      this.road.update(setup,f,axes,pose.base);
+    }else{
+      const a=-s.turns*2*Math.PI*d.ring/s.cog;
+      const {nose,back}=this.bike!.pose(d.suspension==="rigid"?0:s.stroke*60,d.suspension==="full"?s.stroke*120:0,s.turns,s.gear,0,a);
+      root.rotation.z=0;root.position.set(-d.wheelbase*.5*unit,0,0);
+      const q=-Math.atan2(nose[1]-back[1],nose[0]-back[0]);
+      o.rotation.z=q;
+      o.position.set(unit*(-back[0]*Math.cos(q)+back[1]*Math.sin(q)),unit*(g.r-back[1]*Math.cos(q)-back[0]*Math.sin(q)),0);
+    }
+  }
+  private draw=(time:number)=>{
+    this.frame=0;
+    if(this.close||this.painting||document.hidden||!this.node.clientWidth||!this.node.clientHeight)return;
+    this.painting=true;
+    const {s,camera:c}=this;
+    const dt=this.start?Math.min(.12,(time-this.start)*.001):0;
+    this.start=time;
+    if(this.dirty){this.dirty=false;this.assemble()}
+    s.tick(dt);
+    this.place();
+    if(s.mode!=="inside"){
+      const p=c.position;
+      const min=s.riding?Math.max(.085,s.b.road?Math.tan(slope(s.trial!.s))*(p.x-REAR_X)+.26:.1):.036;
+      if(p.y<min){p.y=min;c.lookAt(this.orbit.target)}
+    }
+    c.updateMatrixWorld();
+    s.b.renderer.render(this.scene,c);
+    this.overlay();
+    this.painting=false;
+    if(this.pending||time-this.stamp>95||!s.running){
+      this.stamp=time;this.pending=false;
+      this.node.dataset.clock=String(s.riding?s.trial?.f.t:s.mode==="inside"?s.clock:s.turns);
+      this.node.dispatchEvent(new Event("readings"));
+    }
+    if(s.running)this.redraw();else this.start=0;
+  };
+  private refresh=()=>{this.pending=this.dirty=true;this.redraw()};
+  private redraw=()=>{
+    if(!this.frame&&!this.close&&!this.painting)this.frame=requestAnimationFrame(this.draw);
+  };
+  dispose(){
+    this.close=true;this.abort.abort();cancelAnimationFrame(this.frame);
+    this.resize.disconnect();this.orbit.removeEventListener("change",this.redraw);
+    this.orbit.dispose();
+    if(this.road.group.parent===this.scene)this.reclaim();
+    this.bike?.dispose();this.inside?.dispose();this.light.shadow.dispose();
+    this.floor.geometry.dispose();this.floor.material.dispose();
+    this.outlines.traverse(o=>{if(o instanceof T.Line){o.geometry.dispose();o.material.dispose()}});
+    this.scene.clear();
+    const {b}=this.s;
+    if(b.workDisplay===this.redraw)b.workDisplay=undefined;
+    if(b.body)b.draw();
+  }
+}

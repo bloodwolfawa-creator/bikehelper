@@ -9,7 +9,7 @@ import {arrange,marker,type Markers} from "./markers";
 import {prepare,type Product} from "./shelf";
 import type {Plan} from "./plans";
 
-export type BuilderProps={b:TestBike;plan:Plan;change:(plan:Plan,collapse?:string)=>void;
+export type BuilderProps={b:TestBike;design?:import("../design/DesignLab").Open;plan:Plan;change:(plan:Plan,collapse?:string)=>void;
   activate:(p:Plan)=>void;saved:boolean;undo?:()=>void;shop:(id?:string)=>void;ride:()=>void;start?:string};
 type Props=Pick<BuilderProps,"b"|"plan"|"undo"|"ride">&{
   zone?:Zone;go?:(z:Zone)=>void;select:(id:string)=>void;shop?:()=>void;saved?:boolean;

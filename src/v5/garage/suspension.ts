@@ -193,7 +193,12 @@ export function suspensionModel(m:Rig,w:Work){
   m.rod(crown,gun,[0,386,0],[0,448,0],21,24);
   m.rod(crown,teal,[0,401,0],[0,439,0],27,24);
   m.rod(crown,black,[0,392,0],[0,402,0],30,24);
-  m.bolt(crown,[0,371,36],14);
+  m.rod(crown,grey,[0,395,0],[0,402,0],27);
+  for(const s of [-1,1]){
+    m.rod(crown,ink,[s*94,344,0],[s*94,396,0],30,24);
+    m.rod(base,black,[s*94,213,0],[s*94,223,0],29,24);
+    m.rod(base,grey,[s*94,207,0],[s*94,211,0],27,24);
+  }
   for(const side of [-1,1]){
     const x=side*94;
     const shaft=m.rod(crown,brass,[x,187,0],[x,381,0],18,28);shaft.name="fork.shaft";
@@ -249,6 +254,8 @@ function shockModel(m:Rig,w:Work){
   m.rod(base,black,[0,48,0],[0,226,0],55,28);
   m.rod(base,gun,[0,67,0],[0,205,0],61,28);
   m.rod(base,teal,[0,96,0],[0,157,0],62,28);
+  for(const y of [73,81,182,190])m.ring(base,black,[0,y,0],61,2.6,44).rotation.x=Math.PI/2;
+  for(const y of [154,162])m.ring(base,brass,[0,y,0],62,1.2,44).rotation.x=Math.PI/2;
   m.label(base,"AIR / R",[0,124,64],101,23,bright);
   m.rod(base,grey,[0,206,0],[0,224,0],59,28);
   m.rod(base,black,[0,221,0],[0,237,0],38,28);

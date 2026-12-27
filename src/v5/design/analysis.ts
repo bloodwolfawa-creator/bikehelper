@@ -1,0 +1,166 @@
+import {advance,clamp,initial,step,support,type Frame,type Link,type Setup} from "../physics";
+import {along,cogZ,datums,gearR,length,linkage,matched,pitch,rad,tensioner,type Design,type XY,type Zone} from "./geometry";
+
+export type Issue={zone:Zone;message:string;stop:boolean;point:XY};
+function distance(p:XY,a:XY,b:XY){
+  const t=((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/Math.max(.001,length(a,b)**2);
+  return length(p,along(a,b,clamp(t,0,1)));
+}
+export function review(d:Design){
+  const g=datums(d),k=linkage(d,g);
+  const issues:Issue[]=[];
+  function flag(zone:Zone,message:string,point:XY,stop=false){issues.push({zone,message,point,stop})}
+  const {front,rear,tube,crown,bb,trail,r,deck}=g;
+  const full=d.suspension==="full",frontEnd:XY=d.suspension==="rigid"?front:
+    [front[0]-60*Math.cos(g.head),front[1]+60*Math.sin(g.head)];
+  const travel=full?Array.from({length:25},(_,i)=>k.sample(i*5)):[k.sample(0)];
+  const clearance=Math.min(...travel.map(p=>distance(p.x,bb,tube)))-r-17;
+  const forkGap=length(crown,frontEnd)-r-17;
+  const lower=Math.min(...[front,frontEnd].map(p=>distance(p,bb,crown)))-r-24;
+  const gap=d.bb-d.crank-11;
+  if(bb[0]<=0||g.top[0]>=d.wheelbase)flag("frame","车轴落在车架两支点之间，前后中心无法闭合",bb,true);
+  if(d.wheelbase<=2*r)flag("frame","前后轮胎重叠",along(rear,front,.5),true);
+  if(clearance<0)flag("frame","后胎与座管干涉 "+Math.ceil(-clearance)+" mm"+(full?"（含压缩行程）":""),along(bb,tube,.28),true);
+  if(forkGap<0)flag("link","叉肩侵入胎面 "+Math.ceil(-forkGap)+" mm",crown,true);
+  if(lower<0)flag("frame","前胎与下管干涉 "+Math.ceil(-lower)+" mm",along(bb,crown,.72),true);
+  if(gap<=0)flag("drive","脚踏最低点到达地面",[bb[0],gap],true);
+  else if(gap<(full?119:64))flag("drive","静态脚踏间隙仅 "+gap+" mm",[bb[0],gap]);
+  if(d.saddle<d.seatTube+49)flag("frame","座管上端与鞍座重叠",tube,true);
+  if(trail<10||trail>150)flag("cockpit","拖曳距 "+Math.round(trail)+" mm，转向几何超出常规范围",front);
+  const lacing=720*d.cross/d.spokes;
+  if(lacing>90)flag("wheel","编法使辐条从花鼓内侧穿过",front,true);
+  const gear=matched(d);
+  if(gear.min>gear.max)flag("drive","当前飞轮跨度超出导轮架收链范围",rear);
+  if(d.links<gear.min)flag("drive","大齿片链长不足 "+(gear.min-d.links)+" 节",rear);
+  if(d.links>gear.max)flag("drive","小齿片余链 "+(d.links-gear.max)+" 节",rear);
+  if(full){
+    if(travel.some(p=>!p.closed))flag("link","行程中连杆无法闭合",g.axis,true);
+    else if(travel.some(p=>p.ratio<=0||p.shock<60))flag("link","后胆支点出现反向行程或触底",g.foot,true);
+    if(k.sample(120).compression>67)flag("link","全压缩时后胆行程超过 67 mm",g.foot);
+  }
+  if(d.rack!=="none"){
+    const min=d.rackY-(full&&d.rack==="post"?120:0)-7;
+    if(min<=0)flag("rack","货架侵入后轮行程 "+Math.ceil(-min)+" mm",deck,true);
+    if(d.rackX+d.rackLength/2>g.saddle[0]&&deck[1]>=g.saddle[1]-55)flag("rack","平台与鞍座有重叠",deck);
+    if(d.load*(100-d.frontLoad)>(d.rack==="post"?500:2000))flag("rack","后载超出本模型的货架载荷范围",deck);
+  }
+  const spokeRadius=d.rim/2-d.depth,spokeLength=Math.sqrt(spokeRadius**2+26**2+29**2-2*spokeRadius*26*Math.cos(lacing*rad));
+  return {issues,gear,clearance,lower,forkGap,gap,spokeLength,closed:!issues.some(i=>i.stop)};
+}
+
+export function loads(d:Design){
+  const back=d.rack==="none"?0:d.load*(1-d.frontLoad/100);
+  const front=d.load*d.frontLoad/100;
+  const right=back*d.balance/100;
+  return {front,back,left:back-right,right};
+}
+// Coefficients are for comparing drawings, not for predicting hardware
+// capacity. Geometry, pitch lines and wheel reactions use actual units.
+export function settings(d:Design,base:Setup,cog:number){
+  const g=datums(d),{front,back,right,left}=loads(d);
+  const rack=d.rack==="none"?0:(d.rack==="post"?.47:.79)*d.rackLength/342;
+  const road=d.bars==="drop";
+  const bare=(road?7.6:10.5)+(d.suspension==="full"?3.25:d.suspension==="front"?1.6:0)+
+    (d.wheelbase-1000)*.002+(d.rim-584)*.002+(d.width-28)*.023+(d.depth-30)*.009+
+    (d.spokes-24)*.012+d.cogs.length*.023+(d.links-108)*.002;
+  const mass=bare+rack+back+front,fulcrum=d.wheelbase/1000;
+  const bikeX=(bare*fulcrum*.46+(back+rack)*d.rackX/1000+front*g.bar[0]/1000)/mass;
+  const bikeY=(bare*(d.bb+120)+(back+rack)*g.deck[1]+front*(g.bar[1]-96))/mass/1000;
+  const bikeZ=(right-left)*.175/mass;
+  const comX=(.53*g.saddle[0]+.28*g.bar[0]+.19*g.bb[0])/1000;
+  const comY=(.61*g.saddle[1]+.24*g.bar[1]+.15*g.bb[1]+90)/1000;
+  const s:Setup={...base,road,wheelbase:fulcrum,tyreRadius:g.r/1000,width:d.width,rim:d.depth,
+    bar:d.bar,mass,comX,comY,bikeX,bikeY,bikeZ,front:0,rear:0,shift:0,
+    soft:d.suspension==="full",rigid:d.suspension==="rigid",coil:base.coil&&d.suspension==="front",
+    frontDamper:{...base.frontDamper},rearDamper:{...base.rearDamper},
+    gravelTyre:road&&d.width>=37,ring:d.ring,cog,bagDrag:(front?0.032:0)+(right?0.021:0)+(left?0.021:0),
+    bagSide:(front?.027:0)+(back?.052:0),forkSweep:Math.cos(g.head)/1000,
+    area:clamp(base.area+(d.stack-605)*.00025-(d.reach+d.stem-520)*.00023,.2,.74)};
+  return s;
+}
+export type Spring=ReturnType<typeof linkage>;
+export function motionRatio(k:Spring,s:Setup,d:Design):Link{
+  // Cache the axle curve, independent of the selected gear. Sampling the
+  // curve at 240 Hz must not rebuild the drawing or allocate an IK solver.
+  const samples=Array.from({length:121},(_,i)=>k.sample(i));
+  return (mm:number)=>{
+    const q=clamp(mm,0,120),a=samples[Math.floor(q)],b=samples[Math.ceil(q)],t=q%1;
+    const stay=a.stay+(b.stay-a.stay)*t;
+    return {leverage:clamp(a.leverage+(b.leverage-a.leverage)*t,.85,8),
+      antiSquat:clamp(100*(d.pivotY+gearR(s.cog)-gearR(d.ring))/Math.max(55,k.home.stay*.17),0,200),
+      kickbackDeg:(stay-k.home.stay)*360/(d.ring*pitch)};
+  };
+}
+export function roadPose(d:Design,f:Frame,s:Setup,k:Spring){
+  const rear=s.soft?k.pose(f.rear).x:k.home.x;
+  const front:XY=[d.wheelbase-Math.cos(d.head*rad)*f.front,s.tyreRadius*1000+Math.sin(d.head*rad)*f.front];
+  const span=length(front,rear)/1000;
+  let base=span;
+  for(let i=0;i<4;i++){
+    f.frontY=support(s,f.x+base)-f.frontFlat;
+    base=Math.sqrt(Math.max(.001,span**2-(f.frontY-f.rearY)**2));
+  }
+  const pitch=Math.atan2(f.frontY-f.rearY,base)-Math.atan2(front[1]-rear[1],front[0]-rear[0]);
+  return {base,rear,front,pitch};
+}
+export function nearest(d:Design,cog:number){
+  return d.cogs.reduce((i,t,j)=>Math.abs(t-cog)<Math.abs(d.cogs[i]-cog)?j:i,0);
+}
+export class Trial{
+  s:Setup;
+  f:Frame;
+  k:Spring;
+  link:Link;
+  gear:number;
+  request:number;
+  shift=0;
+  rolling=false;
+  residual=0;
+  axes=false;
+  private g;
+  private slip:number;
+  constructor(public drawing:Design,base:Setup){
+    this.g=datums(drawing);
+    this.gear=this.request=nearest(drawing,base.cog);
+    this.s=settings(drawing,base,drawing.cogs[this.gear]);
+    this.slip=base.slip;
+    this.k=linkage(drawing,this.g);this.link=motionRatio(this.k,this.s,drawing);
+    this.f=initial(this.s);this.reset();
+  }
+  reset(){
+    this.rolling=false;this.residual=this.shift=this.s.shift=this.s.front=this.s.rear=0;
+    this.gear=this.request;this.s.cog=this.drawing.cogs[this.gear];
+    this.f=advance(initial(this.s),this.s,this.link,0);
+    this.syncDrive();
+  }
+  private syncDrive(){
+    const d=this.drawing;
+    const slack=tensioner(d,this.g,this.k.home.x,this.s.cog,cogZ(this.gear,d.cogs.length)).slack;
+    this.s.slip=Math.max(this.slip,clamp(Math.abs(slack)/60,0,1));
+  }
+  target(i:number){
+    this.request=clamp(i,0,this.drawing.cogs.length-1);
+    if(!this.rolling){
+      this.shift=this.s.shift=0;this.gear=this.request;
+      this.s.cog=this.drawing.cogs[this.gear];this.syncDrive();
+      advance(this.f,this.s,this.link,0);
+    }
+  }
+  get position(){return this.gear+Math.sign(this.request-this.gear)*this.shift}
+  tick(dt:number){
+    const {s,f}=this;
+    this.residual+=dt;
+    while(this.residual>=step){
+      if(this.request!==this.gear&&s.power>0&&s.route!=="stop"){
+        this.shift+=step*clamp(f.rpm/22,1,6)/(1+s.index);
+        if(this.shift>=1){
+          this.shift=0;this.gear+=Math.sign(this.request-this.gear);
+          s.cog=this.drawing.cogs[this.gear];this.syncDrive();
+        }
+      }else if(this.request===this.gear)this.shift=0;
+      s.shift=this.shift?1:0;
+      advance(f,s,this.link);this.residual-=step;
+    }
+    if(s.route==="stop"&&f.stoppedFor>.7&&f.t>1)this.rolling=false;
+  }
+}

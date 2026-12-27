@@ -15,7 +15,9 @@ export const defaults={
   bar:740,ring:32,cog:24,frontDamper:{...dampers},rearDamper:{...dampers,psi:172},
   rub:0,slip:0,index:0,loose:0,runout:0,head:0,brakeLoss:0,shift:0,
 };
-export type Setup=typeof defaults;
+// A custom drawing supplies its axle spacing in metres. Profiles and
+// recordings made on the original chassis retain its original datum.
+export type Setup=typeof defaults & {wheelbase?:number; forkSweep?:number};
 // A zero override keeps earlier one-pressure saves and synchronized controls.
 // The rear always reads pressure. Only an independent front wheel overrides it.
 export const tyrePressure=(s:Setup,rear=false)=>rear||!(s.frontPressure>0)?s.pressure:s.frontPressure;
@@ -40,6 +42,9 @@ export function support(s:Setup,x:number){
   if(s.route==="gravel"||s.route==="bumps"){
     for(let i=1;i<=10;i++){
       const z=i*.024;
+      // Small custom wheels can be narrower than the default sampling
+      // window. Outside the tyre's projected disc there is no support.
+      if(z>=s.tyreRadius)break;
       const d=s.tyreRadius-Math.sqrt(s.tyreRadius**2-z*z);
       v=Math.max(v,surface(s,x-z)-d,surface(s,x+z)-d);
     }
@@ -85,7 +90,7 @@ function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,he
     // It does not contribute a second time to tyre compression.
     const p=rear?link(x*1000):null;
     const factor=p?clamp(2.1/p.leverage,.55,1.7):1;
-    const bob=p?f.push*(.31*Math.sin(4*Math.PI*f.turns)-height/span*p.antiSquat*.01):0;
+    const bob=p?f.push*(.31*Math.sin(4*Math.PI*f.turns)-height/(s.wheelbase??span)*p.antiSquat*.01):0;
     const net=Math.max(0,load+bob)-spring(x*factor,d,rear,s.coil&&!rear)*factor;
     return {net,factor};
   }
@@ -126,7 +131,8 @@ export function combinedCentre(s:Setup){
 export function advance(f:Frame,s:Setup,link:Link,h=step){
   const mass=s.body+s.mass, theta=slope(s), grade=mass*g*Math.sin(theta);
   const n=mass*g*Math.cos(theta), r=s.tyreRadius, ratio=s.ring/s.cog;
-  const cg=combinedCentre(s),com=clamp(cg.x,.2,.895),height=cg.y;
+  const base=s.wheelbase??span;
+  const cg=combinedCentre(s),com=clamp(cg.x,.2,base-.2),height=cg.y;
   const headwind=s.wind/3.6, lateral=s.sideWind/3.6;
   const area=s.area+s.bagDrag+(s.bar-(s.road?400:740))*.0001-(s.rim-30)*.00027+(s.width-30)*.00036;
   const dragAt=(air:number)=>.6125*area*air*Math.hypot(air,lateral);
@@ -155,7 +161,7 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   const wantF=f.frontPull*n*.98*(1-s.brakeLoss),wantR=f.rearPull*n*.68*(1-s.brakeLoss);
   if((wantF+wantR)>0&&f.stopAt<0)f.stopAt=f.x;
   if(wantF+wantR===0){f.stopAt=-1;f.stopping=-1}
-  let front=n*com/span,brake=0,roll=0;
+  let front=n*com/base,brake=0,roll=0;
   // Quasi-static load transfer with friction limits at each axle.
   for(let i=0;i<7;i++){
     const resistance=common+front*(crrF-crrR);
@@ -166,7 +172,7 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
     const demand=f.push-f.drag-grade;
     brake=f.v>0?capacity:clamp(demand,-capacity,capacity);
     roll=f.v>0?resistance:clamp(demand-brake,-resistance,resistance);
-    const transferred=clamp((n*com+height*(brake+roll-f.push))/span,0,n);
+    const transferred=clamp((n*com+height*(brake+roll-f.push))/base,0,n);
     front=(front+transferred)*.5;
   }
   f.frontLoad=front;f.rearLoad=n-front;
@@ -198,7 +204,7 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   f.skid=f.v>.05&&(lockF||lockR);
   f.impact=Math.max(0,f.impact-h);
   wheel(f,s,true,f.rearLoad,support(s,f.x),link,height,h);
-  wheel(f,s,false,front,support(s,f.x+span-.00035*f.front),link,height,h);
+  wheel(f,s,false,front,support(s,f.x+base-(s.forkSweep??.00035)*f.front),link,height,h);
   f.kick=s.soft?link(f.rear).kickbackDeg:0;
   return f;
 }

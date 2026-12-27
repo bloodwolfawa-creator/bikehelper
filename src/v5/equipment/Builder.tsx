@@ -158,6 +158,7 @@ export function Builder(props:BuilderProps){
           <><p>{recipe(plan).note}</p><button onClick={()=>frame(baseType(slots))}>复制到自由组车</button></>}
         <button className="v5-cta" onClick={()=>go("选件")}>＋ 选件 · 自由加装</button>
       </section>
+      {props.design&&<button className="ds-builder" onClick={()=>props.design!({mode:"design"})}>用本车自由设计 <ChevronRight/></button>}
       <Garage plan={plan} activate={props.activate}/>
       <Base plan={plan} change={hardware}/>
     </>:zone==="选件"?<Shelf kit={kit} preview={preview} choose={choose} put={put}/>:zone==="载重"?<>

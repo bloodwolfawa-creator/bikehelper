@@ -1,6 +1,6 @@
 import {commitTravel,op,step,miss,note,finish,limit,type Work,type Board,type Operation,type Tool} from "./model";
 import {Rig,type Node,grey,silver,ink,gun,bright,teal,aqua,black,red,amber,brass} from "./rig";
-import {wheel,rotor,lever,keyTool} from "./parts";
+import {hubSection,rotor,lever,keyTool} from "./parts";
 
 export function disc(w:Work):Board{
   const {v,bike}=w,n=v.step,qr=bike.qr,mech=bike.mechanical,missing=!v.keeper;
@@ -101,11 +101,12 @@ export function discModel(m:Rig,w:Work){
   const {v,bike}=w,qr=bike.qr,n=v.step;
   const support=m.group(m.root,316,v.seat?253:240,-27);
   const r=m.group(support,0,0,0,"disk");
-  wheel(m,r,194,true,false);
+  hubSection(m,r,183);
+  m.label(m.root,"花鼓局部 · 制动侧",[306,31,2],195,21);
   m.washer(r,gun,[0,0,30],25,11,28);rotor(m,m.group(r,0,0,41),137);
   const a=v.phase??(v.bent?.61:0);
   r.rotation.z=a;
-  m.at("disk",r,[-131,-85,0],[-47,64],64);m.at("warp",r,[129,0,40],[99,-36]);
+  m.at("disk",r,[-100,-65,41],[-47,64],64);m.at("warp",r,[129,0,40],[99,-36]);
   const hub=m.group(support,0,0,54,"axle");m.bolt(hub,[0,0,0],26);
   m.disk(hub,silver,[0,0,-35],11,74);
   const skewer=m.group(hub,0,0,22);
@@ -148,14 +149,23 @@ export function discModel(m:Rig,w:Work){
   }
   const inspect=m.group(m.root,737,289,0);
   m.label(inspect,"夹器横截面",[0,169,0],208,24);
-  m.box(inspect,gun,[0,0,-17],[316,275,17],21);
+  // The section is a second view of the same caliper. Its two bores
+  // share a bridge and the retaining pin passes through both pad ears.
+  m.rod(inspect,grey,[-150,131,-19],[150,131,-19],2);
   const cal=m.group(inspect,17*v.offset,0,1,"caliper");
-  m.box(cal,teal,[0,81,0],[196,63,40],12);
+  m.box(cal,gun,[0,89,-8],[204,55,44],16);
+  m.box(cal,ink,[0,108,13],[86,26,23],9);
   const pistons:Node[]=[];
   for(const d of [-1,1]){
-    m.box(cal,teal,[d*80,-8,0],[48,171,43],12);
+    m.box(cal,gun,[d*90,-8,-6],[46,177,55],11);
+    m.rod(cal,ink,[d*94,-21,-2],[d*115,-21,-2],47);
+    m.rod(cal,grey,[d*115,-21,-2],[d*121,-21,-2],35);
+    m.bolt(cal,[d*90,-69,26],9);
+    m.rod(cal,gun,[d*80,-81,0],[d*55,-79,0],8);
     const piston=m.group(cal);piston.name=d===1?"pad.right":"pad.left";pistons.push(piston);
-    m.box(piston,grey,[d*60,-21,7],[34,91,37],8);
+    m.rod(piston,silver,[d*77,-21,7],[d*47,-21,7],36);
+    m.rod(piston,grey,[d*58,-21,7],[d*52,-21,7],36.4);
+    m.rod(piston,brass,[d*40,20,15],[d*54,84,17],7);
     m.box(piston,brass,[d*41,-21,16],[14,98,23],4);
     m.box(piston,black,[d*30,-21,23],[12,88,28],3);
   }
@@ -165,7 +175,7 @@ export function discModel(m:Rig,w:Work){
     m.box(cal,grey,[side*54,85,49],[16,23,6],3);
   }
   const keeper=m.group(cal,47,85,43,"keeper");
-  m.box(keeper,silver,[-42,0,0],[164,12,12],3);
+  m.rod(keeper,silver,[-124,0,0],[40,0,0],6);
   m.disk(keeper,black,[21,0,6],4,3);
   if(v.keeper){m.ring(keeper,amber,[21,23,9],8,3);m.box(keeper,amber,[21,-2,9],[5,35,4],1)}
   m.at("keeper",keeper,[21,0,8],[74,-33]);

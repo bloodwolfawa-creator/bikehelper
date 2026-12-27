@@ -1,7 +1,7 @@
 import {useLayoutEffect,useMemo,useReducer,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {Vector3} from "three";
-import {ArrowLeft,Calculator,ChevronRight,Check,ScanSearch,Focus,Rotate3D,MapPin,Search,X,Dices,ClipboardList,Activity,Settings2,Play,BookOpen,Layers,Palette,RotateCcw,ListFilter} from "lucide-react";
+import {PenTool,Microscope,ArrowLeft,Calculator,ChevronRight,Check,ScanSearch,Focus,Rotate3D,MapPin,Search,X,Dices,ClipboardList,Activity,Settings2,Play,BookOpen,Layers,Palette,RotateCcw,ListFilter} from "lucide-react";
 import {OfflineStatusBadge} from "../../pwa";
 import {locate,navigate,openGuide,patch,useView} from "../../state";
 import {condition,stand} from "./stand";
@@ -206,6 +206,8 @@ export function Reception(props:Props){
       {home&&<div className="gb-rail">
         <button aria-label="分解整车" aria-pressed={spread} onClick={()=>{separate(!spread);patch({explosion:spread?0:1})}}>
           <Layers/>分解</button>
+        <button aria-label="自由设计" title="自由设计" onClick={()=>props.design({mode:"design"})}><PenTool/>设计</button>
+        <button aria-label="零件内部" title="零件内部" onClick={()=>props.design({mode:"inside"})}><Microscope/>内部</button>
         {rail.map(([mode,title,Icon])=><button key={mode} title={headings[mode]} aria-label={headings[mode]}
           onClick={()=>{openTab("tyre");open(mode)}}><Icon/>{title}</button>)}
       </div>}

@@ -32,7 +32,7 @@ export function expose(m:Rig,w:Work,board:Board){
   if(!m.portrait)return;
   const n=w.v.step;
   switch(board.scene){
-    case "shift":m.stack(285,663,215);break;
+    case "shift":m.stack(340,847,193,535,640,913);break;
     case "disc":if(w.v.disc!==4)m.stack(316,734,220);break;
     case "rim":m.stack(288,731,219);break;
     case "tube":if(!w.v.regulate&&w.v.injury!==3&&n>=3&&n<=8)m.stack(271,718,230,535,591,982);break;

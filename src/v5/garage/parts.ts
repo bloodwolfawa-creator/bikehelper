@@ -2,10 +2,35 @@ import {Rig,type Node,type XYZ,ink,black,gun,grey,silver,bright,teal,aqua,amber,
 import {runningChain} from "./train";
 import type {Tool} from "./model";
 export const angle=(i:number,n:number)=>i*2*Math.PI/n;
+// A cropped wheel in the service close-ups. Keep the flange and spokes
+// at full scale. The cut ends continue to the rim beyond the section.
+export function hubSection(m:Rig,o:Node,cut:number,rear=false){
+  const n=28,scale=rear?1:1.49;
+  m.washer(o,gun,[0,0,0],17*scale,10,53*scale);
+  for(const side of [-1,1]){
+    const z=side*(rear?(side>0?18:32):19)*scale;
+    m.washer(o,grey,[0,0,z],27*scale,14*scale,4.6*scale);
+    m.ring(o,gun,[0,0,z],22*scale,1.4*scale,32);
+    for(let j=0;j<n/2;j++){
+      const a=angle(j*2+(side>0?0:1),n),b=a+(j%2?1:-1)*angle(6,n);
+      const p:XYZ=[25*scale*Math.cos(b),25*scale*Math.sin(b),z+(j%2?1:-1)*2.5];
+      const x=312*scale*Math.cos(a)-p[0],y=312*scale*Math.sin(a)-p[1];
+      const len=x*x+y*y,dot=x*p[0]+y*p[1];
+      const t=(Math.sqrt(dot*dot+len*(cut*cut-(25*scale)**2))-dot)/len;
+      const tip:XYZ=[p[0]+t*x,p[1]+t*y,z*(1-t)];
+      m.rod(o,side>0?grey:silver,p,tip,scale,7);
+      m.disk(o,gun,[p[0],p[1],z],2.3*scale,6*scale,9);
+    }
+  }
+}
 export function wheel(m:Rig,o:Node,r=188,side=true,axle=true,valve=true){
   m.ring(o,black,[0,0,0],r,16,100);
   m.ring(o,rubber,[0,0,7],r+4,10,100);
   m.ring(o,gun,[0,0,13],r-5,3);
+  for(const s of [-1,1]){
+    m.ring(o,rubber,[0,0,s*12],r-3,3.6,88);
+    m.ring(o,grey,[0,0,s*7],r-17,1.5,80);
+  }
   m.ring(o,silver,[0,0,0],r-20,6);
   m.ring(o,gun,[0,0,0],r-25,4);
   for(let i=0;i<28;i++){
@@ -19,6 +44,7 @@ export function wheel(m:Rig,o:Node,r=188,side=true,axle=true,valve=true){
   else m.washer(o,gun,[0,0,0],21,12.5,36);
   for(const side of [-1,1]){
     m.washer(o,grey,[0,0,side*14],29,18,6,32);
+    m.washer(o,gun,[0,0,side*8],22,13,11,28);
     m.ring(o,silver,[0,0,side*16],27.5,1,40);
   }
   if(axle)m.disk(o,silver,[0,0,17],22,7);

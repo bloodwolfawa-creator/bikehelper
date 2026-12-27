@@ -156,12 +156,16 @@ for(const portrait of [false,true]){
   });
   for(const [id,g,step,opts] of [["paddle","down",2,{}],["paddle","up",5,{pos:10}],["barrel","turn",2,{index:2}],["cable","right",3,{cable:1}],["upOne","tap",2,{teeth:[13]}]]){
     test("shifter housing and links "+id,"shifting",step,{portrait,scene:"shift",live:true,...opts},({item,drag})=>{
-      const mount=item("shift.mount"),elbow=item("shift.elbow"),guide=item("gauge"),initial=position(mount);
+      const mount=item("shift.mount"),elbow=item("shift.elbow"),clutch=item("clutch"),guide=item("upperPulley"),jockey=item("lowerPulley"),initial=position(mount);
+      const scale=distance(initial,position(mount,1));
       for(let i=-15;i<=15;i++){
         drag(id,g,i/10);
         assert(distance(initial,position(mount))<.01);
-        assert(near(distance(position(mount),position(elbow)),158),"link at hanger");
-        assert(near(distance(position(elbow),position(guide,0,0,-63)),158),"link at pulley");
+        assert(near(distance(position(mount),position(elbow)),70*scale),"B knuckle pivot distance");
+        assert(near(distance(position(elbow),position(clutch)),104*scale),"parallel link");
+        assert(near(distance(position(item("parallelEar")),position(item("parallelEnd"))),104*scale),"second parallel link");
+        assert(near(distance(position(guide),position(jockey)),114*scale),"fixed cage length");
+        assert(near(distance(position(clutch),position(guide)),Math.hypot(17,10,18)*scale),"pulley attached to clutch");
       }
     });
   }

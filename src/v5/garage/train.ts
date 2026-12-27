@@ -53,7 +53,7 @@ export function closedRoute(way:Wheel[]){
 
 export function runningChain(m:Rig,root:Node,pitch:number,width:number,fixedLinks?:number){
   const group=m.group(root);group.name="chain.run";
-  const capacity=144;
+  const capacity=Math.max(144,(fixedLinks??0)+2);
   const plates=m.instances(group,bright,"plate",capacity*2);
   const rollers=m.instances(group,gun,"roller",capacity);
   const rivets=m.instances(group,gun,"roller",capacity);

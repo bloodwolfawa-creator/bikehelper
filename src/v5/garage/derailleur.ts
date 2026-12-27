@@ -1,7 +1,10 @@
 import {commitTravel,op,note,step,finish,miss,limit,type Work,type Board,type Operation,type Tool} from "./model";
 import {Rig,gun,black,teal,bright,grey,silver,ink,amber,aqua,red} from "./rig";
 import {tag} from "./disc";
-import {keyTool,lever} from "./parts";
+import {hubSection,keyTool} from "./parts";
+import {rearMech,trigger} from "./shiftingParts";
+import {closedRoute,runningChain} from "./train";
+import {cogZ,gearR,pitch,plus,ray,upperCentre,type XY} from "../design/geometry";
 
 function fault(w:Work){
   const v=w.v;
@@ -88,171 +91,105 @@ export function shiftingModel(m:Rig,w:Work){
   const position=limit(v.pos??(w.live?w.bike.at:mid),0,last);
   const inspect=defect==="H"?0:defect==="L"||defect==="B"?last:position;
   const i=n?position:inspect?inspect-1:Math.min(1,last);
-  const x=289,y=327;
-  const rack=m.group(m.root,x,y,0);
-  m.box(rack,grey,[0,44,-21],[365,36,31],8);
-  m.label(rack,"大飞",[ -151,127,0],85,22);m.label(rack,"小飞",[154,127,0],85,22);
-  const tooth=(gear:number)=>last?(.5-gear/last)*280:0;
-  function base(gear:number){
-    const j=Math.floor(gear),k=Math.min(j+1,last);
-    const t=teeth[j]+(gear-j)*(teeth[k]-teeth[j]);
-    return -34-64*(t-teeth[0])/Math.max(1,teeth[last]-teeth[0]);
+  const rear=m.group(m.root,195,303,0),bar=m.group(m.root,847,m.portrait?346:399,0);
+  rear.scale.setScalar(m.portrait?.95:1.17);
+  rear.rotation.y=.48;rear.rotation.x=-.12;
+  bar.scale.setScalar(m.portrait?2.1:1.80);bar.rotation.y=-.84;
+  const axle:XY=[0,0];
+  m.disk(rear,gun,[0,0,0],16,150);
+  hubSection(m,rear,139,true);
+  m.disk(rear,black,[0,0,78],15,16);m.bolt(rear,[0,0,86],7);
+  m.rod(rear,teal,[0,0,76],[160,69,54],11);
+  const ring:XY=[417,-48];
+  m.path(rear,teal,11,[0,0,76],[220,-44,62],[339,-52,46],[...ring,31]);
+  m.disk(rear,teal,[...ring,0],28,78);
+  m.rod(rear,teal,[...ring,0],[ring[0]-24,ring[1]+91,0],17);
+  m.disk(rear,grey,[...ring,21],19,83);
+  const gears=m.group(rear);
+  for(const [j,t] of teeth.entries()){
+    const z=cogZ(j,teeth.length);
+    m.gear(gears,j===i?teal:j%2?silver:grey,[0,0,z],gearR(t)+3.3,t,14,1.9);
+    if(j<last)m.washer(gears,gun,[0,0,z-2],17,14,2.2,24);
   }
-  for(let j=0;j<=last;j++){
-    const dx=tooth(j),dy=base(j),h=76-dy;
-    const cog=m.group(rack,dx,dy,3);
-    m.box(cog,j===i?teal:j%2?grey:gun,[0,h*.5,0],[13,h,29],3);
-    m.box(cog,j===i?aqua:silver,[0,-4,12],[10,18,14],3);
-    for(let k=0;k<4;k++)m.box(cog,j===i?aqua:silver,[0,dy*.025+16+k*17,17],[10,7,5],1);
-    m.label(rack,String(teeth[j]),[dx,94,20],26,18,j===i?teal:ink);
-  }
-  const guide=m.group(rack,0,0,18,"gauge");guide.rotation.z=v.hanger?.22:0;
-  m.box(guide,gun,[0,-32,0],[27,144,28],9);
-  m.box(guide,black,[0,-3,19],[42,71,27],12);
-  m.box(guide,grey,[0,2,34],[14,57,13],5);
-  for(let j=-1;j<=1;j++)m.box(guide,silver,[0,j*18,41],[21,11,6],1);
-  m.disk(guide,black,[0,-68,15],16,15);m.bolt(guide,[0,-68,24],10);
-  m.at("gauge",guide,[0,0,27],[-111,56]);
-  m.rod(guide,v.hanger||defect?red:aqua,[0,37,54],[0,-81,54],2);
-  const reference=m.group(rack);
-  m.rod(reference,amber,[0,79,69],[0,-245,69],1.2);
-  const line=m.group(rack,0,0,48);
-  const rollers=Array.from({length:9},(_,j)=>{
-    const r=m.group(line);r.name="shift.roller";
-    m.box(r,j%2?gun:grey,[0,0,0],[23,12,8],3);
-    m.box(r,j%2?silver:bright,[0,1,5],[12,7,4],1);
-    return r;
-  });
-  const links=rollers.slice(1).map(()=>[-7,7].map(()=>m.stay(line,grey,[0,0,0],[0,1,0],3.2,8)));
-  // Both ends of a parallel pair of hinged arms are pinned. Always solve
-  // the elbow from the two attachment points, including at the end stops.
-  const reach=158,post=m.group(rack,0,38,-45),elbow=m.group(rack);
-  elbow.name="shift.elbow";post.name="shift.mount";
-  m.disk(post,gun,[0,0,0],21,32);m.disk(elbow,teal,[0,0,0],14,21);
-  m.bolt(elbow,[0,0,13],9);
-  const arms=[-1,1].map(s=>[s,m.stay(rack,gun,[0,0,0],[0,1,0],7),
-    m.stay(rack,grey,[0,0,0],[0,1,0],6)] as const);
-  m.disk(guide,gun,[0,0,-36],15,60);
-  function show(g:number,key="",delta=0){
-    const gear=limit(g,0,last),actual=v.cable?0:gear;
-    const read=(k:string)=>limit((v[k]||0)+(key===k?delta:0),-3,3);
-    // Interpolate the same indexed seats and end limits used on release.
-    const error=(j:number)=>read(j===0?"high":j===last?"low":"index");
-    const j=Math.floor(actual),k=Math.min(j+1,last);
-    const correction=error(j)+(error(k)-error(j))*(actual-j);
-    const gx=tooth(actual)-10*correction,gy=base(actual)-71-read("gap")*13;
-    guide.position.set(gx,gy,18);
-    const dx=gx,dy=gy-38,d=Math.hypot(dx,dy);
-    const h=Math.sqrt(Math.max(0,reach*reach-d*d/4))/d;
-    const ex=gx/2+dy*h,ey=38+dy/2-dx*h;
-    elbow.position.set(ex,ey,-45);
-    for(const [side,first,lastArm] of arms){
-      const z=-45+side*9;
-      first([0,38,z],[ex,ey,z]);lastArm([ex,ey,z],[gx,gy,z]);
-    }
-    reference.position.x=tooth(gear);
-    const target=tooth(actual),start=base(actual)+29;
-    const endX=gx+14*Math.sin(guide.rotation.z),endY=gy-14*Math.cos(guide.rotation.z);
-    const a=Math.atan2(endX-target,start-endY),xOffset=7*Math.cos(a),yOffset=7*Math.sin(a);
-    rollers.forEach((roller,j)=>{
-      const t=j/(rollers.length-1),x=target+(endX-target)*t,y=start+(endY-start)*t;
-      const z=-28*(1-t);
-      roller.position.set(x,y,z);roller.rotation.z=a;
-      if(!j)return;
-      const p=rollers[j-1].position;
-      links[j-1].forEach((bind,k)=>{
-        const dx=k?xOffset:-xOffset,dy=k?yOffset:-yOffset;
-        bind([p.x+dx,p.y+dy,p.z],[x+dx,y+dy,z]);
-      });
-    });
-  }
-  show(i);
-  m.label(rack,"后视 · "+teeth[i]+"T",[0,127,0],183,24);
-  const box=m.group(m.root,691,235,0);
-  m.box(box,gun,[0,0,0],[237,139,52],26);
-  m.box(box,ink,[0,6,23],[215,102,31],16);
-  const controls=([[ "H",-70,v.high||0],["L",0,-(v.low||0)],["B",70,v.gap||0]] as const);
-  for(const [id,p,val] of controls){
-    const screw=m.group(box,p,5,40,id);
-    m.disk(screw,grey,[0,0,0],22,11);m.disk(screw,silver,[0,0,7],16,10);
-    for(const a of [0,Math.PI/2])m.box(screw,black,[0,0,13],[22,5,4],1,a-val*.35);
-    if(w.tool==="cross"&&fault(w)===id)keyTool(m,screw,15,w.tool,.6);
-    m.label(box,id,[p,41,52],33,24,bright);
-    m.at(id,screw,[0,0,15],[p*1.8,-72]);
-    m.onDrag(id,q=>{
-      const step=limit(q/commitTravel,-1,1);
-      screw.rotation.z=-step*.35;
-      const target=id==="H"?0:last;
-      show(i+(target-i)*Math.abs(step),id==="H"?"high":id==="L"?"low":"gap",id==="L"?-step:step);
-    });
-  }
-  const knob=m.group(box,-132,-87,10,"barrel");
-  m.disk(knob,teal,[0,0,7],31,26,16);
-  m.ring(knob,aqua,[0,0,21],22,2);
-  m.bolt(knob,[0,0,20],13);
-  m.box(knob,amber,[24*Math.sin(v.index*.44),24*Math.cos(v.index*.44),28],[6,11,7],1,-v.index*.44);
-  m.at("barrel",knob,[0,0,23],[-62,63]);
-  const shifter=m.group(m.root,674,409,5);
-  // A continuous handlebar, cable housing and two pivoted thumb levers.
-  m.rod(shifter,gun,[-174,29,-21],[146,29,-21],12);
-  m.rod(shifter,black,[45,29,-19],[140,29,-19],18);
-  for(let j=0;j<9;j++)m.rod(shifter,grey,[51+j*10,29,-19],[53+j*10,29,-19],18.5);
-  m.box(shifter,gun,[-79,12,1],[137,53,41],15);
-  m.path(shifter,black,7,[-155,-16,-5],[-150,6,0],[-136,14,0]);
-  lever(m,shifter);
-  m.rod(shifter,gun,[23,1,10],[35,-28,21],9);
-  const paddle=m.group(shifter,35,-28,23,"paddle");
-  m.bolt(paddle,[0,0,8],10);
-  m.box(paddle,teal,[11,-14,0],[49,23,16],7,-.35);
-  m.at("paddle",paddle,[9,-14,0],[113,4]);
-  if(w.live&&n===2){
-    for(const [id,dx,d] of [["upOne",-64,1],["downOne",-106,-1]] as const){
-      const thumb=m.group(shifter,dx,12,22,id);
-      m.disk(thumb,ink,[0,0,0],21,13);
-      m.bolt(thumb,[0,0,10],9);
-      m.rod(thumb,gun,[d*4,-8,0],[d*19,-39,0],10);
-      const pad=m.group(thumb,d*20,-43,7);
-      pad.rotation.z=d*.21;
-      m.box(pad,teal,[0,0,0],[56,31,14],8);
-      m.box(pad,bright,[0,0,8],[17,3,2],.8);
-      if(d<0)m.box(pad,bright,[0,0,8],[3,17,2],.8);
-      for(const n of [-1,1])m.box(pad,aqua,[n*18,0,7],[2,15,3],1);
-      m.at(id,pad,[0,0,10],d>0?[48,-78]:[-26,-99],30);
-      m.onDrag(id,q=>{
-        const t=limit(q,0,1),next=limit(i+d,0,last);
-        thumb.rotation.z=d*t*.29;
-        show(next===0&&v.high||next===last&&v.low?i:i+(next-i)*t);
-      });
-    }
-  }
-  const bolt=m.group(box,67,-92,17,"clamp");
-  m.disk(bolt,ink,[0,0,0],33,14);m.bolt(bolt,[0,0,9],19);m.at("clamp",bolt,[0,0,19],[73,51]);
-  if(n===2||n===4)keyTool(m,bolt,26,w.tool,.7);
-  const cable=m.group(box,165,-109,17,"cable");
-  m.rod(box,grey,[-133,-87,6],[-103,-63,5],13,10);
-  m.rod(box,gun,[67,-92,5],[67,-52,0],17);
-  m.rod(box,silver,[-140,-86,11],[-98,-86,11],6);
-  m.hose(box,black,6.6,shifter,[-155,-16,-5],[-80,-55,-10],box,[-132,-87,10],[-102,20,-10]);
-  const exit=m.group(box,-99,-86,11),slot=m.group(box,67,-101,17);
-  m.hose(box,silver,3,exit,[0,0,0],[60,-2,0],slot,[0,0,0],[-70,-7,0]);
-  m.hose(box,silver,3,slot,[0,0,0],[42,-2,0],cable,[0,0,0],[-28,7,0]);
-  m.rod(cable,grey,[-8,2,0],[9,-2,0],5,8);
-  m.at("cable",cable,[0,0,0],[54,38]);
-  const tail=(t:number)=>cable.position.set(126+48*t,-164+56*t,17);
+  const mech=rearMech(m,rear);
+  const r=m.group(rear,...ring,54);
+  m.gear(r,gun,[0,0,0],gearR(32)+3,32,46,4);
+  m.disk(r,ink,[0,0,0],16,15);
+  m.bolt(r,[0,0,11],9);
+  for(let k=0;k<4;k++)m.rod(r,ink,[0,0,0],[51*Math.cos(k*Math.PI/2),51*Math.sin(k*Math.PI/2),0],6);
+  const run=runningChain(m,rear,pitch,4.9);
+  const reference=m.group(rear);reference.visible=n===1||w.tool==="ruler";
+  m.rod(reference,amber,[0,-6,0],[0,-209,0],1.1);
+  m.at("gauge",mech.lead,[0,0,9],[-104,58],25);
+  const tailPiece=m.group(mech.moving,36,15,14,"cable");
+  const {paddle,barrel,up,down,shifter}=trigger(m,bar);
+  shifter.rotation.y=1.47;shifter.rotation.z=.19;
+  m.rod(bar,gun,[-88,6,-9],[86,-6,6],11.5);
+  m.rod(bar,black,[-99,7,-10],[-18,1,-5],15.1);
+  for(let j=0;j<12;j++)m.rod(bar,gun,[-94+6*j,7-j*.49,-10+j*.4],[-92+6*j,7-j*.49,-10+j*.4],15.4,12);
+  m.at("barrel",barrel,[0,0,8],[46,50],23);
+  m.at("paddle",paddle,[-38,-8,15],[58,64],28);
+  m.at("upOne",up,[-44,-9,15],[-111,17],19);
+  m.at("downOne",down,[-42,23,3],[-54,-55],19);
+  const port=m.group(rear,360,-45,28);
+  m.hose(m.root,black,3.25,barrel,[0,0,6],[73,-117,-94],port,[0,0,0],[135,-94,-73]);
+  m.hose(m.root,black,3.25,port,[0,0,0],[-218,29,-16],mech.ferrule,[0,0,0],[-191,-124,19]);
+  m.hose(rear,silver,1.3,mech.clamp,[0,0,2],[13,2,0],tailPiece,[0,0,0],[-12,0,0]);
+  m.rod(tailPiece,grey,[-4,0,0],[6,0,0],2.3);
+  m.at("cable",tailPiece,[0,0,1],[100,26],18);
+  m.at("clamp",mech.clamp,[0,0,7],[105,-36],21);
+  const tail=(t:number)=>tailPiece.position.set(20+32*t,-4+24*t,16);
   tail(v.cable&&!v.pulled?0:1);
+  if(n===3||n===4||v.cable)keyTool(m,mech.clamp,11,w.tool,.28);
+  const articulations=["B","H","L"] as const;
+  const read=(key:string)=>v[key]||0;
+  function show(value:number,key="",delta=0,q=0){
+    const target=limit(value,0,last),actual=v.cable?0:target;
+    const j=Math.floor(actual),k=Math.min(j+1,last),u=actual-j;
+    const error=(id:string)=>limit(read(id)+(key===id?delta:0),-3,3);
+    const off=(j:number)=>error(j===0?"high":j===last?"low":"index");
+    const correction=off(j)+(off(k)-off(j))*u;
+    const cog=teeth[j]+(teeth[k]-teeth[j])*u;
+    const z=cogZ(actual,teeth.length),gz=z+2.1*correction;
+    const G=upperCentre(axle,cog,10+error("gap")*2.1);
+    const J=ray(G,(-149+104*(last?actual/last:.5))*Math.PI/180,114);
+    mech.set(axle,G,J,gz,q,v.hanger?.23:0);
+    reference.position.set(G[0],G[1]+47,cogZ(target,teeth.length));
+    gears.rotation.z=-q*Math.PI*2/cog;r.rotation.z=-q*Math.PI/16;
+    run(closedRoute([[...ring,54,gearR(32)],[...axle,z,gearR(cog)],[...G,gz,-gearR(12)],[...J,gz,gearR(12)]]),-q,1);
+  }
+  for(const [j,id] of articulations.entries()){
+    const screw=mech.screws[j],key=id==="H"?"high":id==="L"?"low":"gap";
+    screw.rotation.z=read(key)*(id==="L"?.35:-.35);
+    if(w.tool==="cross"&&fault(w)===id)keyTool(m,screw,11,w.tool,.23);
+    m.at(id,screw,[0,0,10],j===0?[-111,-45]:j===1?[-92,74]:[106,64],17);
+    m.onDrag(id,q=>{
+      const step=limit(q/commitTravel,-1,1),target=id==="H"?0:last;
+      screw.rotation.z=read(key)*(id==="L"?.35:-.35)-step*.35;
+      show(i+(target-i)*Math.abs(step),key,id==="L"?-step:step,step*7);
+    });
+  }
+  for(const [id,part,d] of [["upOne",up,1],["downOne",down,-1]] as const){
+    m.onDrag(id,q=>{
+      const t=limit(q,0,1),next=limit(i+d,0,last);
+      part.rotation.z=d*t*.29;
+      show(next===0&&v.high||next===last&&v.low?i:i+(next-i)*t,"",0,t*6);
+    });
+  }
   m.onDrag("cable",q=>tail(limit(q/commitTravel,0,1)));
   m.onDrag("paddle",d=>{
     const t=limit(Math.abs(d)/commitTravel,0,1);
     paddle.rotation.z=limit(-d*.47,-.42,.42);
     if(v.cable)tail(.35*t);
     const goal=n===0?inspect:n===5?0:defect?i:last;
-    show(i+(goal-i)*t);
+    show(i+(goal-i)*t,"",0,t*12);
   });
   m.onDrag("barrel",d=>{
     const step=limit(d/commitTravel,-1,1);
-    knob.rotation.z=-step*.44;
+    barrel.rotation.z=-step*.44;
     const target=!w.live||i===0||i===last?mid:i;
-    show(i+(target-i)*Math.abs(step),"index",-step);
+    show(i+(target-i)*Math.abs(step),"index",-step,step*5);
   });
+  show(i);
   if(n===9)tag(m,m.root,752,133);
 }
