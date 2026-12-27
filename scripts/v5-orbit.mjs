@@ -105,7 +105,7 @@ async function report(label,pins=false){
   if(!result.samples||result.low<.035||result.minY<.03||pins&&(result.points<10||result.gap>.2||result.overlaps))issues.push(label);
 }
 try{
-  await p.goto(file+"?test");
+  await p.goto(file+"?test&workbench");
   await p.waitForFunction(()=>window.lab?.history.length);
   if(await p.locator(".gr-pins").count()){
     await watch("garage");await drag(97,-169);await drag(145,0);await settle();await shot("garage-orbit");

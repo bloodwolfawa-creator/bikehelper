@@ -48,7 +48,7 @@ async function exercise(mode){
         };
       },mode);
     }
-    await p.goto(file+"?test");await ready();await click("试骑");
+    await p.goto(file+"?test&workbench");await ready();await click("试骑");
     if(mode==="bad-data"){
       await family("长途旅行车");await click("保存试验设置");await click("装车");
       await p.locator(".ws").waitFor();

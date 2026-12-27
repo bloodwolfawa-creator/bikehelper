@@ -1,0 +1,267 @@
+import {useRef,useState,type PointerEvent} from "react";
+import {ArrowLeft,ArrowUpFromLine,Check,ChevronRight,CircleDashed,CircleHelp,ClipboardList,Focus,Hand,
+  Microscope,PackageOpen,Pause,PenTool,Play,Redo2,Rotate3D,RotateCcw,RotateCw,Save,ScanSearch,Settings2,
+  Trash2,TriangleAlert,Undo2,Wrench,X} from "lucide-react";
+import {canSound,canVibrate} from "../../ui/benchFeedback";
+import {Gears} from "../design/controls";
+import {cuts,zones,type Zone} from "../design/geometry";
+import {Reference} from "../design/Reference";
+import {favorites,tools,sizeName,sections,sideOf,type Tool} from "./kit";
+import {gapAt,hostInTray,parked,thread} from "./state";
+import {ToolIcon} from "./Glyph";
+import type {FreeBench,Drawer} from "./bench";
+import "./free.css";
+
+type Props={b:FreeBench};
+const drawerNames:Record<Drawer,string>={tools:"工具箱",parts:"整车零件",snapshots:"整车快照",settings:"反馈设置",
+  tray:"零件盘",details:"接触与测量",issues:"无法支承试骑"};
+const options=(b:FreeBench)=>[...b.w.parts.values()];
+const title=(b:FreeBench,id:string)=>b.w.parts.get(id)?.name??"";
+function Tool({b,id}:{b:FreeBench;id:Tool}){
+  return <button aria-pressed={b.grip.tool===id} title={tools[id].name} aria-label={"拿取"+tools[id].name} onClick={()=>b.take(id)}>
+    <ToolIcon id={id}/><span>{tools[id].name}</span>
+  </button>;
+}
+function Tools({b}:Props){
+  const visible=b.category==="常用"?favorites:(Object.keys(tools) as Tool[]).filter(t=>tools[t].category===b.category);
+  return <>
+    <nav className="fw-tabs">{sections.map(c=><button key={c} aria-pressed={c===b.category} onClick={()=>{b.category=c;b.touch()}}>{c}</button>)}</nav>
+    <div className="fw-assortment">{visible.map(id=><Tool key={id} b={b} id={id}/>)}</div>
+  </>;
+}
+function Parts({b}:Props){
+  const [q,search]=useState("");
+  const [zone,choose]=useState<Zone|undefined>();
+  const parts=options(b).filter(p=>(!zone||p.zone===zone)&&(p.name+" "+p.id+" "+(p.size??"")).toLowerCase().includes(q.trim().toLowerCase()));
+  return <>
+    <input type="search" aria-label="搜索车上零件" placeholder="名称、尺寸" value={q} onChange={e=>search(e.target.value)}/>
+    <nav className="fw-tabs"><button aria-pressed={!zone} onClick={()=>choose(undefined)}>全部</button>
+      {(Object.keys(zones) as Zone[]).map(z=><button key={z} aria-pressed={z===zone} onClick={()=>choose(z)}>{zones[z]}</button>)}</nav>
+    <div className="fw-list">{parts.map(({id,name,size})=><button aria-label={"定位"+name} key={id} onClick={()=>b.select(id,true)} aria-pressed={b.selected===id}>
+      <span>{name}</span><small>{hostInTray(b.w,b.s,id)?"盘中":size}</small><ChevronRight/>
+    </button>)}</div>
+    {!parts.length&&<small>这辆车上没有相符的零件</small>}
+  </>;
+}
+function Tray({b}:Props){
+  const ref=useRef<HTMLDivElement>(null);
+  const moving=useRef<{id:string;x:number;y:number;drag:boolean}|undefined>(undefined);
+  const [id,choose]=useState(Object.keys(b.s.tray).at(-1)??"");
+  const keys=Object.keys(b.s.tray),current=parked(b.s,id)?id:keys.at(-1)??"";
+  const onMove=(e:PointerEvent,finish=false)=>{
+    const m=moving.current;
+    if(!m||!ref.current)return;
+    const box=ref.current.getBoundingClientRect();
+    const x=(e.clientX-box.x)*100/box.width,y=(e.clientY-box.y)*100/box.height;
+    m.drag=m.drag||Math.hypot(e.clientX-m.x,e.clientY-m.y)>4;
+    if(m.drag){
+      const target=e.currentTarget as HTMLElement;
+      target.style.left=x+"%";target.style.top=y+"%";
+      if(finish)b.placeInTray(m.id,x,y);
+    }
+    if(finish)moving.current=undefined;
+  };
+  if(!keys.length)return <div className="fw-empty"><PackageOpen/><b>盘里还没有零件</b></div>;
+  return <>
+    <div className="fw-tray" ref={ref}>
+      {keys.map(k=>{
+        const v=b.s.tray[k];
+        return <button key={k} aria-label={"盘中"+title(b,k)} title={title(b,k)} style={{left:v.x+"%",top:v.y+"%"}} aria-pressed={k===current}
+          onClick={()=>choose(k)} onPointerDown={e=>{
+            moving.current={id:k,x:e.clientX,y:e.clientY,drag:false};choose(k);
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }} onPointerMove={e=>onMove(e)} onPointerUp={e=>onMove(e,true)} onPointerCancel={()=>{moving.current=undefined;choose(k)}}>
+          <span style={{transform:"rotate("+v.angle+"deg)"}}>{/cog|carrier|cassette/.test(k)?<CircleDashed/>:/Wheel|Rim|Tyre|spacer/.test(k)?<Rotate3D/>:b.w.bolts.has(k)?<Wrench/>:<PackageOpen/>}</span>
+          <small>{title(b,k)}</small>
+        </button>;
+      })}
+    </div>
+    <div className="fw-inline"><select aria-label="盘中零件" value={current} onChange={e=>choose(e.target.value)}>
+      {keys.map(k=><option key={k} value={k}>{title(b,k)}</option>)}</select>
+      <button aria-label="盘中旋转" onClick={()=>{b.take("hand");b.stroke(current,1);b.layer="tray";b.touch()}}><RotateCw/></button>
+      <button aria-label="对比零件" aria-pressed={b.compare===current} onClick={()=>{b.compare=b.compare===current?"":current;b.touch()}}>比较</button></div>
+    {Array.from(new Set([current,b.compare])).filter(k=>k&&keys.includes(k)).map(k=>
+      <div key={k} className="fw-line"><b>{title(b,k)}</b><span>{b.w.parts.get(k)?.size??"组件"}</span></div>)}
+    <div className="fw-inline"><button onClick={()=>b.isolate(current)}><Focus/>单独查看</button>
+      <button onClick={()=>b.pickup(current)}><Hand/>拿起</button>
+      <button className="fw-primary" onClick={()=>{b.layer=undefined;b.install(current)}}>装回原位</button></div>
+    <div className="fw-list">{keys.map(k=><button key={k} onClick={()=>b.isolate(k)} aria-label={"查看盘中"+title(b,k)}>
+      <span>{title(b,k)}</span><small>{b.w.parts.get(k)?.size}</small><Focus/></button>)}</div>
+  </>;
+}
+function Cards({b}:Props){
+  const [name,edit]=useState("");
+  const [erase,ask]=useState(-1);
+  return <>
+    <div className="fw-inline"><input aria-label="快照名" placeholder="快照名" maxLength={26} value={name} onChange={e=>edit(e.target.value)}/>
+      <button className="fw-primary" onClick={()=>{b.snapshot(name);edit("");ask(-1)}}><Save/>保存快照</button></div>
+    <div className="fw-line"><small>{b.cards.length} / 10 · 含设计、机械状态与盘中零件</small>
+      <button onClick={()=>b.newBuild()}><RotateCcw/>复原机械</button></div>
+    {b.cards.map(({name,time,state},i)=><div className="fw-entry" key={time}>
+      <button aria-label={"恢复"+name} onClick={()=>b.load(b.cards[i])}><span>{name}</span>
+        <small>{new Date(time).toLocaleString("zh-CN")} · 盘中 {Object.keys(state.tray).length} 件</small></button>
+      <button aria-label={"移除"+name} onClick={()=>{if(erase===i){b.forget(i);ask(-1)}else ask(i)}}>{erase===i?"确认":<Trash2/>}</button>
+    </div>)}
+  </>;
+}
+function Readings({b}:Props){
+  const id=b.selected,w=b.w,p=b.context,r=b.result;
+  const j=w.bolts.get(id),q=j?thread(w,b.s,id):undefined;
+  const cut=p?.cut;
+  const row=(k:string,v:string)=><div className="fw-line"><span>{k}</span><strong>{v}</strong></div>;
+  return <>
+    {p&&<h3>{p.name}</h3>}
+    {r?.message&&<div className={r.fault?"fw-warning":""}>{r.message}</div>}
+    {r?.detail&&<p>{r.detail}</p>}
+    {p?.size&&row("规格",p.size)}
+    {j&&q&&<>{row("螺纹",j.hand===1?"右旋":"左旋")}{row("啮合",Math.round(q.engagement*100)+"%")}{row("退出距离",q.clearance.toFixed(2)+" mm")}
+      {row("扭矩",q.torque.toFixed(2)+" N·m")}{row("估算预紧力",Math.round(q.load)+" N")}
+      <small>预紧是等效刚度模型的计算值，仅用于仿真。</small></>}
+    {id.endsWith("Caliper")&&row("最小侧隙",gapAt(b.s,sideOf(id)).toFixed(2)+" mm")}
+    {p?.host&&row("连接到",title(b,p.host))}
+    {cut&&<button onClick={()=>b.owner.go("inside",cut)}><Microscope/>{cuts[cut]}内部</button>}
+    {p&&<Reference section={cut??p.zone}/>}
+  </>;
+}
+function Settings({b}:Props){
+  return <div className="fw-list">
+    {([["显示错误原因",b.text,()=>{b.text=!b.text;b.touch()},true],["零件标记",b.labels,()=>{b.labels=!b.labels;b.touch()},true],
+      ["机械声音",b.sound,()=>b.setSound(!b.sound,b.haptic),canSound],["触觉反馈",b.haptic,()=>b.setSound(b.sound,!b.haptic),canVibrate]] as const)
+      .map(([name,value,action,available])=><button key={name} aria-label={name} disabled={!available} aria-pressed={value} onClick={action}>
+        <span>{name}</span><small>{available?value?"开":"关":"设备不支持"}</small></button>)}
+    <small>教学仿真 · 载荷、扭矩和磨损数值不能直接作为实车维修标准。</small>
+  </div>;
+}
+function DrawerBody({b}:Props){
+  const name=b.layer!;
+  return <aside className="fw-drawer" aria-label={drawerNames[name]}>
+    <header><b>{drawerNames[name]}</b><button aria-label="收起抽屉" onClick={()=>b.toggle()}><X/></button></header>
+    <div className="fw-scroll" key={name}>
+      {name==="tools"?<Tools b={b}/>:name==="parts"?<Parts b={b}/>:name==="tray"?<Tray b={b}/>:name==="details"?<Readings b={b}/>:
+        name==="snapshots"?<Cards b={b}/>:name==="settings"?<Settings b={b}/>:
+        b.notices.stop.map(t=><div key={t} className="fw-warning"><TriangleAlert/>{t}</div>)}
+    </div>
+  </aside>;
+}
+const neighbours=(b:FreeBench,id:string)=>{
+  const side=sideOf(id);
+  if(/(Wheel|Rotor|Rim|Spokes|Tyre|Hub|Valve|Axle|Tube|Nut)$/.test(id)&&!["airValve","shockValve"].includes(id))
+    return ["Wheel","Axle","Nut","Valve","Spokes","Tyre","Tube","Caliper","Rotor"].map(i=>side+i).concat(side==="rear"?["lockring","cassette","carrier","derailleur"]:[]);
+  if(/(Caliper.?|Lever|Pads|Block)$/.test(id))return ["Caliper","Caliper0","Caliper1","Lever","Pads","Wheel","Block"].map(i=>side+i);
+  if(/cog|carrier|spacer|cassette|lockring|driver/.test(id))return ["rearWheel","lockring","cassette",...b.w.outer,"driver","rearHub"];
+  if(/saddle|post|seatClamp/.test(id))return ["saddle","saddleBolt","post","seatClamp","postBolt"];
+  if(/fork|lowers|link|rocker|shock|swing|Valve/.test(id))return ["fork","lowers","airValve","shock","shockValve","rocker"];
+  if(/shifter|barrel|derailleur|cage|Pulley|clamp|^[HLB]$/.test(id))
+    return ["derailleur","barrel","B","H","L","clamp","shifter","cage","upperPulley","lowerPulley","lockring"];
+  if(/Arm|Pedal|bb|crank|chain|quickLink/.test(id))return ["chain","quickLink","chainring","rightArm","leftArm","crank","bb","derailleur"];
+  const host=b.context?.host;
+  return [id,...options(b).filter(o=>o.host===id||o.id===host||o.host===host).map(o=>o.id)];
+};
+const nearby=(b:FreeBench)=>[...new Set([b.selected,...neighbours(b,b.selected)])].filter(k=>b.w.parts.has(k)&&
+  (!hostInTray(b.w,b.s,k)||hostInTray(b.w,b.s,k)===b.isolated||k===b.selected)&&(!k.endsWith("Block")||b.s[sideOf(k)].block));
+function force(b:FreeBench){
+  const id=b.selected;
+  if(b.grip.tool==="hand"){
+    if(id.endsWith("Lever"))return ["松开","捏闸"];
+    if(id.endsWith("Axle")&&b.w.build.quick)return ["掀起","合拢"];
+    if(id==="post"||id==="saddle")return ["下压","上提"];
+    if(["barrel"].includes(id)||id.endsWith("Nut"))return ["逆时针","顺时针"];
+    if(/derailleur|shifter|cage/.test(id))return ["外移","内移"];
+    if(id.endsWith("Wheel"))return ["倒转","正转"];
+  }
+  const spec=tools[b.grip.tool];
+  return spec.shape==="pump"?["放气","打气"]:b.grip.tool==="pliers"?["打开","闭合"]:b.rotatable?["逆时针","顺时针"]:["反向","施力"];
+}
+function Contact({b}:Props){
+  const {selected:id,grip:g}=b;
+  const j=b.w.bolts.get(id);
+  if(!id&&!tools[g.tool].sizes?.length&&g.tool==="hand"&&!b.s.whip)return null;
+  const [negative,positive]=force(b);
+  const choices=id?nearby(b):[];
+  const amount=(j?2.25:g.tool==="driver"||g.tool==="nipple"||id==="barrel"?.5:1)*b.reach;
+  const apply=(v:number)=>{if(id.endsWith("Lever")&&g.tool==="hand"&&v<0){b.response({message:"松开",feel:"free"});return}
+    b.stroke(id,v*amount)};
+  return <div className="fw-pick">
+    {b.spare?<><b>手中 · {title(b,b.spare)}</b><button onClick={()=>b.install(b.spare)}>装回原位</button>
+      <button onClick={()=>b.resetSelection()}>放回盘中</button></>:<>
+      <div className="fw-line">
+        {id&&<>
+          <select aria-label="接触零件" value={id} onChange={e=>b.select(e.target.value,true)}>
+            {choices.map(k=><option key={k} value={k}>{title(b,k)}</option>)}
+          </select>
+          <button title="放大到安装位" aria-label="放大到安装位" onClick={()=>b.focus(id)}><Focus/></button>
+          <button title="接触详情" aria-label="接触详情" onClick={()=>b.toggle("details")}><CircleHelp/></button>
+        </>}
+        {b.s.whip&&<button className="fw-hold" onClick={()=>{const g=b.grip;b.grip={tool:"whip",size:0,limit:0};b.stroke("cassette",1);b.grip=g;b.touch()}}>解除反持</button>}
+        {tools[g.tool].sizes?<select aria-label="工具尺寸" value={g.size} onChange={e=>b.size(+e.target.value)}>
+          {tools[g.tool].sizes!.map(x=><option key={x} value={x}>{sizeName({...g,size:x})}</option>)}</select>:
+          g.tool!=="hand"&&<strong>{tools[g.tool].name}</strong>}
+        {g.tool==="torque"&&<label><input aria-label="预置扭矩" type="number" min={1} max={50} value={g.limit}
+          onChange={e=>{g.limit=Math.min(50,Math.max(1,+e.target.value));b.touch()}}/> N·m</label>}
+        {id&&<button title="取消选取" aria-label="取消选取" onClick={()=>b.resetSelection()}><X/></button>}
+      </div>
+      {id&&<div className="fw-line">
+        {/Spokes|Rim/.test(id)&&<select aria-label="辐条位置" value={b.spoke} onChange={e=>{b.spoke=+e.target.value;b.touch()}}>
+          {b.s[sideOf(id)].spokes.map((_,i)=><option key={i} value={i}>#{i+1}</option>)}</select>}
+        {g.tool==="hand"&&!parked(b.s,id)&&<button onClick={()=>b.stroke(id,1,"lift")}><ArrowUpFromLine/>取下</button>}
+        {parked(b.s,id)&&<button onClick={()=>b.install(id)}>装回</button>}
+        {g.tool==="hand"&&id.endsWith("Wheel")&&<button onClick={()=>b.stroke(id,1,"shake")}>摇晃</button>}
+        {b.rotatable&&<select aria-label="施力幅度" value={b.reach} onChange={e=>{b.reach=+e.target.value;b.touch()}}>
+          <option value={.2}>微调</option><option value={1}>常规</option><option value={4}>连续</option>
+        </select>}
+        <button aria-label={negative} onClick={()=>apply(-1)}><RotateCcw/>{negative}</button>
+        <button aria-label={positive} className="fw-primary" onClick={()=>apply(1)}><RotateCw/>{positive}</button>
+      </div>}
+    </>}
+  </div>;
+}
+export function Workbench({b}:Props){
+  const s=b.owner;
+  const {selected:id,result:r}=b;
+  const count=Object.keys(b.s.tray).length;
+  const label=(layer:Drawer)=>()=>b.toggle(layer);
+  const links=id&&b.labels&&!b.spare&&!b.layer?[id,...nearby(b).filter(k=>k!==id&&b.w.bolts.has(k)).slice(0,2)]:[];
+  const names=favorites.includes(b.grip.tool)?favorites:[...favorites.slice(0,7),b.grip.tool,...favorites.slice(8)];
+  return <div className="fw-ui">
+    <div className="fw-top">
+      <div className="fw-name"><b>{b.isolated?title(b,b.isolated):s.b.config.plan?.family}</b>
+        <small>{b.isolated?"零件盘 · 单独查看":b.written?"自由维修":"当前操作未保存"}</small></div>
+      <div className="fw-row fw-history">
+        <button onClick={()=>b.undo()} disabled={!b.history.length} aria-label="撤销操作" title="撤销"><Undo2/></button>
+        <button onClick={()=>b.undo(true)} disabled={!b.future.length} aria-label="重做操作" title="重做"><Redo2/></button>
+        <button onClick={label("snapshots")} aria-label="整车快照" title="整车快照"><Save/></button>
+        <button onClick={label("settings")} aria-label="反馈设置" title="反馈设置"><Settings2/></button>
+      </div>
+      <div className="fw-row fw-lens">
+        <button aria-label="翻面" title="翻面" onClick={()=>s.camera("reverse")}><Rotate3D/></button>
+        <button aria-label="全景复位" title="全景复位" onClick={()=>s.camera("whole")}><Focus/></button>
+      </div>
+      <button className="fw-primary fw-ride" onClick={()=>s.go("ride")} aria-label="出库试骑"><Play/><span>试骑</span></button>
+    </div>
+    <nav className="fw-rail">
+      <button onClick={label("parts")} aria-label="整车零件" title="整车零件"><ScanSearch/><span>零件</span></button>
+      <button onClick={()=>s.go("design")} aria-label="自由设计"><PenTool/><span>设计</span></button>
+      <button onClick={()=>s.go("inside",b.context?.cut)} aria-label="零件内部"><Microscope/><span>内部</span></button>
+      <button onClick={()=>s.close()} aria-label="整车工作台" title="精调、练习与维修记录"><ClipboardList/><span>工位</span></button>
+    </nav>
+    <div className="ds-markers fw-marks">{links.map(k=><button key={k} data-joint={k} aria-label={"接触"+title(b,k)}
+      aria-pressed={k===id} onClick={()=>b.select(k,true)}>{title(b,k)}</button>)}</div>
+    {r?.message&&(!r.fault||b.text)&&<button className={"fw-toast"+(r.fault?" fw-error":"")} role="status" onClick={label("details")}>
+        {r.fault?<TriangleAlert/>:<Check/>}<span>{r.message}</span>{r.detail&&<b>为什么</b>}</button>}
+    <div className="fw-bottom">
+      {b.isolated&&<button className="fw-return" onClick={()=>b.resetSelection()}><ArrowLeft/>回到整车</button>}
+      <Contact b={b}/>
+      <div className="fw-play">
+        <button aria-label={s.spinning?"停止踩踏":"踩踏"} aria-pressed={s.spinning} onClick={()=>s.toggle()}>{s.spinning?<Pause/>:<Play/>}踩踏</button>
+        {Math.abs(b.s.aim-b.s.guide)>.01&&<small className="fw-pending" aria-label="当前齿片">{s.cog} T →</small>}
+        <Gears s={s}/>
+        <button className="fw-box" onClick={label("tray")} aria-label="零件盘"><PackageOpen/>零件盘 <i>{count}</i></button>
+      </div>
+      <div className="fw-dock">
+        <button className="fw-more" aria-label="工具箱" onClick={label("tools")}><Wrench/><span>工具箱</span></button>
+        <div className="fw-belt">{names.map(k=><Tool b={b} key={k} id={k}/>)}</div>
+      </div>
+    </div>
+    {b.layer&&<><button className="fw-scrim" aria-label="关闭浮层" onClick={()=>b.toggle()}/><DrawerBody b={b}/></>}
+  </div>;
+}

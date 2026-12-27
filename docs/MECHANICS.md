@@ -9,6 +9,7 @@ BikeHelper 的几何体由程序生成。下表记录用于核对外形、相对
 | 塔基与飞轮 | 将锁环、独立小齿片、独立垫圈和铆合片组分开处理。旋式飞轮的芯体与片组整体旋出。 | [CS-M7100 · 片组与托架](https://si.shimano.com/en/pdfs/ev/CS-M7100-4598/EV-CS-M7100-4598B.pdf#page=1)、[CS-HG500 · 卡式飞轮](https://si.shimano.com/en/pdfs/ev/CS-HG500-10-3861/EV-CS-HG500-10-3861A.pdf#page=1) |
 | 链条 | 内外片交替，销轴联接，双滚子端搭接。单速可配弹簧张链器。 | [SHIMANO · 链条与快扣](https://si.shimano.com/en/pdfs/dm/MACN001/DM-MACN001-04-ENG.pdf#page=5)、[CT-S500 · 张链器](https://si.shimano.com/zh-CN/pdfs/ev/CT-S500-2630/EV-CT-S500-2630A.pdf#page=1) |
 | 花鼓 | 棘爪方案利用簧片复位与单向接触，花鼓壳和塔基允许相对转动。此原理不涵盖端面棘轮结构。 | [Ritchey · 棘爪与弹簧](https://ritcheylogic.com/bike/wheels/wcs-hub-rear-service-kit-pawls-and-springs)、[DT Swiss · 花鼓维修图册](https://www.dtswiss.com/en/support/manuals) |
+| 快拆 | 偏心凸轮单独开合，调节螺母改变开口余量，快拆杆可以与轮组一同移出。 | [SHIMANO · 快拆花鼓示意图](https://si.shimano.com/en/pdfs/um/3000H/UM-3000H-008-ENG.pdf#page=1) |
 | 辐条与轮圈 | 左右法兰分别引出，辐条帽位于圈床。跳动与游隙放大显示。特写在到达轮圈前截断辐条。 | [WH-M8100 · 轮组分解](https://si.shimano.com/en/pdfs/ev/WH-M8100-TL-R12-B-29-4525/EV-WH-M8100-TL-R12-B-29-4525C.pdf#page=1) |
 | 轮胎、内胎及气压 | 区分胎唇、圈床、气门座与可动阀芯。胎压和挠度采用简化柔顺性。 | [Schwalbe · 轮胎与气门](https://www.schwalbe.com/media/32/85/58/1694006374/Schwalbe-TechInfo-2015_GB.pdf#page=38) |
 | 夹器 | 固定座约束两耳，碟片相对固定座转动。对置活塞推动两侧衬片，剖视与侧视显示同一夹器。 | [BR-M8100 · 实物外形](https://bike.shimano.com/products/components/pdp.P-BR-M8100.html)、[BR-M8100 · 夹器与来令片](https://si.shimano.com/en/pdfs/ev/BR-M8100-4505/EV-BR-M8100-4505C.pdf#page=1) |

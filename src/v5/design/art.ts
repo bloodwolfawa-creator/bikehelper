@@ -68,6 +68,42 @@ export class Drawing extends Rig{
       batch.castShadow=batch.receiveShadow=true;
     }
   }
+  // Pressed sprocket with tooth roots close to the roller pitch circle.
+  // Rotating windows leave connected curved webs and five rivet lands.
+  sprocket(p:Node,c:string,z:number,teeth:number,r:number,thickness=1.8){
+    const g=this.geo("profile/"+[teeth,r,thickness],()=>{
+      const shape=new T.Shape(),hole=new T.Path(),bore=Math.min(r-5.6,15.7);
+      for(let i=0;i<teeth;i++){
+        const ramp=teeth>19&&i%7===3;
+        for(const [a,dr] of [[0,-3.35],[.14,-3.1],[.25,-1.8],[.34,1.45],[.41,3.15],[.56,3.2],[.64,2.1],[.73,-1],[.81,-2.73],[.9,-3.2]]){
+          const q=tau*(i+a)/teeth,rr=r+dr-(ramp&&dr>0?1.12:0);
+          if(i===0&&a===0)shape.moveTo(rr,0);else shape.lineTo(rr*Math.cos(q),rr*Math.sin(q));
+        }
+      }
+      shape.closePath();
+      for(let i=0;i<9;i++){
+        for(const [offset,delta] of [[0,0],[.23,0],[.26,1.35],[i===3?.61:.75,1.35],[i===3?.64:.78,0],[.95,0]]){
+          const an=-(i+offset)*tau/9,rr=bore+delta;
+          if(i+offset===0)hole.moveTo(rr,0);else hole.lineTo(rr*Math.cos(an),rr*Math.sin(an));
+        }
+      }
+      hole.closePath();shape.holes.push(hole);
+      if(r>33){
+        const a=19.5,b=r-8;
+        for(let j=0;j<5;j++){
+          const angle=j*tau/5;
+          const path=new T.Path();
+          for(const [k,h] of [[.02,a],[0,b-3],[.05,b],[.9,b],[.95,b-3],[.86,a+2],[.77,a]]){
+            const t=angle+.17+k*.95-(h-a)/(b-a)*.15;
+            if(k===.02)path.moveTo(h*Math.cos(t),h*Math.sin(t));else path.lineTo(h*Math.cos(t),h*Math.sin(t));
+          }
+          path.closePath();shape.holes.push(path);
+        }
+      }
+      return new T.ExtrudeGeometry(shape,{depth:thickness-.36,bevelEnabled:true,bevelThickness:.18,bevelSize:.165,bevelSegments:1,curveSegments:6}).translate(0,0,.18-thickness/2);
+    });
+    return this.mesh(p,g,c,[0,0,z]);
+  }
   arrow(p:Node,c:string,x:number,y:number,z:number,angle:number,len:number,r=1.1){
     const a=this.group(p,x,y,z);
     a.rotation.z=angle;

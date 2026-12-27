@@ -71,7 +71,7 @@ async function beat(){
 }
 const flag=process.argv[2];
 try{
-  await p.goto(file+"?test");await ready();await click("试骑");
+  await p.goto(file+"?test&workbench");await ready();await click("试骑");
   if(!flag||flag==="--parts"){
     await click("配车");await click("快拆 QR");
     await p.getByRole("alert").filter({hasText:"硬尾快拆后叉"}).waitFor();

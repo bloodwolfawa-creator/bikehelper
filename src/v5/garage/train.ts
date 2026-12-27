@@ -124,5 +124,6 @@ export function runningChain(m:Rig,root:Node,pitch:number,width:number,fixedLink
       // Do not cache a previous pose's bounds for picking or culling.
       mesh.boundingSphere=null;mesh.boundingBox=null;
     }
+    return pins;
   };
 }

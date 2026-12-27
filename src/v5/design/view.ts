@@ -1,3 +1,6 @@
+import {WorkView,ownerOf} from "../sandbox/workview";
+import {sideOf} from "../sandbox/kit";
+import {parked} from "../sandbox/state";
 import * as T from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {scale} from "../road";
@@ -19,6 +22,9 @@ export class StudioView{
   private orbit:OrbitControls;
   private bike?:Bicycle;
   private inside?:Section;
+  private tools?:WorkView;
+  private held?:{id:string;x:number;y:number;angle:number;radians:number;cx:number;cy:number;turn:boolean;sign:number;capture:number};
+  private nextFocus?:string;
   private section="";
   private mode="";
   private width=0;
@@ -88,6 +94,17 @@ export class StudioView{
         if(!o.visible){id="";break}
         if(!id&&o.userData.part)id=o.userData.part;
       }
+      if(id&&this.s.mode==="free"&&this.tools){
+        const b=this.s.bench!;
+        id=ownerOf(hit.object,b);
+        if(!id)continue;
+        if(id.endsWith("Spokes")&&this.bike){
+          const axle=this.bike.items.get(id)!,point=axle.worldToLocal(hit.point.clone());
+          const spoke=Math.round(Math.atan2(point.y,point.x)*this.s.drawing.spokes/(2*Math.PI));
+          b.spoke=(spoke+this.s.drawing.spokes)%this.s.drawing.spokes;
+        }
+        if(id==="frame"&&this.bike?.d.bars==="drop"&&hit.object.userData.integrated)id="shifter";
+      }
       if(id)return {id,point:hit.point};
     }
   }
@@ -100,10 +117,28 @@ export class StudioView{
     this.orbit.target.copy(dest);this.camera.position.copy(dest).add(offset.setLength(2.83));this.orbit.update();this.redraw();
   };
   private down=(e:PointerEvent)=>{
-    if(!e.isPrimary){this.pointer=undefined;return}
+    if(!e.isPrimary){
+      if(this.held){this.s.bench?.cancel();this.held=undefined;this.s.change()}
+      this.pointer=undefined;return;
+    }
     if(e.button||this.drag)return;
     const s=this.s,hit=this.pick(e);
     if(!hit)return;
+    if(s.mode==="free"&&s.bench&&!e.altKey&&!e.shiftKey&&this.tools){
+      const b=s.bench;
+      const id=hit.id;
+      e.stopImmediatePropagation();e.preventDefault();this.node.setPointerCapture(e.pointerId);
+      if(b.spare){b.install(b.spare,id);return}
+      b.begin(id);
+      const p=this.tools.point(id)??hit.point;
+      const r=this.node.getBoundingClientRect();
+      const [x,y]=this.project(p.clone(),this.scene),cx=x+r.left,cy=y+r.top;
+      const turn=b.rotatable&&Math.hypot(e.clientX-cx,e.clientY-cy)>20;
+      const side=/Caliper|Pads|Rotor|leftPedal/.test(id)?-1:1;
+      const sign=Math.sign(this.camera.position.z-p.z)*side||1;
+      this.held={id,cx,cy,x:e.clientX,y:e.clientY,capture:e.pointerId,turn,sign,radians:0,angle:Math.atan2(e.clientY-cy,e.clientX-cx)};
+      return;
+    }
     const part=s.mode==="inside";
     this.pointer={x:e.clientX,y:e.clientY,id:hit.id,part,time:s.clock};
     if(part){
@@ -113,6 +148,17 @@ export class StudioView{
   };
   private move=(e:PointerEvent)=>{
     if(!e.isPrimary)return;
+    const hand=this.held,bench=this.s.bench;
+    if(hand&&bench){
+      e.stopImmediatePropagation();e.preventDefault();
+      const dx=e.clientX-hand.x,dy=e.clientY-hand.y;
+      if(Math.hypot(dx,dy)<4&&!bench.amount)return;
+      const a=Math.atan2(e.clientY-hand.cy,e.clientX-hand.cx);
+      hand.radians+=Math.atan2(Math.sin(a-hand.angle),Math.cos(a-hand.angle))*hand.sign;
+      hand.angle=a;
+      const t=hand.turn?hand.radians/(2*Math.PI):(Math.abs(dx)>Math.abs(dy)?dx:-dy)/(bench.rotatable?48:68);
+      bench.preview(t);return;
+    }
     const drag=this.drag,pt=this.pointer;
     if(drag){
       const {a,b,x,y,v,handle}=drag;
@@ -128,6 +174,13 @@ export class StudioView{
   };
   private up=(e:PointerEvent)=>{
     if(!e.isPrimary)return;
+    if(this.held&&this.s.bench){
+      const b=this.s.bench,{id}=this.held;this.held=undefined;
+      if(e.type==="pointercancel"){b.cancel();b.touch()}
+      else if(Math.abs(b.amount)<.025){b.cancel();b.select(id)}
+      else b.commit();
+      e.stopImmediatePropagation();return;
+    }
     const pt=this.pointer;
     this.pointer=undefined;
     if(this.drag){this.drag=undefined;this.s.last=undefined;return}
@@ -158,7 +211,20 @@ export class StudioView{
       el.hidden=!(x>=4&&x<=w-4&&y>=4&&y<=h-4);
       if(!el.hidden)position(el,x,y);
     };
-    if(s.mode==="inside"&&this.inside){
+    if(s.mode==="free"&&s.bench&&this.tools){
+      const b=s.bench;
+      for(const el of this.node.parentElement!.querySelectorAll<HTMLElement>("[data-joint]")){
+        const id=el.dataset.joint!,anchor=this.tools.point(id);
+        if(!anchor){el.hidden=true;continue}
+        const [x,y]=this.project(anchor,this.scene);
+        mark(el,x,y);
+        if(el.hidden)continue;
+        const main=id===b.selected;
+        const u=clamp(x+(x<w*.55?84:-84),52,w-52);
+        const v=clamp(y+(main?-66:46),67,Math.max(67,h-158));
+        layout(el,w,h,u,v,x,y,used,h<380?33:64);
+      }
+    }else if(s.mode==="inside"&&this.inside){
       this.inside.labels.forEach(({node,point,x,y},i)=>{
         const el=this.tags.children[i] as HTMLElement;
         if(!el)return;
@@ -205,7 +271,7 @@ export class StudioView{
     const sceneChanged=this.mode!==s.mode;
     if(sceneChanged){
       this.mode=s.mode;this.view="whole";
-      this.floor.visible=s.mode==="design";
+      this.floor.visible=s.mode==="design"||s.mode==="free";
       this.start=0;
       if(s.riding){this.scene.add(this.road.group);this.road.studio(false)}
       else if(this.road.group.parent===this.scene)this.reclaim();
@@ -229,8 +295,14 @@ export class StudioView{
     }else{
       if(this.inside){this.inside.dispose();this.inside=undefined;this.section=""}
       if(this.bike?.d!==s.drawing){
+        this.tools?.dispose();this.tools=undefined;
         this.bike?.dispose();this.bike=new Bicycle(s.b,s.drawing);this.modelRoot.add(this.bike.root);
       }
+      if(s.bench&&!this.tools){
+        this.tools=new WorkView(s.bench,this.bike!);
+        s.bench.focus=(id:string)=>{this.nextFocus=id;this.redraw()};
+      }
+      if(s.mode==="free")this.floor.visible=!s.bench?.isolated;
       this.makeOutline();
       this.modelRoot.scale.setScalar(unit);
     }
@@ -240,12 +312,19 @@ export class StudioView{
       this.camera.aspect=w/h;
       this.camera.updateProjectionMatrix();focus=true;
     }
-    if(focus)this.cameraAt(this.view);
+    if(focus){
+      if(s.mode==="free"){
+        const y=Math.ceil(Math.min(h*.115,w<670?51:h<490?9:79));
+        this.camera.setViewOffset(w,h,0,y,w,h);
+      }else this.camera.clearViewOffset();
+      this.cameraAt(this.view);
+    }
   }
   private reclaim(){
     this.s.b.scene.add(this.road.group);this.road.studio(true);
   }
   private cameraAt=(view:string)=>{
+    if(this.view===view&&view==="reverse")view="whole";
     this.view=view;
     const {camera:c,s}=this;
     const {r,bb,top,tube}=s.datums;
@@ -275,7 +354,8 @@ export class StudioView{
     if(view==="reverse"){yaw=Math.PI-.25}
     if(view==="top"){yaw=0;elevation=Math.PI*.494}
     this.orbit.maxPolarAngle=s.mode==="inside"?Math.PI-.005:Math.PI*.64;
-    const available=Math.max(.42,1-(this.height<365?76:109)/this.height);
+    const available=Math.max(.42,1-(s.mode==="free"?this.height<365?92:155:this.height<365?76:109)/this.height);
+    if(s.mode==="free"&&s.bench?.isolated)this.nextFocus=s.bench.selected||s.bench.isolated;
     const dist=Math.max(w/c.aspect,h/available)/(2*Math.tan(c.fov*Math.PI/360));
     this.orbit.maxDistance=Math.max(38,dist*1.6);
     this.orbit.target.set(x,y,z);
@@ -289,11 +369,12 @@ export class StudioView{
       s.info=this.inside!.update(s.clock,s.params);
       return;
     }
-    const {d,g}=this.bike!;
+    const {d,g}=this.bike!,b=s.bench;
+    this.tools?.before();
     if(s.riding){
       const {s:setup,f,k,position,axes}=s.trial!;
       const pose=roadPose(d,f,setup,k);
-      this.bike!.pose(f.front,f.rear,f.turns,position,f.frontAngle,f.rearAngle);
+      this.bike!.pose(f.front,f.rear,f.turns,position,f.frontAngle,f.rearAngle,this.tools?.drive(position,f.slipping));
       const [x,y]=pose.rear;
       root.rotation.z=slope(setup);root.position.set(REAR_X,0,0);
       o.rotation.z=pose.pitch;
@@ -303,12 +384,44 @@ export class StudioView{
       this.road.update(setup,f,axes,pose.base);
     }else{
       const a=-s.turns*2*Math.PI*d.ring/s.cog;
-      const {nose,back}=this.bike!.pose(d.suspension==="rigid"?0:s.stroke*60,d.suspension==="full"?s.stroke*120:0,s.turns,s.gear,0,a);
+      const rearPush=b&&["shock","rocker","swing"].includes(b.selected);
+      const pump=b&&(rearPush?b.s.rear.gas/172:b.s.front.gas/76);
+      const press=b&&s.mode==="free"&&(rearPush||["fork","lowers"].includes(b.selected));
+      const stroke=press?Math.min(1,b.pad*.67/Math.max(.3,pump!)):s.stroke;
+      const active=s.mode==="free"&&b;
+      const {nose,back}=this.bike!.pose(d.suspension==="rigid"?0:stroke*60,d.suspension==="full"?stroke*120:0,
+        s.turns,active?active.s.guide:s.gear,active?-active.s.front.wheel:0,active?-active.s.rear.wheel:a,
+        active?this.tools?.drive(active.s.guide,false):undefined);
       root.rotation.z=0;root.position.set(-d.wheelbase*.5*unit,0,0);
       const q=-Math.atan2(nose[1]-back[1],nose[0]-back[0]);
       o.rotation.z=q;
       o.position.set(unit*(-back[0]*Math.cos(q)+back[1]*Math.sin(q)),unit*(g.r-back[1]*Math.cos(q)-back[0]*Math.sin(q)),0);
     }
+    if(b&&s.mode!=="design")this.tools?.after(s.riding);
+    if(this.nextFocus!==undefined&&s.mode==="free"){
+      const id=this.nextFocus;this.nextFocus=undefined;
+      if(id)this.zoomTo(id);else this.cameraAt("whole");
+    }
+  }
+  private zoomTo(id:string){
+    const tools=this.tools;if(!tools)return;
+    const b=tools.bench;
+    let p=tools.point(id);
+    if(!p)return;
+    let width=375;
+    if(/(Rim|Wheel|Tyre|Tube|Spokes)$/.test(id)){
+      width=this.bike!.g.r*2.48;
+      p=tools.point(sideOf(id)+"Wheel")??p;
+    }else if(["frame","swing","chain","bar","rack"].includes(id))width=1180;
+    else if(b.w.bolts.has(id)||["barrel","H","L","B","clamp","quickLink"].includes(id)||id.endsWith("Valve"))width=id==="lockring"?410:280;
+    else if(/^(spacer|cog)/.test(id))width=169;
+    const c=this.camera;
+    this.orbit.target.copy(p);
+    const half=Math.max(.43,this.height<375?.54:.74);
+    const dist=Math.max(width/c.aspect,width/half)*unit/(2*Math.tan(c.fov*Math.PI/360));
+    const sign=/Caliper|Pads|Rotor|(^left)|^frontLever|Block|^airValve/.test(id)?-1:1;
+    c.position.set(-.25,.18,sign).normalize().multiplyScalar(Math.max(.29,dist)).add(p);
+    this.orbit.update();c.lookAt(p);
   }
   private draw=(time:number)=>{
     this.frame=0;
@@ -345,6 +458,7 @@ export class StudioView{
     this.resize.disconnect();this.orbit.removeEventListener("change",this.redraw);
     this.orbit.dispose();
     if(this.road.group.parent===this.scene)this.reclaim();
+    this.tools?.dispose();this.s.bench?.dispose();
     this.bike?.dispose();this.inside?.dispose();this.light.shadow.dispose();
     this.floor.geometry.dispose();this.floor.material.dispose();
     this.outlines.traverse(o=>{if(o instanceof T.Line){o.geometry.dispose();o.material.dispose()}});

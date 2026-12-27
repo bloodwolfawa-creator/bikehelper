@@ -106,6 +106,8 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   const [tab,to]=useState<Tab>(editing);
   const plan=base.plan!;
   const [studio,workWith]=useState<Studio>();
+  const openFree=useRef(!new URLSearchParams(location.search).has("workbench"));
+  const booted=useRef(false);
   const fitting=tab==="配车",garage=tab==="车库"||!!studio;
   const [service]=useState(()=>new Service());
   const [visit,returnTo]=useState<BenchVisit>();
@@ -150,17 +152,27 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   useLayoutEffect(()=>{if(p&&!aid)p.update()});
   function design(visit:Visit){
     if(!b?.body||p||service.work||service.call)return;
+    if(visit.mode==="free")openFree.current=true;
     b.pause();b.scope?.dispose();
     const next=new Studio(b,visit,v=>{
-      if(!v){workWith(undefined);service.focus=visit.part;to("车库")}
+      if(!v){openFree.current=false;workWith(undefined);service.focus=visit.part;to("车库")}
       else to(v.mode==="ride"?"试骑":"车库");
     });
     workWith(next);to("车库");
   }
+  useLayoutEffect(()=>{
+    if(!b?.body||booted.current)return;
+    booted.current=true;
+    if(openFree.current&&tab==="车库")design({mode:"free"});
+  },[b,ready,tab]);
   const move=(t:Tab,part?:string)=>{
     if(studio){
       if(t==="试骑"){studio.go("ride");return}
-      if(t==="车库"){if(studio.riding)studio.go("design");else studio.close();return}
+      if(t==="车库"){
+        if(studio.bench){if(studio.mode==="free")studio.bench.resetSelection();else studio.go("free")}
+        else if(studio.riding)studio.go("design");else studio.close();
+        return;
+      }
       workWith(undefined);
     }
     if(!b?.body)return;
@@ -179,6 +191,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
     if(t==="车库"){
       if(p){p.restore();practice(undefined)}
       service.restore();b.pause();service.rejoin(b,plan);target(part);service.focus=part;
+      if(openFree.current&&!part&&!p&&!service.work&&!service.call){design({mode:"free"});return}
     }
     if(t!=="试骑"&&t!=="车库")service.restore();
     if(t==="配车"){
@@ -296,7 +309,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   });
   return <div className="lab">
     <div className="v5-bar">
-      <div className="v5-logo"><Bike/>BikeHelper <span>5.8.5</span></div>
+      <div className="v5-logo"><Bike/>BikeHelper <span>5.9</span></div>
       <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={tab===t}
         disabled={!b?.body} onClick={()=>move(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">

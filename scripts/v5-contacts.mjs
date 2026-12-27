@@ -132,7 +132,7 @@ async function clamp(){
   console.log("Dual-hand hydraulic centering, alternating bolts, hold and release interlock OK");
 }
 try{
-  await p.goto(file+"?test");await p.waitForFunction(()=>window.lab?.history.length&&lab.body);await settle();
+  await p.goto(file+"?test&workbench");await p.waitForFunction(()=>window.lab?.history.length&&lab.body);await settle();
   await mouse();await fingers();await clamp();
   assert.deepEqual(errors,[]);
 }catch(e){await shot("failure");console.log(errors,await work());throw e}

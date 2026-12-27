@@ -56,7 +56,7 @@ function cockpit(m:Drawing,d:Design,g:Datums){
   const shifter=trigger(m,handle);
   shifter.shifter.position.set(d.bars==="flat"?-13:22,d.bars==="flat"?20:-11,d.bar/2-(d.bars==="flat"?141:27));
   shifter.shifter.rotation.y=.48;
-  if(d.bars==="drop")shifter.shifter.visible=false;
+  if(d.bars==="drop"||d.cogs.length===1)shifter.shifter.visible=false;
   return {handle,levers,shifter};
 }
 function chassis(m:Drawing,d:Design,g:Datums){
@@ -83,11 +83,15 @@ function chassis(m:Drawing,d:Design,g:Datums){
   const post=m.group(m.root,0,0,0,"post");
   const clamp=m.group(m.root,...tube,0,"seatClamp");
   m.rod(clamp,carbon,xyz(ray([0,0],seat,-11)),xyz(ray([0,0],seat,9)),22);
-  m.bolt(clamp,[-17,-2,17],6);
+  m.box(clamp,carbon,[-19,-2,0],[13,15,33],4);
+  m.bolt(m.group(clamp,-19,-2,17,"postBolt"),[0,0,0],6);
   const headP=ray(saddle,seat,-34);
   m.rod(post,gun,xyz(ray(tube,seat,-126)),xyz(headP),15.6,24);
   m.rod(post,carbon,xyz(tube),xyz(along(tube,headP,.37)),17);
   m.disk(post,gun,xyz(headP),15,41);
+  m.rod(post,carbon,xyz(headP,-20),xyz(plus(headP,[0,8]),-20),8);
+  m.rod(post,carbon,xyz(headP,20),xyz(plus(headP,[0,8]),20),8);
+  m.bolt(m.group(post,...headP,23,"saddleBolt"),[0,0,0],6.5);
   const perch=m.group(m.root,...saddle,0,"saddle");
   for(const s of [-1,1]){
     m.path(perch,grey,3,[-87,-12,s*26],[-42,-35,s*18],[49,-35,s*18],[103,-10,s*11]);
@@ -128,6 +132,12 @@ function fork(m:Drawing,d:Design,g:Datums,front:ReturnType<typeof wheel>){
       seal?.(at,along(at,pos,.051),z);
     };
   });
+  if(!fixed){
+    const valve=m.group(upper,...ray(shoulder,-head,-29),-58,"airValve");
+    valve.rotation.z=Math.PI/2-head;
+    m.rod(valve,silver,[0,-7,0],[0,13,0],4);
+    m.rod(valve,black,[0,8,0],[0,15,0],6,8);
+  }
   const mount=m.span(lower,gun,9);
   return (p:XY)=>{
     sideShaft.forEach(f=>f(p));
@@ -163,6 +173,8 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
   if(!soft)return (_mm:number)=>g.rear;
   const dog=m.group(m.root,0,0,0,"link"),rock=m.group(m.root,0,0,0,"rocker");
   const shock=m.group(m.root,0,0,0,"shock");
+  const valve=m.group(shock,0,0,0,"shockValve");
+  m.rod(valve,gun,[0,0,10],[0,0,35],6);m.disk(valve,silver,[0,0,36],5,8,9);
   const arms=[-1,1].map(side=>{
     const rod=m.span(dog,gun,10),upper=m.span(rock,carbon,13),bell=m.span(rock,carbon,14);
     return (p:ReturnType<typeof k.pose>)=>{
@@ -186,6 +198,7 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
     [axis,p.joint,p.tip,p.eye,foot].forEach((v,i)=>ends[i].position.set(...v,0));
     const t=(distance:number)=>along(p.eye,foot,Math.min(.91,distance/Math.max(1,p.shock)));
     const len=k.home.shock*.49;
+    valve.position.set(...t(len*.48),0);
     rod(p.eye,foot);can(p.eye,t(len));sleeve(t(len*.24),t(len*.38));seal(t(len*.92),t(len));
     return p.x;
   };
@@ -268,6 +281,7 @@ export class Bicycle extends Drawing{
         const port=xyz(along(g.bb,g.crown,.86),-22);
         this.hose(this.root,black,2.7,lever,[12,0,0],[145,-65,0],frame,port,[112,37,-152]);
         this.hose(this.root,black,2.7,frame,bb,[-104,41,-15],wheel.caliper,end,[111,-43,-22]);
+        if(d.cogs.length===1)continue;
         const cable=this.bars.shifter.barrel;
         this.hose(this.root,gun,2.45,d.bars==="flat"?cable:lever,[0,0,0],[85,-70,40],frame,xyz(along(g.bb,g.crown,.797),24),[121,48,43]);
         this.hose(this.root,gun,2.35,frame,xyz(g.bb,24),[-276,10,0],this.drive.knuckle,[0,0,0],[-161,-59,0]);
@@ -275,12 +289,12 @@ export class Bicycle extends Drawing{
     }
     this.pose(0,0,0,0,0,0);
   }
-  pose(front:number,rear:number,turns:number,gear:number,frontAngle:number,rearAngle:number){
+  pose(front:number,rear:number,turns:number,gear:number,frontAngle:number,rearAngle:number,drive?:{error:number;offset:number;tilt:number;open:boolean;absent:boolean;travel?:number}){
     const {head,r}=this.g;
     const back=this.rearFrame(rear);
     const nose:XY=[this.d.wheelbase-front*Math.cos(head),r+front*Math.sin(head)];
     this.frontWheel.place(nose,frontAngle);this.rearWheel.place(back,rearAngle);
-    this.fork(nose);this.drive.place(back,turns,gear);this.updateAttachments();
+    this.fork(nose);this.drive.place(back,turns,gear,drive?.error,drive?.offset,drive?.tilt,drive?.open,drive?.absent,drive?.travel);this.updateAttachments();
     return {back,nose};
   }
 }

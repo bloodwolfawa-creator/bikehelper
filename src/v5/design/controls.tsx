@@ -162,7 +162,7 @@ export function Internals({s}:Panel){
 }
 
 export function Gears({s}:Panel){
-  const gear=s.riding?s.trial!.request:s.gear,n=s.drawing.cogs.length;
+  const gear=s.riding?s.trial!.request:s.mode==="free"&&s.bench?s.bench.s.aim:s.gear,n=s.drawing.cogs.length;
   return <div className="ds-shift">
     <button aria-label="设计车轻一挡" disabled={gear===n-1} onClick={()=>s.shift(gear+1)}>−</button>
     <select aria-label="设计车飞轮" value={gear} onChange={e=>s.shift(+e.target.value)}>
@@ -179,7 +179,8 @@ export function RoadPanel({s}:Panel){
     <div className="ds-route">{keys.map(k=><button key={k} aria-pressed={v.route===k} onClick={()=>{v.route=k;trial.reset();s.change()}}>{routes[k]}</button>)}</div>
     {range("踩踏功率","power","W",0,650,5)}
     {v.route==="hill"||v.route==="down"?range("坡度","grade","%",0,20):v.route==="bumps"||v.route==="gravel"?range("起伏","bump","mm",0,88):null}
-    {range("胎压","pressure","bar",.6,8,.1)}
+    {s.bench?<small>胎压 · 前 {v.frontPressure.toFixed(2)} / 后 {v.pressure.toFixed(2)} bar</small>:range("胎压","pressure","bar",.6,8,.1)}
+    {s.bench?.notices.notes.map(n=><small key={n} className="fw-warning">{n}</small>)}
     {range("迎风","wind","km/h",-30,55)}
     {range("起步速度","start","km/h",0,55)}
     <div className="ds-options"><button aria-pressed={trial.axes} onClick={()=>{trial.axes=!trial.axes;s.change()}}>受力</button>

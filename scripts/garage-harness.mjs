@@ -5,7 +5,7 @@ import {resolve} from "node:path";
 import {mkdir} from "node:fs/promises";
 
 // Detached browser profile and offline URL for end-to-end mechanical exercises.
-export async function garage(folder){
+export async function garage(folder,area="workbench"){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",headless:true});
   const p=await browser.newPage({offline:true,viewport:{width:1366,height:820}});
   const output=process.env.V5_SCREENSHOTS||"dist-preview/"+folder;
@@ -23,7 +23,7 @@ export async function garage(folder){
   p.setDefaultTimeout(5500);
   const work=()=>p.evaluate(()=>window.service?.work?{...service.work,history:undefined}:undefined);
   const goto=async()=>{
-    await p.goto(file+"?test");await p.waitForFunction(()=>window.lab?.history.length&&lab.body);await settle();
+    await p.goto(file+"?test"+(area==="workbench"?"&workbench":""));await p.waitForFunction(()=>window.lab?.history.length&&lab.body);await settle();
   };
   const take=tool=>click("拿取"+tool);
   const contact=id=>p.locator('[data-contact="'+id+'"]');

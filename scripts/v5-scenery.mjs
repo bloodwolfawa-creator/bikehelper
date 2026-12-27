@@ -22,7 +22,7 @@ const pick=(name,label)=>p.getByRole("combobox",{name,exact:true}).selectOption(
 const camera=l=>pick("观察视角",l),scene=l=>pick("沿途风景",l);
 const picture=async name=>{await settle();await p.waitForTimeout(160);await shot(name)};
 try{
-  await p.goto(file+"?test");await p.waitForFunction(()=>window.lab?.history.length);await click("试骑");
+  await p.goto(file+"?test&workbench");await p.waitForFunction(()=>window.lab?.history.length);await click("试骑");
   await camera("第一视角");await picture("bumps");
   await click("山地碎石");await click("开始试骑");await p.waitForFunction(()=>lab.f.x>3);await click("暂停");await picture("gravel");
   await click("平直公路");await scene("雪山湖畔");await picture("lake");

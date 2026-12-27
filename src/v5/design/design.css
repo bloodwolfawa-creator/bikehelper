@@ -54,11 +54,11 @@
 .lab .ds-markers button:active{cursor:grabbing}
 .lab .ds-markers button span{color:#96f6dd;font-weight:600}
 .lab .ds-markers button[aria-pressed=true],.lab .ds-markers button:hover:not(:disabled){background:#00655d;color:white}
-.ds-label:before,.lab [data-dimension]:before{
+.ds-label:before,.lab [data-dimension]:before,.lab [data-joint]:before{
   content:"";position:absolute;top:50%;left:50%;height:1px;width:max(0px,calc(var(--line) - 14px));pointer-events:none;
   background:#1c565aa8;transform-origin:left;transform:rotate(var(--angle)) translateX(14px);z-index:-1
 }
-.ds-label:after,.lab [data-dimension]:after{
+.ds-label:after,.lab [data-dimension]:after,.lab [data-joint]:after{
   position:absolute;content:"";pointer-events:none;left:calc(50% - 4px);top:calc(50% - 4px);height:7px;width:7px;background:#03b39c;border:1px solid white;
   transform:rotate(var(--angle)) translateX(var(--line));border-radius:50%;box-shadow:0 0 0 2px #0a625e36
 }

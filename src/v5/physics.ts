@@ -17,7 +17,7 @@ export const defaults={
 };
 // A custom drawing supplies its axle spacing in metres. Profiles and
 // recordings made on the original chassis retain its original datum.
-export type Setup=typeof defaults & {wheelbase?:number; forkSweep?:number};
+export type Setup=typeof defaults & {wheelbase?:number; forkSweep?:number; frontLoss?:number; rearLoss?:number; disconnected?:boolean};
 // A zero override keeps earlier one-pressure saves and synchronized controls.
 // The rear always reads pressure. Only an independent front wheel overrides it.
 export const tyrePressure=(s:Setup,rear=false)=>rear||!(s.frontPressure>0)?s.pressure:s.frontPressure;
@@ -146,7 +146,7 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   const common=n*crrR+s.rub*23+s.runout*3;
   const rpm=60*f.v/(2*Math.PI*r*ratio);
   const watts=s.route==="stop"?0:s.power;
-  const torque=Math.min(78,watts/Math.max(2.8,rpm*Math.PI/30))*clamp((170-rpm)/40,0,1);
+  const torque=s.disconnected?0:Math.min(78,watts/Math.max(2.8,rpm*Math.PI/30))*clamp((170-rpm)/40,0,1);
   const load=clamp(torque/42,0,1);
   f.slipping=torque>0&&((s.slip>.18&&(f.turns*3)%1<.32*s.slip)||
     (s.index>.55&&((f.turns*2)%1)<(.06+.18*load)*s.index));
@@ -158,7 +158,8 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   const auto=s.route==="stop"&&f.t>=.7;
   f.frontPull=auto?Math.max(.73,s.front):s.front;
   f.rearPull=auto?Math.max(.4,s.rear):s.rear;
-  const wantF=f.frontPull*n*.98*(1-s.brakeLoss),wantR=f.rearPull*n*.68*(1-s.brakeLoss);
+  const wantF=f.frontPull*n*.98*(1-s.brakeLoss)*(1-(s.frontLoss??0));
+  const wantR=f.rearPull*n*.68*(1-s.brakeLoss)*(1-(s.rearLoss??0));
   if((wantF+wantR)>0&&f.stopAt<0)f.stopAt=f.x;
   if(wantF+wantR===0){f.stopAt=-1;f.stopping=-1}
   let front=n*com/base,brake=0,roll=0;
@@ -197,7 +198,7 @@ export function advance(f:Frame,s:Setup,link:Link,h=step){
   f.cog=s.cog;f.ring=s.ring;
   // Above the cadence ceiling, pedal through a requested shift against
   // the freehub without forcing the crank up to the wheel's speed.
-  f.rpm=torque>0?rpm+(f.slipping?24:0):s.shift&&watts>0&&f.v>0?120:0;
+  f.rpm=s.disconnected&&watts>0?Math.min(103,watts*.57):torque>0?rpm+(f.slipping?24:0):s.shift&&watts>0&&f.v>0?120:0;
   f.turns+=f.rpm*h/60;
   const lockF=wantF>muF*front+1,lockR=wantR>mu*(n-front)+1;
   f.frontAngle-=lockF?0:dx/r;f.rearAngle-=lockR?0:dx/r;

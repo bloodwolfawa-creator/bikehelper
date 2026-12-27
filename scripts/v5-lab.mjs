@@ -21,7 +21,7 @@ try{
  const select=(name,value)=>p.getByRole("combobox",{name,exact:true}).selectOption({label:value});
  const shot=async name=>{await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await p.screenshot({path:out+"/"+name+".png"})};
  const wait=fn=>p.waitForFunction(fn);
- await p.goto(file+"?test");
+ await p.goto(file+"?test&workbench");
  await wait(()=>window.lab?.history.length);
  assert(await p.evaluate(()=>window.lab.s.soft));
  await click("试骑");
@@ -155,6 +155,7 @@ try{
    })),"overflow at "+width);
  }
  await p.goto(file);
+ await click("整车工作台");
  await p.locator(".gr-dock").waitFor();await click("试骑");
  await button("开始试骑").waitFor();
  assert.equal(await p.getByRole("combobox",{name:"选择车型"}).inputValue(),"公路车");

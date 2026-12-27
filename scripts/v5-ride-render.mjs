@@ -9,7 +9,7 @@ try{
   const errors=[];
   p.on("pageerror",e=>errors.push(e.message));
   p.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,480))});
-  await p.goto(file+"?test");
+  await p.goto(file+"?test&workbench");
   await p.waitForFunction(()=>window.lab?.history.length);
   await p.getByRole("button",{name:"试骑",exact:true}).click();
   if(process.argv.includes("--loaded")){

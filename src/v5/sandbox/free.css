@@ -1,0 +1,182 @@
+/* Active tools surround the bike. Optional panels float above the
+   same canvas and never shrink it or change its camera pose. */
+.lab .garage-stage:has(.ds-free){
+  background:radial-gradient(ellipse at 49% 34%,#fff 2%,#f1f7f6 49%,#dce9e7 84%,#c5d8d6);
+}
+.lab .garage-stage:has(.ds-free):before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:radial-gradient(#5a8d9327 .8px,transparent .9px);
+  background-size:22px 22px;mask-image:linear-gradient(135deg,black,transparent 36%,transparent 63%,black);
+}
+.fw-ui{
+  position:absolute;inset:0;pointer-events:none;--panel:#ffffffed;--tint:#08776d;
+  --shadow:0 7px 30px #163d4920,0 1px 2px #1537370b;--stroke:1px solid #d3e2e1;
+}
+.fw-ui>*,.fw-ui button,.fw-ui input,.fw-ui select{box-sizing:border-box}
+.lab .fw-ui :is(button,select,input){pointer-events:auto}
+.lab .fw-ui button,.lab .fw-ui select,.lab .fw-ui input{
+  font:inherit;font-weight:580;font-size:13px;line-height:1.3;color:#123b44;
+  border:var(--stroke);border-radius:9px;background:white;padding:9px;transition:background .12s;
+  max-width:100%;min-width:0;white-space:nowrap;
+}
+.lab .fw-ui input[type=number]{width:60px;padding-inline:6px}
+.lab .fw-ui button:hover:not(:disabled){background:#e5f4f0;color:#095e56}
+.lab .fw-ui button:disabled{opacity:.38}
+.lab .fw-ui button[aria-pressed=true]{background:#d2f4ec;color:#00665c;border-color:#72c4b2}
+.lab .fw-ui button.fw-primary,.lab .fw-ui .fw-play button[aria-pressed=true]{background:#00776b;color:#fff;border-color:#07665d}
+.lab .fw-ui button.fw-primary:hover:not(:disabled){background:#00574e;color:white}
+.fw-ui button svg {flex:none}
+.fw-top,.fw-row,.fw-rail,.fw-inline,.fw-line,.fw-dock,.fw-belt,.fw-play,.fw-pick,.fw-drawer header,.fw-tabs,.fw-entry{
+  display:flex;align-items:center;gap:6px;
+}
+.fw-top{position:absolute;top:14px;left:14px;right:22px;gap:12px}
+.fw-name{background:#f2faf8d9;padding:5px 8px;border-radius:10px;display:flex;flex-direction:column;gap:4px;margin-right:10px;min-width:0;pointer-events:none}
+.fw-name b{font-size:19px;letter-spacing:.4px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fw-name small{font-size:12px;color:#476770}
+.fw-row,.fw-rail,.fw-play,.fw-pick{
+  border:1px solid #f9ffff;background:var(--panel);padding:4px;border-radius:14px;box-shadow:var(--shadow);
+}
+.lab .fw-ui :is(.fw-row,.fw-rail,.fw-play) button{background:transparent;border:1px solid transparent;padding:8px}
+.fw-lens{margin-left:auto}
+.fw-rail{position:absolute;left:20px;top:44%;transform:translateY(-50%);flex-direction:column;padding:5px;gap:4px}
+.lab .fw-ui .fw-rail button{flex-direction:column;font-size:12px;padding:11px 8px;gap:6px}
+.lab .fw-ui .fw-rail svg{width:19px;height:19px}
+.lab .fw-ui button.fw-ride{height:42px;padding:11px 18px;box-shadow:var(--shadow)}
+.lab .fw-ui>.fw-toast{position:absolute;top:19px;left:50%;transform:translateX(-50%);max-width:min(44%,550px);z-index:2}
+.fw-bottom{position:absolute;bottom:15px;left:10px;right:10px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.fw-dock{
+  pointer-events:auto;max-width:100%;padding:7px;border-radius:18px;background:#112f3a;
+  border:1px solid #143c46;box-shadow:0 10px 32px #052f4052;gap:4px;
+}
+.fw-belt{max-width:100%;overflow:auto;gap:4px;scrollbar-width:thin;scrollbar-color:#58908e transparent;touch-action:pan-x;overscroll-behavior:contain}
+.lab .fw-dock button{border:1px solid transparent;color:#ddedee;flex:none;flex-direction:column;gap:6px;
+  background:transparent;min-width:67px;padding:7px 9px 6px;font-size:12px;line-height:1.15;border-radius:11px}
+.lab .fw-dock button svg{width:24px;height:24px}
+.lab .fw-ui .fw-dock button[aria-pressed=true],.lab .fw-ui .fw-dock button:hover:not(:disabled){background:#c2f7e9;color:#07584e;--accent:#1ba592;border-color:#baf6e6}
+.lab .fw-ui .fw-dock .fw-more{border-color:#44606a;background:#23434e}
+.fw-play{gap:9px;max-width:100%;pointer-events:auto}
+.lab .fw-ui .fw-play .ds-shift{display:flex;align-items:center;gap:0}
+.lab .fw-play .ds-shift :is(select,button){height:31px;border:0;padding:4px 7px;box-shadow:none}
+.lab .fw-play .ds-shift button{font-size:18px}
+.lab .fw-play .ds-shift select{width:68px;font-size:12px}
+.lab .fw-play button i{display:grid;place-items:center;min-width:18px;height:18px;padding-inline:4px;font:600 12px/1 system-ui;
+  border-radius:12px;color:#09675e;background:#d7eeea}
+.fw-pick{max-width:100%;padding:6px;pointer-events:auto;box-shadow:0 4px 22px #14373a1c;border-color:#c8dedd;flex-wrap:wrap;justify-content:center}
+.fw-pick .fw-line{gap:5px}
+.lab .fw-ui .fw-pick :is(button,select){padding:8px;font-size:12px}
+.lab .fw-pick select{max-width:150px}
+.fw-pick label,.fw-pick b,.fw-pick strong{font-size:12px;white-space:nowrap}
+.lab .fw-ui .fw-toast{border-radius:24px;padding:9px 16px;background:#0f3e47ed;color:white;
+  box-shadow:var(--shadow);border-color:transparent;line-height:1.5;overflow:hidden;max-width:min(620px,96%)}
+.lab .fw-ui .fw-toast span{white-space:normal;text-align:left}
+.lab .fw-ui .fw-toast.fw-error{background:#853c19;color:#fff4eb}
+.lab .fw-ui .fw-toast b{border-left:1px solid #fff8;margin-left:7px;padding-left:10px}
+.lab .fw-ui .fw-toast:hover:not(:disabled){background:#143946;color:white}
+.lab .fw-ui .fw-return{color:#045e56;background:#dcf9f1;border-color:#89c5b6}
+.fw-scrim{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:3}
+.fw-drawer{
+  position:absolute;z-index:4;right:16px;top:16px;bottom:16px;max-height:fit-content;display:flex;
+  flex-direction:column;gap:0;width:min(370px,calc(100% - 32px));overflow:hidden;
+  background:#fbfefd;box-shadow:0 18px 58px #102c3842;border-radius:19px;pointer-events:auto;border:1px solid white;
+  font-size:13px;line-height:1.55;
+}
+.fw-drawer header{justify-content:space-between;padding:12px 14px 12px 18px;background:white;border-bottom:var(--stroke);flex:none}
+.fw-drawer header b{font-weight:730;font-size:16px}
+.fw-scroll{display:flex;flex-direction:column;min-height:0;gap:12px;overflow:auto;scrollbar-width:thin;touch-action:pan-y;
+  overscroll-behavior:contain;max-height:100%;padding:14px}
+.fw-scroll>*{flex:none}
+.fw-scroll h3,.fw-scroll p{margin:0}
+.fw-scroll small,.fw-pick small{color:#52727b;font-size:12px}
+.fw-tabs{flex-wrap:wrap;gap:4px}
+.lab .fw-tabs button{padding:6px 9px;font-size:12px}
+.fw-assortment{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.lab .fw-assortment button{height:81px;flex-direction:column;gap:7px;font-size:12px}
+.lab .fw-assortment svg{width:28px;height:28px}
+.fw-list{display:flex;flex-direction:column;gap:6px}
+.lab .fw-list button,.fw-line{justify-content:space-between}
+.lab .fw-list button{padding:12px 11px;text-align:left}
+.fw-list button span,.fw-entry span{flex:1;text-align:left;text-overflow:ellipsis;overflow:hidden}
+.fw-entry{justify-content:space-between}
+.lab .fw-entry button:first-child{flex:1;align-items:start;flex-direction:column;overflow:hidden}
+.fw-entry span{max-width:100%}
+.fw-inline>:first-child{flex:1}
+.fw-inline :is(select,input){width:100%}
+.fw-empty{display:grid;justify-items:center;padding:25px;gap:8px;color:#648388}
+.fw-warning{display:flex;align-items:center;gap:8px;background:#fff0df;color:#92390c!important;border-radius:9px;padding:9px}
+.fw-tray{position:relative;height:clamp(170px,32vh,280px);overflow:hidden;background:radial-gradient(#41616b 1px,transparent 1px) 0 0/13px 13px,#1a3640;
+  box-shadow:inset 0 3px 8px #001e28ad;border-radius:13px;touch-action:none}
+.lab .fw-ui .fw-tray button{position:absolute;transform:translate(-50%,-50%);touch-action:none;display:flex;cursor:grab;
+  flex-direction:column;gap:1px;background:#233f4aff;border-color:#3e6370;color:#fff;padding:6px;max-width:100px}
+.lab .fw-ui .fw-tray button[aria-pressed=true]{color:#173739;background:#b8f3df;z-index:2}
+.fw-tray button small{color:inherit;font-size:11px;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lab .fw-ui .fw-marks button{position:absolute;font-size:12px;top:0;left:0;cursor:pointer;
+  color:#174142;background:#fffefa;border:1px solid #bed6d4;padding:7px 9px;box-shadow:var(--shadow)}
+.lab .fw-ui .fw-marks button[aria-pressed=true]{background:#0a655e;color:#fff;border-color:#0a655e}
+.lab .fw-ui .fw-marks button[hidden]{display:none}
+@container stage (max-width:1140px){
+  .lab .fw-ui>.fw-toast{top:75px;max-width:min(84%,540px)}
+}
+@container stage (max-width:970px){
+  .lab .fw-dock button{min-width:58px;padding-inline:7px}
+}
+@container stage (max-width:700px){
+  .fw-top{left:10px;top:10px;right:10px;gap:6px}
+  .fw-name{margin-right:auto;flex:1;padding:3px 1px}
+  .lab .fw-ui>.fw-toast{top:102px;max-width:94%;width:max-content}
+  .fw-name b{font-size:15px}
+  .fw-name small{font-size:10px}
+  .fw-row{gap:0;padding:2px}
+  .fw-history{margin-left:auto}
+  .fw-lens{margin-left:0}
+  .lab .fw-ui .fw-row button{padding:6px}
+  .lab .fw-ui .fw-ride{height:36px;padding:9px}
+  .fw-ride span{display:none}
+  .fw-rail{left:50%;top:56px;transform:translateX(-50%);flex-direction:row;padding:2px;gap:0;white-space:nowrap}
+  .lab .fw-ui .fw-rail button{flex-direction:row;font-size:12px;padding:7px;gap:3px}
+  .lab .fw-ui .fw-rail svg{height:15px;width:15px}
+  .fw-bottom{left:5px;right:5px;bottom:6px;gap:6px}
+  .fw-dock{padding:5px;border-radius:14px}
+  .lab .fw-dock button{padding:6px 6px;min-width:53px;gap:4px;font-size:11px}
+  .lab .fw-dock button svg{width:21px;height:21px}
+  .fw-play{padding:2px;gap:1px}
+  .lab .fw-ui .fw-play button{font-size:12px;padding:7px}
+  .fw-pick{gap:5px;padding:5px}
+  .fw-pick .fw-line{justify-content:center;gap:4px;flex-wrap:wrap;max-width:100%}
+  .lab .fw-ui .fw-pick :is(button,select){padding:6px}
+  .lab .fw-ui .fw-pick :is(select){max-width:112px}
+  .lab .fw-ui .fw-pick button svg{width:13px;height:13px}
+  .lab .fw-ui .fw-toast{font-size:12px}
+  .fw-drawer{left:6px;right:6px;top:9px;bottom:8px;width:auto}
+  .fw-drawer header{padding:8px 12px}
+  .fw-scroll{padding:11px}
+}
+@container stage (max-width:380px){
+  .fw-name b{font-size:12px}
+  .fw-name small{display:none}
+  .lab .fw-ui button svg{width:14px;height:14px}
+  .lab .fw-ui .fw-row button{padding:5px}
+}
+@container stage (max-height:490px) and (min-width:651px){
+  .fw-top{top:5px;left:9px;right:9px}
+  .fw-rail{top:49%;gap:1px;left:8px;padding:2px}
+  .lab .fw-ui .fw-rail button{padding:5px;gap:2px;font-size:10px}
+  .fw-bottom{left:6px;right:6px;bottom:4px;gap:4px;flex-direction:row;justify-content:center;align-items:end}
+  .fw-bottom .fw-play{gap:1px;padding:2px;flex:none}
+  .lab .fw-ui .fw-play button{font-size:12px;padding-inline:5px}
+  .lab .fw-dock button{min-width:45px;padding:6px;font-size:10px;gap:2px}
+  .lab .fw-dock button svg{width:18px;height:18px}
+  .fw-dock{min-width:0;padding:3px;gap:2px}
+  .fw-toast,.fw-return,.fw-pick{position:absolute;bottom:61px}
+  .fw-return{left:3px}
+  .fw-toast{bottom:113px}
+  .fw-pick{padding:4px}
+  .lab .fw-ui .fw-pick :is(button,select){font-size:11px;padding:5px}
+  .fw-drawer{bottom:5px;top:5px}
+  .lab .fw-ui>.fw-toast{top:8px;max-width:38%;bottom:auto;font-size:11px;padding:6px}
+  .lab .fw-ui .fw-toast span{white-space:normal}
+  .fw-pick{max-width:86%}
+}
+.fw-pending{font-size:11px;white-space:nowrap;color:#146a64;font-weight:700}
+@container stage (max-width:390px){
+  .fw-pending{position:absolute;top:4px;right:6px;padding:4px 8px;border-radius:9px;background:#e1fff5}
+}

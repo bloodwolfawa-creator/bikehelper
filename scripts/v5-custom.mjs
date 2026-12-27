@@ -29,7 +29,7 @@ async function put(what,where){
   await settle();
 }
 try{
-  await p.goto(file+"?test");
+  await p.goto(file+"?test&workbench");
   await p.waitForFunction(()=>window.lab?.history.length);
   await click("配车");await wait();
   await click("复制到自由组车");await wait();
