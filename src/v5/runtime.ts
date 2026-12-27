@@ -65,7 +65,7 @@ export class TestBike extends Bike {
   get replay(){return this.cursor<this.history.length-1}
   get s(){return this.config.s}
   get gear(){return this.body?.drive.gearing}
-  constructor(canvas:HTMLCanvasElement,public config:Config,public shop:boolean,public publish:()=>void){
+  constructor(canvas:HTMLCanvasElement,public config:Config,public shop:boolean,public publish:()=>void,private deferInitialRender=false){
     super(canvas,undefined,{},true,true);
     this.f=initial(this.s);
     this.change=()=>{
@@ -93,7 +93,10 @@ export class TestBike extends Bike {
       };
       canvas.addEventListener("wheel",manual,{signal:this.abort.signal});
       canvas.addEventListener("pointermove",e=>{if(e.buttons)manual()},{signal:this.abort.signal});
-      this.configure();
+      // Garage and free workbench both take over this canvas immediately.
+      // Build the mechanical state and checkpoint, but avoid compiling
+      // and rendering the entire hidden ride scene first.
+      try{this.configure()}finally{this.deferInitialRender=false}
     };
     this.release=observeU3(canvas,this.layoutChanged);
   }
@@ -139,6 +142,7 @@ export class TestBike extends Bike {
     }
   }
   override render(){
+    if(this.deferInitialRender)return;
     if(this.workDisplay&&!this.seatView){this.workDisplay();return}
     if(this.body&&this.frame.camera==="manual")this.constrainView();
     if(this.shop&&this.body)applyWorkshop(this);

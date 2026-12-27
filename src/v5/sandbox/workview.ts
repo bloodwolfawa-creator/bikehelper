@@ -1,10 +1,11 @@
 import * as T from "three";
+import {Batches} from "./batches";
 import {clamp} from "../physics";
 import {along,cogZ,gearR,plus,ray,type XY} from "../design/geometry";
 import {tau,xyz,polar,type Node} from "../design/art";
 import type {Bicycle} from "../design/bicycle";
 import {sideOf,sides,type Side,type Tool} from "./kit";
-import {deflection,hostInTray,lateral,parked,thread,type Corner} from "./state";
+import {boltIn,inPlace,deflection,hostInTray,lateral,parked,thread,type Corner} from "./state";
 import type {FreeBench} from "./bench";
 import {makeTool} from "./implements";
 
@@ -41,7 +42,7 @@ function warp(records:Distorted[],c:Corner){
   for(const {mesh,base,dest} of records){
     for(let i=0;i<base.count;i++){
       const a=(Math.atan2(base.getY(i),base.getX(i))/tau+1)*n;
-      const j=Math.floor(a),f=a-j;
+      const j=Math.floor(a-.5),f=a-.5-j;
       dest.setZ(i,base.getZ(i)+def[j%n]*(1-f)+def[(j+1)%n]*f);
     }
     dest.needsUpdate=true;mesh.geometry.computeBoundingSphere();
@@ -49,11 +50,14 @@ function warp(records:Distorted[],c:Corner){
 }
 
 export class WorkView{
+  private bundles:Batches;
   private cache=new Map<Tool,Node>();
   private reset:(()=>void)[]=[];
   private shards:{mesh:T.Mesh;id:string;visible:boolean}[]=[];
   private meshSets=new Map<Side,{key:string;records:Distorted[]}>();
   private chosen="";
+  private permutation="{}";
+  private screws=new Map<string,T.Object3D[]>();
   private highlighted:{mesh:T.Mesh;original:T.Material;glow:T.MeshStandardMaterial}[]=[];
   private handle:T.Group;
   private backup:T.Group;
@@ -66,9 +70,15 @@ export class WorkView{
       if(m instanceof T.Mesh)this.shards.push({mesh:m,id:ownerOf(m,bench),visible:m.visible});
     });
     for(const m of new Set([...this.objects.values(),bike.frontWheel.block,bike.rearWheel.block,
+      ...bike.ports,...bike.bars.blades,...[bike.frontWheel.actuator,bike.rearWheel.actuator].filter(Boolean) as Node[],
       bike.frontWheel.qr,bike.rearWheel.qr,...bike.frontWheel.pads,...bike.rearWheel.pads])){
       this.reset.push(basis(m));
     }
+    for(const id of bench.w.bolts.keys()){
+      const n=bike.items.get(id);
+      if(n)this.screws.set(id,n.children.filter(o=>o instanceof T.Mesh));
+    }
+    this.bundles=new Batches(a);
     this.handle=bike.group(a);this.backup=bike.group(a);
     for(const x of [this.handle,this.backup])x.userData.accessory=true;
     const chain=bike.group(this.backup);
@@ -84,7 +94,22 @@ export class WorkView{
     this.backup.traverse(o=>o.userData.accessory=true);
   }
   private node(id:string){return this.objects.get(id)}
+  private swap(nominal=false){
+    const {s}=this.bench;
+    const key=nominal?"{}":JSON.stringify(s.exchange);
+    if(key===this.permutation)return;
+    this.permutation=key;
+    this.clear();this.chosen="";
+    for(const [slot] of this.screws){
+      const children=this.screws.get(nominal?slot:boltIn(s,slot));
+      const node=this.node(slot);
+      if(!children||!node)continue;
+      for(const mesh of children)if(mesh.parent!==node)node.add(mesh);
+    }
+    for(const shard of this.shards)shard.id=ownerOf(shard.mesh,this.bench);
+  }
   before(){
+    this.bundles.reset();
     for(const revert of this.reset)revert();
     for(const s of this.shards)s.mesh.visible=s.visible;
     for(const side of sides){
@@ -92,19 +117,42 @@ export class WorkView{
       tyre.matrixAutoUpdate=true;tyre.updateMatrix();
     }
   }
+  prepareDrawing(){
+    this.before();this.swap(true);
+    this.clear();this.chosen="";
+    this.handle.visible=this.backup.visible=false;
+    const {s}=this.bench;
+    this.bike.pose(0,0,s.turns,s.gear,0,0);
+    for(const side of sides){
+      this.node(side+"Tube")!.visible=!this.bench.w.build.sealed;
+      this.node(side+"Block")!.visible=false;
+    }
+  }
   drive(gear:number,slip:boolean){
-    const {s,w}=this.bench;
-    return {error:clamp(lateral(w,s,gear),-6,6)+(slip?2.3:0),offset:s.gap*1.75,tilt:s.hanger*.06,
-      travel:this.bench.owner.mode==="free"?s.travel:undefined,open:s.open||s.cut,absent:parked(s,"rearWheel")||!s.stack.length||parked(s,"cassette")};
+    const {s,w,owner}=this.bench,trial=owner.riding?owner.trial:undefined;
+    const inner=trial?.inner??s.inner;
+    const aim=trial?.innerTarget??+s.small;
+    const trim=(aim?s.fdLow:-s.fdHigh)*.61;
+    return {inner,aim,trim,missingMech:!inPlace(w,s,"derailleur"),derailed:s.unshipped||parked(s,"crank")||parked(s,inner>.5?"innerRing":"chainring"),
+      error:clamp(lateral(w,s,gear),-6,6)+(slip?2.3:0),offset:s.gap*1.75,tilt:s.hanger*.06,
+      travel:trial?.travel??s.travel,open:s.open||s.cut,absent:!inPlace(w,s,"rearWheel")||!s.stack.length||!inPlace(w,s,"cassette")};
   }
   // Resolve a contact in the composed world transform, never screen space.
   point(id:string){
     const {g,d,frontWheel,rearWheel,bars}=this.bike;
     const side=sideOf(id),wheel=side==="rear"?rearWheel:frontWheel;
     let o=this.node(id);
-    if(id==="shifter"&&d.bars==="drop")o=bars.levers[1];
+    if(id==="shifter"&&d.bars==="drop"&&!o)o=bars.levers[1];
     if(!o)return;
     const local=(x=0,y=0,z=0)=>o!.localToWorld(new T.Vector3(x,y,z));
+    if(id.endsWith("Hose"))return this.bike.ports[side==="front"?0:1].localToWorld(new T.Vector3(0,0,1));
+    if(id==="shiftCable")return this.bike.drive.knuckle.localToWorld(new T.Vector3());
+    if(id==="fdCable")return this.bike.drive.fd?.lug.localToWorld(new T.Vector3());
+    if(id==="hanger")return this.node("hangerBolt")?.getWorldPosition(new T.Vector3());
+    if(id==="innerPlate"||id==="cage")return local(57,5,id==="cage"?7:-7);
+    if(id==="face"||id==="bar")return local(12);
+    if(id==="fitFrontGuard"||id==="fitRearGuard")return local(0,g.r+14);
+    if(id==="fitExtension")return local(125,24,72);
     if(id.endsWith("Caliper")||id.endsWith("Pads"))return local(...wheel.calXY,-60);
     if(id.endsWith("Rotor"))return local(34,-65,-1);
     if(id.endsWith("Spokes"))return local(...polar(this.bench.spoke*tau/d.spokes,d.rim*.5-d.depth-6));
@@ -118,13 +166,15 @@ export class WorkView{
     if(id==="chain")return this.bike.drive.chain.localToWorld(new T.Vector3(...along(g.bb,g.rear,.5),55).add(new T.Vector3(0,(gearR(d.ring)+gearR(d.cogs[this.bench.s.gear]))*.5,0)));
     if(id==="frontWheel"||id==="rearWheel"||id==="cassette"||id==="driver")return local(0,0,id==="driver"?45:57);
     if(id==="frame")return local(...along(g.bb,g.crown,.55));
-    if(id==="chainring")return local(0,-gearR(d.ring),0);
+    if(id==="chainring"||id==="innerRing")return local(0,-gearR(this.bike.drive.rings[id==="innerRing"?1:0]),0);
     if(id==="swing")return local(...along(g.rear,g.bb,.5),74);
     if(id==="fork"||id==="lowers")return local(...along(g.crown,g.front,id==="fork"?.27:.66),55);
     if(id==="rack")return local(...g.deck,75);
     if(id==="shock")return this.node("shockValve")!.getWorldPosition(new T.Vector3());
     if(id==="leftGrip"||id==="rightGrip")return local(-20,d.bars==="flat"?20:-121,(id==="leftGrip"?-1:1)*(d.bar*.5-(d.bars==="flat"?58:0)));
-    if(id==="link"||id==="rocker"||id==="linkMount")return local(...g.axis,30);
+    if(id==="link")return this.node("swingEye")!.getWorldPosition(new T.Vector3());
+    if(id==="rocker")return this.node("rockerPivot")!.getWorldPosition(new T.Vector3());
+    if(id==="linkMount")return local(...g.pivot,28);
     if(id==="carrier")return local(0,-gearR(d.cogs.at(-1)!)*.76,37);
     if(id.startsWith("cog"))return local(0,-gearR(d.cogs[+id.slice(3)])*.92,1);
     if(id.endsWith("Arm"))return local((id.startsWith("right")?1:-1)*d.crank*.5,0,0);
@@ -148,21 +198,32 @@ export class WorkView{
     const b=this.bench,s=b.s,corner=s[side],m=this.bike,wheel=side==="front"?m.frontWheel:m.rearWheel;
     const r=m.g.r;
     const vposed=b.selected.startsWith(side)?b.pad:0;
+    const port=m.ports[side==="front"?0:1];
+    if(parked(s,side+"Union"))port.position.set(25,11,-17);
+    if(wheel.actuator)wheel.actuator.rotation.z+=vposed*.21;
     wheel.block.position.z+=corner.offset;
     wheel.block.rotation.x=corner.tilt*.021;
     wheel.pads.forEach((p,i)=>{
       const shift=corner.travel*.5+(b.selected===side+"Lever"&&b.grip.tool==="hand"?vposed*.34:0);
-      p.position.z+=corner.offset+(i?-1:1)*shift;
+      const travel=wheel.cable?(i?corner.fixed:-2*shift):(i?1:-1)*shift;
+      p.position.z+=corner.offset-travel;
       p.rotation.x=corner.tilt*.021;
     });
+    if(wheel.cable){
+      const q=this.node(side+"InPad")!;q.rotation.z=-corner.fixed*tau/.49;q.position.z-=corner.fixed;
+    }
     wheel.qr.visible=wheel.nut.visible=b.w.build.quick;
     wheel.nut.position.z+=corner.nut;wheel.nut.rotation.z=corner.nut*tau/.8;
     wheel.qr.rotation.z=corner.qr?-.45:1.48;
     this.node(side+"Block")!.visible=corner.block;
     const tube=wheel.tube,tyre=this.node(side+"Tyre")!;
-    tube.visible=corner.seat<1||parked(s,side+"Tyre")||b.isolated===side+"Tube";
+    tube.visible=!b.w.build.sealed&&(corner.seat<1||parked(s,side+"Tyre")||b.isolated===side+"Tube");
     if(corner.seat<1)tyre.position.z+=(1-corner.seat)*m.d.width*.81;
-    if(b.selected===side+"Lever")this.node(b.selected)!.rotation.y+=vposed*(side==="rear"?1:-1)*.22;
+    if(b.selected===side+"Lever"){
+      const blade=m.bars.blades[side==="front"?0:1];
+      if(m.d.bars==="flat")blade.rotation.y+=vposed*(side==="rear"?-1:1)*.24;
+      else blade.rotation.z-=vposed*.15;
+    }
     const pressure=clamp(flat,0,m.d.width*.72);
     if(pressure&&tyre.visible){
       // Keep the radial compression vertical while the rim revolves.
@@ -182,6 +243,17 @@ export class WorkView{
       }
       const key=corner.spokes.join();
       if(key!==bend.key){bend.key=key;warp(bend.records,corner)}
+      // The eyelets, spoke tips and flats move with the rim deviation.
+      // Origins are the flange holes, independent of wheel angle.
+      const axis=new T.Vector3(),up=new T.Vector3(0,1,0),z=new T.Vector3(0,0,1);
+      for(const [i,{ray,nipple,from,to}] of wheel.rays.entries()){
+        nipple.position.set(to[0],to[1],deflection(corner,i));
+        axis.set(from[0],from[1],from[2]).negate().add(nipple.position);
+        ray.position.copy(axis).multiplyScalar(.5);
+        ray.scale.y=axis.length();axis.normalize();
+        ray.quaternion.setFromUnitVectors(up,axis);
+        nipple.quaternion.setFromUnitVectors(z,axis);nipple.rotateZ(-corner.spokes[i]*tau);
+      }
     }
     if(b.selected.startsWith(side)&&b.result?.feel==="loose")wheel.axle.rotation.y+=Math.sin(b.shake*17)*b.shake*.034;
   }
@@ -218,12 +290,18 @@ export class WorkView{
   after(riding:boolean){
     const b=this.bench,{w,s}=b,m=this.bike,{d,g}=m;
     const active=b.owner.mode==="free",off=active?b.isolated:"";
+    this.swap();
+    if(!s.tab)this.node("safetyPlate")!.rotation.y=.92;
+    if(w.rings.length===2){
+      this.node("fdLow")!.position.y-=s.fdLow*.52;
+      this.node("fdHigh")!.position.y-=s.fdHigh*.52;
+    }
     for(const [id,bolt] of w.bolts){
       const n=this.node(id);if(!n)continue;
       const {q,clearance}=thread(w,s,id);
       if(!parked(s,id)){
         n.translateZ(clearance);
-        n.rotateZ((.17-q)*tau*bolt.hand);
+        if(!id.endsWith("Pedal"))n.rotateZ((.17-q)*tau*bolt.hand);
       }
     }
     const rise=ray([0,0],g.seat,s.post);
@@ -261,10 +339,12 @@ export class WorkView{
     this.handle.visible=this.backup.visible=false;
     m.updateAttachments();m.root.updateWorldMatrix(true,true);
     if(active)this.tools();
+    this.bundles.sync();
   }
   dispose(){
     this.clear();
     for(const x of this.meshSets.values())for(const r of x.records)r.mesh.geometry.dispose();
+    this.bundles.dispose();
     this.handle.removeFromParent();this.backup.removeFromParent();
   }
 }

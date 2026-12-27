@@ -29,3 +29,25 @@ BikeHelper 的几何体由程序生成。下表记录用于核对外形、相对
 - 试骑按 1/240 s 积分。轮距、质量分布、悬架杠杆和路面高度随设计改变。制动、扭矩、抓地和风阻用于同一模拟环境内对照，不能预测现实停车距离。
 - 塔基采用理想棘爪相位和负载阈值。液压剖面按排量守恒、气泡压缩与等效管路柔度求解。减震气室使用多变过程和方向相关阻尼。轴承采用简化赫兹接触和无滑动运动学。滚子抬升按链距变化估算。慢放和剖面展开不改变计算参数。
 - 工位为了便于接触，会分别放大相隔较远的控制端、受力端以及测量读数。透视和正投影均不能用作比例尺。模拟阈值、油品和扭矩不作为实车维修规范。
+
+## 6.0 整车结构的进一步对照
+
+下列链接用于比较装配关系和轮廓。不同型号采用的固定方式并不通用。模型由程序构建，分解不依赖联网，也不分发所参考的商品照片或图册。
+
+| 部位 | 应用范围 | 图册与照片 |
+|---|---|---|
+| 操纵件与前拨 | 弯把手变保留一体支座，两根拨片进入同一个刹把。前拨在座管侧，导板整体沿连杆移动。 | [ST-R7020 · 手变结构](https://si.shimano.com/es/pdfs/ev/ST-R7020-4341/EV-ST-R7020-4341F.pdf#page=1)、[ST-R7020 · 手变外形](https://bike.shimano.com/products/components/pdp.P-ST-R7020-L.html)、[FD-R7000 · 前拨](https://si.shimano.com/ko/pdfs/ev/FD-R7000-4332/EV-FD-R7000-4332C.pdf#page=1) |
+| 碟刹 | 拉线夹器有摇臂、夹线座和内侧调节盘。液压夹器保留油管接头和两侧活塞。六孔碟片的通风孔和安装孔都贯穿片体。 | [BR-M375 · 线刹夹器](https://si.shimano.com/ko/pdfs/ev/SM-RT30-M/EV-BR-M375-F-3229.pdf#page=1)、[BR-M375 · 实物](https://bike.shimano.com/products/components/pdp.P-BR-M375.html)、[SM-RT66 · 六孔碟片](https://bike.shimano.com/en-NA/products/components/pdp.P-SM-RT66.html)、[BR-M7000 · 接头与六孔安装](https://si.shimano.com/ko/pdfs/ev/BR-M7000-3980/EV-BR-M7000-3980E.pdf#page=1) |
+| 中轴、曲柄与脚踏 | 模拟一体轴、左右轴碗、防脱片和双夹紧螺栓，区分左脚踏和传动侧英制轴碗的旋向。 | [SHIMANO · 防脱片与预紧盖](https://si.shimano.com/en/pdfs/dm/UAFC001/DM-UAFC001.pdf#page=15)、[SHIMANO · 英制轴碗](https://si.shimano.com/en/pdfs/si/0076A/SI-0076A-002-ENG.pdf#page=1)、[PD-GR500 · 脚踏组件](https://si.shimano.com/de/pdfs/ev/PD-GR500-4223/EV-PD-GR500-4223.pdf#page=1)、[SHIMANO · 脚踏旋向](https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-27-ENG.pdf#page=161) |
+| 轮组与把立 | 辐条帽沿各自的辐条方向，快拆杆、偏心凸轮、锥簧、调节螺母与桶轴采用不同的连接逻辑。面盖采用四个固定点。 | [DT Swiss · 辐条帽](https://www.dtswiss.com/en/components/spokes-and-nipples/nipples/dt-pro-head)、[HB-QB400 · 快拆杆](https://si.shimano.com/en/pdfs/ev/HB-QB400-5060/EV-HB-QB400-5060.pdf#page=1)、[Ritchey · 四孔把立](https://ritcheylogic.com/bike/stems/rl1-4-axis-84d-stem) |
+| 避震前叉 | 叉肩内管与带一体连接桥的下叉套合。轴杆连接下叉内底，叉底螺栓约束相对退出。 | [RockShox · 前叉外形](https://www.sram.com/en/service/models/fs-pike-ult-c1)、[RockShox · 下叉总成](https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/front-suspension/2023-zeb-lyrik-pike-service-manual.pdf#page=35)、[Pike · 下叉连接桥照片](https://vbike.co.nz/products/rockshox-pike-lower-legs) |
+| 尾钩 | 快拆叉口留出槽，桶轴穿孔。尾钩与拨体安装孔分别约束两个不同连接点。 | [快拆尾钩 · 结构照片](https://velofix.com.au/collections/derailleur-hangers)、[桶轴尾钩 · 结构照片](https://soshanger.com/en/accueil/260-gh-199-derailleur-hanger-ktm-8590966391998.html) |
+| 连杆与后避震 | 摇臂、推杆各自有轴眼。避震器上下安装孔和衬套随本体移动。各车型实际接合尺寸不同。 | [Trek · 摇臂与枢轴](https://media.trekbikes.com/image/upload/v1696528373/TK_PowerFly_FS_ServiceManual_MY23_Rev1_EN-US_2023-10-03.pdf#page=4)、[Cascade · 摇臂与轴承实物](https://cascadecomponents.bike/products/stumpjumper-alloy-link) |
+| 四孔盘片 | 定制的四爪曲柄保留盘片螺栓。盘片小时缩小螺栓圆，未核验每个齿数是否有市售品。 | [FC-M5100-1 · 四孔盘片](https://si.shimano.com/it/pdfs/ev/FC-M5100-1-4668/EV-FC-M5100-1-4668.pdf#page=1) |
+
+### 可分离单元
+
+- 以整车、总成、逐件、单件四级观察。前两级使用同一毫米坐标系，沿螺栓、套筒、轴、座管或接合面法向释放，再为辨认留出空间。导线表示装配关联。静态分解不处理重力、每一处碰撞或实际维修顺序。
+- 逐件视图按每件的包围体单独取景，分页包含所有展示单元。计数对应可辨认的维修件或总成，包括螺栓及每根辐条。铆合片组、焊接构件、内部密封、部分轴销弹簧与轴承内件不会任意散开。剖面显示内部原理，并不意味着零件可无损单拆。
+- 实际操作按连接、自由空间、气压和啮合限制。螺纹按有效工作圈数计算退出量，预紧后用集总刚度计算扭矩。根据 T ≈ 0.2 F d 估算夹紧载荷。螺纹与配合均为通用示例，未模拟各表面摩擦系数和弹塑性场。
+- 轮圈偏摆用相邻七根辐条的张力差近似，对应变形随车轮旋转。每个气室按局部手力与回弹阻尼积分，后悬架使用当前几何的传动比。车库中两轮接地点按刚性平地求解，忽略按压时的骑手重量转移。

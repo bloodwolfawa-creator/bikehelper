@@ -1,3 +1,4 @@
+import {Cutscene} from "../sandbox/cutscene";
 import {WorkView,ownerOf} from "../sandbox/workview";
 import {sideOf} from "../sandbox/kit";
 import {parked} from "../sandbox/state";
@@ -9,7 +10,7 @@ import {slope,clamp} from "../physics";
 import {roadPose} from "./analysis";
 import {Bicycle} from "./bicycle";
 import {Section} from "./sections";
-import {handles,layout,position,zoneOf,type Handle} from "./projection";
+import {handles,layout,position,leader,zoneOf,type Handle} from "./projection";
 import {datums,type XY} from "./geometry";
 import type {Studio} from "./studio";
 
@@ -23,6 +24,7 @@ export class StudioView{
   private bike?:Bicycle;
   private inside?:Section;
   private tools?:WorkView;
+  private plate?:Cutscene;
   private held?:{id:string;x:number;y:number;angle:number;radians:number;cx:number;cy:number;turn:boolean;sign:number;capture:number};
   private nextFocus?:string;
   private section="";
@@ -71,7 +73,10 @@ export class StudioView{
     this.floor=new T.Mesh(new T.PlaneGeometry(12,12),new T.ShadowMaterial({opacity:.16,color:0x14323a}));
     this.floor.rotation.x=-Math.PI/2;this.floor.receiveShadow=true;this.scene.add(this.floor);
     this.modelRoot.add(this.outlines);
-    this.resize=new ResizeObserver(()=>{this.dirty=true;this.redraw()});this.resize.observe(node);
+    this.resize=new ResizeObserver(()=>{
+      if(node.clientWidth===this.width&&node.clientHeight===this.height)return;
+      this.dirty=true;this.redraw();
+    });this.resize.observe(node);
     const events={signal:this.abort.signal,capture:true};
     node.addEventListener("pointerdown",this.down,events);
     node.parentElement!.addEventListener("pointermove",this.move,events);
@@ -91,7 +96,7 @@ export class StudioView{
     for(const hit of this.ray.intersectObjects(this.modelRoot.children,true)){
       let id="";
       for(let o:T.Object3D|null=hit.object;o;o=o.parent){
-        if(!o.visible){id="";break}
+        if(!o.visible&&!(o===hit.object&&hit.instanceId===-1)){id="";break}
         if(!id&&o.userData.part)id=o.userData.part;
       }
       if(id&&this.s.mode==="free"&&this.tools){
@@ -109,6 +114,7 @@ export class StudioView{
     }
   }
   private zoom=(e:MouseEvent)=>{
+    if(this.plate)return;
     const dest=this.pick(e)?.point;
     if(!dest)return;
     const offset=this.camera.position.clone().sub(this.orbit.target);
@@ -122,6 +128,7 @@ export class StudioView{
       this.pointer=undefined;return;
     }
     if(e.button||this.drag)return;
+    if(this.plate){this.pointer={x:e.clientX,y:e.clientY,id:"",time:0};return}
     const s=this.s,hit=this.pick(e);
     if(!hit)return;
     if(s.mode==="free"&&s.bench&&!e.altKey&&!e.shiftKey&&this.tools){
@@ -135,7 +142,9 @@ export class StudioView{
       const [x,y]=this.project(p.clone(),this.scene),cx=x+r.left,cy=y+r.top;
       const turn=b.rotatable&&Math.hypot(e.clientX-cx,e.clientY-cy)>20;
       const side=/Caliper|Pads|Rotor|leftPedal/.test(id)?-1:1;
-      const sign=Math.sign(this.camera.position.z-p.z)*side||1;
+      const work=this.bike?.items.get(id);
+      const axis=work&&b.w.bolts.has(id)?new T.Vector3(0,0,1).applyQuaternion(work.getWorldQuaternion(new T.Quaternion())):new T.Vector3(0,0,side);
+      const sign=Math.sign(this.camera.position.clone().sub(p).dot(axis))||1;
       this.held={id,cx,cy,x:e.clientX,y:e.clientY,capture:e.pointerId,turn,sign,radians:0,angle:Math.atan2(e.clientY-cy,e.clientX-cx)};
       return;
     }
@@ -163,7 +172,7 @@ export class StudioView{
     if(drag){
       const {a,b,x,y,v,handle}=drag;
       const q=((e.clientX-x)*a+(e.clientY-y)*b)/Math.max(.00001,a*a+b*b);
-      this.s.set(handle.key,v+q*handle.gain);
+      this.s.set(handle.key,v+q*handle.gain,true);
       e.preventDefault();return;
     }
     if(pt?.part){
@@ -187,6 +196,12 @@ export class StudioView{
     if(!pt||e.type==="pointercancel")return;
     if(pt.part){e.stopImmediatePropagation();return}
     if(Math.hypot(e.clientX-pt.x,e.clientY-pt.y)>5)return;
+    if(this.plate){
+      const r=this.node.getBoundingClientRect();
+      this.arrow.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
+      this.ray.setFromCamera(this.arrow,this.camera);
+      this.plate.select(this.ray);return;
+    }
     if(this.s.mode==="design")this.s.select(zoneOf(pt.id));
   };
   begin(e:PointerEvent,h:Handle){
@@ -203,7 +218,11 @@ export class StudioView{
     p.applyMatrix4(root.matrixWorld).project(this.camera);
     return [(p.x+1)*this.width*.5,(1-p.y)*this.height*.5];
   }
+  alignLabels(){
+    if(!this.close&&this.s.mode===this.mode&&this.width&&this.height)this.overlay();
+  }
   private overlay(){
+    if(this.plate){this.plate.overlay(this.node.parentElement!);return}
     const {s,width:w,height:h}=this;
     const pad=h<365?46:h<455?55:67;
     const used:XY[]=[];
@@ -213,16 +232,32 @@ export class StudioView{
     };
     if(s.mode==="free"&&s.bench&&this.tools){
       const b=s.bench;
-      for(const el of this.node.parentElement!.querySelectorAll<HTMLElement>("[data-joint]")){
+      const ui=this.node.parentElement!;
+      const tags=ui.querySelectorAll<HTMLElement>("[data-joint]");
+      if(!tags.length)return;
+      const occupied=Array.from(ui.querySelectorAll<HTMLElement>(".fw-top,.fw-bottom,.fw-rail,.fw-pick,.fw-return,.fw-toast"),
+        el=>el.getBoundingClientRect());
+      const stage=this.node.getBoundingClientRect();
+      const bounds=occupied.map(r=>({x:r.left-stage.x-4,y:r.top-stage.y-4,r:r.right-stage.x+4,b:r.bottom-stage.y+4}));
+      for(const el of tags){
         const id=el.dataset.joint!,anchor=this.tools.point(id);
         if(!anchor){el.hidden=true;continue}
         const [x,y]=this.project(anchor,this.scene);
         mark(el,x,y);
         if(el.hidden)continue;
-        const main=id===b.selected;
-        const u=clamp(x+(x<w*.55?84:-84),52,w-52);
-        const v=clamp(y+(main?-66:46),67,Math.max(67,h-158));
-        layout(el,w,h,u,v,x,y,used,h<380?33:64);
+        const main=id===b.selected,dx=el.offsetWidth*.5+4,dy=el.offsetHeight*.5+4;
+        const sign=x<w*.55?1:-1,vertical=main?-1:1;
+        let found=false;
+        for(const distance of [80,54,127,165,220]){
+          for(const [i,j] of [[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,-1],[0,1]]){
+            const u=clamp(x+sign*distance*i,dx+4,w-dx-4),v=clamp(y+vertical*distance*j*.77,dy+5,h-dy-5);
+            if(Math.abs(u-x)<dx+8&&Math.abs(v-y)<dy+8)continue;
+            if(bounds.some(a=>a.x<u+dx&&a.r>u-dx&&a.y<v+dy&&a.b>v-dy))continue;
+            position(el,u,v);leader(el,x-u,y-v);bounds.push({x:u-dx,r:u+dx,y:v-dy,b:v+dy});found=true;break;
+          }
+          if(found)break;
+        }
+        if(!found)el.hidden=true;
       }
     }else if(s.mode==="inside"&&this.inside){
       this.inside.labels.forEach(({node,point,x,y},i)=>{
@@ -268,7 +303,15 @@ export class StudioView{
   }
   private assemble(){
     const {s}=this;
+    const atlas=s.mode==="free"?s.bench?.exploded:undefined;
     const sceneChanged=this.mode!==s.mode;
+    if(this.plate&&atlas!==this.plate.atlas){
+      this.plate.dispose();this.plate=undefined;
+      if(!sceneChanged&&this.camera.view?.enabled){
+        const w=this.node.clientWidth,h=this.node.clientHeight;
+        this.camera.setViewOffset(w,h,0,Math.ceil(Math.min(h*.115,w<670?51:h<490?9:79)),w,h);
+      }
+    }
     if(sceneChanged){
       this.mode=s.mode;this.view="whole";
       this.floor.visible=s.mode==="design"||s.mode==="free";
@@ -312,7 +355,12 @@ export class StudioView{
       this.camera.aspect=w/h;
       this.camera.updateProjectionMatrix();focus=true;
     }
-    if(focus){
+    if(atlas&&this.tools&&this.bike){
+      if(!this.plate){
+        this.tools.prepareDrawing();this.plate=new Cutscene(atlas,this.bike,this.camera,this.orbit,this.scene);
+      }
+      this.floor.visible=false;this.plate.resize(w,h);
+    }else if(focus){
       if(s.mode==="free"){
         const y=Math.ceil(Math.min(h*.115,w<670?51:h<490?9:79));
         this.camera.setViewOffset(w,h,0,y,w,h);
@@ -324,6 +372,7 @@ export class StudioView{
     this.s.b.scene.add(this.road.group);this.road.studio(true);
   }
   private cameraAt=(view:string)=>{
+    if(this.plate){this.plate.turn(view==="reverse");return}
     if(this.view===view&&view==="reverse")view="whole";
     this.view=view;
     const {camera:c,s}=this;
@@ -364,6 +413,7 @@ export class StudioView{
     c.lookAt(this.orbit.target);this.orbit.update();this.redraw();
   };
   private place(){
+    if(this.plate){this.plate.update();return}
     const {s,modelRoot:o,root}=this;
     if(s.mode==="inside"){
       s.info=this.inside!.update(s.clock,s.params);
@@ -384,12 +434,10 @@ export class StudioView{
       this.road.update(setup,f,axes,pose.base);
     }else{
       const a=-s.turns*2*Math.PI*d.ring/s.cog;
-      const rearPush=b&&["shock","rocker","swing"].includes(b.selected);
-      const pump=b&&(rearPush?b.s.rear.gas/172:b.s.front.gas/76);
-      const press=b&&s.mode==="free"&&(rearPush||["fork","lowers"].includes(b.selected));
-      const stroke=press?Math.min(1,b.pad*.67/Math.max(.3,pump!)):s.stroke;
       const active=s.mode==="free"&&b;
-      const {nose,back}=this.bike!.pose(d.suspension==="rigid"?0:stroke*60,d.suspension==="full"?stroke*120:0,
+      const front=active?active.deflection.front.q*1000:s.stroke*60;
+      const rear=active?active.deflection.rear.q*1000:s.stroke*120;
+      const {nose,back}=this.bike!.pose(d.suspension==="rigid"?0:front,d.suspension==="full"?rear:0,
         s.turns,active?active.s.guide:s.gear,active?-active.s.front.wheel:0,active?-active.s.rear.wheel:a,
         active?this.tools?.drive(active.s.guide,false):undefined);
       root.rotation.z=0;root.position.set(-d.wheelbase*.5*unit,0,0);
@@ -419,9 +467,22 @@ export class StudioView{
     this.orbit.target.copy(p);
     const half=Math.max(.43,this.height<375?.54:.74);
     const dist=Math.max(width/c.aspect,width/half)*unit/(2*Math.tan(c.fov*Math.PI/360));
-    const sign=/Caliper|Pads|Rotor|(^left)|^frontLever|Block|^airValve/.test(id)?-1:1;
-    c.position.set(-.25,.18,sign).normalize().multiplyScalar(Math.max(.29,dist)).add(p);
-    this.orbit.update();c.lookAt(p);
+    const reverse=/Caliper|Inboard|Outboard|InPad|PadSpring|PadPin|Union|Hose|Pads|Rotor|DiscBolt|(^left)|^frontLever|Block|^airValve|armPinch|preload|safetyPlate|EndL|BearingL/.test(id);
+    const sign=reverse?-1:1;
+    const aim=new T.Vector3(-.25,.18,sign);
+    const part=this.bike!.items.get(id);
+    if(part&&b.w.bolts.has(id)&&!id.endsWith("Axle")&&!id.endsWith("Pedal")){
+      const axis=new T.Vector3(0,0,1).applyQuaternion(part.getWorldQuaternion(new T.Quaternion()));
+      if(!id.startsWith("armPinch"))aim.addScaledVector(axis,1.6);
+      else aim.addScaledVector(axis,.47);
+    }
+    aim.normalize();
+    const range=Math.max(.29,dist);
+    aim.y=Math.max((.081-p.y)/range,aim.y);
+    c.position.copy(aim.normalize()).multiplyScalar(range).add(p);
+    if(this.width<620||this.height<600)this.orbit.target.y-=range*.07;
+    if(c.position.y<.045)c.position.y=.045;
+    this.orbit.update();c.lookAt(this.orbit.target);
   }
   private draw=(time:number)=>{
     this.frame=0;
@@ -433,7 +494,7 @@ export class StudioView{
     if(this.dirty){this.dirty=false;this.assemble()}
     s.tick(dt);
     this.place();
-    if(s.mode!=="inside"){
+    if(!this.plate&&s.mode!=="inside"){
       const p=c.position;
       const min=s.riding?Math.max(.085,s.b.road?Math.tan(slope(s.trial!.s))*(p.x-REAR_X)+.26:.1):.036;
       if(p.y<min){p.y=min;c.lookAt(this.orbit.target)}
@@ -456,7 +517,7 @@ export class StudioView{
   dispose(){
     this.close=true;this.abort.abort();cancelAnimationFrame(this.frame);
     this.resize.disconnect();this.orbit.removeEventListener("change",this.redraw);
-    this.orbit.dispose();
+    this.plate?.dispose();this.orbit.dispose();
     if(this.road.group.parent===this.scene)this.reclaim();
     this.tools?.dispose();this.s.bench?.dispose();
     this.bike?.dispose();this.inside?.dispose();this.light.shadow.dispose();

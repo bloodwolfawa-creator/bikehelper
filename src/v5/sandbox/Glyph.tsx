@@ -19,6 +19,10 @@ export function ToolIcon({id}:{id:Tool}){
     pliers:"M12 4l-2 8 21 24M26 4l3 8L7 36m13-16h-1M4 34l7-11m23 11-7-11",
     breaker:"M5 7h28v27h-23V21h11v5h6V13H6zM2 20h16M4 14v13",
     caliper:"M3 9h34v6H3zM6 3v28l5-8v-9m9-11v28l-4-8V11m7 0v3m5-3v3m5-3v3",
+    bb:"M4 17h31l-2 17H6L4 17zM4 17V8h31v9M6 10v6m5-6v6m5-6v6m6-6v6m6-6v6m5-6v6",
+    preload:"M5 21a14 14 0 1 0 28 0a14 14 0 1 0-28 0M13 21a6 6 0 1 0 12 0a6 6 0 1 0-12 0M6 21h7m6-14v8m6 6h8m-14 6v7",
+    puller:"M19 4v31M10 6h18M4 27h30m-25 0v8h4m17-8v8h-4M7 16h25v4H7z",
+    press:"M19 4v33M3 13h32v5H3zM3 28h32v5H3zM10 5h18",
     bleed:"M6 34L27 13m-19 12 16-16 6 6-16 17zM24 4l11 11m-4-5 5-5m-4-2 6 6"
   } as Partial<Record<Tool,string>>)[id]??(shape==="pump"?"M4 3h19M14 4v9M9 13h10v20H9zM5 35h18M18 30C37 48 36 23 33 17l-3-2v-4h5":"M6 3l9 3 21 26-4 4-26-23zM11 9l4 5");
   const accent=shape==="pump"?"M14 18v10":id==="wrench"||id==="driver"||id==="torque"?"M22 22l9 9":id==="hex"||id==="whip"?"M15 33h17":id==="socket"?"M10 29h18":"";

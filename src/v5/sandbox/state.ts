@@ -1,40 +1,57 @@
 import {clamp,tyrePressure,type Setup} from "../physics";
-import {cluster,inventory,sides,type Inventory,type Part,type Build,type Side} from "./kit";
+import {mounting} from "./equipment";
+import {cluster,inventory,ringsFor,sides,type Inventory,type Part,type Build,type Side} from "./kit";
 import {joints,jointState,type Joint} from "./joints";
 import type {Design} from "../design/geometry";
 
 export type Position={x:number;y:number;angle:number};
 export type Corner={
   bar:number;qr:boolean;nut:number;travel:number;offset:number;tilt:number;air:number;block:boolean;
-  seat:number;spokes:number[];gas:number;wheel:number;leak:number;
+  seat:number;spokes:number[];gas:number;wheel:number;leak:number;fixed:number;
 };
 export type State={
-  tray:Record<string,Position>;threads:Record<string,number>;
+  tray:Record<string,Position>;threads:Record<string,number>;exchange:Record<string,string>;
+  tab:boolean;unshipped:boolean;small:boolean;inner:number;fdLow:number;fdHigh:number;head:number;
   front:Corner;rear:Corner;stack:string[];post:number;pitch:number;
   high:number;low:number;gap:number;index:number;hanger:number;gear:number;aim:number;guide:number;travel:number;
   open:boolean;cut:boolean;turns:number;spin:number;whip:boolean;
 };
 export type World={
   d:Design;build:Build;parts:Inventory;bolts:Map<string,Joint>;
-  outer:string[];base:Setup;
+  outer:string[];base:Setup;rings:number[];
 };
 export function world(d:Design,base:Setup,build:Build):World{
   const parts=inventory(d,build),bolts=joints(parts,d,build);
-  return {d,base,build,parts,bolts,outer:cluster(d).outer};
+  return {d,base,build,parts,bolts,rings:ringsFor(d,build.rings),outer:cluster(d).outer};
 }
 export function fresh(w:World,gear=0):State{
   const corner=(side:Side):Corner=>({
     bar:tyrePressure(w.base,side==="rear"),qr:true,nut:0,travel:0,offset:0,tilt:0,air:0,block:false,
     seat:1,spokes:Array.from({length:w.d.spokes},()=>0),gas:w.base[side==="rear"?"rearDamper":"frontDamper"].psi,
-    wheel:0,leak:0,
+    wheel:0,leak:0,fixed:0,
   });
-  return {tray:{},threads:{},front:corner("front"),rear:corner("rear"),stack:w.outer.slice(),
+  const small=w.rings[1]===w.d.ring;
+  return {tray:{},threads:{},exchange:{},tab:true,unshipped:false,small,inner:+small,fdLow:0,fdHigh:0,head:1,front:corner("front"),rear:corner("rear"),stack:w.outer.slice(),
     post:0,pitch:0,high:0,low:0,gap:0,index:0,hanger:0,gear,aim:gear,guide:gear,travel:0,open:false,cut:false,
     turns:0,spin:0,whip:false};
 }
 export const position=(i:number):Position=>({x:13+(i%4)*24,y:17+(Math.floor(i/4)%3)*32,angle:0});
 export const parked=(s:State,id:string)=>Object.hasOwn(s.tray,id);
-export const thread=(w:World,s:State,id:string)=>jointState(w.bolts.get(id)!,s.threads[id]);
+export const boltIn=(s:State,id:string)=>s.exchange[id]??id;
+export const interchangeable=(a?:Joint,b?:Joint)=>!!a&&!!b&&a.hand===b.hand&&a.diameter===b.diameter&&a.pitch===b.pitch&&
+  a.drive===b.drive&&["hex","star"].includes(a.drive)&&a.diameter<=6&&!/PadPin|Union/.test(a.id+b.id);
+export function connection(w:World,s:State,id:string){
+  const j=w.bolts.get(id)!,metal=w.bolts.get(boltIn(s,id))!;
+  const delta=metal.length-j.length;
+  return {j,metal,delta,short:delta<-.5*j.pitch*j.threads,bottom:Math.max(0,delta-2)};
+}
+export function thread(w:World,s:State,id:string){
+  const {j,delta,short,bottom}=connection(w,s,id);
+  const now=jointState(j,s.threads[id]);
+  const depth=Math.max(0,Math.min(1,now.engagement+Math.min(0,delta)/j.pitch/j.threads));
+  const held=now.held&&!short&&!bottom;
+  return {...now,held,engagement:depth,load:bottom?0:now.load*depth,clearance:now.clearance+bottom};
+}
 export const held=(w:World,s:State,id:string)=>!parked(s,id)&&thread(w,s,id).held;
 export function hostInTray(w:World,s:State,id:string){
   let part:Part|undefined=w.parts.get(id);
@@ -61,7 +78,7 @@ export function deflection(c:Corner,i:number){
 }
 export const gapAt=(s:State,side:Side)=>{
   const c=s[side];
-  return .36-Math.abs(c.offset)-Math.abs(c.tilt)*.23-c.travel*.5;
+  return .36-Math.abs(c.offset+c.fixed*.5)-Math.abs(c.tilt)*.23-c.travel*.5-c.fixed*.5;
 };
 export function lateral(w:World,s:State,gear=s.gear){
   const atH=clamp(1-gear,0,1),atL=clamp(gear-w.d.cogs.length+2,0,1);
@@ -71,17 +88,25 @@ export function driverPlay(w:World,s:State){
   return (parked(s,"lockring")?8:thread(w,s,"lockring").clearance)+
     w.outer.filter(id=>!s.stack.includes(id)).reduce((n,id)=>n+(id==="carrier"?8:id.startsWith("spacer")?1.7:2),0);
 }
-export const uncoupled=(w:World,s:State)=>s.open||s.cut||!s.stack.length||
-  ["chain","quickLink","cassette","driver","derailleur","crank","chainring","rearWheel"].some(id=>!inPlace(w,s,id));
+export const ringAt=(w:World,s:State)=>w.rings[0]+((w.rings[1]??w.rings[0])-w.rings[0])*s.inner;
+export const uncoupled=(w:World,s:State)=>s.open||s.cut||s.unshipped||!s.stack.length||
+  ["chain","quickLink","cassette","driver","derailleur","crank",s.inner>.5?"innerRing":"chainring","rearWheel","innerPlate","upperPulley","lowerPulley"].some(id=>!inPlace(w,s,id));
 export function pedal(w:World,s:State,turns:number){
   s.turns+=turns;
   if(uncoupled(w,s))return;
   const {d}=w;
-  const old=s.guide,ratio=d.ring;
+  const old=s.guide,oldRing=ringAt(w,s);
+  if(w.rings.length>1&&turns>0){
+    const working=held(w,s,"fdAnchor")&&inPlace(w,s,"fdCable")&&inPlace(w,s,"fd");
+    const small=!working||s.small;
+    const target=small&&s.fdLow>2.1?0:!small&&s.fdHigh>2.1?1:+small;
+    s.inner+=clamp(target-s.inner,-turns*2.9,turns*2.9);
+  }
+  const ratio=(oldRing+ringAt(w,s))*.5;
   // The cable can be pulled at rest. Only forward chain travel moves
   // rollers across ramps. Reversing a request continues from that fraction.
   if(turns>0){
-    const selected=d.cogs.length>1&&!held(w,s,"clamp")?0:s.aim;
+    const selected=d.cogs.length>1&&(!held(w,s,"clamp")||!inPlace(w,s,"shiftCable"))?0:s.aim;
     const distance=turns*ratio/(5.2+Math.abs(lateral(w,s))*2.74);
     const last=d.cogs.length-1,missHigh=Math.min(last,Math.floor(Math.max(s.high,0)/1.25)),
       missLow=Math.max(missHigh,last-Math.floor(Math.max(s.low,0)/1.25));
@@ -89,7 +114,7 @@ export function pedal(w:World,s:State,turns:number){
     s.guide+=clamp(target-old,-distance,distance);
     s.gear=Math.round(s.guide);
   }
-  s.travel+=turns;
+  s.travel+=turns*ratio/d.ring;
   if(turns<=0)return;
   const mid=(old+s.guide)/2,part=mid%1;
   const teeth=(1-part)*d.cogs[Math.floor(mid)]+part*d.cogs[Math.ceil(mid)];
@@ -100,17 +125,35 @@ export function effects(w:World,s:State){
   const stop:string[]=[],notes:string[]=[];
   let rub=0,runout=0;
   const losses={front:0,rear:0};
+  const fixed=(id:string)=>inPlace(w,s,id)&&(!w.bolts.has(id)||held(w,s,id));
+  const missing=(...ids:string[])=>ids.filter(id=>w.parts.has(id)&&!fixed(id));
+  const unsafe=(msg:string,...ids:string[])=>{if(missing(...ids).length)stop.push(msg)};
+  unsafe("车把夹持不足","bar","face","stem","stemPinch0","stemPinch1","faceBolt0","faceBolt1","faceBolt2","faceBolt3");
+  unsafe("转向支承不完整","fork","lowers","lowerRace","upperRace","splitRing","headset","spacers","leftFoot","rightFoot");
+  unsafe("后悬架受力路径未闭合","swing","mainPivot","link","rocker","rockerPivot","swingEye","rockerEye","shockEye","shockFoot","shock");
+  if(s.head<.28)notes.push("碗组轴向松旷");
+  if(s.head>1.5)notes.push("碗组转向发涩");
+  if(!parked(s,"crank")){
+    unsafe("曲柄轴缺少径向支撑","leftCup","rightCup");
+    if(!parked(s,"leftArm")&&(!s.tab||missing("armPinch0","armPinch1").length))stop.push("左曲柄未锁紧");
+  }
+  if(!parked(s,"rack")&&missing("leftRackBolt","rightRackBolt").length)notes.push("后架晃动");
   for(const side of sides){
     const label=side==="front"?"前":"后",c=s[side];
     if(!inPlace(w,s,side+"Wheel"))stop.push(label+"轮离车，轮轴缺少支撑");
     else if(parked(s,side+"Axle")||(build.quick?!c.qr||c.nut>.28:!held(w,s,side+"Axle")))stop.push(label+"轮轴没有夹紧");
     else if(parked(s,side+"Tyre")||parked(s,side+"Tube")||c.seat<1||c.bar<.23)stop.push(label+"轮胎无法支承载荷");
-    const brake=side+"Caliper",bad=!inPlace(w,s,brake)||!inPlace(w,s,side+"Pads")||
+    unsafe(label+"花鼓支承不完整",...["Hub","EndR","EndL","Spindle","BearingL","BearingR","Rim","Spokes"].map(k=>side+k));
+    const broken=s[side].spokes.filter((v,i)=>v< -3.2||parked(s,side+"Spoke"+i)||parked(s,side+"Nipple"+i)).length;
+    if(broken>1)stop.push(label+"轮多根辐条失去张力");else if(broken)notes.push(label+"轮有松弛辐条");
+    const brake=side+"Caliper",rotor=missing(...Array.from({length:6},(_,i)=>side+"DiscBolt"+i)).length;
+    const bad=!inPlace(w,s,brake)||!inPlace(w,s,side+"Pads")||
+      missing(...["Inboard","Outboard","Union","PadPin","Hose","LeverBolt"].map(k=>side+k)).length>0||rotor>=2||
       !inPlace(w,s,side+"Rotor")||!inPlace(w,s,side+"Lever")||s[side].block;
     const free=Number(!held(w,s,brake+"0"))+Number(!held(w,s,brake+"1"));
-    const squeeze=bad?0:clamp(-gapAt(s,side)*1.9,0,1);
+    const squeeze=bad?0:clamp(-gapAt(s,side)*1.9+(parked(s,side+"PadSpring")?.47:0),0,1);
     rub+=squeeze;
-    losses[side]=bad?1:clamp(.35*free+c.air,0,1);
+    losses[side]=bad||free===2?1:clamp(.35*free+c.air+rotor*.27+Math.max(0,-c.fixed-.45)*.49,0,1);
     if(squeeze>.02)notes.push(label+"碟蹭片");
     if(losses[side]>.14)notes.push(label+"制动衰减");
     const wobble=runsTrue(c);
@@ -118,13 +161,18 @@ export function effects(w:World,s:State){
     if(wobble>.29)notes.push(label+"轮偏摆 "+wobble.toFixed(1)+" mm");
     if(c.bar<tyrePressure(w.base,side==="rear")*.72)notes.push(label+"胎下沉");
   }
-  if(parked(s,"post")||parked(s,"saddle")||!held(w,s,"postBolt"))stop.push("座垫支撑未固定");
+  if(parked(s,"post")||parked(s,"saddle")||parked(s,"seatClamp")||!held(w,s,"postBolt"))stop.push("座垫支撑未固定");
   const play=driverPlay(w,s),drive=d.cogs.length>1;
   const mismatch=w.outer.filter((v,i)=>s.stack[i]&&s.stack[i]!==v&&!v.startsWith("spacer")).length;
-  const error=drive?Math.abs(lateral(w,s))+Math.abs(s.gap)*.19+(!held(w,s,"clamp")?3:0):0;
+  const frontDrift=w.rings.length===2?Math.abs(s.inner>.5?s.fdLow:s.fdHigh):0;
+  const error=drive?Math.abs(lateral(w,s))+Math.abs(s.gap)*.19+frontDrift*.39+
+    (missing("clamp","shiftCable","shifter","triggerBolt").length?3:0):0;
   const index=clamp(error/2.5+play*.19+mismatch*.45,0,1);
   const slip=clamp(play*.45+mismatch*.52+Math.max(0,error-1.3)*.74,0,1);
-  const lost=uncoupled(w,s);
+  const unbolted=missing("mountBolt","hangerBolt","lowerBolt","upperBolt","ringBolt0","ringBolt1","ringBolt2","ringBolt3",
+    "leftArm","leftPedal","rightPedal");
+  const lost=uncoupled(w,s)||unbolted.length>0;
+  if(frontDrift>1)notes.push("前拨导板擦链");
   if(lost)notes.push("传动断开 · 仅滑行");
   else if(play||mismatch)notes.push(play?"飞轮轴向松旷":"齿片间距异常");
   if(index>.32&&!lost)notes.push("拨链偏移");
@@ -133,7 +181,10 @@ export function effects(w:World,s:State){
 }
 export function ridingSetup(w:World,s:State){
   const q=effects(w,s),b=w.base;
-  return {...b,pressure:Math.max(.1,s.rear.bar),frontPressure:Math.max(.1,s.front.bar),
+  return {...b,ringSet:w.rings,frontIndex:s.inner,frontAim:+s.small,canShiftFront:w.rings.length>1&&
+      inPlace(w,s,"fdCable")&&inPlace(w,s,"fd")&&held(w,s,"fdAnchor"),
+    canShiftRear:inPlace(w,s,"shiftCable")&&held(w,s,"clamp")&&inPlace(w,s,"derailleur"),
+    payload:mounting(w.d,w.build.kit,id=>inPlace(w,s,id)),pressure:Math.max(.1,s.rear.bar),frontPressure:Math.max(.1,s.front.bar),
     frontDamper:{...b.frontDamper,psi:s.front.gas},rearDamper:{...b.rearDamper,psi:s.rear.gas},
     frontLoss:q.losses.front,rearLoss:q.losses.rear,disconnected:q.lost,
     rub:b.rub+q.rub,index:Math.max(b.index,q.index),slip:Math.max(b.slip,q.slip),runout:b.runout+q.runout};
@@ -156,6 +207,22 @@ export function checkedState(w:World,raw:unknown){
     if(!bolt||!number(q,-bolt.threads,1))return;
     out.threads[id]=q;
   }
+  if(src.exchange){
+    const pairs=Object.entries(src.exchange);
+    if(pairs.length>w.bolts.size)return;
+    for(const [id,value] of pairs){
+      if(typeof value!=="string"||!interchangeable(w.bolts.get(id),w.bolts.get(value))||!Object.hasOwn(src.exchange,value))return;
+      out.exchange[id]=value;
+    }
+    if(new Set(Object.values(out.exchange)).size!==pairs.length)return;
+  }
+  for(const key of ["tab","unshipped","small"] as const)if(src[key]!==undefined){
+    if(typeof src[key]!=="boolean")return;out[key]=src[key];
+  }
+  for(const key of ["inner","head","fdLow","fdHigh"] as const)if(src[key]!==undefined){
+    if(!number(src[key],key==="inner"?0:-6,key==="inner"?1:6))return;out[key]=src[key];
+  }
+  if(w.rings.length<2&&(out.small||out.inner))return;
   if(w.outer.some(id=>src.stack.filter(i=>i===id).length!==Number(!parked(out,id))))return;
   if(src.stack.some(i=>!w.outer.includes(i)))return;
   out.stack=src.stack.slice();
@@ -163,6 +230,7 @@ export function checkedState(w:World,raw:unknown){
     const c=src[side],v=out[side];
     if(!c||!Array.isArray(c.spokes)||c.spokes.length!==w.d.spokes||!c.spokes.every(x=>number(x,-5,5)))return;
     v.spokes=c.spokes.slice();
+    if(!number(c.fixed??0,-2,2))return;v.fixed=c.fixed??0;
     for(const key of ["qr","block"] as const){if(typeof c[key]!=="boolean")return;v[key]=c[key]}
     if(!number(c.nut??0,0,7))return;v.nut=c.nut??0;
     for(const key of ["travel","offset","tilt","air","seat","gas","bar","wheel","leak"] as const){

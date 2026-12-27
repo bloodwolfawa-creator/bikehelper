@@ -23,22 +23,21 @@ export class Drawing extends Rig{
     const g=this.geo("ball"+n,()=>new T.SphereGeometry(1,n,Math.max(9,n/2)));
     const item=this.mesh(p,g,c,a);item.scale.setScalar(r);return item;
   }
-  shape(p:Node,c:string,a:XYZ,outline:XY[],thickness:number,bevel=0,holes:XYZ[]=[]){
-    const g=this.geo("shape"+[...outline,thickness,bevel,...holes],()=>{
-      const s=new T.Shape(outline.map(([x,y])=>new T.Vector2(x,y)));
-      s.closePath();
-      for(const [x,y,r] of holes){
-        const h=new T.Path();h.absarc(x,y,r,0,tau,true);s.holes.push(h);
-      }
-      return new T.ExtrudeGeometry(s,{depth:thickness-2*bevel,bevelEnabled:bevel>0,bevelSegments:2,
-        bevelSize:bevel,bevelThickness:bevel,curveSegments:18}).translate(0,0,bevel-thickness/2);
-    });
-    return this.mesh(p,g,c,a);
-  }
   arc(p:Node,c:string,a:XYZ,r:number,bore:number,depth:number,from:number,to:number,n=78){
     const point=(i:number,r:number)=>polar(from+(to-from)*i/n,r).slice(0,2) as XY;
     const series=Array.from({length:n+1},(_,i)=>i);
     return this.shape(p,c,a,[...series.map(i=>point(i,r)),...series.map(i=>point(n-i,bore))],depth);
+  }
+  sleeve(p:Node,c:string,r:number,bore:number,n=32){
+    const cylinder=this.washer(p,c,[0,0,0],r,bore,1,n);
+    const axis=new T.Vector3(),zAxis=new T.Vector3(0,0,1);
+    return (a:XY,b:XY,z=0,w=z)=>{
+      axis.set(b[0]-a[0],b[1]-a[1],w-z);
+      cylinder.scale.z=Math.max(.001,axis.length());
+      cylinder.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(z+w)/2);
+      if(axis.lengthSq()>1e-8)cylinder.quaternion.setFromUnitVectors(zAxis,axis.normalize());
+      return cylinder;
+    };
   }
   span(p:Node,c:string,r:number,n=16){
     const rod=this.rod(p,c,[0,0,0],[0,1,0],r,n),v=new T.Vector3();

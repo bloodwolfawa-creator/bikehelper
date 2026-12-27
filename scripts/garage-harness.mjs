@@ -23,7 +23,9 @@ export async function garage(folder,area="workbench"){
   p.setDefaultTimeout(5500);
   const work=()=>p.evaluate(()=>window.service?.work?{...service.work,history:undefined}:undefined);
   const goto=async()=>{
-    await p.goto(file+"?test"+(area==="workbench"?"&workbench":""));await p.waitForFunction(()=>window.lab?.history.length&&lab.body);await settle();
+    await p.goto(file+"?test"+(area==="workbench"?"&workbench":""));
+    // Cold WebGL shader compilation may exceed an individual interaction timeout.
+    await p.waitForFunction(()=>window.lab?.history.length&&lab.body,undefined,{timeout:20000});await settle();
   };
   const take=tool=>click("拿取"+tool);
   const contact=id=>p.locator('[data-contact="'+id+'"]');

@@ -17,7 +17,8 @@ export const defaults={
 };
 // A custom drawing supplies its axle spacing in metres. Profiles and
 // recordings made on the original chassis retain its original datum.
-export type Setup=typeof defaults & {wheelbase?:number; forkSweep?:number; frontLoss?:number; rearLoss?:number; disconnected?:boolean};
+export type Payload={mass:number;mx:number;my:number;mz:number;wind:number;side:number};
+export type Setup=typeof defaults & {ringSet?:number[];frontIndex?:number;frontAim?:number;canShiftFront?:boolean;canShiftRear?:boolean;payload?:Payload;wheelbase?:number; forkSweep?:number; frontLoss?:number; rearLoss?:number; disconnected?:boolean};
 // A zero override keeps earlier one-pressure saves and synchronized controls.
 // The rear always reads pressure. Only an independent front wheel overrides it.
 export const tyrePressure=(s:Setup,rear=false)=>rear||!(s.frontPressure>0)?s.pressure:s.frontPressure;
@@ -60,12 +61,16 @@ export function initial(s:Setup){
     cog:s.cog,ring:s.ring,kick:0,shiftShock:0,loss:0,climb:0,frontFlat:0,rearFlat:0};
 }
 export type Frame=ReturnType<typeof initial>;
-function spring(q:number,d:Damper,rear:boolean,coil:boolean){
+export function spring(q:number,d:Damper,rear:boolean,coil:boolean){
   // Equalised positive and negative chambers, approximate polytropic law.
   const z=clamp(q/(rear?.12:.064),0,1);
   const p=d.psi/(rear?172:76);
   const force=coil?z*1250:p*(rear?740:530)*(Math.pow(1-.72*z,-1.28)-d.negative*.01*Math.pow(1+2.4*z,-1.28));
   return Math.max(0,force)+(d.locked?320000*q:0);
+}
+export function damperLoss(d:Damper,rate:number){
+  const damping=rate<0?220+34*d.rebound:280+22*d.low;
+  return rate<=.23?rate*damping:.23*damping+(rate-.23)*(110+11*d.high);
 }
 export function staticFork(force:number,damper:Damper,rear=false){
   let lo=0,hi=rear?.12:.06;
@@ -109,8 +114,7 @@ function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,he
     const speed=(base-oldBase)/h;
     // v is the downward sprung-mass speed in the road reference frame.
     const rate=v+speed;
-    const damping=rate<0?220+34*d.rebound:280+22*d.low;
-    const loss=rate<=.23?rate*damping:.23*damping+(rate-.23)*(110+11*d.high);
+    const loss=damperLoss(d,rate);
     const m=(s.body+s.mass)*(rear?.53:.47);
     v+=h*(net-loss*factor*factor)/m;
     q+=h*(v+speed);

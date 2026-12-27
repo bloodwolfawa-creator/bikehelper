@@ -75,6 +75,11 @@ export function datums(d:Design){
   return {bb,head,seat,front,rear,top,tube,saddle,crown,stem,bar,pivot,axis,foot,deck,r,trail};
 }
 export type Datums=ReturnType<typeof datums>;
+export function forkLength(d:Design,g=datums(d)){
+  const hand=ray(g.crown,-g.head,28),shoulder=ray(hand,Math.PI/2-g.head,d.offset);
+  const shaft=length(g.front,shoulder);
+  return {hand,shoulder,shaft,slider:Math.max(30,shaft-150)};
+}
 
 // Single-pivot swingarm driving a two-arm bell crank via a dog bone.
 // The link length is cut at rest, then closed by intersecting circles.
@@ -121,10 +126,10 @@ function cageStop(cog:number){
   const angle=Math.atan2(y,x)+Math.asin((gearR(cog)+gearR(12))/Math.hypot(x,y));
   return Math.min(73,(angle+Math.asin(2*gearR(12)/114))/rad+85);
 }
-export function chainPath(d:Design,bb:XY,rear:XY,cog:number,cage:number,z:number):Wheel[]{
+export function chainPath(d:Design,bb:XY,rear:XY,cog:number,cage:number,z:number,ring=d.ring,ringZ=54):Wheel[]{
   const r=gearR(cog),[x,y]=rear;
   const guide:XY=upperCentre(rear,cog),end=ray(guide,(cage-90)*rad,114);
-  return [[...bb,54,gearR(d.ring)],[x,y,z,r],[...guide,z,-gearR(12)],[...end,z,gearR(12)]];
+  return [[...bb,ringZ,gearR(ring)],[x,y,z,r],[...guide,z,-gearR(12)],[...end,z,gearR(12)]];
 }
 export function chainLimits(d:Design,g:Datums,axle:XY){
   const spans=d.cogs.map((t,i)=>{
@@ -133,13 +138,13 @@ export function chainLimits(d:Design,g:Datums,axle:XY){
   });
   return {min:Math.max(...spans.map(p=>p.min)),max:Math.min(...spans.map(p=>p.max))};
 }
-export function tensioner(d:Design,g:Datums,axle:XY,cog:number,z:number){
+export function tensioner(d:Design,g:Datums,axle:XY,cog:number,z:number,ring=d.ring,ringZ=54){
   let lo=-68,hi=cageStop(cog);
   for(let i=0;i<12;i++){
-    const a=(lo+hi)/2,path=chainPath(d,g.bb,axle,cog,a,z);
+    const a=(lo+hi)/2,path=chainPath(d,g.bb,axle,cog,a,z,ring,ringZ);
     if(pitchLength(path)>pitch*d.links)lo=a;else hi=a;
   }
-  const path=chainPath(d,g.bb,axle,cog,(lo+hi)/2,z);
+  const path=chainPath(d,g.bb,axle,cog,(lo+hi)/2,z,ring,ringZ);
   return {path,slack:pitch*d.links-pitchLength(path)};
 }
 export function matched(d:Design){

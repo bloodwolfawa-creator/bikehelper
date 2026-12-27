@@ -8,7 +8,7 @@ import {parameters,type Params,type Reading} from "./mechanisms";
 import {openProject,projectKey,saveProject,starting,type Project} from "./project";
 
 export type Mode="free"|"design"|"inside"|"ride";
-export type Visit={mode:Mode;cut?:Cut;zone?:Zone;part?:string};
+export type Visit={mode:Mode;cut?:Cut;zone?:Zone;part?:string;exploded?:boolean};
 export const group:Record<Zone,Key[]>={
   frame:["wheelbase","reach","stack","head","seat","bb","seatTube","saddle"],
   wheel:["depth","width","spokes","cross"],drive:["ring","crank","links"],
@@ -54,7 +54,7 @@ export class Studio{
   get drawing(){return this.data.draft}
   get cog(){return this.drawing.cogs[this.gear]}
   get riding(){return this.mode==="ride"}
-  get running(){return this.riding?this.trial!.rolling:this.mode==="inside"?this.active:this.spinning||this.spring||this.mode==='free'&&!!this.bench?.active}
+  get running(){if(this.bench?.exploded)return this.bench.exploded.auto;return this.riding?this.trial!.rolling:this.mode==="inside"?this.active:this.spinning||this.spring||this.mode==='free'&&!!this.bench?.active}
   constructor(public b:TestBike,visit:Visit,private navigate:(v?:Visit)=>void){
     this.key=projectKey(b);
     this.stock=starting(b);
@@ -67,7 +67,10 @@ export class Studio{
     this.mode=visit.mode;
     this.cut=visit.cut??cutAt(this.zone);
     this.params=this.initialParams();
-    if(visit.mode==="free")this.bench=new FreeBench(this);
+    if(visit.mode==="free"){
+      this.bench=new FreeBench(this);
+      if(visit.exploded)this.bench.explore("");
+    }
     if(visit.mode==="ride")this.makeTrial();
   }
   save(){this.written=saveProject(this.key,this.data)}
@@ -79,17 +82,17 @@ export class Studio{
     this.trial=undefined;this.bench?.reconfigure(d);
     this.save();this.change();
   }
-  set(key:Key,n:number){
+  set(key:Key,n:number,dragging=false){
     const d=this.drawing;
     if(!Number.isFinite(n))return;
     const value=validValue(key,n);
     if(value===d[key]&&(key!=="links"||!d.auto))return;
     this.current=key;
-    this.edit({[key]:value,...(key==="links"?{auto:false}:{})},key);
+    this.edit({[key]:value,...(key==="links"?{auto:false}:{})},key,dragging);
   }
-  edit(next:Partial<Design>,key=""){
+  edit(next:Partial<Design>,key="",dragging=false){
     const t=performance.now();
-    if(!key||this.last?.key!==key||t-this.last.t>550){
+    if(!key||this.last?.key!==key||(!dragging&&t-this.last.t>550)){
       this.history.push(this.drawing);
       if(this.history.length>88)this.history.shift();
     }
@@ -140,14 +143,16 @@ export class Studio{
       if(this.mode!=="free")this.go("free");
       this.bench.layer="issues";this.change();return;
     }
-    if(this.mode==="free")this.bench?.settle();
+    if(this.mode==="free"&&this.bench){this.bench.exploded=undefined;this.bench.settle()}
     if(this.riding&&this.trial){
       this.gear=this.trial.gear;
       if(this.bench){
         this.turns=this.trial.f.turns;
         const {s}=this.bench;
-        s.gear=s.aim=s.guide=this.gear;
-        s.turns=this.turns;s.travel=this.turns;
+        s.guide=this.trial.position;
+        this.gear=s.gear=Math.round(s.guide);s.aim=this.trial.request;
+        s.turns=this.turns;s.travel=this.trial.travel;
+        s.inner=this.trial.inner;s.small=!!this.trial.innerTarget;
         s.front.wheel=-this.trial.f.frontAngle;s.rear.wheel=-this.trial.f.rearAngle;
         this.bench.settle();
       }
@@ -160,8 +165,11 @@ export class Studio{
       else this.parents.push(this.mode);
     }
     if(mode==="ride"){
-      this.makeTrial();this.trial!.target(this.gear);
-      if(this.bench)this.trial!.request=this.bench.s.aim;
+      this.makeTrial();
+      if(this.bench){
+        const s=this.bench.s,t=this.trial!;
+        t.seat(s.guide,t.s.canShiftRear===false?0:s.aim,s.turns,s.travel,-s.front.wheel,-s.rear.wheel);
+      }else this.trial!.target(this.gear);
     }
     this.mode=mode;
     if(mode==="free"){
@@ -182,6 +190,14 @@ export class Studio{
   }
   close(){this.navigate()}
   tick(dt:number){
+    const atlas=this.bench?.exploded;
+    if(atlas){
+      if(atlas.auto){
+        atlas.spread=Math.min(1,atlas.spread+dt*.46);
+        if(atlas.spread>=1)atlas.auto=false;
+      }
+      return;
+    }
     if(this.mode==="inside"){if(this.active)this.clock+=this.rate*dt}
     else if(this.riding){if(this.trial!.rolling)this.trial!.tick(dt)}
     else {
@@ -190,13 +206,14 @@ export class Studio{
         this.gear=this.bench.s.gear;this.turns=this.bench.s.turns;
       }else if(this.spinning)this.turns+=dt*.85;
       if(this.bench){
-        this.bench.shake=clamp((this.bench.until-performance.now())/340,0,1);
+        if(this.mode==="free")this.bench.tick(dt);
         this.bench.s.turns=this.turns;
       }
       if(this.spring){this.clock+=dt;this.stroke=(1-Math.cos(this.clock*2.3))*.5}
     }
   }
   toggle(){
+    if(this.bench?.exploded){const a=this.bench.exploded;if(a.level<3){if(a.spread===1)a.spread=0;a.auto=!a.auto;this.change()}return}
     if(this.riding){
       const trial=this.trial!;
       if(trial.s.route==="stop"&&trial.f.stoppedFor>.7)trial.reset();

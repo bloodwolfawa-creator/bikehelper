@@ -90,15 +90,15 @@ function PartActions({b,show,inOrder,occupied}:{b:TestBike;inOrder:boolean;occup
     </div>
   </div>;
 }
-function useBike(canvas:React.RefObject<HTMLCanvasElement|null>,config:Config,shop:boolean,enabled:boolean){
+function useBike(canvas:React.RefObject<HTMLCanvasElement|null>,config:Config,shop:boolean,enabled:boolean,garageEntry=false){
   const [bike,mount]=useState<TestBike>();
   const [,render]=useState(0);
   useLayoutEffect(()=>{
     if(!enabled)return;
-    const next=new TestBike(canvas.current!,config,shop,()=>render(i=>i+1));
+    const next=new TestBike(canvas.current!,config,shop,()=>render(i=>i+1),garageEntry);
     mount(next);
     return ()=>{next.destroy();mount(undefined)};
-  },[config,shop,enabled]);
+  },[config,shop,enabled,garageEntry]);
   return bike;
 }
 function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
@@ -137,7 +137,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   },[aid]);
   const resume=useRef<(()=>void)|undefined>(undefined);
   const canvas=useRef<HTMLCanvasElement>(null),assembly=useRef<HTMLCanvasElement>(null);
-  const b=useBike(canvas,base,false,true);
+  const b=useBike(canvas,base,false,true,editing==="车库");
   const packing=p?.order.goal==="stow"||p?.order.goal==="balance";
   const w=useBike(assembly,p&&b?.config.plan?b.config:p?.initial??base,true,shop);
   const current=shop?w:b;
@@ -309,7 +309,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   });
   return <div className="lab">
     <div className="v5-bar">
-      <div className="v5-logo"><Bike/>BikeHelper <span>5.9</span></div>
+      <div className="v5-logo"><Bike/>BikeHelper <span>6.0</span></div>
       <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={tab===t}
         disabled={!b?.body} onClick={()=>move(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">
@@ -334,7 +334,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
           {shop&&<canvas ref={assembly} aria-label="三维装车工坊"/>}
           {!ready&&<div className="v5-load" role="status">{current?.error||"正在装配整车…"}</div>}
           {ready&&b&&studio&&<DesignLab s={studio}/>}
-          {ready&&b&&garage&&!studio&&<Garage design={design} b={b} plan={plan} service={service} move={move} query={query} activate={activate} aid={()=>help(true)} back={back} source={handoff?.from}/>}
+          {ready&&b&&garage&&!studio&&(booted.current||!openFree.current)&&<Garage design={design} b={b} plan={plan} service={service} move={move} query={query} activate={activate} aid={()=>help(true)} back={back} source={handoff?.from}/>}
           {ready&&b&&!shop&&!fitting&&!garage&&<>
             <Readout b={b} blind={!!p}/>
             <Cameras b={b}/>

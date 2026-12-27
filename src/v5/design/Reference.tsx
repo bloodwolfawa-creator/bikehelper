@@ -1,7 +1,12 @@
 import type {Cut,Zone} from "./geometry";
 
+import type {Plate} from "../sandbox/breakdown";
+
 // Links are optional. Geometry and labels have no network dependencies.
 const images={
+  rocker:["Trek · 摇臂与枢轴","https://media.trekbikes.com/image/upload/v1696528373/TK_PowerFly_FS_ServiceManual_MY23_Rev1_EN-US_2023-10-03.pdf#page=4"],
+  rockerImg:["Cascade · 摇臂与轴承实物","https://cascadecomponents.bike/products/stumpjumper-alloy-link"],
+  spider:["FC-M5100-1 · 四孔盘片","https://si.shimano.com/it/pdfs/ev/FC-M5100-1-4668/EV-FC-M5100-1-4668.pdf#page=1"],
   rear:["SHIMANO RD-M8100 · 后拨分解","https://si.shimano.com/en/pdfs/ev/RD-M8100-4518/EV-RD-M8100-4518A.pdf#page=1"],
   cass:["RD-M8100 · 实物外形","https://bike.shimano.com/products/components/pdp.P-RD-M8100-SGS.html"],
   shifter:["SL-M8100 · 指拨","https://si.shimano.com/de/pdfs/ev/SL-M8100-4520/EV-SL-M8100-4520.pdf#page=1"],
@@ -25,18 +30,49 @@ const images={
   rack:["Tubus · 后货架连接图","https://www.tubus.com/fileadmin/user_upload/tubus/downloads/montageanleitungen/hinterradtraeger/1711101_TU_Cargo_Evo_MA_10.0.pdf#page=1"],
   rim:["WH-M8100 · 轮组分解","https://si.shimano.com/en/pdfs/ev/WH-M8100-TL-R12-B-29-4525/EV-WH-M8100-TL-R12-B-29-4525C.pdf#page=1"],
   tyre:["Schwalbe · 轮胎与气门","https://www.schwalbe.com/media/32/85/58/1694006374/Schwalbe-TechInfo-2015_GB.pdf#page=38"],
+  lever105:["ST-R7020 · 手变结构","https://si.shimano.com/es/pdfs/ev/ST-R7020-4341/EV-ST-R7020-4341F.pdf#page=1"],
+  leverAngle:["ST-R7020 · 手变外形","https://bike.shimano.com/products/components/pdp.P-ST-R7020-L.html"],
+  frontSide:["FD-R7000 · 前拨","https://si.shimano.com/ko/pdfs/ev/FD-R7000-4332/EV-FD-R7000-4332C.pdf#page=1"],
+  mechBrake:["BR-M375 · 线刹夹器","https://si.shimano.com/ko/pdfs/ev/SM-RT30-M/EV-BR-M375-F-3229.pdf#page=1"],
+  cableLook:["BR-M375 · 实物","https://bike.shimano.com/products/components/pdp.P-BR-M375.html"],
+  sixRotor:["SM-RT66 · 六孔碟片","https://bike.shimano.com/en-NA/products/components/pdp.P-SM-RT66.html"],
+  brakeParts:["BR-M7000 · 接头与六孔安装","https://si.shimano.com/ko/pdfs/ev/BR-M7000-3980/EV-BR-M7000-3980E.pdf#page=1"],
+  pedals:["PD-GR500 · 脚踏组件","https://si.shimano.com/de/pdfs/ev/PD-GR500-4223/EV-PD-GR500-4223.pdf#page=1"],
+  footThread:["SHIMANO · 脚踏旋向","https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-27-ENG.pdf#page=161"],
+  threaded:["SHIMANO · 英制轴碗","https://si.shimano.com/en/pdfs/si/0076A/SI-0076A-002-ENG.pdf#page=1"],
+  arm:["SHIMANO · 防脱片与预紧盖","https://si.shimano.com/en/pdfs/dm/UAFC001/DM-UAFC001.pdf#page=15"],
+  spokeNut:["DT Swiss · 辐条帽","https://www.dtswiss.com/en/components/spokes-and-nipples/nipples/dt-pro-head"],
+  cap:["Ritchey · 四孔把立","https://ritcheylogic.com/bike/stems/rl1-4-axis-84d-stem"],
+  frontHub:["HB-QB400 · 快拆杆","https://si.shimano.com/en/pdfs/ev/HB-QB400-5060/EV-HB-QB400-5060.pdf#page=1"],
+  airOff:["RockShox · 下叉总成","https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/front-suspension/2023-zeb-lyrik-pike-service-manual.pdf#page=35"],
+  forkLook:["RockShox · 前叉外形","https://www.sram.com/en/service/models/fs-pike-ult-c1"],
+  forkLeg:["Pike · 下叉连接桥照片","https://vbike.co.nz/products/rockshox-pike-lower-legs"],
+  hangerQ:["快拆尾钩 · 结构照片","https://velofix.com.au/collections/derailleur-hangers"],
+  hangerT:["桶轴尾钩 · 结构照片","https://soshanger.com/en/accueil/260-gh-199-derailleur-hanger-ktm-8590966391998.html"],
 };
 export const plates={
-  frame:["head","seat","bb"],wheel:["rim","tyre","pawl","hub"],
-  drive:["cass","rear","shifter","cluster","cassette","single","crank","chain"],
-  cockpit:["brakeimg","brake2","shifter","head"],link:["fox","shock"],rack:["rack"],
+  frame:["head","seat","bb"],wheel:["rim","tyre","frontHub","spokeNut","pawl","hub"],
+  drive:["cass","rear","shifter","cluster","cassette","frontSide","single","crank","pedals","chain"],
+  cockpit:["leverAngle","lever105","brakeimg","brake2","shifter","cap","head"],link:["forkLook","forkLeg","fox","airOff","shock"],rack:["rack"],
   hub:["pawl","hub","rim"],brake:["brakeimg","brake","brake2"],bearing:["bearing","head","bicycleimg"],
   chain:["chain","rear","cluster","cassette"],shock:["fox","shock"],
 } satisfies Record<Cut|Zone,(keyof typeof images)[]>;
-export function Reference({section}:{section:Cut|Zone}){
-  return <details className="ds-reference">
+const brake=["sixRotor","brakeParts","brakeimg","brake","cableLook","mechBrake"] as const;
+const subsystems={
+  body:["seat","head","hangerQ","hangerT"],head:["head","cap","bearing"],bar:["leverAngle","lever105","shifter","brake2","cap"],
+  fork:["forkLook","forkLeg","fox","airOff"],shock:["shock","rocker","rockerImg","bearing"],
+  front:["frontHub","tyre","spokeNut","rim","hub"],rear:["rim","tyre","spokeNut","frontHub","hub"],
+  frontBrake:brake,rearBrake:brake,driver:["cluster","cassette","pawl","hub"],
+  shift:["cass","rear","single","hangerT","hangerQ"],frontShift:["frontSide","lever105"],
+  chain:["chain","cluster"],cranks:["spider","arm","crank","bb","bicycleimg","threaded","pedals","footThread"],
+  cables:["brakeParts","brake2","mechBrake","frontSide","rear","shifter"],load:["rack"],
+} satisfies Record<Plate,readonly (keyof typeof images)[]>;
+export function Reference({section,assembly,mechanical}:{section:Cut|Zone;assembly?:Plate;mechanical?:boolean}){
+  const links=assembly?subsystems[assembly]:plates[section];
+  const visible=links.filter(key=>mechanical===undefined||!(mechanical?["brake","brakeimg","brake2","brakeParts"]:["mechBrake","cableLook"]).includes(key));
+  return <details className="ds-reference" open={assembly?true:undefined}>
     <summary>对照原厂图</summary>
     <small>联网查看外形与装配关系。图中型号仅供对照，仿真车采用通用结构。</small>
-    {plates[section].map(k=><a key={k} href={images[k][1]} target="_blank" rel="noopener noreferrer">{images[k][0]} ↗</a>)}
+    {visible.map(k=><a key={k} href={images[k][1]} target="_blank" rel="noopener noreferrer">{images[k][0]} ↗</a>)}
   </details>;
 }

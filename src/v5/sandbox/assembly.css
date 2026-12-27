@@ -1,0 +1,103 @@
+.ex-ui{font-variant-numeric:tabular-nums}
+.ex-toolbar,.ex-lower,.ex-info,.ex-source,.ex-grid{position:absolute}
+.ex-toolbar{left:18px;right:18px;top:15px;display:flex;align-items:center;justify-content:space-between;gap:9px;z-index:3}
+.ex-nav span{font-size:12px}
+.ex-toolbar .fw-row{gap:3px}
+.lab .ex-toolbar .ex-nav button{color:#07665d}
+.lab .ex-toolbar .ex-nav select{border-width:0 0 0 1px;border-radius:0;background:transparent;font-size:13px;padding:5px 4px 5px 8px}
+.lab .ex-toolbar .ex-depth button{padding:9px 14px}
+.ex-info{top:83px;left:26px;display:grid;gap:5px;line-height:1.36}
+.ex-info strong{font-size:16px;letter-spacing:.01em}
+.ex-info small,.ex-strip small{font-size:12px;color:#53747d;white-space:nowrap}
+.ex-3 .ex-info{display:none}
+.ex-lower{bottom:22px;left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);z-index:2}
+.ex-strip,.ex-strip .fw-inline{display:flex;flex-wrap:nowrap;gap:6px;margin:0;white-space:nowrap;align-items:center;justify-content:center}
+.ex-lower .ex-strip{gap:14px;padding:8px 12px}
+.lab .ex-strip .ex-use .fw-primary{color:white;background:#00786c;padding-inline:15px}
+.ex-range input{accent-color:#087e73;width:clamp(78px,13vw,226px);padding:0;margin:0}
+.ex-range small{width:36px;text-align:end}
+.ex-choose select{min-width:5.4rem;max-width:182px}
+.ex-choose b{font-size:13px}
+.ex-measure{font-size:12px;color:#347069}
+.ex-source{top:78px;right:16px;width:min(345px,calc(100% - 32px));max-height:calc(100% - 93px);overflow:auto;pointer-events:auto;
+  border-radius:17px;padding:16px 18px;border:1px solid #b6d9d4;background:var(--panel);box-shadow:var(--shadow);z-index:4}
+.ex-source header{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.ex-source p{font-size:13px}
+.ex-source summary{cursor:pointer;font-size:14px}
+.ex-source a{display:block;margin:12px 0;color:#036f69}
+.ex-grid{display:grid}
+.ex-cell{position:relative;margin:4px;border:1px solid #99bcbf7a;border-radius:13px;box-shadow:0 0 0 4px #ffffff36 inset;min-width:0}
+.ex-cell.active{background:#00978b08;border-color:#25867c;box-shadow:0 0 0 2px #9cede48c inset}
+.ex-cell i,.ex-cell em{position:absolute;font-style:normal;font-size:11px;top:8px;letter-spacing:.08em;font-weight:700;color:#60888b}
+.ex-cell i{left:10px}
+.ex-cell em{right:10px;color:#b35325}
+.lab .ex-grid .ex-cell button{position:absolute;display:block;bottom:0;left:0;width:100%;height:100%;padding:0 4px 6px;
+  font-size:12px;box-shadow:none;background:linear-gradient(0deg,#ffffff9c,transparent 30px);border:none;border-radius:13px;
+  text-align:center;align-content:end;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;line-height:20px}
+.lab .ex-grid .ex-cell button:hover{background:linear-gradient(0deg,#d5faf4dd,transparent 40px);outline:2px solid #087e73}
+.lab .ex-cell button:focus-visible{outline:2px solid #087e73}
+.ex-grid .ex-cell button{pointer-events:auto}
+.lab .ex-cell button{display:flex!important;justify-content:center;align-items:flex-end}
+.lab .fw-marks [data-piece]:not([style]){visibility:hidden}
+@container stage (max-width:940px){
+ .ex-toolbar{left:9px;right:9px;top:10px;gap:2px}
+ .lab .ex-toolbar .ex-depth button{padding:8px}
+ .ex-toolbar .fw-row{gap:1px;padding:3px}
+ .ex-strip .fw-inline,.ex-lower .ex-strip{gap:3px}
+ .ex-lower .ex-strip{padding:6px}
+ .ex-lower{bottom:12px;max-width:calc(100% - 10px)}
+ .lab .ex-ui .ex-strip :is(button,select){padding:6px}
+ .ex-scale{display:none}
+ .ex-choose select{max-width:135px}
+ .ex-range input{width:83px}
+}
+@container stage (max-width:785px){
+ .ex-nav span,.ex-info,.ex-toolbar .ex-depth svg,.ex-measure{display:none}
+ .ex-toolbar .fw-row svg{width:15px;height:15px}
+ .ex-lower .ex-strip{max-width:100%;flex-wrap:wrap;gap:5px}
+ .ex-lower{width:max-content}
+ .lab .ex-strip :is(button,select){font-size:12px}
+ .lab .ex-ui .ex-toolbar button{padding:7px}
+ .ex-range small{width:32px}
+}
+@container stage (max-width:650px){
+ .ex-toolbar{flex-wrap:wrap;top:8px;row-gap:6px}
+ .ex-toolbar .ex-depth{order:3;margin:auto;flex-basis:100%;justify-content:center}
+ .lab .ex-toolbar .ex-depth button{padding:7px 13px}
+ .ex-strip .ex-range{width:100%;flex:auto}
+ .ex-range input{width:46vw}
+ .ex-choose select{max-width:115px}
+ .lab .ex-toolbar .ex-nav select{max-width:115px;font-size:12px}
+ .ex-cell{margin:2px}
+ .ex-cell i{top:5px;left:5px}
+ .ex-source{top:96px;max-height:calc(100% - 112px)}
+ .ex-lower{bottom:9px}
+ .ex-lower .ex-strip{gap:4px}
+ .lab .ex-strip .ex-use button{padding-inline:7px}
+ .ex-strip .ex-use{gap:3px}
+ .ex-2 .ex-use button:not(.fw-primary){display:none}
+ .ex-4 .ex-use button:not(.fw-primary){display:none}
+}
+@container stage (max-height:385px){
+ .ex-toolbar{top:3px;left:5px;right:5px}
+ .ex-lower{bottom:3px}
+ .ex-info,.ex-range small,.ex-measure,.ex-nav span{display:none}
+ .lab .ex-ui .ex-toolbar button,.lab .ex-ui .ex-strip :is(button,select){padding:5px;font-size:11px}
+ .ex-toolbar .fw-row{gap:0}
+ .ex-cell{margin:2px}
+ .ex-lower .ex-strip{padding:3px}
+ .ex-toolbar .ex-depth svg{display:none}
+}
+@container stage (max-width:355px){
+ .lab .fw-ui .fw-rail button{font-size:11px;padding:6px;gap:2px}
+ .fw-rail{max-width:99%}
+ .lab .ex-ui .ex-toolbar button{padding:4px}
+ .ex-toolbar .ex-nav select{max-width:98px}
+ .ex-strip .ex-choose button{padding-inline:4px}
+ .ex-strip .ex-choose select{max-width:94px}
+}
+.ex-ui .ex-grid .ex-cell button span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
+.lab .ex-ui .ex-depth [aria-pressed=true]{background:#0a675e;color:white}
+.lab .ex-ui .fw-marks [data-piece]{border-radius:9px;font-size:12px}
+.lab .ex-ui.ex-2 .fw-marks [data-piece]:not([aria-pressed=true]){background:#f6fbfaee}
+.ex-2 .fw-marks [data-piece]:before{opacity:.6}

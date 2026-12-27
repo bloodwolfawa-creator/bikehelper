@@ -1,3 +1,5 @@
+import {HandLoad,suspensionContact} from "./response";
+import {Blueprint} from "./breakdown";
 import {quick,sealed} from "../equipment/plans";
 import {mechanical} from "../../data/assembly";
 import {checked} from "../design/project";
@@ -52,11 +54,21 @@ export class FreeBench{
   moved=0;
   held=false;
   focus=(_id:string,_fit=true)=>{};
+  exploded?:Blueprint;
+  explore(from=this.selected){
+    this.cancel();this.layer=undefined;
+    this.owner.spring=this.owner.spinning=false;
+    this.exploded=new Blueprint(this,from);this.owner.change();
+  }
+  collapse(target?:string){
+    this.exploded=undefined;
+    if(target)this.select(target,true);else this.touch();
+  }
   private config;
   constructor(readonly owner:Studio){
     const slots=owner.b.config.plan!.slots;
     this.config={quick:slots["slot.wheelset"]===quick,mechanical:slots["slot.brakes"]===mechanical,
-      sealed:slots["slot.wheelset"]===sealed,coil:owner.b.s.coil};
+      sealed:slots["slot.wheelset"]===sealed,coil:owner.b.s.coil,kit:owner.b.config.plan!.kit,rings:owner.b.gear?.rings.slice()};
     this.w=this.create(owner.drawing);
     this.key=owner.key.replace("/draw/v1/","/bench/v1/");
     this.s=fresh(this.w,owner.gear);
@@ -83,9 +95,24 @@ export class FreeBench{
       ["hex","driver","star","wrench","socket","nipple","torque"].includes(this.grip.tool);
   }
   get context(){return this.w.parts.get(this.selected)}
+  get cut(){
+    const id=this.selected,cut=this.context?.cut;
+    if(cut==="brake"&&this.config.mechanical)return;
+    if(cut==="shock"&&this.config.coil&&this.context?.id!=="shock")return;
+    if(cut==="hub"&&!["driver","cassette","lockring","rearHub","rearWheel"].includes(id))return;
+    if(cut==="chain"&&!/^(chain|quickLink|chainring|carrier|cog\d+|innerRing|upperPulley|lowerPulley)$/.test(id))return;
+    return cut;
+  }
   get notices(){return effects(this.w,this.s)}
   get current():Save{return {drawing:this.w.d,state:copy(this.s)}}
-  get active(){return performance.now()<this.until}
+  readonly deflection=new HandLoad();
+  get active(){return performance.now()<this.until||this.deflection.moving||this.held&&this.result?.feel==="press"}
+  tick(dt:number){
+    this.shake=clamp((this.until-performance.now())/340,0,1);
+    const pressing=this.result?.feel==="press"&&(this.held||this.shake>0);
+    const strength=this.held?Math.abs(this.amount):Math.abs(this.amount)*Math.min(1,this.shake*1.7);
+    this.deflection.step(this.w,this.s,dt,pressing?suspensionContact(this.selected):undefined,strength);
+  }
   get setup(){return ridingSetup(this.w,this.s)}
   get pad(){return this.held?Math.min(1,Math.abs(this.amount)):this.shake}
   private sync(){
@@ -170,7 +197,12 @@ export class FreeBench{
       this.selected=sideOf(this.selected)+"Caliper";this.focus(this.selected);
     }
     if(r.feel==="seat"||!parked(this.s,this.spare))this.spare="";
-    if(this.isolated&&!parked(this.s,this.isolated)){this.isolated="";this.focus("")}
+    // Installing e.g. a cartridge into an already removed wheel must
+    // return to that wheel, not a hidden anchor at the empty dropout.
+    if(this.isolated&&!parked(this.s,this.isolated)){
+      this.isolated=hostInTray(this.w,this.s,this.selected)??"";
+      this.focus(this.isolated?this.selected:"");
+    }
     if(this.selected&&parked(this.s,this.selected)&&!parked(before,this.selected)){
       this.spare="";this.layer="tray";this.selected="";
     }
@@ -194,6 +226,11 @@ export class FreeBench{
     const after=copy(this.s);Object.assign(after.tray[id],{x:clamp(x,7,93),y:clamp(y,10,90)});
     this.process(this.s,after,report("","free"));
   }
+  changeRing(){
+    const next=copy(this.s);
+    const result=operate(this.w,next,"leftShift",grip("hand"),{amount:next.small?1:-1});
+    this.process(this.s,next,result);
+  }
   shift(i:number){
     const next=copy(this.s);
     next.aim=clamp(i,0,this.w.d.cogs.length-1);
@@ -207,7 +244,7 @@ export class FreeBench{
     this.restore(prev);
   }
   private restore(saved:Save){
-    this.cancel();this.s=copy(saved.state);
+    this.cancel();this.deflection.clear();this.s=copy(saved.state);
     if(this.w.d!==saved.drawing){
       this.w=this.create(saved.drawing);this.owner.replaceDrawing(saved.drawing);
     }
@@ -234,10 +271,16 @@ export class FreeBench{
     this.w=this.create(drawing);
     const s=copy(state);
     if(drawing.spokes!==before.d.spokes)for(const side of sides)s[side].spokes=Array.from({length:drawing.spokes},(_,i)=>s[side].spokes[i]??0);
+    if(!equal(this.w.rings,before.rings)){
+      s.inner=+(this.w.rings[1]===drawing.ring);s.small=!!s.inner;
+    }
     if(!equal(drawing.cogs,before.d.cogs)){
       s.stack=this.w.outer.slice();
       s.gear=s.aim=s.guide=this.owner.gear;s.whip=false;
       for(const k of [...before.outer,"cassette","lockring"]){delete s.tray[k];delete s.threads[k]}
+    }
+    for(const k of Object.keys(s.exchange))if(!this.w.bolts.has(k)||!this.w.bolts.has(s.exchange[k])){
+      s.exchange={};break;
     }
     for(const k of Object.keys(s.threads))if(!this.w.bolts.has(k))delete s.threads[k];
     for(const k of Object.keys(s.tray))if(!this.w.parts.has(k))delete s.tray[k];
@@ -247,7 +290,7 @@ export class FreeBench{
     this.sync();this.save();
   }
   settle(){
-    this.cancel();this.s.turns=this.owner.turns;this.s.gear=this.owner.gear;
+    this.cancel();this.deflection.clear();this.s.turns=this.owner.turns;this.s.gear=this.owner.gear;
     this.layer=undefined;this.isolated=this.spare="";this.save();
   }
   dispose(){this.cancel();if(this.sound||this.haptic)stopFeedback();this.save()}

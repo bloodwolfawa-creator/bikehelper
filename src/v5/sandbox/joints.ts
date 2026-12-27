@@ -1,31 +1,74 @@
 import {clamp} from "../physics";
 import type {Design} from "../design/geometry";
-import {cn,sides,type Build,type Grip,type Inventory,type Tool} from "./kit";
+import {cn,pivots,serial,sides,type Build,type Grip,type Inventory,type Tool} from "./kit";
 
 // q is the signed number of turns from first seating. Before seating,
 // pitch sets the axial gap. Beyond seating a lumped torsional spring
 // converts wrench rotation into torque and then into clamp load.
 export type Joint={
   id:string;host:string;drive:Tool;size:number;diameter:number;pitch:number;
-  threads:number;target:number;hand:1|-1;yieldAt:number;stiffness:number;
+  threads:number;length:number;target:number;hand:1|-1;yieldAt:number;stiffness:number;
 };
 export function joints(parts:Inventory,d:Design,build:Build){
   const map=new Map<string,Joint>();
+  const reach:Record<string,number>={postBolt:29,saddleBolt:40,capBolt:25,clamp:12,triggerBolt:13,leftTriggerBolt:13,fdAnchor:11,
+    leftGripBolt:10,rightGripBolt:10,leftRackBolt:14,rightRackBolt:14,hangerBolt:12,fdMount:18};
   const bolt=(id:string,name:string,host:string,size:number,target:number,diameter=6,pitch=1,threads=8,
     drive:Tool="hex",hand:1|-1=1)=>{
     const p=parts.get(host)!;
-    map.set(id,{id,host,drive,size,diameter,pitch,threads,target,hand,yieldAt:target*1.56,stiffness:target/.17});
-    if(!parts.has(id))parts.set(id,{id,name,host,cut:p.cut,zone:p.zone,size:"M"+diameter+" × "+pitch,family:"M"+diameter});
+    const length=reach[id]??(/stemPinch/.test(id)?24:/faceBolt|Caliper|LeverBolt/.test(id)?20:/DiscBolt/.test(id)?9:
+      /armPinch/.test(id)?31:/ringBolt/.test(id)?parts.has("innerRing")?12:9:/upperBolt|lowerBolt|Foot/.test(id)?18:
+      /PadPin/.test(id)?40:Math.round(pitch*threads));
+    map.set(id,{id,host,length,drive,size,diameter,pitch,threads,target,hand,yieldAt:target*1.56,stiffness:target/.17});
+    if(!parts.has(id))parts.set(id,{id,name,host,cut:p.cut,zone:p.zone,size:"M"+diameter+" × "+Number(pitch.toFixed(2))+" · "+length+" mm",family:"M"+diameter});
   };
   bolt("postBolt","座管夹螺栓","seatClamp",4,5,5,.8);
   bolt("saddleBolt","座弓夹紧螺栓","post",5,10);
+  bolt("capBolt","顶盖预紧螺栓","cap",5,2,6,1,11);
+  for(const [i,id] of serial("stemPinch",2).entries())bolt(id,"把立夹管螺栓 "+(i+1),"stem",4,5,5,.8,10);
+  for(const [i,id] of serial("faceBolt",4).entries())bolt(id,"面盖螺栓 "+(i+1),"face",4,5,5,.8,9);
+  for(const [hand,l] of [["left","左"],["right","右"]]){
+    if(d.bars==="flat")bolt(hand+"GripBolt",l+"把套锁环螺钉",hand+"Grip",3,2,4,.7,6);
+    bolt(hand+"Pedal",l+"脚踏",hand+"Arm",15,37,14.29,25.4/20,9,"wrench",l==="左"?-1:1);
+    // Standard threaded English shell. The drive-side cup is left handed.
+    bolt(hand+"Cup",l+"中轴杯","frame",0,40,34.8,25.4/24,11,"bb",l==="左"?1:-1);
+    Object.assign(parts.get(hand+"Cup")!,{zone:"drive",cut:"bearing",family:"BSA",size:"BSA · 1.37 × 24 "+(l==="左"?"右旋":"左旋")});
+    if(d.suspension!=="rigid")bolt(hand+"Foot",l+"叉底螺栓","lowers",5,7,6,1,10);
+    if(d.rack!=="none")bolt(hand+"RackBolt","货架"+l+"固定螺栓","rack",4,5,5,.8);
+  }
+  if(d.suspension==="full"){
+    bolt("mainPivot","摇臂主转轴","linkMount",8,15,12,1.5,8);
+    const labels=["上摇臂转轴","下连杆转轴","上连杆转轴","后胆上轴","后胆下轴"];
+    const hosts=["rocker","link","rocker","rocker","shock"];
+    pivots.forEach((k,i)=>bolt(k,labels[i],hosts[i],6,10,8,1.25,7));
+  }
   for(const side of sides){
     const label=cn(side),host=side+"Caliper";
     for(const i of [0,1])bolt(host+i,label+"夹器"+(i?"下":"上")+"螺栓",host,5,7);
+    for(const [i,id] of serial(side+"DiscBolt",6).entries())bolt(id,label+"碟片螺钉 "+(i+1),side+"Rotor",25,3.5,5,.8,8,"star");
+    bolt(side+"PadPin",label+"来令片销",host,3,2.5,4,.7,5);
+    bolt(side+"LeverBolt",label+"刹把夹环螺栓",side+"Lever",d.bars==="drop"?5:4,5,5,.8,9);
+    if(build.mechanical)bolt(side+"Union",label+"刹车夹线螺栓",host,5,6);
+    else bolt(side+"Union",label+"油管接头",host,8,5,8,.75,7,"wrench");
     if(!build.quick)bolt(side+"Axle",label+"桶轴",side==="front"?"lowers":"swing",6,12,12,1.5,7);
   }
   bolt("lockring","飞轮锁环","cassette",0,40,30,1,5,"socket");
-  if(d.cogs.length>1)bolt("clamp","变速夹线螺栓","derailleur",4,6,5,.8);
+  bolt("preload","曲柄预紧盖","leftArm",0,1,20,1,7,"preload");
+  for(const [i,id] of serial("armPinch",2).entries())bolt(id,"左曲柄夹紧螺栓 "+(i+1),"leftArm",5,13,6,1,10);
+  for(const [i,id] of serial("ringBolt",4).entries())bolt(id,"盘钉 "+(i+1),"chainring",5,12,8,.75,7);
+  bolt("hangerBolt","尾钩螺钉","hanger",4,5,5,.8);
+  bolt("mountBolt","拨体安装螺栓","derailleur",5,9,10,1,10);
+  bolt("upperBolt","导向轮螺栓","cage",3,3,5,.8,6);
+  bolt("lowerBolt","张力轮螺栓","cage",3,3,5,.8,6);
+  if(d.cogs.length>1){
+    bolt("clamp","变速夹线螺栓","derailleur",4,6,5,.8);
+    if(d.bars==="flat")bolt("triggerBolt","指拨夹环螺栓","shifter",4,4,5,.8);
+    if(parts.has("fd")){
+      bolt("fdMount","前拨固定螺栓","fd",5,6);
+      bolt("fdAnchor","前拨夹线螺栓","fd",4,6,5,.8);
+      if(d.bars==="flat")bolt("leftTriggerBolt","左指拨夹环螺栓","leftShift",4,4,5,.8);
+    }
+  }
   return map;
 }
 export function jointState(j:Joint,q=.17){

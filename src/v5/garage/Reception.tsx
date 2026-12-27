@@ -214,7 +214,7 @@ export function Reception(props:Props){
       </div>}
       {page==="part"&&!spread&&<button className="gb-explode" aria-label="分解整车"
         onClick={()=>{separate(true);patch({explosion:1})}}><Layers/>分解</button>}
-      {spread?<Explode b={b} close={()=>{patch({explosion:0});separate(false);b.scope?.frame("assembly")}}/>:
+      {spread?<Explode b={b} inspect={()=>{patch({explosion:0});separate(false);props.design({mode:"free",exploded:true})}} close={()=>{patch({explosion:0});separate(false);b.scope?.frame("assembly")}}/>:
         (home||page==="part"&&!b.inspect.detached&&(!b.scope?.separate||canTurn))&&
           (action?<Feel key={action} b={b} action={action} projection={grip}/>:<Roller b={b} projection={canTurn?grip:undefined}/>)}
     </>}
@@ -265,7 +265,7 @@ export function Reception(props:Props){
   </>;
 }
 
-function Explode({b,close}:{b:GarageProps["b"];close:()=>void}){
+function Explode({b,close,inspect}:{b:GarageProps["b"];close:()=>void;inspect:()=>void}){
   const fraction=useView(v=>v.explosion);
   const [,update]=useReducer(n=>n+1,0);
   return <div className="gb-roller gb-spread">
@@ -275,5 +275,6 @@ function Explode({b,close}:{b:GarageProps["b"];close:()=>void}){
     <output>{Math.round(fraction*100)}%</output>
     <button aria-pressed={b.inspect.labelled} onClick={()=>{b.inspect.labelled=!b.inspect.labelled;b.draw();update()}}>标注</button>
     <button aria-pressed={b.hoses.shown} onClick={()=>{b.hoses.shown=!b.hoses.shown;b.draw();update()}}>管线</button>
+    <button aria-label="多级分解" className="gb-start" onClick={inspect}>逐件查看</button>
   </div>;
 }

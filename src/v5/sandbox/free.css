@@ -180,3 +180,12 @@
 @container stage (max-width:390px){
   .fw-pending{position:absolute;top:4px;right:6px;padding:4px 8px;border-radius:9px;background:#e1fff5}
 }
+.lab .fw-ui .ds-shift button.fw-double,.lab .ds-shift button.fw-double{font-size:12px;min-width:40px;background:#dcf3ee;border:1px solid #8dc7bd;color:#075f54;padding:4px;margin-right:3px;border-radius:7px}
+.lab .fw-ui .fw-marks [data-joint]:not([style]){visibility:hidden}
+@media(max-width:410px){
+ .lab .fw-ui .fw-play .ds-shift :is(select,button){padding-inline:3px}
+ .lab .fw-ui .fw-play .ds-shift select{width:53px}
+ .lab .fw-ui .fw-play button{padding-inline:5px}
+ .lab .fw-ui .fw-play .fw-pending{display:none}
+ .lab .fw-ui .fw-play .fw-box svg{display:none}
+}

@@ -24,6 +24,26 @@ export function makeTool(m:Bicycle,parent:Node,tool:Tool){
     m.rod(a,bright,[55,0,46],[159,0,46],7.6);
     grip(157,0,46,94);
     if(tool==="torque")for(let i=0;i<9;i++)m.rod(a,gun,[135+i*2,0,46],[135+i*2+.68,0,46],7.95);
+  }else if(tool==="bb"||tool==="preload"){
+    const size=tool==="bb"?24:12;
+    m.washer(a,silver,[0,0,11],size,size-2.5,16,32);
+    m.disk(a,gun,[0,0,21],size,7);
+    const teeth=tool==="bb"?16:8;
+    for(let i=0;i<teeth;i++){
+      const t=i*2*Math.PI/teeth;
+      m.box(a,gun,[(size-3)*Math.cos(t),(size-3)*Math.sin(t),7],[2.1,3,10],0,t);
+    }
+    m.rod(a,silver,[0,0,29],[118,0,29],5.1);
+    m.rod(a,sea,[93,0,29],[169,0,29],9);
+  }else if(tool==="press"||tool==="puller"){
+    m.disk(a,grey,[0,0,28],4,180);
+    m.disk(a,gun,[0,0,24],18,14);
+    m.rod(a,sea,[-45,0,105],[45,0,105],5.5);
+    if(tool==="press")m.disk(a,silver,[0,0,-38],16,15);
+    else for(const k of [-1,1]){
+      m.box(a,silver,[k*8,0,3],[4,7,38],1);
+      m.box(a,gun,[k*10,0,-14],[8,7,6],1);
+    }
   }else if(tool==="driver"){
     m.disk(a,silver,[0,0,47],2.6,93);
     m.disk(a,ink,[0,0,102],14,20,12);

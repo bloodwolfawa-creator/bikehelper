@@ -74,7 +74,7 @@ export function Library({s}:Panel){
 }
 export function Geometry({s}:Panel){
   const {zone:z,drawing:d,review:r,datums:g}=s;
-  const setup=settings(d,s.b.s,s.cog),cg=combinedCentre(setup);
+  const setup=settings(d,s.bench?.setup??s.b.s,s.cog),cg=combinedCentre(setup);
   const k=linkage(d,g),run=k.sample(s.stroke*120),load=loads(d);
   const metrics:Record<Zone,Reading[]>={
     frame:[["后中心",Math.round(g.bb[0]).toString(),"mm"],["拖曳距",g.trail.toFixed(1),"mm"],["整车含货",setup.mass.toFixed(1),"kg"]],
@@ -163,7 +163,12 @@ export function Internals({s}:Panel){
 
 export function Gears({s}:Panel){
   const gear=s.riding?s.trial!.request:s.mode==="free"&&s.bench?s.bench.s.aim:s.gear,n=s.drawing.cogs.length;
+  const b=s.bench,front=s.riding?s.trial!.innerTarget:+!!b?.s.small;
   return <div className="ds-shift">
+    {b&&b.w.rings.length===2&&(s.mode==="free"||s.riding)&&<button className="fw-double" aria-label="前盘换挡" onClick={()=>{
+      if(s.riding){s.trial!.front();s.change()}
+      else b.changeRing();
+    }}>{b.w.rings[front]}T</button>}
     <button aria-label="设计车轻一挡" disabled={gear===n-1} onClick={()=>s.shift(gear+1)}>−</button>
     <select aria-label="设计车飞轮" value={gear} onChange={e=>s.shift(+e.target.value)}>
       {s.drawing.cogs.map((t,i)=><option key={t} value={i}>{t} T</option>)}</select>

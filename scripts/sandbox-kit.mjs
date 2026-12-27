@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {build} from "esbuild";
-const {outputFiles}=await build({stdin:{contents:["physics","design/analysis","design/geometry","design/project","design/mechanisms","sandbox/kit","sandbox/joints","sandbox/state","sandbox/operations"].map(p=>'export * from "./src/v5/'+p+'"').join(";"),resolveDir:process.cwd()},bundle:true,format:"esm",write:false});
+const {outputFiles}=await build({stdin:{contents:["physics","design/analysis","design/geometry","design/project","design/mechanisms","sandbox/kit","sandbox/joints","sandbox/state","sandbox/operations","sandbox/response"].map(p=>'export * from "./src/v5/'+p+'"').join(";"),resolveDir:process.cwd()},bundle:true,format:"esm",write:false});
 const sim=await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].contents).toString("base64"));
 const {defaults,datums,length,linkage,starting,review,validValue,checked,gearR,tensioner,cogZ,
   Trial,parseCogs,hydraulic,ratchet,bearing,damper,roller,settings,parameters,roadPose,combinedCentre,autoSize}=sim;

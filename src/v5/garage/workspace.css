@@ -104,6 +104,11 @@
 .gb-roller output{font:650 13px/1.3 system-ui,sans-serif;min-width:61px;text-align:center;white-space:nowrap}
 .lab .gb-roller input{width:clamp(80px,16vw,206px)}
 .lab .gb-roller button:disabled{opacity:.35}
+@media(max-width:440px){
+  .lab .gb-spread input{min-width:30px;width:clamp(42px,17vw,92px)}
+  .lab .gb-spread output{display:none}
+  .lab .gb-spread button{font-size:12px;padding-inline:5px}
+}
 .lab .gb-angles button{font-size:12px;padding:6px 2px;color:#385860;background:transparent}
 .gb-row button,.gb-actions>div>button,.gb-tabs>button,.gb-commit>button{flex:1}
 .lab .gb-tabs,.lab .gb-row,.lab .gb-actions{font-size:13px}

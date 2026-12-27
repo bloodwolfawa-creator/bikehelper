@@ -30,7 +30,9 @@ const range=async(label,n)=>{
 async function drag(label,dx,dy){
   const r=await button(label).boundingBox();
   const x=r.x+r.width/2,y=r.y+r.height/2;
-  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx,y+dy,{steps:5});await p.mouse.up();
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx/2,y+dy/2);
+  // A slow drag remains a single operation even across a layout stall.
+  await p.waitForTimeout(625);await p.mouse.move(x+dx,y+dy,{steps:4});await p.mouse.up();
   await settle();
 }
 try{

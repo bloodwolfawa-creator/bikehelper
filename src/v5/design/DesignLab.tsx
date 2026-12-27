@@ -65,9 +65,18 @@ export function DesignLab({s}:Panel){
     };
   },[s]);
   useLayoutEffect(()=>{open(false);s.paint()},[mode,s]);
+  useLayoutEffect(()=>{view.current?.alignLabels()});
   useLayoutEffect(()=>{
     const action=(e:KeyboardEvent)=>{
       if(e.defaultPrevented||document.querySelector("dialog[open]"))return;
+      if(s.bench?.exploded){
+        const atlas=s.bench.exploded;
+        if(e.key==="Escape")atlas.back();
+        if((e.target as HTMLElement).matches("input,select"))return;
+        if(e.code==="Space"&&!(e.target as HTMLElement).closest("button")){e.preventDefault();s.toggle()}
+        if(e.key==="ArrowRight"||e.key==="ArrowLeft")atlas.more(e.key==="ArrowLeft"?-1:1);
+        return;
+      }
       if(e.key==="Escape"){
         if(free&&s.bench){
           if(s.bench.layer)s.bench.toggle();

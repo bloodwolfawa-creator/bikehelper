@@ -1,4 +1,5 @@
 import * as T from "three";
+import type {XY} from "../design/geometry";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type {TestBike} from "../runtime";
 import {splineProfile} from "./spline";
@@ -167,12 +168,12 @@ export class Rig{
     this.geometries.set("floor",ground.geometry);this.coatings.set("floor",ground.material);
     ground.position.set(0,0,-146);ground.receiveShadow=true;this.scene.add(ground);
   }
-  protected geo(key:string,create:()=>T.BufferGeometry){
+  geo(key:string,create:()=>T.BufferGeometry){
     let g=this.geometries.get(key);
     if(!g){g=create();this.geometries.set(key,g)}
     return g;
   }
-  protected mesh(root:Node,g:T.BufferGeometry,c:string,p:XYZ){
+  mesh(root:Node,g:T.BufferGeometry,c:string,p:XYZ){
     const obj=new T.Mesh(g,this.skin(c));
     obj.castShadow=true;obj.receiveShadow=true;obj.position.set(...p);root.add(obj);
     return obj;
@@ -226,6 +227,22 @@ export class Rig{
       return new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20}).translate(0,0,-depth/2);
     });
     return this.mesh(r,g,c,p);
+  }
+  shape(p:Node,c:string,a:XYZ,outline:XY[],thickness:number,bevel=0,holes:XYZ[]=[],windows:XY[][]=[]){
+    const g=this.geo("shape"+JSON.stringify([outline,thickness,bevel,holes,windows]),()=>{
+      const s=new T.Shape(outline.map(([x,y])=>new T.Vector2(x,y)));
+      s.closePath();
+      for(const [x,y,r] of holes){
+        const h=new T.Path();h.absarc(x,y,r,0,Math.PI*2,true);s.holes.push(h);
+      }
+      for(const loop of windows){
+        const path=new T.Path(loop.map(([x,y])=>new T.Vector2(x,y)));
+        path.closePath();s.holes.push(path);
+      }
+      return new T.ExtrudeGeometry(s,{depth:thickness-2*bevel,bevelEnabled:bevel>0,bevelSegments:2,
+        bevelSize:bevel,bevelThickness:bevel,curveSegments:18}).translate(0,0,bevel-thickness/2);
+    });
+    return this.mesh(p,g,c,a);
   }
   washer(r:Node,c:string,p:XYZ,radius:number,hole:number,depth:number,n=48,vents=0){
     const g=this.geo("wash"+[radius,hole,depth,n,vents],()=>{
