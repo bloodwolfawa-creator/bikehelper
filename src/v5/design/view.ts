@@ -35,6 +35,7 @@ export class StudioView{
   private height=0;
   private frame=0;
   private stamp=0;
+  private skippedFrames=0;
   private start=0;
   private pending=true;
   private painting=false;
@@ -61,7 +62,7 @@ export class StudioView{
     this.orbit.enableDamping=false;this.orbit.enablePan=true;
     this.orbit.minDistance=.27;this.orbit.maxDistance=38;
     this.orbit.screenSpacePanning=true;
-    this.orbit.addEventListener("change",this.redraw);
+    this.orbit.addEventListener("change",this.orbitChanged);
     const fill=new T.DirectionalLight(0xcdefff,1.47);
     fill.position.set(5,4,8);
     const rim=new T.DirectionalLight(0xe5fbff,1.94);
@@ -90,7 +91,8 @@ export class StudioView{
     this.draw(performance.now());
   }
   private get tags(){return this.node.parentElement!.querySelector<HTMLDivElement>(".ds-markers")!}
-  private visible=()=>{this.start=0;this.redraw()};
+  private visible=()=>{this.start=this.skippedFrames=0;this.redraw()};
+  private orbitChanged=()=>{this.pending=true;this.redraw()};
   private pick(e:MouseEvent){
     const r=this.node.getBoundingClientRect();
     this.arrow.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
@@ -576,9 +578,19 @@ export class StudioView{
   private draw=(time:number)=>{
     this.frame=0;
     if(this.close||this.painting||document.hidden||!this.node.clientWidth||!this.node.clientHeight)return;
-    this.painting=true;
     const {s,camera:c}=this;
-    const dt=this.start?Math.min(.12,(time-this.start)*.001):0;
+    const elapsed=this.start?Math.max(0,time-this.start):0;
+    // When presenting a WebGL frame already took longer than the simulation's
+    // time cap, leave two compositor turns for input. Never queue another large
+    // draw in front of a pending control, an orbit gesture or a requested pause.
+    if(elapsed>=120&&s.running&&!this.dirty&&!this.pending&&!this.pointer&&!this.held&&!this.drag&&this.skippedFrames<2){
+      this.skippedFrames++;
+      this.redraw();
+      return;
+    }
+    this.skippedFrames=0;
+    this.painting=true;
+    const dt=Math.min(.12,elapsed*.001);
     this.start=time;
     if(this.dirty){this.dirty=false;this.assemble()}
     s.tick(dt);
@@ -605,7 +617,7 @@ export class StudioView{
   };
   dispose(){
     this.close=true;this.abort.abort();cancelAnimationFrame(this.frame);
-    this.resize.disconnect();this.orbit.removeEventListener("change",this.redraw);
+    this.resize.disconnect();this.orbit.removeEventListener("change",this.orbitChanged);
     this.plate?.dispose();this.orbit.dispose();
     if(this.road.group.parent===this.scene)this.reclaim();
     this.tools?.dispose();this.s.bench?.dispose();
