@@ -4,7 +4,6 @@ import {camDrive,oilDrive} from "../design/actuation";
 import {isLead,steerAxis,type Lead} from "./routing";
 import {LooseLead} from "./coiled";
 import {Finish} from "./finish";
-import {Batches} from "./batches";
 import {clamp} from "../physics";
 import {along,gearR,ray,type XY} from "../design/geometry";
 import {tau,xyz,polar,type Node} from "../design/art";
@@ -60,7 +59,6 @@ function warp(records:Distorted[],shape?:ReturnType<typeof wheelShape>){
 
 export class WorkView{
   private loose:LooseLead;
-  private bundles:Batches;
   private finish:Finish;
   private cache=new Map<Tool,Node>();
   private reset:(()=>void)[]=[];
@@ -116,7 +114,6 @@ export class WorkView{
       const n=bike.items.get(id);
       if(n)this.screws.set(id,n.children.filter(o=>o instanceof T.Mesh));
     }
-    this.bundles=new Batches(a);
     this.loose=new LooseLead(bike);
     this.cups=bike.bars.levers.map(o=>bleedCup(bike,o));
     for(const cup of this.cups)this.reset.push(basis(cup));
@@ -154,7 +151,7 @@ export class WorkView{
     if(this.bench.owner.mode==="design"){this.setBars(true)}
     if(this.bench.owner.mode==="design")for(const k of this.discWarp.keys())this.flex(k,0,0);
     if(this.bench.owner.mode==="design"){this.clear();this.chosen="";this.finish.clear();this.handle.visible=this.backup.visible=false}
-    this.bundles.reset();this.loose.root.visible=false;
+    this.loose.root.visible=false;
     for(const cup of this.cups)cup.visible=false;
     for(const revert of this.reset)revert();
     for(const s of this.shards)s.mesh.visible=s.visible;
@@ -570,9 +567,10 @@ export class WorkView{
     }
     // Parent relationships cross scene subtrees (e.g. freehub spinning
     // independently of rear hub). Visibility is resolved per rigid body.
+    const empty=!off&&Object.keys(s.tray).length===0;
     const seen=new Map<string,string|undefined>();
     for(const {mesh,id,visible} of this.shards){
-      if(!seen.has(id))seen.set(id,hostInTray(w,s,id));
+      if(!empty&&!seen.has(id))seen.set(id,hostInTray(w,s,id));
       mesh.visible=(visible||mesh.userData.wire==="thread"&&s[sideOf(id)].spokes[+id.match(/\d+$/)![0]]<-.25)&&(seen.get(id)??"")===off&&!(id===off&&(isLead(off)||off==="dropWire"));
       if(off&&id==="quickLink"&&off===id)this.node(id)!.visible=true;
     }
@@ -594,17 +592,16 @@ export class WorkView{
     this.finish.sync(s,()=>{this.clear();this.chosen=""});
     this.tint(active?b.selected:"");
     this.handle.visible=this.backup.visible=false;
-    m.updateAttachments();m.root.updateWorldMatrix(true,true);
+    m.updateAttachments();
     if(isLead(off))this.loose.set(off,s.lines[off]);
     if(off==="dropWire")this.loose.set(off,{trim:0,fitted:false});
     if(active)this.tools();
-    this.bundles.sync();
   }
   dispose(){
     this.clear();
     for(const x of this.meshSets.values())for(const r of x.records)r.mesh.geometry.dispose();
     for(const {mesh,rest} of this.discWarp.values()){mesh.geometry.dispose();mesh.geometry=rest}
-    this.loose.dispose();this.finish.dispose();this.bundles.dispose();
+    this.loose.dispose();this.finish.dispose();
     for(const cup of this.cups)cup.removeFromParent();
     this.handle.removeFromParent();this.backup.removeFromParent();
   }

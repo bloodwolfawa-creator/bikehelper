@@ -12,7 +12,7 @@ function distance(p:XY,a:XY,b:XY){
   const t=((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/Math.max(.001,length(a,b)**2);
   return length(p,along(a,b,clamp(t,0,1)));
 }
-export function review(d:Design,coil=false,quick=d.rim===584,dropper=false,rings?:number[]){
+export function review(d:Design,coil=false,quick=d.rim===584,dropper=false,rings?:number[],range?:ReturnType<typeof matched>){
   const g=datums(d),k=linkage(d,g);
   const issues:Issue[]=[];
   function flag(zone:Zone,message:string,point:XY,stop=false){issues.push({zone,message,point,stop})}
@@ -45,7 +45,7 @@ export function review(d:Design,coil=false,quick=d.rim===584,dropper=false,rings
   if(trail<10||trail>150)flag("cockpit","拖曳距 "+Math.round(trail)+" mm，转向几何超出常规范围",front);
   const lacing=720*d.cross/d.spokes;
   if(lacing>90)flag("wheel","编法使辐条从花鼓内侧穿过",front,true);
-  const gear=matched(d,quick,rings);
+  const gear=range??matched(d,quick,rings);
   if(gear.min>gear.max)flag("drive","当前飞轮跨度超出导轮架收链范围",rear);
   if(d.links<gear.min)flag("drive","大齿片链长不足 "+(gear.min-d.links)+" 节",rear);
   if(d.links>gear.max)flag("drive","小齿片余链 "+(d.links-gear.max)+" 节",rear);

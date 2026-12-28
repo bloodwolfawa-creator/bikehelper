@@ -1,6 +1,7 @@
 import * as T from "three";
 import { LIGHTING_RIG as rig } from "../../engine/materials";
 import type { Vec3 } from "../../data/schema";
+import { Surface, softwareGL } from "./surface";
 import { mountStudio } from "../../look/head/studio";
 import { CROWN } from "../../engine/frameDatums";
 import { changeView, compose } from "../foundation/frame";
@@ -75,7 +76,7 @@ export class Stage {
   lastPose?:{position:Vec3;target:Vec3};
   private shadowAt=-1;
   private readonly stillRatio: number;
-  private readonly software: boolean;
+  readonly software: boolean;
   private previewRatio=1;
   private restingFrame=0;
   private lastProgress=0;
@@ -86,15 +87,12 @@ export class Stage {
   private links?:MotionLink[];
   private overBudget=0;
   constructor(public canvas:HTMLCanvasElement,private plate:string) {
-    this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+    this.renderer=Surface.for(canvas)?.acquire()??new T.WebGLRenderer({canvas,antialias:true,alpha:true});
     this.stillRatio=Math.min(devicePixelRatio,2);
     this.renderer.setPixelRatio(this.stillRatio);
     // Probe only this renderer. A browser that withholds GPU details still
     // benefits from the timing fallback. Do not collect or persist the string.
-    const gl=this.renderer.getContext();
-    const ext=gl.getExtension("WEBGL_debug_renderer_info");
-    this.software=!plate && !!ext && /swiftshader|llvmpipe|software rasterizer|basic render driver/i.test(
-      gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+    this.software=!plate&&softwareGL(this.renderer);
     this.previewRatio=this.software ? Math.min(.65,this.stillRatio) : this.stillRatio;
   }
   attach(model:Model,frame:Interaction) {
@@ -107,10 +105,19 @@ export class Stage {
       u.mesh.matrixAutoUpdate=false;
       this.scene.add(u.mesh);
     }
+    const quality=this.software?"light":"full";
     this.studio=["A","B"].includes(this.plate)?baseline(this.renderer,this.scene):
-      mountStudio(this.renderer,this.scene,roots,new T.Vector3(...CROWN),this.software?"light":"full",1.38);
+      mountStudio(this.renderer,this.scene,roots,new T.Vector3(...CROWN),quality,1.38,Surface.for(this.canvas)?.environment(quality));
     this.shadowAt=-1;
     this.lastProgress=frame.progress;
+  }
+  protected releaseRenderer(){
+    if(Surface.for(this.renderer.domElement)){
+      this.renderer.renderLists.dispose();
+      return;
+    }
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
   }
   detach() {
     cancelAnimationFrame(this.restingFrame);
@@ -231,6 +238,7 @@ export class Stage {
     }
     return this.links=links;
   }
+  protected drawScene(_moving:boolean){this.renderer.render(this.scene,this.camera)}
   render(animating=false) {
     const now=performance.now();
     const progress=this.frame?.progress??0;
@@ -266,7 +274,7 @@ export class Stage {
         }
         link.mesh.geometry=preview?link.preview!:link.indexed;
       }
-      this.renderer.render(this.scene,this.camera);
+      this.drawScene(active);
     } finally {
       for(const link of links)if(link.mesh.geometry===link.indexed || link.mesh.geometry===link.preview)
         link.mesh.geometry=link.original;

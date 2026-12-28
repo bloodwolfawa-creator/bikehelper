@@ -12,7 +12,7 @@ import {FreeBench} from "../sandbox/bench";
 import type {TestBike} from "../runtime";
 import {clamp} from "../physics";
 import {nearest,review,settings,Trial} from "./analysis";
-import {gearR,forkStroke,autoSize,cuts,datums,mapCut,validValue,type Cut,type Design,type Key,type Zone} from "./geometry";
+import {gearR,forkStroke,matched,autoSize,cuts,datums,mapCut,validValue,type Cut,type Design,type Key,type Zone} from "./geometry";
 import {parameters,type ForkKind,type Params,type Reading} from "./mechanisms";
 import {openProject,projectKey,saveProject,starting,type Project} from "./project";
 
@@ -65,7 +65,44 @@ export class Studio{
   get dropper(){return this.b.config.plan?.slots["slot.seatpost"]==="dropper_post_internal"}
   get quick(){return this.b.config.plan?.slots["slot.wheelset"]===quick}
   get strokeMM(){return forkStroke(this.drawing,this.b.s.coil)}
-  get drawing(){return this.data.draft}
+  // Pointer samples do not replace the installed bicycle, disturb loose parts
+  // or write a project. Consume the latest valid dimension once per frame,
+  // and create a single undoable fit at the end of the gesture.
+  private adjusting?:Key;
+  private requested?:number;
+  temporary?:Design;
+  get drawing(){return this.temporary??this.data.draft}
+  beginDimension(key:Key){
+    if(this.mode!=="design")return;
+    if(this.adjusting!==undefined)this.endDimension();
+    this.adjusting=key;this.current=key;this.last=undefined;
+  }
+  sampleDimension(){
+    const key=this.adjusting,value=this.requested;
+    if(!key||value===undefined)return;
+    this.requested=undefined;
+    const original=this.data.draft;
+    const d={...original,[key]:value,...(key==="links"?{auto:false}:{})};
+    const range=matched(d,this.quick,this.b.gear?.rings);
+    if(d.auto)d.links=range.recommended;
+    this.temporary=d;this.datums=datums(d);
+    this.review=review(d,this.b.s.coil,this.quick,this.dropper,this.b.gear?.rings,range);
+  }
+  endDimension(cancel=false){
+    const key=this.adjusting;
+    if(!key)return;
+    if(!cancel)this.sampleDimension();
+    const d=this.temporary;
+    this.requested=this.adjusting=this.temporary=undefined;
+    if(!d)return;
+    if(!cancel&&(d[key]!==this.drawing[key]||d.auto!==this.drawing.auto)){
+      this.edit(d,key);this.last=undefined;
+    }else{
+      this.datums=datums(this.drawing);
+      this.review=review(this.drawing,this.b.s.coil,this.quick,this.dropper,this.b.gear?.rings);
+      this.change();
+    }
+  }
   get cog(){return this.drawing.cogs[this.gear]}
   get riding(){return this.mode==="ride"}
   get running(){if(this.bench?.exploded)return this.bench.exploded.auto;return this.riding?this.trial!.rolling:this.mode==="inside"?this.active:this.spinning||this.spring||this.mode==='free'&&!!this.bench?.active}
@@ -112,6 +149,10 @@ export class Studio{
     const d=this.drawing;
     if(!Number.isFinite(n))return;
     const value=validValue(key,n);
+    if(this.adjusting===key){
+      if(value===(this.requested??d[key])&&(key!=="links"||!d.auto))return;
+      this.requested=value;this.paint();return;
+    }
     if(value===d[key]&&(key!=="links"||!d.auto))return;
     this.current=key;
     this.edit({[key]:value,...(key==="links"?{auto:false}:{})},key,dragging);
@@ -126,6 +167,7 @@ export class Studio{
     this.apply(autoSize({...this.drawing,...next},this.quick,this.b.gear?.rings));
   }
   undo(back=true){
+    this.endDimension();
     const current=this.revision();
     const item=(back?this.history:this.future).pop();
     if(!item)return;
@@ -239,6 +281,7 @@ export class Studio{
   }
   private lastWrite=0;
   checkpoint(){
+    this.endDimension();
     const b=this.bench,t=this.trial;
     if(!b)return;
     if(this.riding&&t){
@@ -253,6 +296,7 @@ export class Studio{
     if(!b.origin)b.save();
   }
   go(mode:Mode,cut?:Cut,returning=false){
+    this.endDimension();
     if(mode==="ride"&&!this.review.closed){
       this.zone=this.review.issues.find(i=>i.stop)!.zone;
       if(this.mode!=="design")this.go("design");

@@ -1,3 +1,4 @@
+import {Raster,updateVisible} from "../render/raster";
 import {useLayoutEffect,useRef,useState} from "react";
 import {Box3,PerspectiveCamera,Raycaster,Scene,Vector2,Vector3} from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
@@ -18,6 +19,11 @@ class DetailStage {
   private scene=new Scene();
   private camera=new PerspectiveCamera(40,1,.012,50);
   private studio?:ReturnType<typeof mountStudio>;
+  private raster?:Raster;
+  private orbitFrame=0;
+  private queue=()=>{
+    if(!this.orbitFrame)this.orbitFrame=requestAnimationFrame(this.redraw);
+  };
   private get renderer(){return this.b.renderer}
   private units:Unit[]=[];
   private orbit:OrbitControls;
@@ -34,13 +40,14 @@ class DetailStage {
     this.orbit=new OrbitControls(this.camera,canvas);
     this.orbit.minDistance=.15;this.orbit.maxDistance=25;
     this.camera.fov=40;
-    this.orbit.addEventListener("change",this.redraw);
+    this.orbit.addEventListener("change",this.queue);
     try{
       this.units=buildBench(definition,useView.getState().slotSelection);
       const roots=this.units.map(u=>u.mesh);
       this.scene.add(...roots);
       const {target,width,height}=definition.defaultCamera;
-      this.studio=mountStudio(this.renderer,this.scene,roots,new Vector3(...target),"full",Math.max(width,height)*.72);
+      if(b.softwareDisplay)this.raster=new Raster(this.scene,b.canvas);
+      else this.studio=mountStudio(this.renderer,this.scene,roots,new Vector3(...target),"full",Math.max(width,height)*.72);
       this.canvas.dataset.source="garage-detail";
       this.canvas.dataset.bench=definition.id;
       const showHover=(id:string)=>{
@@ -69,11 +76,19 @@ class DetailStage {
     }catch(e){this.destroy();throw e}
   }
   private redraw=()=>{
-    if(!this.studio||useView.getState().bench!==this.definition.id)return;
+    cancelAnimationFrame(this.orbitFrame);this.orbitFrame=0;
+    if((!this.studio&&!this.raster)||useView.getState().bench!==this.definition.id)return;
     const {clientWidth:w,clientHeight:h}=this.canvas;
     if(!w||!h)return;
-    this.studio.update(useView.getState().spread);
-    this.renderer.render(this.scene,this.camera);
+    if(this.raster){
+      const c=this.camera;
+      c.updateMatrixWorld();updateVisible(this.scene);
+      const density=h*c.projectionMatrix.elements[5]*.5/Math.max(c.near,c.position.distanceTo(this.orbit.target));
+      this.raster.draw(c,w,h,density,true,false);
+    }else{
+      this.studio!.update(useView.getState().spread);
+      this.renderer.render(this.scene,this.camera);
+    }
     this.gestures?.project(this.camera,w,h);
   };
   private hit(e:PointerEvent){
@@ -117,7 +132,7 @@ class DetailStage {
     this.orbit.update();
   }
   draw=()=>{
-    if(!this.studio||!this.canvas.isConnected)return;
+    if((!this.studio&&!this.raster)||!this.canvas.isConnected)return;
     const {clientWidth:w,clientHeight:h}=this.canvas;
     if(!w||!h)return;
     if(this.camera.aspect!==w/h){this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}
@@ -134,7 +149,7 @@ class DetailStage {
     }
     this.aim(s);
     this.redraw();
-    this.canvas.dataset.frame=String(this.renderer.info.render.frame);
+    this.canvas.dataset.frame=String(this.raster?.frame??this.renderer.info.render.frame);
     const p=s.l2Params;
     if(this.lastParams!==p){this.lastParams=p;this.settleUntil=now+900}
     const playing=this.definition.id==="drivetrain_shift" ? p.chainPlay!==0||now<this.settleUntil :
@@ -144,7 +159,9 @@ class DetailStage {
     if(playing)this.tick=requestAnimationFrame(()=>this.draw());
   }
   destroy(){
-    cancelAnimationFrame(this.tick);
+    cancelAnimationFrame(this.tick);cancelAnimationFrame(this.orbitFrame);
+    this.orbit.removeEventListener("change",this.queue);
+    this.raster?.dispose();this.raster=undefined;
     this.gestures?.destroy();
     this.orbit.dispose();
     this.canvas.onpointerdown=this.canvas.onpointermove=this.canvas.onpointerup=this.canvas.onpointerleave=null;

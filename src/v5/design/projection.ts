@@ -71,8 +71,12 @@ export function leaderSlots(points:XY[],ends:XY[],previous:number[]){
 }
 
 // Keep callouts apart and on screen without moving their 3D anchors.
-export function layout(el:HTMLElement,w:number,h:number,x:number,y:number,px:number,py:number,boxes:XY[],pad=34){
-  const size=el.offsetWidth*.5;
+export function measure(nodes:ArrayLike<Element>){
+  const elements=Array.from(nodes) as HTMLElement[];
+  for(const el of elements)if(el.hidden)el.hidden=false;
+  return elements.map(el=>el.offsetWidth*.5);
+}
+export function layout(el:HTMLElement,w:number,h:number,x:number,y:number,px:number,py:number,boxes:XY[],pad=34,size=el.offsetWidth*.5){
   x=clamp(x,size+7,w-size-7);
   y=clamp(y,pad+17,h-pad-18);
   for(let i=0;i<12&&boxes.some(([a,b])=>Math.abs(a-x)<size*2+4&&Math.abs(b-y)<30);i++)

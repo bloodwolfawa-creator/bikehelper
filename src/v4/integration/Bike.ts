@@ -662,7 +662,6 @@ export class Bike extends Stage {
     this.motion?.trial?.reset();
     this.motion?.rolling.dispose();
     this.body?.close();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    this.releaseRenderer();
   }
 }

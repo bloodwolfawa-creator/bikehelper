@@ -1,3 +1,5 @@
+import {kernel} from "./render/kernel";
+import {Surface} from "../v4/head/surface";
 import {changing} from "./sandbox/carry";
 import {inBay,resumeBay,type Bay,type Access} from "./sandbox/vault";
 import {bikeSetup} from "./sandbox/portable";
@@ -48,7 +50,7 @@ const tabs=[
 type Tab=typeof tabs[number][0];
 const Safety=lazy(()=>import("../ui/safety").then(m=>({default:m.SafetyHubPanel})));
 type Props={slots:Slots;restored:boolean};
-type Editor={openFree:{current:boolean};visiting?:Bay;switchBike:Access["switchBike"];choose:(next:Plan,stay:boolean,scene?:Tab)=>void;editing:Tab;undo:Plan[];activate:(slots:Slots)=>boolean};
+type Editor={surface:Surface;openFree:{current:boolean};visiting?:Bay;switchBike:Access["switchBike"];choose:(next:Plan,stay:boolean,scene?:Tab)=>void;editing:Tab;undo:Plan[];activate:(slots:Slots)=>boolean};
 const variant=(plan:Plan)=>plan.family===baseType(plan.slots)?"":plan.family+"/";
 function make(plan:Plan):Config{
   const {slots}=plan,stock=recipe(plan),tune=readTuning(slots);
@@ -97,18 +99,27 @@ function PartActions({b,show,inOrder,occupied}:{b:TestBike;inOrder:boolean;occup
     </div>
   </div>;
 }
-function useBike(canvas:React.RefObject<HTMLCanvasElement|null>,config:Config,shop:boolean,enabled:boolean,garageEntry=false){
+const display=()=>new Surface(()=>!!kernel());
+function useBike(stage:React.RefObject<HTMLDivElement|null>,surface:Surface|undefined,config:Config,enabled:boolean,garageEntry=false){
   const [bike,mount]=useState<TestBike>();
   const [,render]=useState(0);
   useLayoutEffect(()=>{
     if(!enabled)return;
-    const next=new TestBike(canvas.current!,config,shop,()=>render(i=>i+1),garageEntry);
+    const target=surface??display();
+    if(!surface){
+      target.canvas.setAttribute("aria-label","三维装车工坊");
+      stage.current!.append(target.canvas);
+    }
+    const next=new TestBike(target.canvas,config,!surface,()=>render(i=>i+1),garageEntry);
     mount(next);
-    return ()=>{next.destroy();mount(undefined)};
-  },[config,shop,enabled,garageEntry]);
+    return ()=>{
+      next.destroy();mount(undefined);
+      if(!surface){target.canvas.remove();target.dispose()}
+    };
+  },[config,stage,surface,enabled,garageEntry]);
   return bike;
 }
-function Session({slots,restored,choose,editing,undo,activate,visiting,switchBike,openFree}:Props&Editor){
+function Session({surface,slots,restored,choose,editing,undo,activate,visiting,switchBike,openFree}:Props&Editor){
   const [base]=useState(()=>visiting?guestConfig(visiting):make(forSelection(slots)));
   const [tab,to]=useState<Tab>(editing);
   const plan=base.plan!;
@@ -143,10 +154,20 @@ function Session({slots,restored,choose,editing,undo,activate,visiting,switchBik
     return ()=>window.removeEventListener("keydown",stop,true);
   },[aid]);
   const resume=useRef<(()=>void)|undefined>(undefined);
-  const canvas=useRef<HTMLCanvasElement>(null),assembly=useRef<HTMLCanvasElement>(null);
-  const b=useBike(canvas,base,false,true,editing==="车库");
+  const stage=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const el=surface.canvas;
+    stage.current!.prepend(el);
+    return ()=>el.remove();
+  },[surface]);
+  useLayoutEffect(()=>{
+    const el=surface.canvas;
+    el.setAttribute("aria-hidden",String(shop));
+    el.style.visibility=shop?"hidden":"inherit";
+  },[surface,shop]);
+  const b=useBike(stage,surface,base,true,editing==="车库");
   const packing=p?.order.goal==="stow"||p?.order.goal==="balance";
-  const w=useBike(assembly,p&&b?.config.plan?b.config:p?.initial??base,true,shop);
+  const w=useBike(stage,undefined,p&&b?.config.plan?b.config:p?.initial??base,shop);
   const current=shop?w:b;
   const ready=!!current?.body&&!current.error;
   const testing=new URLSearchParams(location.search).has("test");
@@ -369,9 +390,7 @@ function Session({slots,restored,choose,editing,undo,activate,visiting,switchBik
     </div>
     <div className={"v5-grid"+(garage?" v5-garage":"")}>
       <div className="v5-left">
-        <div className={"v5-stage"+(shop?" shopstage":garage?" gearstage garage-stage":fitting?" gearstage":"")}>
-          <canvas ref={canvas} aria-label="试验场整车" aria-hidden={shop} style={{visibility:shop?"hidden":"inherit"}}/>
-          {shop&&<canvas ref={assembly} aria-label="三维装车工坊"/>}
+        <div ref={stage} className={"v5-stage"+(shop?" shopstage":garage?" gearstage garage-stage":fitting?" gearstage":"")}>
           {!ready&&<div className="v5-load" role="status">{current?.error||"正在装配整车…"}</div>}
           {ready&&b&&studio&&<DesignLab s={studio}/>}
           {ready&&b&&garage&&!studio&&(booted.current||!openFree.current)&&<Garage design={design} b={b} plan={plan} service={service} move={move} query={query} activate={activate} aid={()=>help(true)} back={back} source={handoff?.from}/>}
@@ -424,11 +443,13 @@ function Session({slots,restored,choose,editing,undo,activate,visiting,switchBik
 }
 
 export default function Lab({slots,restored}:Props){
+  const [surface]=useState(display);
+  useEffect(()=>()=>surface.dispose(),[surface]);
   const editing=useRef<Tab>("车库"),undo=useRef<Plan[]>([]);
   const [index,bump]=useState(0);
   const query=new URLSearchParams(location.search),workbench=query.has("workbench")||query.has("structure");
   const [visiting,visit]=useState<Bay|undefined>(()=>workbench?undefined:resumeBay());
-  // Changing the vehicle remounts its WebGL session. Preserve the
+  // Changing the vehicle remounts its mechanical state. Preserve the
   // rider's chosen workbench and road controls across that remount.
   const openFree=useRef(!!visiting||location.hash.startsWith("#bh=")||!workbench);
   const switchBike=(bay?:Bay)=>{
@@ -448,7 +469,7 @@ export default function Lab({slots,restored}:Props){
     editing.current="车库";undo.current.length=0;bump(i=>i+1);
     return true;
   };
-  return <Session key={index} slots={visiting?.origin.plan.slots??slots} restored={restored||index>0||!!visiting} choose={choose}
+  return <Session key={index} surface={surface} slots={visiting?.origin.plan.slots??slots} restored={restored||index>0||!!visiting} choose={choose}
     visiting={visiting} switchBike={switchBike} openFree={openFree}
     editing={editing.current} undo={undo.current} activate={activate}/>;
 }

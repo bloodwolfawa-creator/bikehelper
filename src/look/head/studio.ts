@@ -41,9 +41,9 @@ export function panorama(quality: Quality) {
 /** Mount once on a dedicated head scene. Caller retains models, textures, background and camera.
  * Call update after motion; no per-frame rebuild on camera orbit. Release before remounting. */
 export function mountStudio(renderer: WebGLRenderer, scene: Scene, roots: readonly Object3D[],
-  centre: Vector3, quality: Quality = "full", radius = .8) {
+  centre: Vector3, quality: Quality = "full", radius = .8, environment?:DataTexture) {
   if (!(radius > 0 && Number.isFinite(radius))) throw new Error("Invalid head shadow radius");
-  const env = panorama(quality), shadow = renderer.shadowMap;
+  const env = environment??panorama(quality), shadow = renderer.shadowMap;
   const old = { environment: scene.environment, environmentIntensity: scene.environmentIntensity };
   const tone = { toneMapping: renderer.toneMapping, toneMappingExposure: renderer.toneMappingExposure };
   const state = { enabled: shadow.enabled, type: shadow.type, needsUpdate: shadow.needsUpdate };
@@ -101,6 +101,6 @@ export function mountStudio(renderer: WebGLRenderer, scene: Scene, roots: readon
     Object.assign(scene,old);
     Object.assign(shadow,state);
     Object.assign(renderer,tone);
-    env.dispose();
+    if(!environment)env.dispose();
   } };
 }

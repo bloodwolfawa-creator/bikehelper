@@ -1,3 +1,4 @@
+import {updateVisible} from "../render/raster";
 import * as T from "three";
 import type {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import type {Bicycle} from "../design/bicycle";
@@ -9,7 +10,6 @@ import {ownerOf} from "./workview";
 import {overview,solid,type Blueprint,type Piece,type Plate} from "./breakdown";
 import {detailOf,outline,printMaterial,printPose,printSize,type Surface} from "./folio";
 import {ease,release,progress} from "./release";
-import {Batches} from "./batches";
 
 type Unit={
   part:Piece;node:T.Group;home:T.Vector3;box:T.Box3;radius:number;
@@ -32,7 +32,6 @@ export class Cutscene{
   private materials=new Map<T.Material,T.Material>();
   private lines:T.LineSegments<T.BufferGeometry,T.LineDashedMaterial>;
   private anchors=new Map<string,T.Vector3>();
-  private batch:Batches;
   private pickList:T.Mesh[]=[];
   private mode="";
   private active="";
@@ -128,7 +127,6 @@ export class Cutscene{
     guides.setAttribute("lineDistance",new T.BufferAttribute(new Float32Array(2*this.units.size),1));
     this.lines.frustumCulled=false;
     this.root.add(this.lines);
-    this.batch=new Batches(this.root);
     this.model.root.visible=false;
   }
   resize(width:number,height:number){
@@ -272,7 +270,7 @@ export class Cutscene{
     for(const tape of this.model.bars.tapes)tape.set(a.level===1?1:a.level===2?1-ease((a.spread-.14)/.4):0);
     if(this.mode!==this.state)this.fit();
     c.updateMatrixWorld();
-    this.tint();this.anchors.clear();this.batch.reset();
+    this.tint();this.anchors.clear();
     const guides=this.lines.geometry,attr=guides.attributes.position,l=guides.attributes.lineDistance;
     let count=0;
     const k=this.size;
@@ -305,9 +303,8 @@ export class Cutscene{
     guides.setDrawRange(0,count);
     if(count)attr.needsUpdate=l.needsUpdate=true;
     this.lines.visible=count>0;
-    this.root.updateWorldMatrix(true,true);
-    for(const mesh of this.pickList)mesh.visible=true;
-    if(a.level<=2)this.batch.sync();
+    // The public update also serves direct assembly measurements and picking.
+    updateVisible(this.root);
     this.frame++;
   }
   select(ray:T.Raycaster){
@@ -339,6 +336,7 @@ export class Cutscene{
       const max=Math.max(2,Math.floor((h-216)/39));
       for(const item of list.slice(2*max))item.label.hidden=true;
       const shown=list.slice(0,max*2).sort((u,v)=>u.x-v.x),mid=Math.ceil(shown.length/2);
+      const sizes=new Map(shown.map(({label})=>[label,label.offsetWidth*.5]));
       for(const [k,axis] of [shown.slice(0,mid),shown.slice(mid)].entries()){
         if(!axis.length)continue;
         axis.sort((u,v)=>u.y-v.y);
@@ -348,7 +346,7 @@ export class Cutscene{
         for(let i=1;i<centres.length;i++)centres[i]=Math.max(centres[i],centres[i-1]+gap);
         for(const [i,{label,x,y}] of axis.entries()){
           const left=clamp(w*.096,79,176),base=k?w-left:left;
-          const u=clamp(base,label.offsetWidth*.5+7,w-label.offsetWidth*.5-7),t=centres[i];
+          const u=clamp(base,sizes.get(label)!+7,w-sizes.get(label)!-7),t=centres[i];
           position(label,u,t);leader(label,x-u,y-t);
         }
       }
@@ -356,6 +354,9 @@ export class Cutscene{
     }
     const bounds=bars.map(r=>({x:r.left-box.x,y:r.top-box.y,r:r.right-box.x,b:r.bottom-box.y}));
     const max=w<410||h<385?3:w<740?5:14;
+    const available=labels.slice(0,max);
+    for(const el of available)if(el.hidden)el.hidden=false;
+    const sizes=available.map(el=>[el.offsetWidth/2+3,el.offsetHeight/2+4]);
     for(const [i,label] of labels.entries()){
       if(i>=max){label.hidden=true;continue}
       const id=label.dataset.piece!,p=this.anchors.get(id);
@@ -364,7 +365,7 @@ export class Cutscene{
       const x=(this.pose.x+1)*w*.5,y=(1-this.pose.y)*h*.5;
       label.hidden=x<0||y<0||x>w||y>h||Math.abs(this.pose.z)>1;
       if(label.hidden)continue;
-      const dx=label.offsetWidth/2+3,dy=label.offsetHeight/2+4,dir=x>w*.5?1:-1;
+      const [dx,dy]=sizes[i],dir=x>w*.5?1:-1;
       let shown=false;
       for(const d of [61,96,132,177,223]){
         for(const [i,j] of [[1,-1],[1,1],[-1,-1],[-1,1],[0,-1],[0,1],[1,0],[-1,0]]){
@@ -380,7 +381,6 @@ export class Cutscene{
     }
   }
   dispose(){
-    this.batch.dispose();
     this.lines.geometry.dispose();this.lines.material.dispose();
     for(const mat of this.materials.values())mat.dispose();
     for(const mat of this.paper.values())mat.dispose();

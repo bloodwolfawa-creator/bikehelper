@@ -33,10 +33,18 @@ try{
   // Exercise the slow-frame branch deterministically, independent of GPU speed.
   // A busy animator must give input a chance without dropping a requested paint.
   await click("出库试骑");await settle();
-  const load=await p.evaluate(()=>{
+  const load=await p.evaluate(async()=>{
+    const ready=async()=>{
+      const deadline=performance.now()+12000;
+      while(studioStage.waiting){
+        if(performance.now()>deadline)throw Error("render timeout");
+        await new Promise(requestAnimationFrame);
+      }
+    };
+    await ready();
     const view=studioStage,ride=studio.trial,redraw=view.redraw,now=performance.now();
     let calls=0;
-    const frame=()=>studio.b.renderer.info.render.frame;
+    const frame=()=>view.presented;
     const at=frame(),t=ride.f.t;
     cancelAnimationFrame(view.frame);view.frame=0;
     view.redraw=()=>{calls++};
@@ -44,16 +52,16 @@ try{
       ride.rolling=true;view.start=now;view.pending=view.dirty=false;
       view.draw(now+280);view.draw(now+296);
       const held=ride.f.t===t&&frame()===at&&calls===2;
-      view.draw(now+312);
+      view.draw(now+312);await ready();
       const advance=ride.f.t-t;
       view.draw(now+560);
       view.orbitChanged();
-      view.draw(now+576);
+      view.draw(now+576);await ready();
       const orbit=frame()===at+2;
       view.draw(now+840);
       ride.rolling=false;
       const stopped=ride.f.t;
-      view.draw(now+856);
+      view.draw(now+856);await ready();
       return {held,advance,orbit,paused:frame()===at+3&&ride.f.t===stopped&&view.start===0};
     }finally{view.redraw=redraw;ride.rolling=false;view.start=0;redraw()}
   });

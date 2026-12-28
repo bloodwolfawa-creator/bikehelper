@@ -14,8 +14,8 @@ export function Options<T extends string>({list,value,set,name}:{list:Record<T,s
   return <div className="ds-options" role="group" aria-label={name}>{(Object.keys(list) as T[]).map(k=>
     <button key={k} aria-pressed={value===k} onClick={()=>set(k)}>{list[k]}</button>)}</div>;
 }
-export function Slider({name,unit,value,min,max,step=1,set,numeric=false,focus}:{name:string;unit:string;value:number;
-  min:number;max:number;step?:number;set:(v:number)=>void;numeric?:boolean;focus?:()=>void}){
+export function Slider({name,unit,value,min,max,step=1,set,numeric=false,focus,begin}:{name:string;unit:string;value:number;
+  min:number;max:number;step?:number;set:(v:number)=>void;numeric?:boolean;focus?:()=>void;begin?:()=>void}){
   const [text,type]=useState<string>();
   return <div className="ds-field" onFocus={focus}>
     <div><span>{name}</span>
@@ -24,12 +24,12 @@ export function Slider({name,unit,value,min,max,step=1,set,numeric=false,focus}:
         onBlur={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))set(n);type(undefined)}}
         onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur()}}/>:<strong>{value}</strong>}
       <small>{unit}</small></div>
-    <input type="range" aria-label={name} value={value} min={min} max={max} step={step} onChange={e=>set(e.target.valueAsNumber)}/>
+    <input type="range" onPointerDown={e=>{if(e.isPrimary&&e.button===0)begin?.()}} aria-label={name} value={value} min={min} max={max} step={step} onChange={e=>set(e.target.valueAsNumber)}/>
   </div>;
 }
 function Dial({s,id}:{s:Studio;id:Key}){
   const [name,min,max,step,unit]=fields[id];
-  return <Slider {...{name,min,max,step,unit}} value={s.drawing[id]} numeric focus={()=>{s.current=id}} set={v=>s.set(id,v)}/>;
+  return <Slider {...{name,min,max,step,unit}} value={s.drawing[id]} numeric begin={()=>s.beginDimension(id)} focus={()=>{s.current=id}} set={v=>s.set(id,v)}/>;
 }
 export function Stats({list}:{list:Reading[]}){
   return <div className="ds-stats">{list.map(([k,v,u])=><div key={k}><small>{k}</small><b>{v}<em>{u}</em></b></div>)}</div>;

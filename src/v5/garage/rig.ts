@@ -1,4 +1,5 @@
 import * as T from "three";
+import {Raster,updateVisible} from "../render/raster";
 import {plateProfile} from "./chainShape";
 import type {XY} from "../design/geometry";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -177,9 +178,20 @@ export class Rig{
     this.geometries.set("floor",ground.geometry);this.coatings.set("floor",ground.material);
     ground.position.set(0,0,-146);ground.receiveShadow=true;this.scene.add(ground);
   }
+  // Transfer immutable shapes by their dimensioned keys on a re-fit. The
+  // previous rig still disposes every resource that the new one did not take.
+  // Deformable guides, hose paths and bar tape belong to one particular fit.
+  protected shapesFrom?:Rig;
   geo(key:string,create:()=>T.BufferGeometry){
     let g=this.geometries.get(key);
-    if(!g){g=create();this.geometries.set(key,g)}
+    if(!g){
+      const source=this.shapesFrom?.geometries;
+      if(source&&!/^(wrap|condition|hose|coil|cam-track)/.test(key)){
+        g=source.get(key);
+        if(g)source.delete(key);
+      }
+      g??=create();this.geometries.set(key,g);
+    }
     return g;
   }
   mesh(root:Node,g:T.BufferGeometry,c:string,p:XYZ){
@@ -383,10 +395,24 @@ export class Rig{
     this.camera.updateProjectionMatrix();
   }
   updateAttachments(){for(const update of this.followers)update()}
+  private image?:Raster;
   paint(){
     this.returning=this.spring?.advance()??false;
     this.before?.();
     this.updateAttachments();
+    if(this.b.softwareDisplay){
+      const c=this.b.canvas,w=c.clientWidth,h=c.clientHeight;
+      if(!w||!h)return;
+      if(this.mounted){
+        if(!this.b.body)return;
+        this.mounted();this.ground.visible=false;
+      }
+      const image=this.image??=new Raster(this.scene,this.mounted?document.createElement("canvas"):c);
+      this.camera.updateMatrixWorld();updateVisible(this.scene);
+      image.draw(this.camera,w,h,this.sceneScale,true,this.returning);
+      if(this.mounted)c.getContext("2d")!.drawImage(image.canvas,0,0,c.width,c.height);
+      return;
+    }
     const renderer=this.b.renderer;
     if(!this.mounted){renderer.render(this.scene,this.camera);return}
     if(!this.b.body||!this.b.canvas.clientHeight)return;
@@ -437,6 +463,7 @@ export class Rig{
     o.rotation.z=this.rest.get(o)!-q;
   }
   dispose(){
+    this.image?.dispose();this.image=undefined;
     for(const batch of this.batches)batch.dispose();
     this.followers.length=0;
     this.key.shadow.dispose();for(const g of this.geometries.values())g.dispose();

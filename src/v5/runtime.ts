@@ -1,3 +1,4 @@
+import {Raster,updateVisible} from "./render/raster";
 import { Matrix4, Vector3 } from "three";
 import { REAR_X } from "../engine/frameDatums";
 import { finishSchemes } from "../v4/integration/finish";
@@ -141,7 +142,31 @@ export class TestBike extends Bike {
       motion.roadFrame=stored;restore?.();
     }
   }
+  private screen?:Raster;
+  private resumeFrame=0;
+  get softwareDisplay(){return this.canvas!==this.renderer.domElement}
+  resumeDisplay(){
+    // A new environment generally publishes its own complete frame during
+    // layout. Avoid painting the hidden road between two workbenches.
+    cancelAnimationFrame(this.resumeFrame);
+    this.resumeFrame=requestAnimationFrame(()=>{
+      this.resumeFrame=0;
+      if(this.body&&!this.workDisplay&&this.canvas.isConnected)this.draw();
+    });
+  }
+  protected override drawScene(moving:boolean){
+    if(!this.softwareDisplay){super.drawScene(moving);return}
+    const {camera:c,canvas}=this;
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    c.updateMatrixWorld();
+    updateVisible(this.scene);
+    const screen=this.screen??=new Raster(this.scene,canvas);
+    const density=h*c.projectionMatrix.elements[5]*.5/Math.max(c.near,c.position.distanceTo(this.target));
+    screen.draw(c,w,h,density,true,moving||this.running,undefined,this.road?.group.visible?this.road.group:undefined);
+  }
   override render(){
+    cancelAnimationFrame(this.resumeFrame);this.resumeFrame=0;
     if(this.deferInitialRender)return;
     if(this.workDisplay&&!this.seatView){this.workDisplay();return}
     if(this.body&&this.frame.camera==="manual")this.constrainView();
@@ -432,6 +457,7 @@ export class TestBike extends Bike {
     c.updateProjectionMatrix();c.lookAt(t);
   }
   override destroy(){
+    cancelAnimationFrame(this.resumeFrame);this.screen?.dispose();this.screen=undefined;
     this.scope?.dispose();this.pause();this.abort.abort();this.release?.();
     this.releaseBrakes?.();this.releaseBrakes=undefined;
     this.sound.dispose();

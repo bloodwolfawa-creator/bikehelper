@@ -1,4 +1,6 @@
 import {groundPitch,isLead,steeringHand,steerAxis} from "../sandbox/routing";
+import {Raster,updateVisible} from "../render/raster";
+import {Solids} from "../render/solids";
 import {Cutscene} from "../sandbox/cutscene";
 import {WorkView,ownerOf} from "../sandbox/workview";
 import {sideOf} from "../sandbox/kit";
@@ -10,8 +12,9 @@ import {REAR_X} from "../../engine/frameDatums";
 import {slope,clamp} from "../physics";
 import {roadPose} from "./analysis";
 import {Bicycle} from "./bicycle";
+import {Fitting} from "./fitting";
 import {Section} from "./sections";
-import {handles,layout,position,leader,leaderSlots,zoneOf,type Handle} from "./projection";
+import {handles,layout,measure,position,leader,leaderSlots,zoneOf,type Handle} from "./projection";
 import {datums,type XY} from "./geometry";
 import type {Studio} from "./studio";
 
@@ -24,7 +27,12 @@ export class StudioView{
   private orbit:OrbitControls;
   private bike?:Bicycle;
   private inside?:Section;
+  private surfaces?:Solids;
+  private raster?:Raster;
+  private activeUntil=0;
   private tools?:WorkView;
+  private fit?:Fitting;
+  private fitScreen?:Raster;
   private plate?:Cutscene;
   private held?:{id:string;x:number;y:number;angle:number;radians:number;pan?:[number,number];cx:number;cy:number;turn:boolean;sign:number;capture:number};
   private nextFocus?:string;
@@ -38,9 +46,15 @@ export class StudioView{
   private skippedFrames=0;
   private start=0;
   private pending=true;
+  private waiting=false;
+  private queued=false;
   private painting=false;
+  presented=0;
   private close=false;
   private dirty=true;
+  private settle=0;
+  private previous=new T.Matrix4();
+  private spread=-1;
   private resize:ResizeObserver;
   private abort=new AbortController();
   private ray=new T.Raycaster();
@@ -68,6 +82,8 @@ export class StudioView{
     const rim=new T.DirectionalLight(0xe5fbff,1.94);
     rim.position.set(3,7,-5);
     this.light.position.set(-4,7,6);this.light.castShadow=true;
+    // Orbiting does not change the light or the caster geometry.
+    this.light.shadow.autoUpdate=false;
     this.light.shadow.mapSize.set(1024,1024);this.light.shadow.bias=-.00007;this.light.shadow.normalBias=.004;
     Object.assign(this.light.shadow.camera,{near:.3,far:22,left:-3.6,right:3.6,top:3.9,bottom:-3});
     this.light.shadow.camera.updateProjectionMatrix();
@@ -84,6 +100,16 @@ export class StudioView{
     node.addEventListener("pointerdown",this.down,events);
     node.parentElement!.addEventListener("pointermove",this.move,events);
     for(const event of ["pointerup","pointercancel"] as const)node.parentElement!.addEventListener(event,this.up,events);
+    // A range thumb can be released outside the stage. Let its last input
+    // through before committing, and roll a cancelled pointer back.
+    for(const type of ["pointerup","pointercancel"] as const){
+      window.addEventListener(type,e=>{
+        if(!e.isPrimary)return;
+        this.drag=undefined;
+        this.s.endDimension(type==="pointercancel");
+      },{signal:this.abort.signal});
+    }
+    window.addEventListener("blur",()=>{this.drag=undefined;this.s.endDimension(true)},{signal:this.abort.signal});
     node.addEventListener("dblclick",this.zoom,events);
     document.addEventListener("visibilitychange",this.visible,{signal:this.abort.signal});
     s.camera=this.cameraAt;s.paint=this.refresh;
@@ -213,7 +239,7 @@ export class StudioView{
     }
     const pt=this.pointer;
     this.pointer=undefined;
-    if(this.drag){this.drag=undefined;this.s.last=undefined;return}
+    if(this.drag){this.drag=undefined;this.s.endDimension(e.type==="pointercancel");return}
     if(!pt||e.type==="pointercancel")return;
     if(pt.part){e.stopImmediatePropagation();return}
     if(Math.hypot(e.clientX-pt.x,e.clientY-pt.y)>5)return;
@@ -227,7 +253,7 @@ export class StudioView{
   };
   begin(e:PointerEvent,h:Handle){
     if(this.drag||!e.isPrimary)return;
-    this.s.last=undefined;this.s.current=h.key;
+    this.s.beginDimension(h.key);
     const [x,y]=this.project(new T.Vector3(...h.point),this.bike!.root);
     const [u,v]=this.project(new T.Vector3(...h.point).addScaledVector(local.set(...h.along),100),this.bike!.root);
     let a=(u-x)/100,b=(v-y)/100;
@@ -282,28 +308,33 @@ export class StudioView{
       }
     }else if(s.mode==="inside"&&this.inside){
       if(!s.labels)return;
+      const tags=this.tags.children;
       const marks=this.inside.labels;
       const points=marks.map(({point,node})=>this.project(local.set(...point),node));
       const ends:XY[]=marks.map(({x,y})=>[w*(.5+.446*x),h*.5+y*(h*.5-pad)]);
       this.slots=leaderSlots(points,ends,this.slots);
+      // Unhide in one pass and read all sizes before writing any style.
+      const sizes=measure(tags);
       points.forEach(([px,py],i)=>{
-        const el=this.tags.children[i] as HTMLElement;
+        const el=tags[i] as HTMLElement;
         if(!el)return;
-        mark(el,px,py);
         const [x,y]=ends[this.slots[i]??i];
-        if(!el.hidden)layout(el,w,h,x,y,px,py,used,pad);
+        el.hidden=!(px>=4&&px<=w-4&&py>=4&&py<=h-4);
+        if(!el.hidden)layout(el,w,h,x,y,px,py,used,pad,sizes[i]);
       });
     }else if(s.mode==="design"&&this.bike){
       const grips=handles(s);
-      for(const el of this.tags.querySelectorAll<HTMLElement>("[data-dimension]")){
+      const tags=this.tags.querySelectorAll<HTMLElement>("[data-dimension]");
+      const sizes=measure(tags);
+      for(const [i,el] of tags.entries()){
         const handle=grips.find(v=>v.key===el.dataset.dimension);if(!handle)continue;
-        const [x,y]=this.project(local.set(...handle.point),this.bike.root);
+        const [x,y]=this.project(local.set(...handle.point),this.fit?.root.visible?this.fit.root:this.bike.root);
         mark(el,x,y);
-        if(!el.hidden)layout(el,w,h,x+(x<w*.5?-13:16),y+(y<h*.5?-33:36),x,y,used,pad);
+        if(!el.hidden)layout(el,w,h,x+(x<w*.5?-13:16),y+(y<h*.5?-33:36),x,y,used,pad,sizes[i]);
       }
       const flag=this.tags.querySelector<HTMLElement>("[data-error]");
       if(flag&&s.review.issues.length){
-        const [x,y]=this.project(local.set(...s.review.issues[0].point,80),this.bike.root);
+        const [x,y]=this.project(local.set(...s.review.issues[0].point,80),this.fit?.root.visible?this.fit.root:this.bike.root);
         mark(flag,x,y);
       }
     }
@@ -329,6 +360,11 @@ export class StudioView{
   }
   private assemble(){
     const {s}=this;
+    s.sampleDimension();
+    if(this.fit?.root.visible&&!s.temporary){
+      this.fit.root.visible=false;
+      if(this.bike)this.bike.root.visible=true;
+    }
     const atlas=s.mode==="free"?s.bench?.exploded:undefined;
     const sceneChanged=this.mode!==s.mode;
     if(this.plate&&atlas!==this.plate.atlas){
@@ -363,9 +399,19 @@ export class StudioView{
       this.modelRoot.position.set(0,0,0);this.modelRoot.rotation.z=0;
     }else{
       if(this.inside){this.inside.dispose();this.inside=undefined;this.section=""}
-      if(this.bike?.d!==s.drawing){
+      if(s.temporary&&this.bike){
+        if(!this.fit){
+          this.fit=new Fitting();
+          this.modelRoot.add(this.fit.root);
+          if(s.b.softwareDisplay)this.fitScreen=new Raster(this.fit.root,s.b.canvas);
+        }
+        this.fit.root.visible=true;
+        this.bike.root.visible=false;
+      }else if(this.bike?.d!==s.drawing){
         this.tools?.dispose();this.tools=undefined;
-        this.bike?.dispose();this.bike=new Bicycle(s.b,s.drawing);this.modelRoot.add(this.bike.root);
+        const previous=this.bike;
+        this.bike=new Bicycle(s.b,s.drawing,previous);
+        previous?.dispose();this.modelRoot.add(this.bike.root);
       }
       if(s.bench&&!this.tools){
         this.tools=new WorkView(s.bench,this.bike!);
@@ -445,6 +491,11 @@ export class StudioView{
       s.info=this.inside!.update(s.clock,s.params);
       return;
     }
+    if(this.fit?.root.visible){
+      const {nose,back}=this.fit.update(s);
+      this.ground(s.drawing,s.datums,back,nose,0);
+      return;
+    }
     const {d,g}=this.bike!,b=s.bench;
     this.tools?.before();
     if(s.riding){
@@ -466,10 +517,7 @@ export class StudioView{
       const {nose,back}=this.bike!.pose(d.suspension==="rigid"?0:front,d.suspension==="full"?rear:0,
         s.turns,active?active.s.guide:s.gear,active?-active.s.front.wheel:0,active?-active.s.rear.wheel:a,
         active?this.tools?.drive(active.s.guide,false):undefined);
-      root.rotation.z=0;root.position.set(-d.wheelbase*.5*unit,0,0);
-      const q=groundPitch(d,g,back,nose,active&&!active.isolated&&!parked(active.s,"frontWheel")?active.s.steer:0);
-      o.rotation.z=q;
-      o.position.set(unit*(-back[0]*Math.cos(q)+back[1]*Math.sin(q)),unit*(g.r-back[1]*Math.cos(q)-back[0]*Math.sin(q)),0);
+      this.ground(d,g,back,nose,active&&!active.isolated&&!parked(active.s,"frontWheel")?active.s.steer:0);
     }
     if(b&&s.mode!=="design")this.tools?.after(s.riding);
     if(s.mode==="free"&&b?.isolated&&this.tools){
@@ -491,6 +539,13 @@ export class StudioView{
       const id=this.nextFocus;this.nextFocus=undefined;
       if(id)this.zoomTo(id);else this.cameraAt("whole");
     }
+  }
+  private ground(d:Studio["drawing"],g:Studio["datums"],back:XY,nose:XY,steer:number){
+    const {root,modelRoot:o}=this;
+    root.rotation.z=0;root.position.set(-d.wheelbase*.5*unit,0,0);
+    const q=groundPitch(d,g,back,nose,steer);
+    o.rotation.z=q;
+    o.position.set(unit*(-back[0]*Math.cos(q)+back[1]*Math.sin(q)),unit*(g.r-back[1]*Math.cos(q)-back[0]*Math.sin(q)),0);
   }
   private zoomTo(id:string){
     const tools=this.tools;if(!tools)return;
@@ -577,6 +632,7 @@ export class StudioView{
   }
   private draw=(time:number)=>{
     this.frame=0;
+    if(this.waiting){this.queued=true;return}
     if(this.close||this.painting||document.hidden||!this.node.clientWidth||!this.node.clientHeight)return;
     const {s,camera:c}=this;
     const elapsed=this.start?Math.max(0,time-this.start):0;
@@ -592,33 +648,89 @@ export class StudioView{
     this.painting=true;
     const dt=Math.min(.12,elapsed*.001);
     this.start=time;
+    // A camera gesture only changes the projection. Keep the exact fitted
+    // pose and all of its picking matrices until the assembly, clock or
+    // mechanical state changes. A page of exploded parts can face the camera.
+    const update=this.dirty||s.running||this.nextFocus!==undefined||!!this.plate;
     if(this.dirty){this.dirty=false;this.assemble()}
-    s.tick(dt);
-    this.place();
+    if(update){
+      s.tick(dt);
+      this.place();
+      this.light.shadow.needsUpdate=true;
+    }
     if(!this.plate&&s.mode!=="inside"){
       const p=c.position;
       const min=s.riding?Math.max(.085,s.b.road?Math.tan(slope(s.trial!.s))*(p.x-REAR_X)+.26:.1):.036;
       if(p.y<min){p.y=min;c.lookAt(this.orbit.target)}
     }
     c.updateMatrixWorld();
-    s.b.renderer.render(this.scene,c);
-    this.overlay();
-    this.painting=false;
-    if(this.pending||time-this.stamp>95||!s.running){
-      this.stamp=time;this.pending=false;
+    this.scene.matrixWorldAutoUpdate=false;
+    if(update&&!this.plate)updateVisible(this.scene);
+    const target=this.plate?.root??this.inside?.root??this.bike!.root;
+    const fresh=(this.raster??this.surfaces)?.root!==target;
+    const density=this.height*c.projectionMatrix.elements[5]*.5/c.position.distanceTo(this.orbit.target);
+    if(this.fit?.root.visible){
+      if(this.fitScreen)this.fitScreen.draw(c,this.width,this.height,density,true,true,undefined,undefined,this.outlines);
+      else s.b.renderer.render(this.scene,c);
+      this.present(time,update);
+      return;
+    }
+    const split=this.plate?.atlas.spread??-1;
+    const now=performance.now();
+    if(fresh)this.activeUntil=0;
+    if(s.running||this.drag||this.held||!fresh&&(!this.previous.equals(c.matrixWorld)||this.spread!==split))this.activeUntil=now+100;
+    const motion=now<this.activeUntil;
+    this.previous.copy(c.matrixWorld);this.spread=split;
+    if(fresh){
+      this.surfaces?.dispose();this.surfaces=undefined;
+      this.raster?.dispose();this.raster=undefined;
+      if(s.b.softwareDisplay)this.raster=new Raster(target,s.b.canvas);
+      else this.surfaces=new Solids(target,this.inside?0:density);
+    }
+    const low=motion&&(!!this.raster||density<=this.surfaces!.density*1.48&&(!this.plate||this.plate.atlas.level===1));
+    if(this.settle){clearTimeout(this.settle);this.settle=0}
+    if(low&&!s.running)this.settle=window.setTimeout(this.redraw,115);
+    if(this.raster){
+      this.waiting=this.raster.draw(c,this.width,this.height,density,update||fresh,low,
+        ()=>this.present(time,update),s.riding?this.road.group:undefined,this.outlines);
+      if(this.waiting){
+        this.painting=false;
+        if(s.running)this.redraw();
+        return;
+      }
+    }else this.surfaces!.draw(this.scene,c,s.b.renderer,update||fresh,low);
+    this.present(time,update);
+  };
+  private present(time:number,update:boolean){
+    this.waiting=this.painting=false;
+    if(this.close)return;
+    this.presented++;
+    if(!this.dirty)this.overlay();
+    const {s}=this;
+    const notify=update&&!this.dirty&&(this.pending||time-this.stamp>95||!s.running);
+    if(!this.dirty)this.pending=false;
+    if(notify){
+      this.stamp=time;
       this.node.dataset.clock=String(s.riding?s.trial?.f.t:s.mode==="inside"?s.clock:s.turns);
       this.node.dispatchEvent(new Event("readings"));
     }
-    if(s.running)this.redraw();else this.start=0;
-  };
+    // A frame that finished between refresh cycles can consume the most
+    // recent pending input. No queue of stale poses is ever accumulated.
+    if(!s.running)this.start=0;
+    if(this.queued){
+      this.queued=false;
+      if(!this.frame&&!document.hidden)this.draw(performance.now());
+    }else if(s.running||this.dirty)this.redraw();
+  }
   private refresh=()=>{this.pending=this.dirty=true;this.redraw()};
   private redraw=()=>{
     if(!this.frame&&!this.close&&!this.painting)this.frame=requestAnimationFrame(this.draw);
   };
   dispose(){
-    this.close=true;this.abort.abort();cancelAnimationFrame(this.frame);
+    clearTimeout(this.settle);this.close=true;this.abort.abort();cancelAnimationFrame(this.frame);
     this.resize.disconnect();this.orbit.removeEventListener("change",this.orbitChanged);
-    this.plate?.dispose();this.orbit.dispose();
+    this.fitScreen?.dispose();this.fit?.dispose();
+    this.raster?.dispose();this.surfaces?.dispose();this.plate?.dispose();this.orbit.dispose();
     if(this.road.group.parent===this.scene)this.reclaim();
     this.tools?.dispose();this.s.bench?.dispose();
     this.bike?.dispose();this.inside?.dispose();this.light.shadow.dispose();
@@ -626,7 +738,9 @@ export class StudioView{
     this.outlines.traverse(o=>{if(o instanceof T.Line){o.geometry.dispose();o.material.dispose()}});
     this.scene.clear();
     const {b}=this.s;
-    if(b.workDisplay===this.redraw)b.workDisplay=undefined;
-    if(b.body)b.draw();
+    if(b.workDisplay===this.redraw){
+      b.workDisplay=undefined;
+      b.resumeDisplay();
+    }
   }
 }
