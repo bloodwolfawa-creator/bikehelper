@@ -28,7 +28,10 @@ type RecordPoint={frame:Frame;restore:()=>void;input:Setup;fit:RiderFit;design:D
 const vec=new Vector3(),pitch=new Matrix4();
 
 export class TestBike extends Bike {
-  road?:Road;
+  private routeScene?:Road;
+  get road(){
+    if(!this.shop&&this.body)return this.routeScene??=new Road(this.scene);
+  }
   rig?:RiderRig;
   computer?:CycleComputer;
   equipment?:Equipment;
@@ -83,9 +86,6 @@ export class TestBike extends Bike {
         };
         this.draw();publish();return;
       }
-      this.road=new Road(this.scene);
-      this.rig=new RiderRig(this.scene);
-      this.computer=new CycleComputer(this.scene);
       this.frame.camera="manual";
       this.roadPose=this.place;
       const manual=()=>{
@@ -163,7 +163,7 @@ export class TestBike extends Bike {
     updateVisible(this.scene);
     const screen=this.screen??=new Raster(this.scene,canvas);
     const density=h*c.projectionMatrix.elements[5]*.5/Math.max(c.near,c.position.distanceTo(this.target));
-    screen.draw(c,w,h,density,true,moving||this.running,undefined,this.road?.group.visible?this.road.group:undefined);
+    screen.draw(c,w,h,density,true,moving||this.running,undefined,this.routeScene?.group.visible?this.routeScene.group:undefined);
   }
   override render(){
     cancelAnimationFrame(this.resumeFrame);this.resumeFrame=0;
@@ -354,11 +354,17 @@ export class TestBike extends Bike {
   }
   private place=(world:Map<string,Matrix4>,visible:Set<string>)=>{
     const b=this.body!,s=this.s,f=this.f;
+    // Entering the free garage still computes the full checkpoint. It
+    // doesn't need the outdoor landscape, rider or cycle computer yet.
+    if(this.deferInitialRender)return;
+    const road=this.road!;
+    this.rig??=new RiderRig(this.scene);
+    this.computer??=new CycleComputer(this.scene);
     // The authored extraction axes already include the assembly pose.
     // Applying tyre support here would pull the wheels back together.
     if(this.scope?.separate){
       restoreSuspension(b);
-      this.road!.studio(true);this.rig!.hideFit();
+      road.studio(true);this.rig!.hideFit();
       this.computer?.update(visible.has("handlebar_grips")?world.get("handlebar_grips"):undefined,f,false);
       this.fittedWorld=world;
       return;
@@ -388,8 +394,8 @@ export class TestBike extends Bike {
     if(check)this.currentLegGap=this.metrics.legGap;
     this.equipment?.place(world,fit,f);
     this.computer?.update(world.get("handlebar_grips"),f,this.lens==="第一视角"||this.lens==="自由");
-    this.road!.studio(this.fitting);
-    if(!this.fitting)this.road!.update(s,f,this.forces,horizontal/scale,this.ghost,this.ghostRadius);
+    road.studio(this.fitting);
+    if(!this.fitting)road.update(s,f,this.forces,horizontal/scale,this.ghost,this.ghostRadius);
     if(!this.scope?.fixedCamera)this.frameCamera();
     this.fittedWorld=this.fitting?world:undefined;
   };
@@ -461,8 +467,8 @@ export class TestBike extends Bike {
     this.scope?.dispose();this.pause();this.abort.abort();this.release?.();
     this.releaseBrakes?.();this.releaseBrakes=undefined;
     this.sound.dispose();
-    if(this.body&&this.road)restoreSuspension(this.body);
-    this.equipment?.dispose();this.rig?.dispose();this.computer?.dispose();this.road?.dispose();
+    if(this.body&&this.routeScene)restoreSuspension(this.body);
+    this.equipment?.dispose();this.rig?.dispose();this.computer?.dispose();this.routeScene?.dispose();
     super.destroy();
   }
 }

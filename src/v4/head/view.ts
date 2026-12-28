@@ -79,6 +79,7 @@ export class Stage {
   readonly software: boolean;
   private previewRatio=1;
   private restingFrame=0;
+  private gestureFrame=0;
   private lastProgress=0;
   private lastMotion=0;
   private motionHint=false;
@@ -120,6 +121,7 @@ export class Stage {
     this.renderer.forceContextLoss();
   }
   detach() {
+    cancelAnimationFrame(this.gestureFrame);this.gestureFrame=0;
     cancelAnimationFrame(this.restingFrame);
     for(const link of this.links??[]){link.preview?.dispose();link.indexed.dispose()}
     this.links=undefined;
@@ -179,6 +181,15 @@ export class Stage {
     this.render();
   }
   moving() { this.motionHint=true; }
+  // A trackpad can report several moves within one refresh. Accumulate all
+  // of them in the camera, then paint the bike and its markers together.
+  cameraMoved(){
+    this.moving();
+    if(!this.gestureFrame)this.gestureFrame=requestAnimationFrame(()=>{
+      this.gestureFrame=0;
+      if(this.studio)this.render();
+    });
+  }
 
   // Manual orbit, wheel, two-finger pan and a running ride can all move the
   // near plane through the road. Limit elevation on the *orbit sphere*, so
@@ -240,6 +251,7 @@ export class Stage {
   }
   protected drawScene(_moving:boolean){this.renderer.render(this.scene,this.camera)}
   render(animating=false) {
+    if(this.gestureFrame){cancelAnimationFrame(this.gestureFrame);this.gestureFrame=0}
     const now=performance.now();
     const progress=this.frame?.progress??0;
     const moving=!this.plate && (animating || this.motionHint || progress!==this.lastProgress);
@@ -317,8 +329,7 @@ export function gestures(stage:Stage,select:(id?:string)=>void,manual:()=>void) 
     camera.position.copy(target).add(offset.setFromSpherical(spherical));
     camera.lookAt(target);
     stage.constrainView();
-    stage.moving();
-    stage.render();
+    stage.cameraMoved();
   }
   const point=(e:PointerEvent)=>new T.Vector2(e.clientX,e.clientY);
   canvas.oncontextmenu=e=>e.preventDefault();

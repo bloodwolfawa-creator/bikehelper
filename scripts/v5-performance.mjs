@@ -21,6 +21,7 @@ p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(50000);
 // dimensions and wait until each has reached the scene, not just React.
 async function design(){
   await click("自由设计");
+  if(await p.evaluate(()=>studio.zone!=="frame"))await click("车架");
   const handle=p.getByRole("button",{name:"拖动五通",exact:true});
   const bounds=await handle.boundingBox();
   assert(bounds,"bottom bracket handle");

@@ -52,6 +52,12 @@ export class Rebound {
 
 // Reuse the bike's renderer and softbox environment. The unit is a drawing
 // unit on the work mat. Sizes of small parts are enlarged for handling.
+// Retain only the last retired bicycle's immutable CPU buffers. A geometry
+// is removed from this pool when taken. Two active fits never share writable
+// attributes, materials, poses or tools. dispose() still releases GPU storage.
+const retired=new WeakMap<HTMLCanvasElement,Map<string,T.BufferGeometry>>();
+const reusable=(key:string)=>!/^(wrap|condition|hose|coil|cam-track|floor)/.test(key);
+
 export class Rig{
   scene=new T.Scene();
   camera=new T.OrthographicCamera(-500,500,268,-268,10,4200);
@@ -181,12 +187,19 @@ export class Rig{
   // Transfer immutable shapes by their dimensioned keys on a re-fit. The
   // previous rig still disposes every resource that the new one did not take.
   // Deformable guides, hose paths and bar tape belong to one particular fit.
-  protected shapesFrom?:Rig;
+  private recycle=false;
+  private source?:Map<string,T.BufferGeometry>;
+  protected takeShapes(previous?:Rig){
+    this.recycle=true;
+    this.source=previous?.geometries??retired.get(this.b.canvas);
+    if(this.b.canvas)retired.delete(this.b.canvas);
+  }
+  protected endShapes(){this.source=undefined}
   geo(key:string,create:()=>T.BufferGeometry){
     let g=this.geometries.get(key);
     if(!g){
-      const source=this.shapesFrom?.geometries;
-      if(source&&!/^(wrap|condition|hose|coil|cam-track)/.test(key)){
+      const source=this.source;
+      if(source&&reusable(key)){
         g=source.get(key);
         if(g)source.delete(key);
       }
@@ -466,7 +479,15 @@ export class Rig{
     this.image?.dispose();this.image=undefined;
     for(const batch of this.batches)batch.dispose();
     this.followers.length=0;
-    this.key.shadow.dispose();for(const g of this.geometries.values())g.dispose();
+    this.key.shadow.dispose();
+    if(this.recycle&&this.b.canvas){
+      // Drop buffers from a previous project even when this build reused
+      // none of them, bounding retained geometry to one set per display.
+      const pool=new Map<string,T.BufferGeometry>();
+      for(const [key,g] of this.geometries)if(reusable(key))pool.set(key,g);
+      retired.set(this.b.canvas,pool);
+    }
+    for(const g of this.geometries.values())g.dispose();
     for(const m of this.coatings.values())m.dispose();
     for(const t of this.release)t.dispose();
     this.scene.clear();

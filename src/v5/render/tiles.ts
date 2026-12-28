@@ -87,15 +87,19 @@ export class Tiles{
   change(address:number,bytes:number){
     if(!this.disabled&&this.end>address)this.changes.set(address,bytes);
   }
-  paint(module:WebAssembly.Module,heap:ArrayBuffer,f:Omit<Frame,"bytes"|"area">,
-        end:number,step:number,revision:number,finish:(pixels?:Reply[])=>void){
-    if(this.disabled||this.active)return false;
-    const {w,h,world,commands,view,count}=f;
+  private suitable(end:number){
     const memory=(navigator as Navigator&{deviceMemory?:number}).deviceMemory;
-    if(navigator.hardwareConcurrency<6||memory&&memory<6||end>44*1024*1024)return false;
+    return navigator.hardwareConcurrency>=6&&(!memory||memory>=6)&&end<=44*1024*1024;
+  }
+  warm(module:WebAssembly.Module,end:number){
+    if(this.disabled||this.threads.length||!this.suitable(end))return;
+    try{this.launch(module)}catch{this.fail()}
+  }
+  paint(heap:ArrayBuffer,f:Omit<Frame,"bytes"|"area">,
+        end:number,step:number,revision:number,finish:(pixels?:Reply[])=>void){
+    if(this.disabled||this.active||this.loaded!==4||!this.suitable(end))return false;
+    const {w,h,world,commands,view,count}=f;
     try{
-      if(!this.threads.length)this.launch(module);
-      if(this.loaded!==4)return false;
       const bytes:Update[]=[];
       const copy=(address:number,length:number)=>bytes.push([address,new Uint8Array(heap,address,length).slice()]);
       copy(view,128);

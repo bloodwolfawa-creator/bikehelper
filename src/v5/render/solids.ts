@@ -1,3 +1,4 @@
+import type {Surface} from "../../v4/head/surface";
 import {outline} from "./kernel";
 import {poseOf} from "./poses";
 import * as T from "three";
@@ -83,7 +84,7 @@ export class Solids{
   private pools:Pool[]=[];
   private depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
   private light=false;
-  constructor(readonly root:T.Object3D,readonly density:number){
+  constructor(readonly root:T.Object3D,readonly density:number,private surface?:Surface){
     this.cache.add(this.extras);
     const sets=new Map<number,Slot[]>();
     let total=0;
@@ -251,14 +252,17 @@ export class Solids{
     // directly without revisiting several thousand groups in each pass.
     scene.add(this.cache);
     this.root.visible=false;
-    try{renderer.render(scene,camera)}
+    try{renderer.render(scene,camera);this.surface?.rendered()}
     finally{
       this.root.visible=true;
       scene.remove(this.cache);
     }
   }
   dispose(){
-    this.texture.dispose();this.depth.dispose();
-    for(const p of this.pools){p.mesh.geometry.dispose();p.mesh.material.dispose()}
+    this.texture.dispose();
+    for(const p of this.pools)p.mesh.geometry.dispose();
+    const materials=[this.depth,...this.pools.map(p=>p.mesh.material)];
+    if(this.surface)this.surface.retire(materials);
+    else for(const material of materials)material.dispose();
   }
 }

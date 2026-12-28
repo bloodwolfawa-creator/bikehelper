@@ -7,7 +7,8 @@ import {sideOf} from "../sandbox/kit";
 import {parked} from "../sandbox/state";
 import * as T from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
-import {scale} from "../road";
+import {scale,type Road} from "../road";
+import {Surface} from "../../v4/head/surface";
 import {REAR_X} from "../../engine/frameDatums";
 import {slope,clamp} from "../physics";
 import {roadPose} from "./analysis";
@@ -61,7 +62,7 @@ export class StudioView{
   private arrow=new T.Vector2();
   private pointer?:{x:number;y:number;id:string;part?:boolean;time:number};
   private drag?:{v:number;x:number;y:number;a:number;b:number;handle:Handle};
-  private road;
+  private road?:Road;
   private modelRoot=new T.Group();
   private view="whole";
   private light=new T.DirectionalLight(0xffedd6,2.5);
@@ -70,7 +71,6 @@ export class StudioView{
   private stock?:Bicycle["d"];
   constructor(private s:Studio,private node:HTMLDivElement){
     const b=s.b;
-    this.road=b.road!;
     this.scene.environment=b.scene.environment;
     this.orbit=new OrbitControls(this.camera,node);
     this.orbit.enableDamping=false;this.orbit.enablePan=true;
@@ -378,8 +378,8 @@ export class StudioView{
       this.mode=s.mode;this.view="whole";
       this.floor.visible=s.mode==="design"||s.mode==="free";
       this.start=0;
-      if(s.riding){this.scene.add(this.road.group);this.road.studio(false)}
-      else if(this.road.group.parent===this.scene)this.reclaim();
+      if(s.riding){this.road=s.b.road!;this.scene.add(this.road.group);this.road.studio(false)}
+      else if(this.road?.group.parent===this.scene)this.reclaim();
       this.bike?.root && (this.bike.root.visible=s.mode!=="inside");
       this.outlines.visible=false;
     }
@@ -441,6 +441,7 @@ export class StudioView{
     }
   }
   private reclaim(){
+    if(!this.road)return;
     this.s.b.scene.add(this.road.group);this.road.studio(true);
   }
   private cameraAt=(view:string)=>{
@@ -507,8 +508,8 @@ export class StudioView{
       o.rotation.z=pose.pitch;
       o.position.set(unit*(-x*Math.cos(pose.pitch)+y*Math.sin(pose.pitch)),
         unit*(g.r-y*Math.cos(pose.pitch)-x*Math.sin(pose.pitch))+f.rearY*scale,0);
-      this.road.group.visible=true;
-      this.road.update(setup,f,axes,pose.base);
+      this.road!.group.visible=true;
+      this.road!.update(setup,f,axes,pose.base);
     }else{
       const a=-s.turns*2*Math.PI*d.ring/s.cog;
       const active=s.mode==="free"&&b;
@@ -685,14 +686,14 @@ export class StudioView{
       this.surfaces?.dispose();this.surfaces=undefined;
       this.raster?.dispose();this.raster=undefined;
       if(s.b.softwareDisplay)this.raster=new Raster(target,s.b.canvas);
-      else this.surfaces=new Solids(target,this.inside?0:density);
+      else this.surfaces=new Solids(target,this.inside?0:density,Surface.for(s.b.canvas));
     }
     const low=motion&&(!!this.raster||density<=this.surfaces!.density*1.48&&(!this.plate||this.plate.atlas.level===1));
     if(this.settle){clearTimeout(this.settle);this.settle=0}
     if(low&&!s.running)this.settle=window.setTimeout(this.redraw,115);
     if(this.raster){
       this.waiting=this.raster.draw(c,this.width,this.height,density,update||fresh,low,
-        ()=>this.present(time,update),s.riding?this.road.group:undefined,this.outlines);
+        ()=>this.present(time,update),s.riding?this.road!.group:undefined,this.outlines);
       if(this.waiting){
         this.painting=false;
         if(s.running)this.redraw();
@@ -731,7 +732,7 @@ export class StudioView{
     this.resize.disconnect();this.orbit.removeEventListener("change",this.orbitChanged);
     this.fitScreen?.dispose();this.fit?.dispose();
     this.raster?.dispose();this.surfaces?.dispose();this.plate?.dispose();this.orbit.dispose();
-    if(this.road.group.parent===this.scene)this.reclaim();
+    if(this.road?.group.parent===this.scene)this.reclaim();
     this.tools?.dispose();this.s.bench?.dispose();
     this.bike?.dispose();this.inside?.dispose();this.light.shadow.dispose();
     this.floor.geometry.dispose();this.floor.material.dispose();

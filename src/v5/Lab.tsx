@@ -368,7 +368,7 @@ function Session({surface,slots,restored,choose,editing,undo,activate,visiting,s
   });
   return <div className="lab">
     <div className="v5-bar">
-      <div className="v5-logo"><Bike/>BikeHelper <span>6.2</span></div>
+      <div className="v5-logo"><Bike/>BikeHelper <span>6.3</span></div>
       <div className="v5-tabs">{tabs.filter(([t])=>!visiting||["车库","装车","诊断","试骑"].includes(t)).map(([t,Icon])=><button key={t} aria-pressed={tab===t}
         disabled={!b?.body} onClick={()=>move(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">

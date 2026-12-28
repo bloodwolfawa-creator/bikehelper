@@ -3,12 +3,42 @@ import {build} from "esbuild";
 import assert from "node:assert/strict";
 
 const {outputFiles}=await build({
-  stdin:{resolveDir:process.cwd(),contents:'export * as T from "three";export * from "./src/v5/render/kernel";export * from "./src/v5/render/solids"'},
+  stdin:{resolveDir:process.cwd(),contents:'export * as T from "three";export * from "./src/v5/render/kernel";export * from "./src/v5/render/solids";export * from "./src/v5/render/poses"'},
   format:"esm",platform:"node",bundle:true,write:false
 });
-const {T,kernel,reserve,outline,Solids}=await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].contents).toString("base64"));
+const {T,kernel,reserve,outline,Solids,poseOf,updateVisible}=await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].contents).toString("base64"));
 const k=kernel(true);
 assert(k,"The bundled module must instantiate");
+// Include an external measurement, cancellation, hidden and re-parented
+// descendants and manual shear matrices in the incremental transform check.
+{
+  const main=new T.Group(),axle=new T.Group(),rim=new T.Group(),leaf=new T.Group();
+  main.add(axle);axle.add(rim);rim.add(leaf);
+  main.scale.set(.01,.01,.01);axle.position.set(27,15,-48);
+  rim.position.set(-61,-81,-13);leaf.position.set(0,13,1);
+  const verify=()=>{
+    updateVisible(main);
+    main.traverseVisible(o=>{
+      if(!o.matrixWorldAutoUpdate)return;
+      const m=o.matrixAutoUpdate?new T.Matrix4().compose(o.position,o.quaternion,o.scale):o.matrix.clone();
+      if(o.parent)m.premultiply(o.parent.matrixWorld);
+      assert.deepEqual(o.matrixWorld.elements,m.elements);
+    });
+  };
+  verify();
+  const first=poseOf(leaf);verify();assert.equal(first,poseOf(leaf));
+  axle.visible=false;rim.rotation.x+=.21;axle.position.y+=7;verify();
+  axle.visible=true;verify();assert.notEqual(first,poseOf(leaf));
+  const a=leaf.position.clone();
+  leaf.position.set(3,5,7);leaf.getWorldPosition(new T.Vector3());leaf.position.copy(a);verify();
+  rim.matrixAutoUpdate=false;
+  rim.matrix.makeShear(.1,0,0,0,0,0);verify();
+  rim.matrix.elements[9]=-.2;verify();rim.matrixAutoUpdate=true;verify();
+  main.add(rim);verify();axle.add(rim);verify();
+  main.matrixWorldAutoUpdate=false;main.matrixWorld.makeTranslation(7,4,1);verify();
+  main.matrixWorldAutoUpdate=true;verify();
+  for(let n=0;n<50;n++){axle.rotation.z=n*.7;verify()}
+}
 const geom=new T.SphereGeometry(1,54,30),snapshot=geom.attributes.position.array.slice();
 const reduced=outline(geom,15,15,15,.35);
 assert(reduced?.length<geom.index.count/2&&reduced.length>=36&&reduced.length%3===0);

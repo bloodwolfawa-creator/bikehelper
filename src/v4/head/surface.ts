@@ -1,4 +1,4 @@
-import {WebGLRenderer, type DataTexture} from "three";
+import {WebGLRenderer, type DataTexture, type Material} from "three";
 import {panorama,type Quality} from "../../look/head/studio";
 
 // A display outlives a single build. Keep the GPU context and studio lighting,
@@ -15,6 +15,19 @@ export class Surface {
   private renderer?:WebGLRenderer;
   private sky?:DataTexture;
   private quality?:Quality;
+  // Three releases a shader when its final material goes away. Retain a
+  // single set until the next bike's first draw can reuse those programs.
+  private previous:Material[]=[];
+  retire(list:Material[]){
+    this.rendered();
+    if(this.renderer)this.previous=list;
+    else for(const material of list)material.dispose();
+  }
+  rendered(){
+    if(!this.previous.length)return;
+    for(const material of this.previous)material.dispose();
+    this.previous=[];
+  }
   constructor(cpu:()=>boolean){
     // On emulated GL the visible canvas belongs to the CPU renderer. Pick
     // this once so that observers, gestures and labels keep the same node.
@@ -36,6 +49,7 @@ export class Surface {
     return this.sky;
   }
   dispose(){
+    this.rendered();
     this.sky?.dispose();this.sky=undefined;
     this.renderer?.dispose();
     this.renderer?.forceContextLoss();

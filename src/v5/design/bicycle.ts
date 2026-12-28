@@ -429,7 +429,7 @@ export class Bicycle extends Drawing{
   readonly rearFrame;
   readonly fork;
   constructor(b:TestBike,readonly d:Design,previous?:Bicycle){
-    super(b);this.shapesFrom=previous;
+    super(b);this.takeShapes(previous);
     const g=this.g=datums(d);
     this.finishes();this.metal(d.paint,.31,.25);
     this.root.position.set(0,0,0);this.root.name="prototype";
@@ -442,7 +442,7 @@ export class Bicycle extends Drawing{
     this.drive=transmission(this,d,g);
     baggage(this,d,g,b.config.plan?.kit);accessories(this,d,g,b.config.plan?.kit);
     this.loom=new Loom(this);
-    this.shapesFrom=undefined;
+    this.endShapes();
     this.pose(0,0,0,0,0,0);
   }
   pose(front:number,rear:number,turns:number,gear:number,frontAngle:number,rearAngle:number,drive?:{error:number;offset:number;tilt:number;open:boolean;absent:boolean;cut?:boolean;onTray?:boolean;joinAt?:number;staged?:boolean;travel?:number;inner?:number;aim?:number;trim?:number;derailed?:boolean;missingMech?:boolean}){

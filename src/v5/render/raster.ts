@@ -15,6 +15,22 @@ const step=28,peak=8192;
 type Entry={p:number;position:number;normal:number;size:number;version:number;index:number;density:number};
 const matrix=new T.Matrix4(),vp=new T.Matrix4(),scale=new T.Vector3();
 const tiny=new T.Box3(),colour=new T.Color();
+const lastPaint=new WeakMap<HTMLCanvasElement,Raster>();
+
+// A normal JS number array takes the slow conversion path in TypedArray.set.
+// Write the affine part directly. Instance matrices and authored wheel shears
+// use the same column-major convention.
+function writeMatrix(data:Float32Array,k:number,m:T.Matrix4){
+  const e=m.elements;
+  data[k]=e[0];data[k+1]=e[1];data[k+2]=e[2];data[k+3]=e[3];
+  data[k+4]=e[4];data[k+5]=e[5];data[k+6]=e[6];data[k+7]=e[7];
+  data[k+8]=e[8];data[k+9]=e[9];data[k+10]=e[10];data[k+11]=e[11];
+  data[k+12]=e[12];data[k+13]=e[13];data[k+14]=e[14];data[k+15]=e[15];
+}
+function sameCommands(old:Uint32Array,now:Uint32Array){
+  for(let i=0;i<old.length;i++)if(old[i]!==now[i])return false;
+  return true;
+}
 
 // Software WebGL implementations can be vertex-bound even at a small
 // viewport. This alternative projects the very same 3D meshes and matrices
@@ -22,6 +38,9 @@ const tiny=new T.Box3(),colour=new T.Color();
 export class Raster{
   private ctx:CanvasRenderingContext2D;
   private revision=0;
+  private changed=true;
+  private still=false;
+  private projection=new T.Matrix4();
   // Bind stable geometry, paint and instance buffers to the command offset
   // from the previous frame. A change in visibility can reorder the list.
   private records:(Binding|undefined)[]=[];
@@ -53,6 +72,7 @@ export class Raster{
     return p;
   }
   private copy(g:T.BufferGeometry,e:Entry){
+    this.changed=true;
     const {position,normal}=g.attributes;
     const mem=this.core.memory.buffer;
     new Float32Array(mem,e.position,e.size*3).set(position.array);
@@ -117,6 +137,7 @@ export class Raster{
     const data=image instanceof HTMLCanvasElement?
       image.getContext("2d")?.getImageData(0,0,w,h).data:image.data;
     if(!w||!h||!data||data.length!==w*h*4||data.BYTES_PER_ELEMENT!==1)return 0;
+    this.changed=true;
     const p=prior&&prior.w===w&&prior.h===h?prior.p:this.alloc(w*h+2);
     const mem=this.core.memory.buffer;
     new Uint32Array(mem,p,2).set([w,h]);
@@ -167,14 +188,14 @@ export class Raster{
     const tag=standard?poseOf(o):undefined;
     const instances=many?group.instanceMatrix.version:0,colors=many?group.instanceColor?.version??-1:0;
     if(tag&&prior?.node===o&&s===prior.material&&prior.geo===g&&n===prior.count&&
-       prior.position.version===prior.entry.version&&instances===prior.instances&&colors===prior.colors&&
+       prior.position===g.attributes.position&&prior.position.version===prior.entry.version&&instances===prior.instances&&colors===prior.colors&&
        s.color.r===prior.r&&s.color.g===prior.g&&s.color.b===prior.b&&s.opacity===prior.opacity&&
        s.emissiveIntensity===prior.light&&s.emissive.r===prior.er&&s.emissive.g===prior.eg&&s.emissive.b===prior.eb&&
        s.roughness===prior.rough&&s.metalness===prior.metal&&
        ((s.depthTest?0:512)+Number(s.side===T.DoubleSide)+(o.userData.span?8:0)+(s.transparent?16:0)+(s.vertexColors?4096:0))===prior.flags){
       if(tag===prior.matrix||!many){
         if(tag!==prior.matrix){
-          this.order.set(o.matrixWorld.elements,index*step);prior.matrix=tag;
+          writeMatrix(this.order,index*step,o.matrixWorld);prior.matrix=tag;
         }
         this.count+=n;return;
       }
@@ -199,8 +220,12 @@ export class Raster{
     }else if(e.version!==(g.attributes.position as T.BufferAttribute).version)this.copy(g,e);
     if(type&1024||Number.isFinite(g.drawRange.count)){
       const header=new Uint32Array(this.core.memory.buffer,e.p,16);
-      this.tiles.change(e.p,64);
-      header[13]=g.drawRange.start;header[14]=Math.min(g.drawRange.count,header[3]);
+      const n=Math.min(g.drawRange.count,header[3]);
+      if(header[13]!==g.drawRange.start||header[14]!==n){
+        this.changed=true;
+        this.tiles.change(e.p,64);
+        header[13]=g.drawRange.start;header[14]=n;
+      }
     }
     const a=this.order,b=this.ints,basic=s.isMeshBasicMaterial||line;
     const col=type&64?colour.copy(s.uniforms.tint.value).convertLinearToSRGB():type&288?colour:basic?colour.copy(s.color).convertLinearToSRGB().multiplyScalar(255):s.color;
@@ -217,8 +242,8 @@ export class Raster{
       const k=this.count++*step;
       if(many){
         group.getMatrixAt(j,matrix);
-        a.set(matrix.premultiply(o.matrixWorld).elements,k);
-      }else a.set(o.matrixWorld.elements,k);
+        writeMatrix(a,k,matrix.premultiply(o.matrixWorld));
+      }else writeMatrix(a,k,o.matrixWorld);
       a[k+16]=col.r;a[k+17]=col.g;a[k+18]=col.b;a[k+19]=s.opacity;
       if(many&&group.instanceColor){
         const rgb=group.instanceColor;
@@ -229,33 +254,47 @@ export class Raster{
       b[k+25]=e.p;b[k+26]=flags;b[k+27]=tex;
     }
   };
-  sync(){
-    this.revision++;
+  sync(check=false){
+    const previous=this.count;
     this.count=0;
     this.root.traverseVisible(this.visit);
     this.extra?.traverseVisible(this.visit);
     if(this.records.length>this.count)this.records.length=this.count;
-    new Float32Array(this.core.memory.buffer,this.commands,this.count*step).set(this.order.subarray(0,this.count*step));
+    const dst=new Uint32Array(this.core.memory.buffer,this.commands,this.count*step);
+    if(check&&!this.changed&&previous===this.count&&sameCommands(dst,this.ints))return true;
+    this.revision++;
+    dst.set(this.ints.subarray(0,this.count*step));
+    return false;
   }
   draw(camera:T.PerspectiveCamera|T.OrthographicCamera,width:number,height:number,density:number,update:boolean,moving:boolean,onReady?:()=>void,road?:T.Object3D,outline?:T.Object3D){
     this.extra=road&&road.parent===this.root?undefined:road??outline;this.openAir=!!road;
     this.density=density;
-    if(!this.frame||update)this.sync();
     const ratio=moving?Math.min(1,Math.sqrt((road?510000:760000)/(width*height))):Math.min(1.5,Math.sqrt(2020000/(width*height)));
     const w=Math.round(width*ratio),h=Math.round(height*ratio);
+    // Controls can reopen a panel or refresh a label without changing
+    // a single pixel. Reuse a still frame only on its original display,
+    // after checking all commands, the lens and the mutable resources.
+    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    const check=this.still&&!moving&&!road&&lastPaint.get(this.canvas)===this&&
+      this.canvas.width===w&&this.canvas.height===h&&this.projection.equals(vp);
+    if(!this.frame||update){
+      if(this.sync(check))return false;
+    }else if(check)return false;
+    this.changed=false;
+    this.still=!moving&&!road;
+    this.projection.copy(vp);
     const k=this.core,pixels=w*h;
     const scratch=this.end;
     const rgba=scratch+this.max*32;
     reserve(k.memory,rgba+pixels*8);
     const mem=k.memory.buffer;
-    if(this.scratch!==scratch||this.pixelCount!==pixels||this.canvas.width!==w||this.buffer?.data.buffer!==mem){
+    if(this.scratch!==scratch||this.pixelCount!==pixels||this.canvas.width!==w||this.canvas.height!==h||this.buffer?.width!==w||this.buffer?.height!==h||this.buffer.data.buffer!==mem){
       this.pixelCount=pixels;this.scratch=scratch;this.pixels=rgba;
-      if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}
       new Uint32Array(mem,scratch,this.max*8).fill(0);
       this.buffer=new ImageData(new Uint8ClampedArray(mem,rgba,4*pixels),w,h);
     }
     const a=new Float32Array(mem,this.view,32),b=new Uint32Array(mem,this.view,32);
-    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(a);
+    vp.toArray(a);
     camera.position.toArray(a,16);a[19]=camera.near;
     b[20]=w;b[21]=h;b[22]=rgba;b[23]=rgba+4*pixels;b[24]=scratch;
     a[29]=moving?.68:0;
@@ -269,19 +308,26 @@ export class Raster{
       const c=camera.matrixWorld.elements,p=camera.projectionMatrix.elements;
       land[33]=(1+p[9])*c[5]/p[5]-c[9];land[34]=-2*c[5]/(p[5]*h);
     }
+    const display=()=>{
+      // Changing either canvas dimension clears the image. Defer it until
+      // a full set of tiles is ready, avoiding a flash at gesture boundaries.
+      if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}
+      lastPaint.set(this.canvas,this);
+    };
     const direct=()=>{
       this.tiled=false;
       k.draw(this.view,this.commands,this.count);
       this.triangles=b[26];this.vertices=b[27];this.objects=b[28];
-      this.ctx.putImageData(this.buffer!,0,0);
+      display();this.ctx.putImageData(this.buffer!,0,0);
       this.frame++;
     };
-    if(onReady&&moving&&this.count>300&&compiled&&this.tiles.paint(compiled,mem,{
+    if(onReady&&compiled&&this.count>300)this.tiles.warm(compiled,this.end);
+    if(onReady&&this.frame&&this.count>300&&this.tiles.paint(mem,{
         view:this.view,commands:this.commands,world:this.world,memory:rgba,w,h,count:this.count
       },this.end,step,this.revision,out=>{
         if(!out)direct();
         else{
-          this.tiled=true;this.triangles=this.vertices=this.objects=0;
+          display();this.tiled=true;this.triangles=this.vertices=this.objects=0;
           for(const q of out){
             const [x,y,right,bottom]=q.area;
             this.ctx.putImageData(new ImageData(q.pixels,right-x,bottom-y),x,y);
@@ -294,6 +340,7 @@ export class Raster{
     direct();return false;
   }
   dispose(){
+    if(lastPaint.get(this.canvas)===this)lastPaint.delete(this.canvas);
     this.tiles.dispose();
     this.shapes.clear();this.decals.clear();this.records.length=0;
   }
