@@ -161,3 +161,26 @@
  .v5-dock{padding:2px 6px}
  .v5-actions button,.v5-actions select{height:32px;padding:4px 6px}
 }
+
+/* The free garage occupies the stage and has no settings sidebar. */
+.v5-right .bh-connection{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:11px;color:#95dacc;margin-right:7px}
+.v5-right .bh-connection[data-ready=false]{color:#ffcd8b}
+.v5-right .bh-connection svg{display:block;width:18px;height:18px}
+.lab .v5-right button.bh-update{flex:none;min-height:34px;padding:6px 10px;color:#062f31;font-size:13px;background:#85efda;border-color:#85efda;gap:5px}
+.lab .v5-right button.bh-update:hover:not(:disabled){background:#b7fff1}
+.lab .v5-right button.bh-update svg{width:15px;height:15px}
+@media(min-width:1221px) and (max-width:1320px){
+ .v5-shell .v5-bar{gap:12px;padding-inline:14px}
+ .v5-shell .v5-tabs button{padding-inline:9px}
+}
+@media(max-width:1379px),(max-height:520px){
+ .v5-right .bh-connection{font-size:0;gap:0;margin-right:3px}
+}
+@media(max-width:1140px),(max-height:520px){
+ .lab .v5-right button.bh-update{font-size:12px;padding:5px 7px}
+ .lab .v5-right button.bh-update svg{display:none}
+}
+@media(max-width:350px){
+ .v5-shell .v5-bar:has(.bh-update) .v5-logo svg{display:none}
+ .v5-shell .v5-bar:has(.bh-update) .v5-right select{max-width:87px}
+}

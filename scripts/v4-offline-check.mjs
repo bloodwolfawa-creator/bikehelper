@@ -38,6 +38,24 @@ try{
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   const ready=()=>page.getByText("已可离线使用",{exact:true}).waitFor();
+  // The full-stage garage has no sidebar. Updates must still be reachable
+  // both at the navbar breakpoints and on a phone with a short first row.
+  const checkBar=async()=>{
+    for(const [width,height] of [[320,568],[844,390],[971,690],[1071,730],[1141,730],[1221,760],[1366,820],[1440,860],[390,844]]){
+      await page.setViewportSize({width,height});
+      const report=await page.evaluate(()=>{
+        const bar=document.querySelector(".v5-bar"),update=bar.querySelector(".bh-update");
+        const bad=[];
+        for(const item of bar.querySelectorAll("button,select")){
+          const r=item.getBoundingClientRect();
+          if(!r.width||r.left<-.5||r.right>innerWidth+.5||
+            !item.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))bad.push(item.ariaLabel||item.innerText);
+        }
+        return {bad,update:!!update,overflow:Math.max(0,bar.scrollWidth-innerWidth)};
+      });
+      assert.deepEqual(report,{bad:[],update:true,overflow:0},"update controls at "+width+" px: "+JSON.stringify(report));
+    }
+  };
   const button=name=>page.getByRole("button",{name,exact:true});
   await page.goto("http://127.0.0.1:"+server.address().port+base+"?structure");
   await ready();
@@ -51,6 +69,7 @@ try{
     await page.evaluate(async()=>{await (await navigator.serviceWorker.ready).update()});
     const update=button("有新版本 · 点击更新");
     await update.waitFor();
+    if(target===version)await checkBar();
     assert.equal(await page.title(),title,"unexpected reload before consent");
     await Promise.all([page.waitForEvent("load"),update.click()]);
     await ready();
@@ -63,6 +82,7 @@ try{
     assert.ok((await page.title()).startsWith(revision));
     if(target===version){
       await button("多级分解").waitFor();
+      await page.getByText("离线模式 · 急救速查可用",{exact:true}).waitFor();
       await button("整车工作台").click();
       await button("检查飞轮").click();
       await button("接单拆装卡式飞轮").click();

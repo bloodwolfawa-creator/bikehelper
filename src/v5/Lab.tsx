@@ -351,6 +351,7 @@ function Session({slots,restored,choose,editing,undo,activate,visiting,switchBik
       <div className="v5-tabs">{tabs.filter(([t])=>!visiting||["车库","装车","诊断","试骑"].includes(t)).map(([t,Icon])=><button key={t} aria-pressed={tab===t}
         disabled={!b?.body} onClick={()=>move(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">
+        {studio&&location.protocol!=="file:"&&<OfflineStatusBadge compact/>}
         {visiting?<button aria-label="回到我的车" className="bay-exit" onClick={()=>switchBike()}><Warehouse/><span>回到我的车</span></button>:
         <select aria-label="选择车型" value={plan.family} onChange={e=>{
           const family=e.target.value as Family;
