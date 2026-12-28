@@ -17,7 +17,7 @@ function fields(c:Config,record?:Record<string,number>){
     out[code]=Number(obj[name]);
   }
   const {s,design,fit,tune}=c;
-  const options={power:[0,600],start:[0,55],pressure:s.road?[2,8]:[.8,3.8],wind:[-30,45],sideWind:[-40,40],grade:[1,18],bump:[10,95]};
+  const options={power:[0,650],start:[0,55],pressure:s.road?[2,8]:[.8,3.8],wind:[-30,55],sideWind:[-40,40],grade:[0,20],bump:[0,95]};
   for(const [name,[min,max]] of Object.entries(options))numeric(s,name as keyof typeof options,min,max);
   if(record?.frontPressure!==undefined){
     const value=record.frontPressure,[min,max]=options.pressure;

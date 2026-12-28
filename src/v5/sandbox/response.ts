@@ -1,5 +1,5 @@
-import {clamp,damperLoss,spring,step} from "../physics";
-import {linkage,type Design} from "../design/geometry";
+import {clamp,damperLoss,spring,shockDrag,shockGas,step} from "../physics";
+import {forkStroke,linkage,type Design} from "../design/geometry";
 import {held,inPlace,type State,type World} from "./state";
 import type {Side} from "./kit";
 
@@ -35,15 +35,16 @@ export class HandLoad{
       const f=this[key],active=key===side;
       if(!active&&!f.q&&!f.v)continue;
       if(!supported(w,s,key)){this[key]=unloaded();continue}
-      const rear=key==="rear",max=rear?.12:.06,coil=w.build.coil&&!rear;
-      const damper={...w.base[rear?"rearDamper":"frontDamper"],psi:s[key].gas};
+      const rear=key==="rear",coil=w.build.coil&&!rear,stroke=forkStroke(w.d,coil),max=rear?.12:stroke*.001;
+      const damper={...w.base[rear?"rearDamper":"frontDamper"],psi:s[key].gas,locked:s[key].locked,rebound:s[key].rebound};
       const force=active?clamp(press,0,1.65)*(rear?605:475):0;
       for(let i=0;i<count;i++){
         const arm=rear?this.rig!.sample(f.q*1000):null;
-        const leverage=arm?clamp(arm.ratio*2.1,.55,1.7):1;
-        const loss=damperLoss(damper,f.v*leverage,s.life[key].seal)*leverage;
-        const compression=arm?clamp(arm.compression*.0021,.55*f.q,1.7*f.q):f.q;
-        const net=force-spring(compression,damper,rear,coil)*leverage-loss;
+        const leverage=arm?clamp(arm.ratio,.125,1/.85):1;
+        const loss=(rear?shockDrag:damperLoss)(damper,f.v*leverage,s.life[key].seal)*leverage;
+        const support=arm?shockGas(arm.compression*.001,damper).load:
+          spring(f.q,damper,false,coil,stroke,s[key].preload);
+        const net=force-support*leverage-loss;
         f.v+=net*h/(rear?22:16);
         f.q+=f.v*h;
         if(f.q<=0||f.q>=max){f.q=clamp(f.q,0,max);f.v=0}

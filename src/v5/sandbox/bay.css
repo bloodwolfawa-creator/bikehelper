@@ -1,0 +1,64 @@
+.lab .fw-ui button.fw-name{
+  align-items:flex-start;text-align:left;pointer-events:auto;padding:5px 8px;margin-right:6px;
+  background:#f3fbf9c7;border-color:transparent;gap:3px;max-width:min(235px,22vw)
+}
+.lab .fw-ui button.fw-name:hover:not(:disabled){border-color:#a8d5cd}
+.lab .fw-ui button.fw-name.by-selected{background:#daf4ef;border-color:#a3d7c9}
+.fw-name b,.fw-name small{display:block;max-width:100%}
+.fw-name b:after{content:"⌄";font-size:12px;vertical-align:middle;margin-left:6px;color:#367772}
+.by-bike,.by-item button>div{display:flex;gap:11px;align-items:center;min-width:0;max-width:100%}
+.by-bike{
+  padding:15px 12px;border:1px solid #cbe5dd;border-radius:14px;color:#12343d;
+  background:radial-gradient(#8fbbbc30 .85px,transparent 1px) 0 0/12px 12px,linear-gradient(142deg,#def3ed,#eef8f5 65%)
+}
+.by-bike div,.by-item button>div>div{min-width:0;flex:1;display:grid;gap:3px}
+.by-bike b{font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.by-bike svg.by-mini{width:34%;height:auto;flex:none}
+.lab .fw-ui button svg.by-mini{width:68px;height:42px}
+.by-item button>div{width:100%;gap:10px}
+.by-item button>div small{overflow:hidden;text-overflow:ellipsis}
+.lab .fw-ui .by-item button:first-child{padding:7px 8px}
+.lab .fw-ui .by-back{border:0;align-self:start;color:#116a64;background:transparent;padding:1px;overflow:hidden;text-overflow:ellipsis}
+.by-actions{display:flex;gap:7px;justify-content:stretch;align-items:stretch}
+.by-actions>*{flex:1;min-width:0}
+.by-actions select{width:100%}
+.by-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.lab .fw-ui .by-tabs button{padding:9px 4px}
+.fw-scroll textarea{
+  border:var(--stroke);border-radius:10px;padding:9px 12px;font:inherit;line-height:1.55;resize:vertical;
+  background:white;pointer-events:auto;min-height:73px;min-width:0;color:#14383e;box-sizing:border-box;
+}
+.fw-scroll :is(textarea,input):focus{outline:2px solid #01776d55;outline-offset:1px}
+.by-custom{min-height:0;max-height:min(34vh,330px);overflow:auto;scrollbar-width:thin;touch-action:pan-y;overscroll-behavior:contain}
+.lab .fw-ui .by-custom button{flex:none;padding:8px 10px;gap:9px}
+.by-custom button i{display:block;width:13px;height:13px;border-radius:4px;border:1px solid #bed2d5}
+.by-brief{white-space:pre-line;overflow-wrap:anywhere;font-size:14px;color:#173f48;background:#eff5f6;padding:11px 13px;border-left:3px solid #5c919b;border-radius:3px 10px 10px 3px;line-height:1.7}
+.by-results{display:flex;flex-direction:column;gap:9px}
+.by-done,.by-wait{display:flex;align-items:center;gap:8px;border-radius:10px;padding:9px 11px;font-size:14px}
+.by-done{color:#026351;background:#d3f4e7}
+.by-wait{color:#914211;background:#fff0db}
+.by-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.by-kpi>div{display:grid;gap:2px;border-radius:10px;padding:8px;background:#eaf3f3}
+.by-kpi b{font-size:15px}
+.by-faults:empty{display:none}
+.lab .fw-ui .by-faults button{white-space:normal;line-height:1.55;padding:10px}
+.by-faults small{display:block;margin-top:3px}
+.by-cause{padding:8px 10px;line-height:1.65;border:var(--stroke);background:white;border-radius:10px}
+.by-cause b{color:#086a64}
+.by-cause p{margin-top:5px}
+@container stage (max-width:850px){
+ .lab .fw-ui button.fw-name{margin-right:auto;padding:4px;max-width:24vw}
+ .lab .fw-ui .fw-history{gap:0}
+ .lab .fw-ui .fw-history button{padding-inline:6px}
+}
+@container stage (max-width:700px){
+ .lab .fw-ui button.fw-name{max-width:none;margin-right:0;padding:3px 0}
+ .lab .fw-ui .fw-history button{padding-inline:5px}
+ .lab .fw-ui button.fw-name b:after{display:none}
+}
+@container stage (max-width:400px){
+ .lab .fw-ui .fw-history button{padding-inline:4px}
+ .lab .fw-ui .fw-history svg{width:14px;height:14px}
+ .lab .fw-ui .fw-history button[aria-label="分享车辆"]{padding-inline:3px}
+ .by-item button>div{gap:5px}
+}

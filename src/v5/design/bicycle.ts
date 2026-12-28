@@ -1,3 +1,8 @@
+import {headTube,steerer,steeringParts,stemBridge} from "./headset";
+import {drop,bracket,lockGrip,type Tape} from "./ribbon";
+import {perch} from "./post";
+import {beams,blade,cageSite} from "./members";
+import {formed} from "./tubes";
 import type {TestBike} from "../runtime";
 import {along,datums,forkLength,length,linkage,linkSpacing,stays,plus,rad,ray,type Datums,type Design,type XY} from "./geometry";
 import {offset,emptyKit} from "../equipment/catalog";
@@ -5,40 +10,19 @@ import {baggageLoads,unitColor} from "../sandbox/equipment";
 import {accessories} from "../sandbox/luggage";
 import {aim,screw,bearingUnit} from "../sandbox/fasteners";
 import {ringsFor} from "../sandbox/kit";
+import {Loom} from "./lines";
+import {startAt,brakeZ,shifterZ} from "../sandbox/routing";
 import {trigger} from "../garage/shiftingParts";
 import {wheel,transmission} from "./hardware";
 import {wall,black,bright,carbon,dark,gold,grey,gun,ink,Drawing,polar,rubber,silver,tau,xyz,type Node,type XYZ} from "./art";
 
-function cockpit(m:Drawing,d:Design,g:Datums){
-  const {top,bar,head,stem}=g;
-  const upward:XYZ=[-Math.cos(head),Math.sin(head),0];
-  const stack=(id:string,h:number)=>aim(m.group(m.root,...ray(top,-head,-h),0,id),upward);
-  // Cup shoulders are referenced to the two ends of the head tube.
-  bearingUnit(m,stack("upperRace",-3),22,15,7);
-  bearingUnit(m,stack("lowerRace",-length(top,g.crown)+2),24,16,8);
-  const ring=stack("splitRing",2);
-  m.arc(ring,grey,[0,0,0],18,14.33,4,.12,tau,38);
-  const headset=stack("headset",7);
-  m.washer(headset,carbon,[0,0,0],24,15,7);
-  m.ring(headset,silver,[0,0,-2],23.4,.85);
-  const spacer=stack("spacers",21.3);
-  m.washer(spacer,gun,[0,0,0],18,14.4,21);
-  for(const z of [-5.5,4.5])m.ring(spacer,black,[0,0,z],18,.59,32);
-  const block=m.group(m.root,0,0,0,"stem");
-  m.rod(block,dark,xyz(along(stem,bar,.15)),xyz(along(stem,bar,.81)),16.6);
-  const sleeve=aim(m.group(block,...stem),upward);
-  m.arc(sleeve,dark,[0,0,0],21.5,14.4,32,.07,tau-.07,38);
+function cockpit(m:Bicycle,d:Design,g:Datums){
+  const {bar}=g,{block,turn}=steeringParts(m,g);
+  stemBridge(m,block,g);
   const front=m.group(m.root,...bar,0,"face");
   m.arc(front,carbon,[0,0,0],22,15.8,44,-1.47,1.47,23);
   m.arc(block,dark,xyz(bar),22,15.8,44,1.65,4.63,23);
-  const cap=stack("cap",66);
-  m.washer(cap,gun,[0,0,0],17.8,3.2,3.5);
-  m.ring(cap,silver,[0,0,1.4],16.7,.69);
-  screw(m,cap,"capBolt",[0,0,1.7],6,25);
   for(const [i,s] of [-1,1].entries()){
-    const pos=ray(stem,-head,s*7.7);
-    m.box(block,dark,[pos[0]-20,pos[1],0],[14,12,27],3);
-    screw(m,block,"stemPinch"+i,[pos[0]-20,pos[1],13.6],5,24);
     for(const [j,v] of [-1,1].entries()){
       m.box(front,carbon,[5,s*19.8,v*14],[10,10.5,12],2);
       m.box(block,gun,[bar[0]-8,bar[1]+s*19.8,v*14],[13,11,12],2);
@@ -46,8 +30,8 @@ function cockpit(m:Drawing,d:Design,g:Datums){
     }
   }
   const handle=m.group(m.root,...bar,0,"bar");
-  m.disk(handle,carbon,[0,0,0],15.8,Math.min(d.bar*.75,210));
-  const levers:Node[]=[],blades:Node[]=[];
+  m.washer(handle,carbon,[0,0,0],15.9,11.1,Math.min(d.bar*.4,d.bars==="flat"?104:152),40);
+  const levers:Node[]=[],blades:Node[]=[],tapes:Tape[]=[],covers:((open:boolean)=>void)[]=[];
   const doubled=ringsFor(d,m.b.gear?.rings).length>1;
   const w=d.bar/2;
   for(const side of [-1,1]){
@@ -56,47 +40,47 @@ function cockpit(m:Drawing,d:Design,g:Datums){
     let lever:Node;
     const key=side>0?"rear":"front";
     if(d.bars==="drop"){
-      m.path(handle,carbon,13,[0,0,0],[0,0,z*.57],[8,0,z*.9],[61,-4,z]);
-      m.path(handle,carbon,12,[28,0,z*.97],[63,-6,z],[87,-59,z],[63,-117,z],[-20,-131,z]);
-      m.path(grip,rubber,16,[28,0,z*.97],[63,-6,z],[87,-59,z],[63,-117,z],[-20,-131,z]);
-      m.rod(grip,gun,[-9,-130,z],[-24,-131,z],16.4);
-      lever=m.group(handle,73,-10,z,side>0?"rearLever":"frontLever");
-      m.shape(lever,black,[0,0,0],[[-29,-7],[-31,12],[-22,19],[0,16],[14,22],[27,37],
-        [39,38],[47,31],[51,11],[37,6],[23,-11],[15,-24],[-8,-19]],31,5.5);
-      m.path(lever,rubber,15,[-21,10,0],[0,10,0],[17,18,0],[34,32,0]);
-      m.rod(lever,gun,[22,-9,0],[37,6,0],12);
-      for(let j=0;j<10;j++)m.rod(lever,dark,[-22+j*2,24,-5],[-16+j*2,24,6],.87,6);
+      const tape=drop(m,handle,grip,z);
+      const assembly=bracket(m,handle,tape,z,key);
+      lever=assembly.lever;tapes.push(tape);covers.push(assembly.fold);
       const blade=m.group(lever,26,12,0);blades.push(blade);
       m.path(blade,gun,6,[10,0,0],[13,-28,0],[18,-47,0],[13,-71,-5*side],[2,-98,-6*side],[-3,-110,-4*side]);
       m.shape(blade,carbon,[0,0,0],[[2,-4],[21,-6],[21,-29],[25,-49],[16,-78],[6,-94],
         [5,-89],[12,-64],[10,-46],[3,-27]],11,2);
       m.ball(blade,black,[-3,-110,-4*side],6.1);
-      m.disk(lever,grey,[26,12,0],5.7,35,16);
-      screw(m,lever,key+"LeverBolt",[-6,16,side*18],5,22,[0,0,side]);
       if(side>0&&d.cogs.length>1||side<0&&doubled){
         const paddle=m.group(lever,17,8,-side*5,side>0?"shifter":"leftShift");
         m.path(paddle,black,4,[0,0,0],[.5,-37,-side*6],[-5,-68,-side*6]);
         m.box(paddle,ink,[-5,-55,-side*6],[9,31,16],2,-.15);
       }
     }else{
-      const inner=Math.max(32,w-122);
-      m.path(handle,carbon,13.4,[0,0,0],[0,0,side*w*.29],[-9,21,side*w*.54],[-18,23,side*inner],[-41,23,z]);
-      m.rod(grip,rubber,[-16,23,side*inner],[-42,23,z],16);
-      for(let i=0;i<16;i++){
-        const u=i/16,v=u+.025;
-        m.rod(grip,dark,[-16-u*26,23,side*(inner+u*(w-inner))],[-16-v*26,23,side*(inner+v*(w-inner))],16.6,12);
-      }
-      m.batch(grip);
+      const inner=brakeZ(d);
+      m.path(handle,carbon,11.1,[0,0,0],[0,0,side*inner*.45],[-8,14,side*inner*.76],[-16,23,side*inner]);
+      lockGrip(m,handle,grip,side,inner,w);
       lever=m.group(handle,-14,23,side*inner,side>0?"rearLever":"frontLever");
-      m.box(lever,black,[14,-8,0],[42,37,28],7);
-      const blade=m.group(lever,22,-12,0);blades.push(blade);
-      m.path(blade,gun,5,[0,0,0],[25,-14,side*23],[21,-25,side*81]);
-      m.ball(blade,gun,[21,-25,side*81],5.24,12);
-      m.disk(lever,grey,[22,-10,0],4.8,29,16);
-      screw(m,lever,key+"LeverBolt",[0,0,-side*14],5,20,[0,0,-side]);
-      screw(m,grip,(side>0?"right":"left")+"GripBolt",[-16,8,side*(inner+8)],4,10,[0,-1,0]);
-      m.ring(grip,gun,[-17,23,side*(inner+8)],16,2.3,24);
-      m.box(lever,gun,[0,-29,side*11],[19,11,33],3);
+      const band=aim(m.group(lever,2,0,-side*10),[-.21,0,side]);
+      m.arc(band,gun,[0,0,0],15.7,11.13,11,.17,tau-.22,26);
+      m.box(lever,dark,[13,-7,-side*9],[30,25,18],5);
+      m.rod(lever,black,[5,-9,-side*8],[29,-9,-side*15],10.5);
+      m.rod(lever,gun,[26,-9,-side*14],[37,-9,-side*16],6.2,10);
+      m.rod(lever,grey,[35,-9,-side*16],[42,-9,-side*17],4.6);
+      if(!m.frontWheel.cable){
+        m.box(lever,black,[15,4,-side*10],[29,10,21],4);
+        m.box(lever,gun,[15,9,-side*10],[28,2.3,20],1);
+        for(const x of [6,24])m.rod(lever,grey,[x,10,-side*10],[x,11.5,-side*10],2.3,6);
+        m.rod(lever,black,[39,-9,-side*16],[44,-9,-side*18],5);
+      }else{
+        m.rod(lever,gun,[27,-9,-side*14],[32,-9,-side*15],8.2,8);
+        m.rod(lever,black,[31,-9,-side*15],[39,-9,-side*16],5.2,9);
+      }
+      const blade=m.group(lever,22,-12,-side*2);blades.push(blade);
+      m.path(blade,gun,5.4,[0,0,0],[19,-7,side*12],[23,-12,side*29],[18,-19,side*55],[14,-24,side*79],[19,-25,side*84]);
+      m.path(blade,grey,.82,[25,-9,side*29],[23,-13,side*49],[18,-21,side*75]);
+      m.ball(blade,gun,[19,-25,side*84],5.75,14);
+      m.rod(lever,black,[22,-19,-side*3],[22,-5,-side*3],7.3);
+      m.rod(lever,silver,[22,-20,-side*3],[22,-4,-side*3],4.3,16);
+      screw(m,lever,key+"LeverBolt",[3,-16,-side*10],5,20,[0,-1,0]);
+      m.box(lever,gun,[3,-12,-side*10],[12,9,12],2);
     }
     levers.push(lever);
   }
@@ -104,17 +88,21 @@ function cockpit(m:Drawing,d:Design,g:Datums){
     if(d.bars==="drop"){
       const lever=levers[+!left];
       const shifter=m.items.get(left?"leftShift":"shifter")??lever;
-      const barrel=m.group(lever,-18,-16,left?48:-48,left?"leftBarrel":"barrel");
-      barrel.rotation.x=.45;
-      if(!left&&d.cogs.length>1){
-        m.disk(barrel,black,[0,0,0],5.8,21,12);m.ring(barrel,silver,[0,0,2],5.8,.6);
-        m.path(barrel,gun,2.45,[0,0,9],[1,1,16],[20,30,41]);
+      const start=startAt(d,left?"fdCable":"shiftCable");
+      const axis:XYZ=[.84,-.35,left?.3:-.3];
+      const barrel=aim(m.group(handle,...start,left?"leftBarrel":"barrel"),axis);
+      if(left||d.cogs.length>1){
+        m.disk(barrel,gun,[0,0,-4],5.8,14,12);
+        m.ring(barrel,silver,[0,0,1],5.35,.72);
+        m.ring(barrel,carbon,[0,0,-7],6.1,1);
+        m.box(barrel,gold,[5,0,-2],[1.6,1.8,4],.3);
       }
       return {shifter,barrel};
     }
     const pair=trigger(m,handle,left?"leftShift":"shifter");
     const s=left?-1:1;
-    pair.shifter.position.set(-13,20,s*(d.bar/2-141));
+    pair.shifter.position.set(-13,20,s*shifterZ(d));
+    pair.barrel.rotation.y=Math.PI/2;
     pair.shifter.rotation.y=.48*s;
     if(left)pair.shifter.scale.z=-1;
     screw(m,pair.shifter,left?"leftTriggerBolt":"triggerBolt",[1,-12,8],5,13);
@@ -123,84 +111,97 @@ function cockpit(m:Drawing,d:Design,g:Datums){
   }
   const shifter=setupTrigger();
   const left=doubled?setupTrigger(true):undefined;
-  return {handle,levers,blades,shifter,left};
+  return {handle,levers,blades,shifter,left,tapes,covers,turn};
 }
 function chassis(m:Drawing,d:Design,g:Datums){
-  const {top,head,tube,seat,bb,saddle,crown}=g;
+  const {top,head,tube,seat,bb,crown}=g;
   const frame=m.group(m.root,0,0,0,"frame");
   const light=d.bars==="drop",finish=d.paint;
-  const joint=ray(tube,seat,-32),size=light?23:27;
-  const t=ray(top,-head,21),u=g.down;
+  const shape=beams(d,g),power=light?.81:.88;
   const inset=(a:XY,b:XY,n:number)=>along(a,b,n/Math.max(1,length(a,b)));
   const seatBase=inset(bb,tube,25);
-  m.rod(frame,finish,xyz(inset(joint,t,15)),xyz(inset(t,joint,21)),light?16:19,24);
-  m.rod(frame,finish,xyz(inset(bb,u,24)),xyz(inset(u,bb,22)),size,26);
+  const lower=(tone:string,a=0,b=1,lip=0)=>formed(m,frame,tone,xyz(shape.a),xyz(shape.b),shape.diagonal,power,a,b,lip);
+  const upper=(tone:string,a=0,b=1,lip=0)=>formed(m,frame,tone,xyz(shape.c),xyz(shape.e),shape.upper,power,a,b,lip);
+  lower(finish);upper(finish);
   const column=aim(m.group(frame,...along(seatBase,tube,.5)),xyz(ray([0,0],seat,1)));
-  m.washer(column,finish,[0,0,0],19,15.65,length(seatBase,tube),26);
-  const tubeMount=aim(m.group(frame,...along(top,crown,.5)),xyz(ray([0,0],-head,1)));
-  m.washer(tubeMount,finish,[0,0,0],26,21.9,length(top,crown),28);
+  m.washer(column,finish,[0,0,0],19,15.94,length(seatBase,tube),26);
+  const tubeMount=aim(m.group(frame,...top),xyz(ray([0,0],-head,-1)));
+  headTube(m,tubeMount,finish,length(top,crown));
   m.washer(frame,finish,xyz(bb),31,17.4,68,36);
   for(const z of [-1,1]){
     m.washer(frame,finish,xyz(bb,z*29),31.6,17.4,5,36);
-    m.washer(tubeMount,finish,[0,0,z*(length(top,crown)/2-5)],27,21.9,9,28);
   }
-  m.washer(column,finish,[0,0,length(seatBase,tube)/2-31],20,15.65,24,28);
-  const strip=(a:number,b:number,c:string)=>m.rod(frame,c,xyz(along(bb,u,a)),xyz(along(bb,u,b)),size+.7,26);
-  strip(.08,.205,carbon);strip(.211,.228,gold);strip(.81,.831,bright);strip(.84,.88,carbon);
-  const at=along(bb,u,.518),angle=Math.atan2(u[1]-bb[1],u[0]-bb[0]);
-  for(const side of [-1,1]){
-    m.label(frame,"B I K E   /   H E L P E R",xyz(at,side*(size+.85)),260,30,finish==="#daebe9"?ink:bright)
-      .rotation.set(0,side<0?Math.PI:0,angle,"ZYX");
+  m.washer(column,finish,[0,0,length(seatBase,tube)/2-31],20,15.94,24,28);
+  lower(carbon,.056,.183,.29);lower(gold,.191,.205,.34);
+  lower(bright,.808,.816,.32);lower(carbon,.831,.906,.28);
+  upper(carbon,.676,.764,.28);upper(gold,.652,.663,.34);
+  upper(bright,.774,.781,.31);
+  const at=along(shape.a,shape.b,.492),angle=g.incline;
+  for(const sign of [-1,1]){
+    m.label(frame,"B I K E  /  H E L P E R",xyz(at,sign*(shape.thick+.29)),Math.min(252,length(shape.a,shape.b)*.465),31,finish==="#daebe9"?ink:bright)
+      .rotation.set(0,sign<0?Math.PI:0,angle,"ZYX");
   }
-  for(const i of [.29,.49])m.bolt(frame,xyz(along(bb,u,i),size),3.5);
+  for(const key of ["bottle","reserve"] as const){
+    const site=cageSite(d,g,key);
+    if(site.back)continue;
+    for(const hole of site.holes){
+      const insert=aim(m.group(frame,...hole),xyz(ray([0,0],site.normal,1)));
+      m.washer(insert,gun,[0,0,-3.4],5.98,2.12,6.8,24);
+      m.washer(insert,silver,[0,0,-.47],6.21,2.12,.88,24);
+      m.disk(insert,black,[0,0,-1.65],2.08,.31,16);
+    }
+  }
   m.batch(frame);
-  const post=m.group(m.root,0,0,0,"post");
-  const clamp=m.group(m.root,...tube,0,"seatClamp");
-  const slot=aim(m.group(clamp),xyz(ray([0,0],seat,1)));
-  m.arc(slot,carbon,[0,0,0],22,19.04,20,.08,tau-.08,32);
-  m.box(clamp,carbon,[-19,-2,0],[13,15,33],4);
-  screw(m,clamp,"postBolt",[-19,-2,17],5,29);
-  const headP=ray(saddle,seat,-34);
-  m.rod(post,gun,xyz(ray(tube,seat,-126)),xyz(headP),15.6,24);
-  m.rod(post,carbon,xyz(tube),xyz(along(tube,headP,.37)),17);
-  m.disk(post,gun,xyz(headP),15,41);
-  m.rod(post,carbon,xyz(headP,-20),xyz(plus(headP,[0,8]),-20),8);
-  m.rod(post,carbon,xyz(headP,20),xyz(plus(headP,[0,8]),20),8);
-  screw(m,post,"saddleBolt",xyz(headP,23),6,40);
-  const perch=m.group(m.root,...saddle,0,"saddle");
-  for(const s of [-1,1]){
-    m.path(perch,grey,3,[-87,-12,s*26],[-42,-35,s*18],[49,-35,s*18],[103,-10,s*11]);
-    m.ball(perch,rubber,[-35,0,s*34],1).scale.set(87,17,41);
+}
+// Small lobed control with an index on the knob, not on the casing.
+function dial(m:Drawing,o:Node,r:number,c:string,n=12){
+  m.washer(o,black,[0,0,0],r+1,r*.41,2,28);
+  m.disk(o,c,[0,0,3],r,5.6,32);
+  for(let i=0;i<n;i++){
+    const a=i*tau/n;
+    m.box(o,c,polar(a,r,3.2),[r*.26,r*.23,4.9],.6,a);
   }
-  m.ball(perch,black,[33,-3,0],1,36).scale.set(118,16,26);
-  const spec=m.group(frame);
-  for(const q of [.66,.684,.71])m.rod(spec,carbon,xyz(along(joint,t,q)),xyz(along(joint,t,q+.011)),light?16.3:19.4);
+  m.disk(o,gun,[0,0,5.91],r*.33,1.12,6);
+  m.box(o,bright,[r*.69,0,5.97],[r*.48,1.44,.78],.18);
 }
 function fork(m:Drawing,d:Design,g:Datums,front:ReturnType<typeof wheel>){
+  m.metal("#ea533f",.63,.22);
   const fixed=d.suspension==="rigid",upper=m.group(m.root,0,0,0,"fork");
   const lower=m.group(m.root,0,0,0,"lowers"),{crown,head}=g;
   const {hand,shoulder,shaft,slider}=forkLength(d,g);
-  const steering=aim(m.group(upper,...crown),xyz(ray([0,0],-head,-1)));
-  const extent=length(g.top,crown)+61;
-  m.washer(steering,dark,[0,0,(extent-20)/2],14.26,12.1,extent+20,32);
-  m.washer(steering,grey,[0,0,extent-12],12.05,3,8,12);
-  m.washer(steering,gun,[0,0,-3],19,14.2,7,32);
-  m.rod(upper,dark,xyz(crown),xyz(hand),19);
-  m.disk(upper,fixed?d.paint:carbon,xyz(hand),22,122);
+  const steering=aim(m.group(upper,...g.top),xyz(ray([0,0],-head,-1)));
+  const spread=front.spec.shoulder;
+  steerer(m,steering,length(g.top,crown),fixed&&d.bars==="drop");
+  m.rod(upper,dark,xyz(ray(crown,-head,4)),xyz(hand),19);
+  if(fixed){
+    formed(m,upper,d.paint,xyz(hand,-spread-4),xyz(hand,spread+4),
+      [[0,18,16],[.16,22,16],[.48,24,17],[.55,24,17],[.84,22,16],[1,18,16]],.84);
+  }else m.disk(upper,carbon,xyz(hand),22,spread*2+6);
   // Translate the fork tubes parallel to the steering axis. The offset
   // belongs at the crown, not in a gap between the two sliding tubes.
   const sideShaft=[-1,1].map(side=>{
-    const z=side*58;
+    const z=side*spread;
     const forkEnd=m.group(lower,0,0,z);
-    m.dropout(forkEnd,fixed?d.paint:carbon,[0,0,0],16,front.quick?5:6.5,14,front.quick);
-    if(!fixed)screw(m,forkEnd,(side>0?"right":"left")+"Foot",[5,-11,0],6,18,xyz(ray([0,0],-head,1)));
-    const rod=fixed?m.span(lower,d.paint,13,22):m.sleeve(lower,carbon,21,18);
-    const trim=fixed?m.span(lower,carbon,15.6):m.sleeve(lower,d.paint,22.4,20.9);
-    const seal=fixed?undefined:m.sleeve(lower,black,22.8,16.85);
-    const lip=fixed?undefined:m.sleeve(lower,gun,20.7,16.81);
-    const bush=fixed?undefined:m.sleeve(lower,wall,18.1,16.85);
-    const shaftRod=fixed?undefined:m.span(upper,side>0?silver:gun,side>0?5.7:6.6,20);
-    const base=fixed?undefined:m.span(lower,dark,19);
+    m.dropout(forkEnd,fixed?d.paint:carbon,[0,0,0],16,front.spec.hole,14,front.quick);
+    if(!fixed){
+      const cap=screw(m,forkEnd,(side>0?"right":"left")+"Foot",xyz(ray([0,0],-head,13)),6,18,xyz(ray([0,0],-head,1)));
+      if(side>0)dial(m,m.group(cap,0,0,5,"forkRebound"),8,"#ea533f",10);
+    }
+    if(fixed){
+      const {hand:a,end:b,cross}=blade(d,g,front.quick,side);
+      const leg=(c:string,lo=0,hi=1,lip=0)=>formed(m,lower,c,xyz(a,z),xyz(b,z),cross,.86,lo,hi,lip);
+      leg(d.paint);leg(carbon,.71,.93,.29);leg(gold,.687,.698,.3);leg(bright,.659,.672,.32);
+      m.dropout(forkEnd,gun,[0,0,side*7.3],12.5,front.spec.hole,.68,front.quick);
+      forkEnd.position.set(...g.front,z);
+      return ()=>{};
+    }
+    const rod=m.sleeve(lower,carbon,21,18);
+    const trim=m.sleeve(lower,d.paint,22.4,20.9);
+    const seal=m.sleeve(lower,black,22.8,16.85);
+    const lip=m.sleeve(lower,gun,20.7,16.81);
+    const bush=m.sleeve(lower,wall,18.1,16.85);
+    const shaftRod=m.span(upper,side>0?silver:gun,side>0?5.7:6.6,20);
+    const base=m.span(lower,dark,19);
     const top=ray(shoulder,-head,Math.min(216,shaft-65));
     if(!fixed){
       m.rod(upper,dark,xyz(hand,z),xyz(shoulder,z),21,22);
@@ -211,7 +212,7 @@ function fork(m:Drawing,d:Design,g:Datums,front:ReturnType<typeof wheel>){
       m.rod(upper,side>0?d.paint:gun,xyz(ray(shoulder,-head,-26),z),xyz(shoulder,z),18,20);
     }
     return (pos:XY)=>{
-      const at=fixed?hand:ray(pos,-head,-slider);
+      const at=ray(pos,-head,-slider);
       const tip=along(pos,at,.61);
       forkEnd.position.set(...pos,z);
       rod(plus(pos,ray([0,0],-head,-15)),at,z);
@@ -226,10 +227,20 @@ function fork(m:Drawing,d:Design,g:Datums,front:ReturnType<typeof wheel>){
     };
   });
   if(!fixed){
-    const valve=m.group(upper,...ray(shoulder,-head,-29),-58,"airValve");
-    valve.rotation.z=Math.PI/2-head;
-    m.rod(valve,silver,[0,-7,0],[0,13,0],4);
-    m.rod(valve,black,[0,8,0],[0,15,0],6,8);
+    const up=xyz(ray([0,0],-head,-1)),capped=ray(shoulder,-head,-27);
+    const lock=aim(m.group(upper,...capped,spread,"forkLock"),up);
+    m.metal("#1264ac",.63,.22);
+    dial(m,lock,14,"#1264ac");
+    m.box(lock,"#1264ac",[12,0,6],[26,8,4.5],1.4);
+    m.box(lock,bright,[20,0,8.6],[3.7,6,.82],.3);
+    const left=aim(m.group(upper,...capped,-spread,m.b.s.coil?"forkPreload":"airValve"),up);
+    if(m.b.s.coil)dial(m,left,14,gun);
+    else{
+      m.disk(left,gun,[0,0,1.5],13.9,5,12);
+      m.disk(left,silver,[0,0,7],4.6,9,16);
+      m.disk(left,black,[0,0,13],6.1,8,10);
+      m.ring(left,silver,[0,0,5.5],4.8,.71,18);
+    }
   }
   const mount=m.span(lower,gun,9);
   const rail=m.group(lower,0,0,0,"forkMount");
@@ -240,19 +251,19 @@ function fork(m:Drawing,d:Design,g:Datums,front:ReturnType<typeof wheel>){
     const leg=ray([0,0],-head,-Math.max(45,shaft-165));
     const x=leg[0]+38,peak=Math.sqrt(Math.max(1,(g.r+35)**2-x*x));
     const arch=(z:number,t:number)=>[leg[0]+19+19*t,leg[1]+(peak-leg[1])*t,z] as XYZ;
-    const points:XYZ[]=[arch(-58,0),arch(-58,.35),arch(-48,.81),arch(-32,.967),arch(0,1),
-      arch(32,.967),arch(48,.81),arch(58,.35),arch(58,0)];
+    const points:XYZ[]=[arch(-spread,0),arch(-spread,.35),arch(-48,.81),arch(-32,.967),arch(0,1),
+      arch(32,.967),arch(48,.81),arch(spread,.35),arch(spread,0)];
     m.path(rail,carbon,11.5,...points);
     m.path(rail,gun,3.3,...points.map(([x,y,z])=>[x+9,y-4,z] as XYZ));
     for(const s of [-1,1]){
-      m.path(rail,dark,8.5,arch(s*58,-.38),arch(s*59,.23),arch(s*56,.53),arch(s*48,.79));
-      m.rod(rail,gun,arch(s*64,-.29),arch(s*64,.59),4);
+      m.path(rail,dark,8.5,arch(s*spread,-.38),arch(s*(spread+1),.23),arch(s*(spread-2),.53),arch(s*48,.79));
+      m.rod(rail,gun,arch(s*(spread+6),-.29),arch(s*(spread+6),.59),4);
     }
     m.rod(rail,gun,[leg[0]+10,leg[1]-54,-77],[leg[0]+21,leg[1]-49,-77],5);
   }
   return (p:XY)=>{
     sideShaft.forEach(f=>f(p));rail.position.set(...p,0);
-    mount(along(p,fixed?hand:shoulder,.175),plus(p,front.calXY),-58,-60);
+    mount(along(p,fixed?hand:shoulder,.175),plus(p,front.calXY),-spread,front.spec.disc-15);
   };
 }
 function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear:ReturnType<typeof wheel>){
@@ -263,7 +274,7 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
   const trim=(a:XY,b:XY,mm:number)=>along(a,b,Math.min(.44,mm/Math.max(1,length(a,b))));
   const tubes=stays(d,g,xt);
   for(const side of [-1,1]){
-    const z=side*76;
+    const z=side>0?rear.spec.right:-rear.spec.shoulder;
     const flip=([x,y,t]:XYZ):XYZ=>[x,y,t*side];
     // A dropped yoke leaves the upper chain run and the chainring clear.
     // It stays outside the tyre until the chainstay clears the casing.
@@ -273,9 +284,9 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
       m.path(swing,carbon,10,...tubes.strut.map(flip));
       m.washer(swing,gun,xyz(xt,side*joint),14,4.16,11,28);
     }
-    m.dropout(swing,d.paint,xyz(g.rear,z),18,rear.quick?5.3:6.5,11,rear.quick);
+    m.dropout(swing,d.paint,xyz(g.rear,z),18,rear.spec.hole,side>0?5:11,rear.quick);
   }
-  m.rod(swing,gun,xyz(along(g.rear,xt,.18),-84),xyz(plus(g.rear,rear.calXY),-59),8);
+  m.rod(swing,gun,xyz(along(g.rear,xt,.18),-84),xyz(plus(g.rear,rear.calXY),rear.spec.disc-14),8);
   if(soft){
     m.washer(swing,carbon,xyz(pivot),19,6.12,65,30);
     for(const s of [-1,1])m.washer(swing,gun,xyz(pivot,s*32),14,6.12,4,24);
@@ -298,6 +309,10 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
   const rock=m.group(m.root,0,0,0,"rocker");
   const shock=m.group(m.root,0,0,0,"shock");
   const valve=m.group(shock,0,0,0,"shockValve");
+  const rebound=m.group(shock,0,0,-23,"shockRebound");
+  rebound.rotation.y=Math.PI;
+  m.metal("#ea533f",.63,.22);dial(m,rebound,10,"#ea533f");
+  m.disk(rebound,gun,[0,0,-3],10,6);
   m.rod(valve,gun,[0,0,10],[0,0,35],6);m.disk(valve,silver,[0,0,36],5,8,9);
   // The dogbone and rocker retain their own bearing bosses. A shock
   // eyelet stays with the shock when a through-bolt is withdrawn.
@@ -356,6 +371,7 @@ function rearFrame(m:Drawing,d:Design,g:Datums,k:ReturnType<typeof linkage>,rear
     const t=(distance:number)=>along(p.eye,foot,Math.min(.91,distance/Math.max(1,p.shock)));
     const len=k.home.shock*.49;
     valve.position.set(...t(len*.48),0);
+    rebound.position.set(...t(len*.53),-23);
     eyes[0].position.set(...p.eye,0);eyes[1].position.set(...foot,0);
     rod(t(len*.55),trim(foot,p.eye,11));can(t(11),t(len));sleeve(t(len*.24),t(len*.38));seal(t(len*.92),t(len));
     return p.x;
@@ -407,6 +423,8 @@ export class Bicycle extends Drawing{
   readonly frontWheel;
   readonly drive;
   readonly bars;
+  readonly perch;
+  readonly loom:Loom;
   readonly ports:Node[]=[];
   readonly rearFrame;
   readonly fork;
@@ -418,47 +436,22 @@ export class Bicycle extends Drawing{
     this.frontWheel=wheel(this,d,g,true);this.rearWheel=wheel(this,d,g,false);
     chassis(this,d,g);
     this.bars=cockpit(this,d,g);
+    this.perch=perch(this,d,g);
     this.rearFrame=rearFrame(this,d,g,linkage(d,g),this.rearWheel);
     this.fork=fork(this,d,g,this.frontWheel);
     this.drive=transmission(this,d,g);
     baggage(this,d,g,b.config.plan?.kit);accessories(this,d,g,b.config.plan?.kit);
-    const [left,right]=this.bars.levers;
-    for(const [i,lever] of [left,right].entries()){
-      const wheel=i?this.rearWheel:this.frontWheel;
-      const line=this.group(this.root,0,0,0,i?"rearHose":"frontHose");
-      const ferrule=this.group(wheel.port);this.ports.push(ferrule);
-      const end:XYZ=wheel.cable?[0,0,0]:[6,0,0];
-      if(!i)this.hose(line,black,2.6,lever,[12,-2,0],[48,-85,40],ferrule,end,[33,207,-34]);
-      else{
-        const frame=this.items.get("frame")!,bb=xyz(g.bb,-38);
-        const port=xyz(along(g.bb,g.crown,.86),-22);
-        this.hose(line,black,2.7,lever,[12,0,0],[145,-65,0],frame,port,[112,37,-152]);
-        this.hose(line,black,2.7,frame,port,[-71,-54,12],frame,bb,[46,63,28]);
-        this.hose(line,black,2.7,frame,bb,[-104,41,-15],ferrule,end,[111,-43,-22]);
-        if(d.cogs.length===1)continue;
-        const cable=this.bars.shifter.barrel,wire=this.items.get("shiftCable")!;
-        this.hose(wire,gun,2.45,cable,[0,0,0],[85,-70,40],frame,xyz(along(g.bb,g.crown,.797),24),[121,48,43]);
-        this.hose(wire,gun,2.35,frame,xyz(along(g.bb,g.crown,.797),24),[-56,-58,-17],frame,xyz(g.bb,24),[55,75,-15]);
-        this.hose(wire,gun,2.35,frame,xyz(g.bb,24),[-276,10,0],this.drive.knuckle,[0,0,0],[-161,-59,0]);
-        if(this.drive.fd&&this.bars.left){
-          const inner=this.group(this.root,0,0,0,"fdCable");
-          this.hose(inner,gun,2.35,d.bars==="flat"?this.bars.left.barrel:left,[0,-4,0],[150,-120,-30],
-            frame,xyz(along(g.bb,g.crown,.76),-25),[150,70,-112]);
-          this.hose(inner,gun,2.35,frame,xyz(along(g.bb,g.crown,.76),-25),[-54,-58,12],
-            frame,xyz(plus(g.bb,[-25,3]),19),[20,-48,-18]);
-          this.hose(inner,grey,.96,frame,xyz(plus(g.bb,[-25,3]),19),[-6,75,5],this.drive.fd.lug,[0,0,4],[1,-24,2]);
-        }
-      }
-    }
+    this.loom=new Loom(this);
     this.pose(0,0,0,0,0,0);
   }
-  pose(front:number,rear:number,turns:number,gear:number,frontAngle:number,rearAngle:number,drive?:{error:number;offset:number;tilt:number;open:boolean;absent:boolean;travel?:number;inner?:number;aim?:number;trim?:number;derailed?:boolean;missingMech?:boolean}){
+  pose(front:number,rear:number,turns:number,gear:number,frontAngle:number,rearAngle:number,drive?:{error:number;offset:number;tilt:number;open:boolean;absent:boolean;cut?:boolean;onTray?:boolean;joinAt?:number;staged?:boolean;travel?:number;inner?:number;aim?:number;trim?:number;derailed?:boolean;missingMech?:boolean}){
     const {head,r}=this.g;
     const back=this.rearFrame(rear);
     const nose:XY=[this.d.wheelbase-front*Math.cos(head),r+front*Math.sin(head)];
     this.frontWheel.place(nose,frontAngle);this.rearWheel.place(back,rearAngle);
     this.rearWheel.caliper.rotation.z=this.items.get("swing")!.rotation.z;
-    this.fork(nose);this.drive.place(back,turns,gear,drive?.error,drive?.offset,drive?.tilt,drive?.open,drive?.absent,drive?.travel,drive?.inner,drive?.aim,drive?.trim,drive?.derailed,drive?.missingMech,this.rearWheel.caliper.rotation.z);this.updateAttachments();
+    this.fork(nose);this.drive.place(back,turns,gear,drive?.error,drive?.offset,drive?.tilt,drive?.open,drive?.absent,drive?.travel,drive?.inner,drive?.aim,drive?.trim,drive?.derailed,drive?.missingMech,this.rearWheel.caliper.rotation.z,drive?.cut,drive?.onTray,drive?.joinAt,drive?.staged);
+    if(!drive){this.drive.pawls(this.drive.cassette.rotation.z,rearAngle);this.perch.set({drop:0,slide:0,post:0,pitch:0});this.loom.set();this.updateAttachments()}
     return {back,nose};
   }
 }

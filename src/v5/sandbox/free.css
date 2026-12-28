@@ -62,7 +62,9 @@
 .lab .fw-play button i{display:grid;place-items:center;min-width:18px;height:18px;padding-inline:4px;font:600 12px/1 system-ui;
   border-radius:12px;color:#09675e;background:#d7eeea}
 .fw-pick{max-width:100%;padding:6px;pointer-events:auto;box-shadow:0 4px 22px #14373a1c;border-color:#c8dedd;flex-wrap:wrap;justify-content:center}
-.fw-pick .fw-line{gap:5px}
+.fw-pick .fw-line{gap:5px;flex-wrap:wrap;justify-content:center}
+.fw-pick .fw-taut{color:#ac3c1f}
+@media(max-width:610px){.fw-pick strong[title]{order:2;font-size:11px;flex-basis:100%;text-align:center}}
 .lab .fw-ui .fw-pick :is(button,select){padding:8px;font-size:12px}
 .lab .fw-pick select{max-width:150px}
 .fw-pick label,.fw-pick b,.fw-pick strong{font-size:12px;white-space:nowrap}

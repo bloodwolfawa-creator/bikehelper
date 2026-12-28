@@ -4,14 +4,17 @@ import type {Bicycle} from "../design/bicycle";
 import type {XYZ} from "../design/art";
 import {position,leader} from "../design/projection";
 import {clamp} from "../physics";
+import {seatSpec} from "../design/seat";
 import {ownerOf} from "./workview";
 import {overview,solid,type Blueprint,type Piece,type Plate} from "./breakdown";
-import {ease,release} from "./release";
+import {detailOf,outline,printMaterial,printPose,printSize,type Surface} from "./folio";
+import {ease,release,progress} from "./release";
 import {Batches} from "./batches";
 
 type Unit={
   part:Piece;node:T.Group;home:T.Vector3;box:T.Box3;radius:number;
-  push:ReturnType<typeof release>;surfaces:{mesh:T.Mesh;skin:T.Material}[];
+  push:ReturnType<typeof release>;surfaces:Surface[];axis:T.Vector3;
+  span:T.Vector3[];pose:T.Quaternion;edge?:ReturnType<typeof outline>;details:Map<string,T.Box3>;installed?:T.Box3;
 };
 const origin=new T.Vector3(),Q=new T.Quaternion();
 const point=new T.Vector3(),v=new T.Vector3(),delta=new T.Vector3();
@@ -25,6 +28,7 @@ export class Cutscene{
   readonly root=new T.Group();
   readonly units=new Map<string,Unit>();
   private pool:T.InstancedMesh[]=[];
+  private paper=new Map<T.Material,T.Material>();
   private materials=new Map<T.Material,T.Material>();
   private lines:T.LineSegments<T.BufferGeometry,T.LineDashedMaterial>;
   private anchors=new Map<string,T.Vector3>();
@@ -55,10 +59,11 @@ export class Cutscene{
         orig.getWorldQuaternion(Q);
         norm.applyQuaternion(Q).applyQuaternion(model.root.getWorldQuaternion(Q).invert());
       }
-      const item={part:p,node,home:new T.Vector3(),box:new T.Box3(),radius:0,push:release(w,p,norm),surfaces:[]};
+      const item:Unit={part:p,node,axis:norm,span:[],pose:new T.Quaternion(),details:new Map(),home:new T.Vector3(),box:new T.Box3(),radius:0,push:release(w,p,norm),surfaces:[]};
       this.root.add(node);this.units.set(p.id,item);
     }
     const box=new T.Box3();
+    for(const t of model.bars.tapes)t.set(0);
     model.root.traverse(m=>{
       if(!(m instanceof T.Mesh)||m.userData.proxy||m.userData.accessory||!m.visible)return;
       for(let parent=m.parent;parent&&parent!==model.root;parent=parent.parent){
@@ -78,13 +83,43 @@ export class Cutscene{
       mesh.userData.part=id;
       mesh.castShadow=false;mesh.receiveShadow=false;
       unit.box.union(box.applyMatrix4(mesh.matrix));
-      unit.node.add(mesh);unit.surfaces.push({mesh,skin:m.material});
+      const name=detailOf(m);
+      if(name){
+        if(!unit.details.has(name))unit.details.set(name,new T.Box3());
+        unit.details.get(name)!.union(box);
+      }
+      if(m.userData.span)for(const y of [-.5,.5])unit.span.push(new T.Vector3(0,y,0).applyMatrix4(mesh.matrix));
+      mesh.material=printMaterial(m.material,this.paper);
+      unit.node.add(mesh);unit.surfaces.push({mesh,skin:mesh.material});
       this.pickList.push(mesh);
     });
     for(const unit of this.units.values()){
       unit.box.getCenter(unit.home);
+      const {id}=unit.part;
+      const tape=id.endsWith("Tape");
+      if(tape||id.endsWith("Rim")){
+        const {d}=w;
+        const mid=unit.home.clone().add(v.set(0,d.depth*.5-d.rim*.5,0));
+        unit.details.set("气门孔",new T.Box3().setFromCenterAndSize(mid,v.set(45,d.depth+17,41)));
+        if(!tape){
+          const angle=Math.PI/d.spokes-Math.PI/2,r=d.rim/2-d.depth/2;
+          mid.copy(unit.home).add(v.set(Math.cos(angle)*r,Math.sin(angle)*r,0));
+          unit.details.set("辐条孔",new T.Box3().setFromCenterAndSize(mid,v.set(37,d.depth+16,41)));
+        }
+      }
+      if(unit.details.size)atlas.details.set(id,[...unit.details.keys()]);
+      unit.pose=printPose(id,unit.axis,unit.span,w.bolts.has(id));
+      unit.edge=outline(unit.node,unit.home,unit.span,tape?w.d.rim/2-3.2:undefined);
       unit.radius=Math.max(1,unit.box.getSize(v).length()*.5);
       for(const {mesh} of unit.surfaces)mesh.matrix.setPosition(point.setFromMatrixPosition(mesh.matrix).sub(unit.home));
+    }
+    // Flexible articles are framed by their rolled outline in the parts
+    // grid and by both installed and rolled states in the spread view.
+    for(const tape of model.bars.tapes){
+      const u=this.units.get(tape.id)!;
+      tape.set(1);
+      const face=u.surfaces.find(s=>s.mesh.geometry===tape.strip.geometry)!;
+      u.installed=face.mesh.geometry.boundingBox!.clone().applyMatrix4(face.mesh.matrix).translate(u.home);
     }
     const guides=new T.BufferGeometry();
     guides.setAttribute("position",new T.BufferAttribute(new Float32Array(6*this.units.size),3));
@@ -103,7 +138,7 @@ export class Cutscene{
   }
   get bounds(){return [...this.units.values()].map(u=>[u.part.id,u.surfaces.length,u.radius])}
   get selected(){return this.units.get(this.atlas.part)}
-  get state(){return this.atlas.level+(this.atlas.level===4?this.atlas.part:this.atlas.level===2?this.atlas.group:"")}
+  get state(){return this.atlas.level+(this.atlas.level===4?this.atlas.part+this.atlas.detail:this.atlas.level===2?this.atlas.group:"")}
   private include(unit:Unit){
     const a=this.atlas;
     return a.level===1||a.level===2&&unit.part.plate===a.group||a.level===4&&unit.part.id===a.part;
@@ -112,8 +147,15 @@ export class Cutscene{
     out.copy(unit.home);
     if(this.atlas.level===1){
       out.add(v.set(...overview[unit.part.plate]));
-      if(/Axle$|Nut$/.test(unit.part.id))out.z+=this.atlas.b.w.build.quick?-180:193;
-      if(/^saddle|^post/.test(unit.part.id))out.add(v.set(-95,212,31));
+      const id=unit.part.id;
+      if(/(Axle|ConeL)$/.test(id))out.z-=208;
+      if(/(Nut|ConeR)$/.test(id))out.z+=208;
+      if(/^(saddle|jaw|upperCradle|lowerCradle|post$)/.test(id)&&unit.part.plate==="body"){
+        const {d,build}=this.atlas.b.w;
+        const q=seatSpec(d,build.dropper),theta=d.seat*Math.PI/180;
+        const length=Math.max(216,q.length-q.exposed+48);
+        out.add(v.set(-Math.cos(theta)*length,Math.sin(theta)*length,0));
+      }
     }else if(this.atlas.level===2)out.add(unit.push.offset);
     return out;
   }
@@ -125,34 +167,51 @@ export class Cutscene{
     const flank=a.group==="frontBrake"||a.group==="rearBrake";
     let yaw=a.level===1?-.37:a.level===4?-.53:a.group==="driver"?-1.09:
       a.group==="front"||a.group==="rear"?-.964:a.group==="bar"?.89:flank?-2.37:-.7;
-    if(grid)yaw=-.64;
+    if(grid)yaw=-.37;
     if(a.level===4&&/DiscBolt|Caliper|^left|Outboard|PadPin|LeverBolt|Nut/.test(a.part))yaw=-2.44;
-    const elev=a.level===1?.19:grid?.28:.31;
+    const elev=a.level===1?.19:grid?.18:.31;
     const extent=new T.Box3(),visible=[...this.units.values()].filter(u=>this.include(u));
     const box=new T.Box3();
+    const detail=a.level===4?this.selected?.details.get(a.detail):undefined;
     for(const u of visible){
-      extent.union(u.box);
+      extent.union(u.installed&&a.level<3?u.installed:u.box);
       this.full(u,point).sub(u.home);
-      extent.union(box.copy(u.box).translate(point));
+      extent.union(box.copy(u.installed&&a.level===1?u.installed:u.box).translate(point));
     }
-    extent.getCenter(this.origin);
+    (detail??extent).getCenter(this.origin);
     const aim=new T.Vector3(Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev));
+    const unit=this.selected;
+    if(a.level===4&&unit){
+      if(/^(内六角|梅花孔|槽口)$/.test(a.detail)){
+        aim.copy(unit.axis).add(v.set(.41,.35,.23)).normalize();
+      }else if(a.detail==="棘爪与簧片"||a.detail==="六臂托架")aim.set(.16,.15,-.97).normalize();
+      else if(a.detail==="螺纹"&&a.part==="lockring")aim.set(-.96,.24,-.29).normalize();
+      else if(a.detail==="花键")aim.set(.49,.2,.86).normalize();
+      else if(a.detail==="内齿圈"||a.detail==="十二槽")aim.set(.1,.14,.99).normalize();
+      else if(a.detail==="端面卡齿")aim.set(-.64,.19,a.part==="cog0"?-.8:.8).normalize();
+      else if(unit.span.length){
+        const dir=point.copy(unit.span.at(-1)!).sub(unit.span[0]).normalize();
+        if(a.detail)aim.set(-dir.y,dir.x,.18).normalize();
+        else aim.set(-dir.y*.45,dir.x*.45,1).normalize();
+      }else if(/孔$/.test(a.detail))aim.set(.13,-.87,.47).normalize();
+      else if(a.part.endsWith("Tape"))aim.set(-.95,.27,.25).normalize();
+    }
     c.position.copy(aim).multiplyScalar(distance);
     o.target.set(0,0,0);c.lookAt(origin);
     // Fit both the assembled and fully released pose once. Dragging the
     // slider never pumps the camera or changes the current orbit.
     if(!grid){
       const compact=h<=385,phone=w<650;
-      const top=compact?56:phone?119:82,bottom=compact?66:phone?150:112;
+      const top=(compact?56:phone?119:82)+(a.level===4&&unit?.details.size?38:0),bottom=compact?66:phone?150:112;
       const usableH=Math.max(128,h-top-bottom);
       const screenH=2*distance*Math.tan(c.fov*Math.PI/360);
       const sx=.5*screenH*Math.max(150,w-(phone?14:a.level===2?Math.min(368,Math.max(259,w*.27)):56))/h,sy=.5*screenH*usableH/h;
       const rotate=c.quaternion.clone().invert();
       let width=0;
       for(const u of visible){
-        const {min,max}=u.box;
-        for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
-          for(const open of [0,1]){
+        for(const open of [0,1]){
+          const {min,max}=detail??(u.installed&&a.level<3&&!(open&&a.level===2)?u.installed:u.box);
+          for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
             const p=corner.set(x,y,z).sub(this.origin);
             if(open)p.add(this.full(u,point).sub(u.home));
             p.applyQuaternion(rotate);
@@ -160,7 +219,8 @@ export class Cutscene{
           }
         }
       }
-      this.size=.94/Math.max(1e-5,width);
+      const margin=detail&&["端面卡齿","六臂托架","内齿圈"].includes(a.detail)?.8:.94;
+      this.size=margin/Math.max(1e-5,width);
       c.setViewOffset(w,h,0,(bottom-top)*.5,w,h);
     }
     o.update();c.updateMatrixWorld();
@@ -201,12 +261,15 @@ export class Cutscene{
       const x=pad+cw*(i%columns+.5),y=top+ch*(Math.floor(i/columns)+.5)-12;
       u.node.visible=true;
       u.node.position.set((x-w*.5)*px,(h*.5-y)*px,-distance).applyQuaternion(c.quaternion).add(c.position);
-      const scale=Math.max(13,Math.min(cw-22,ch-35))*.45*px/u.radius;
+      u.node.quaternion.copy(u.pose);
+      const scale=printSize(u.surfaces,u.node,c,distance,px,x-w*.5,h*.5-y,
+        Math.max(10,cw*.5-17),Math.max(10,ch*.5-18));
       u.node.scale.setScalar(scale);
     });
   }
   update(){
     const {atlas:a,camera:c}=this;
+    for(const tape of this.model.bars.tapes)tape.set(a.level===1?1:a.level===2?1-ease((a.spread-.14)/.4):0);
     if(this.mode!==this.state)this.fit();
     c.updateMatrixWorld();
     this.tint();this.anchors.clear();this.batch.reset();
@@ -216,6 +279,8 @@ export class Cutscene{
     for(const unit of this.units.values()){
       const {node,part,home,push}=unit;
       node.visible=this.include(unit);
+      if(unit.edge)unit.edge.visible=a.level===3||a.level===4&&!a.detail;
+      node.quaternion.identity();
       if(!node.visible)continue;
       const at=node.position.copy(home).sub(this.origin).multiplyScalar(k);
       node.scale.setScalar(k);
@@ -225,8 +290,7 @@ export class Cutscene{
         at.addScaledVector(this.full(unit,point).sub(home),f*k);
       }
       if(a.level===2){
-        const t=clamp((a.spread-push.stage*.132)/.58,0,1);
-        const first=ease(t/.45),last=ease((t-.36)/.64);
+        const {first,last}=progress(push.stage,a.spread);
         at.addScaledVector(push.initial,(first-last)*k).addScaledVector(push.offset,last*k);
       }
       const show=a.level===1?part.id===a.part:a.level===2&&(part.id===a.part||
@@ -319,7 +383,10 @@ export class Cutscene{
     this.batch.dispose();
     this.lines.geometry.dispose();this.lines.material.dispose();
     for(const mat of this.materials.values())mat.dispose();
+    for(const mat of this.paper.values())mat.dispose();
+    for(const u of this.units.values())if(u.edge){u.edge.geometry.dispose();u.edge.material.dispose()}
     for(const p of this.pool)p.dispose();
+    for(const tape of this.model.bars.tapes)tape.set(1);
     this.root.removeFromParent();this.model.root.visible=true;
     const {camera:c,orbit:o,saved}=this;
     o.enablePan=true;o.enableZoom=true;

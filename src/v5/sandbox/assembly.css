@@ -10,6 +10,11 @@
 .ex-info strong{font-size:16px;letter-spacing:.01em}
 .ex-info small,.ex-strip small{font-size:12px;color:#53747d;white-space:nowrap}
 .ex-3 .ex-info{display:none}
+.ex-lens{position:absolute;top:83px;left:50%;transform:translateX(-50%);pointer-events:auto}
+.lab .ex-ui .ex-lens button{padding:6px 10px;font-size:12px}
+@container stage (max-width:650px){.ex-lens{top:104px}}
+@container stage (max-height:385px){.ex-lens{top:49px}.lab .ex-ui .ex-lens button{padding:3px 7px;font-size:11px}}
+@container stage (max-width:650px) and (max-height:385px){.ex-lens{top:86px}}
 .ex-lower{bottom:22px;left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);z-index:2}
 .ex-strip,.ex-strip .fw-inline{display:flex;flex-wrap:nowrap;gap:6px;margin:0;white-space:nowrap;align-items:center;justify-content:center}
 .ex-lower .ex-strip{gap:14px;padding:8px 12px}
@@ -34,7 +39,7 @@
 .lab .ex-grid .ex-cell button{position:absolute;display:block;bottom:0;left:0;width:100%;height:100%;padding:0 4px 6px;
   font-size:12px;box-shadow:none;background:linear-gradient(0deg,#ffffff9c,transparent 30px);border:none;border-radius:13px;
   text-align:center;align-content:end;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;line-height:20px}
-.lab .ex-grid .ex-cell button:hover{background:linear-gradient(0deg,#d5faf4dd,transparent 40px);outline:2px solid #087e73}
+.lab .fw-ui .ex-grid .ex-cell button:hover:not(:disabled){background:linear-gradient(0deg,#d5faf4dd,transparent 40px);outline:2px solid #087e73}
 .lab .ex-cell button:focus-visible{outline:2px solid #087e73}
 .ex-grid .ex-cell button{pointer-events:auto}
 .lab .ex-cell button{display:flex!important;justify-content:center;align-items:flex-end}

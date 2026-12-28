@@ -1,3 +1,5 @@
+import {toolSlots} from "../design/gearStack";
+import {crankDrive,keyProfile} from "../design/interfaces";
 import {bright,gun,ink,black,silver,grey,fire,sea,dark,gold,ice,carbon,rubber,tau,polar,type Node} from "../design/art";
 import type {Bicycle} from "../design/bicycle";
 import {tools,type Tool} from "./kit";
@@ -127,22 +129,18 @@ export function makeTool(m:Bicycle,parent:Node,tool:Tool){
     }
   }else if(tool==="hex"||tool==="star"){
     if(tool==="star"){
-      const outline=Array.from({length:48},(_,i)=>{
-        const ang=i*tau/48,[x,y]=polar(ang,1.91+.38*Math.cos(6*ang));
-        return [x,y] as [number,number];
-      });
-      m.shape(a,silver,[0,0,5],outline,11);
+      m.shape(a,silver,[0,0,5.5],keyProfile("star",25),11).name="bit";
       m.disk(a,silver,[0,0,24],3.35,29,12);
-    }else m.disk(a,silver,[0,0,19],5/Math.sqrt(3),40,6);
+    }else m.shape(a,silver,[0,0,19.5],keyProfile("hex",5),39).name="bit";
     m.ball(a,silver,[0,0,39],3.6,12);
     m.rod(a,silver,[0,0,39],[131,0,39],3.45,6);
     m.rod(a,sea,[39,0,39],[118,0,39],4.4,6);
     m.ball(a,gun,[131,0,39],3.5,9);
   }else if(tool==="socket"||tool==="torque"){
     if(tool==="socket"){
-      m.washer(a,grey,[0,0,11],10.25,6.6,22,24);
-      for(let j=0;j<12;j++)m.box(a,silver,polar(j*tau/12,10.83,7),[2.5,2.9,14],0,j*tau/12);
-    }else m.disk(a,silver,[0,0,11],3.1,22,6);
+      m.shape(a,silver,[0,0,6.8],toolSlots(false),13.6,0,[[0,0,9.51]]);
+      m.washer(a,grey,[0,0,17.73],10.19,6.12,8.34,48);
+    }else m.shape(a,silver,[0,0,11],keyProfile("hex",5),22).name="bit";
     m.disk(a,gun,[0,0,28],tool==="socket"?15:6,16,18);
     m.disk(a,grey,[0,0,46],15,17);m.bolt(a,[0,0,56],8);
     m.rod(a,grey,[0,0,46],[227,0,46],7.4);
@@ -150,14 +148,13 @@ export function makeTool(m:Bicycle,parent:Node,tool:Tool){
     grip(157,0,46,94);
     if(tool==="torque")for(let i=0;i<9;i++)m.rod(a,gun,[135+i*2,0,46],[135+i*2+.68,0,46],7.95);
   }else if(tool==="bb"||tool==="preload"){
-    const size=tool==="bb"?24:12;
-    m.washer(a,silver,[0,0,11],size,size-2.5,16,32);
-    m.disk(a,gun,[0,0,21],size,7);
-    const teeth=tool==="bb"?16:8;
-    for(let i=0;i<teeth;i++){
-      const t=i*2*Math.PI/teeth;
-      m.box(a,gun,[(size-3)*Math.cos(t),(size-3)*Math.sin(t),7],[2.1,3,10],0,t);
-    }
+    const cap=tool==="preload",size=cap?12:25;
+    const outside=Array.from({length:72},(_,i)=>polar(i*tau/72,size).slice(0,2) as [number,number]);
+    if(cap){
+      m.shape(a,grey,[0,0,2.9],crankDrive(true,true),5.63,0,[[0,0,3.8]]).name="preloadKey";
+      m.disk(a,gun,[0,0,11.9],10,12.5,42);
+    }else m.shape(a,silver,[0,0,8.8],outside,15.4,0,[],[crankDrive(false,true)]).name="bbSocket";
+    m.disk(a,gun,[0,0,21.5],size,10.15);
     m.rod(a,silver,[0,0,29],[118,0,29],5.1);
     m.rod(a,sea,[93,0,29],[169,0,29],9);
   }else if(tool==="press"||tool==="puller"){
@@ -170,7 +167,7 @@ export function makeTool(m:Bicycle,parent:Node,tool:Tool){
       m.box(a,gun,[k*10,0,-14],[8,7,6],1);
     }
   }else if(tool==="driver"){
-    for(const x of [0,Math.PI*.5])m.box(a,silver,[0,0,4],[4,1.35,8],0,x);
+    m.shape(a,silver,[0,0,4],keyProfile("driver",2),8).name="bit";
     m.disk(a,silver,[0,0,50],2.6,86);
     m.disk(a,ink,[0,0,102],14,20,12);
     m.disk(a,sea,[0,0,151],16,82,12);m.disk(a,black,[0,0,196],18,10);
@@ -188,12 +185,22 @@ export function makeTool(m:Bicycle,parent:Node,tool:Tool){
       for(const z of [-4,4])m.box(a,silver,[u,v,z],[16,9,1.7],.78,-a0);
       m.disk(a,gun,[u,v,0],3,10);
     }
-  }else if(tool==="wrench"||tool==="nipple"){
-    for(const side of [-1,1])m.box(a,silver,[4,side*11,2],[30,7,8],2);
+  }else if(tool==="nipple"){
+    // Open sided SW-0 style tool. Back of wire loop stands clear of
+    // the spoke and both parallel lands touch the square at 3.23 mm.
+    const h=3.23/2+.13;
+    m.shape(a,silver,[0,0,0],[[-3.5,-h],[-3.5,-5.8],[-2,-7.75],[2,-7.75],[4.8,-5.2],
+      [4.8,5.2],[2,7.75],[-2,7.75],[-3.5,5.8],[-3.5,h],[1.82,h],[1.82,-h]],3.8,.12);
+    for(const i of [-1,1])m.rod(a,grey,[.25,i*5.36,-1.7],[.4,i*5.5,-7.3],1.77,16);
+    m.path(a,black,2.36,[.4,5.4,-5.2],[1.6,7.1,-12],[3.5,11.7,-24],
+      [4.8,9.2,-33],[5,0,-37.1],[4.8,-9.2,-33],[3.5,-11.7,-24],
+      [1.6,-7.1,-12],[.4,-5.4,-5.2]);
+    for(const j of [-1,1])m.ring(a,gun,[.42,j*5.48,-4.98],1.8,.38,18);
+  }else if(tool==="wrench"){
+    for(const side of [-1,1])m.box(a,silver,[4,side*11.04,2],[30,7,7.8],1.1).name="pedalFlat";
     m.box(a,grey,[22,0,2],[14,24,8],3);
     m.rod(a,silver,[26,0,2],[125,0,2],7,6);
     grip(80,0,2,67);
-    if(tool==="nipple")a.scale.setScalar(.45);
   }else if(shape==="pump"||tool==="gauge"){
     m.disk(a,gun,[0,0,9],7,17);
     m.path(a,black,3,[0,0,15],[15,0,51],[67,-35,58],[121,-9,65],[139,24,64]);
@@ -206,12 +213,52 @@ export function makeTool(m:Bicycle,parent:Node,tool:Tool){
       m.rod(a,silver,[139,134,64],[139,196,64],6);
       m.rod(a,rubber,[101,196,64],[177,196,64],10);
     }
-  }else if(shape==="pliers"){
+  }else if(tool==="cutters"){
     for(const side of [-1,1]){
-      m.path(a,silver,3.5,[side*8,0,1],[side*8,0,12],[side*17,-28,16],[0,-57,16],[-side*29,-112,16]);
-      m.rod(a,sea,[-side*29,-112,16],[-side*37,-165,16],8);
+      const arm=m.group(a,0,-17,side*2.8);arm.name=side>0?"nearJaw":"farJaw";arm.scale.x=side;
+      m.shape(arm,gun,[0,0,0],[[-11,0],[-8,13],[-13,22],[-10,28],[1,27],[6,22],
+        [-1,18],[-2,14],[7,10],[13,4],[18,-37],[4,-38],[0,-13]],5,.8);
+      m.path(arm,silver,1.2,[6,21,2],[-1,18,2],[-2,15,2],[5,11,2]);
+      m.path(arm,black,9,[11,-31,0],[17,-57,0],[15,-97,0],[21,-133,0]);
+      m.rod(arm,sea,[12,-33,0],[14,-44,0],11);
+      m.rod(arm,sea,[20,-127,0],[21,-134,0],9.75);
+      for(let i=0;i<6;i++)m.rod(arm,gun,[15,-61-i*4,7],[21,-60-i*4,6],1.5,8);
     }
-    m.bolt(a,[0,-57,17],9);
+    m.bolt(a,[0,-17,4],6.2);
+  }else if(tool==="hoseTool"){
+    m.box(a,carbon,[30,-14,0],[114,18,19],4);
+    m.box(a,sea,[127,-14,0],[87,17,19],5);
+    for(const x of [-21,16,77])m.bolt(a,[x,-13,10],4.4);
+    m.box(a,dark,[-9,6,0],[31,7,18],1);
+    const blade=m.box(a,silver,[-4,3,0],[21,1.9,13]);
+    blade.name="knife";
+    for(const side of [-1,1])m.box(a,grey,[44,2.5,side*5.5],[14,15,6],1.5);
+    m.rod(a,gun,[44,9,0],[44,15,0],5);
+    m.disk(a,black,[44,15,0],10,18,13).rotation.x=Math.PI/2;
+    const punch=m.group(a);punch.name="press";
+    m.rod(punch,grey,[76,4,0],[52,4,0],2.2);
+    m.washer(punch,gold,[51.5,4,0],2.45,1,1).rotation.y=Math.PI/2;
+    m.washer(punch,gold,[47.5,4,0],1.28,.9,7).rotation.y=Math.PI/2;
+    m.box(a,ink,[77,-2,0],[16,14,13],3);
+    m.path(a,sea,8,[33,-21,0],[31,-53,0],[8,-98,0]);
+    const trigger=m.group(a,70,-14);trigger.name="trigger";
+    m.path(trigger,gun,6,[0,0,0],[0,-29,0],[13,-53,0],[14,-78,0]);
+  }else if(tool==="pliers"){
+    // Bent tips enter the two neighbouring gaps from the outboard
+    // side. Both shanks and handles turn around the same pivot.
+    for(const side of [-1,1]){
+      const z=side*2.2,jaw=m.group(a,0,-48,17+z);
+      jaw.name=side<0?"linkJawL":"linkJawR";
+      m.path(jaw,gun,3.3,[side*11.8,48,0],[side*17,31,0],[side*11,8,0],[0,0,0],[-side*17,-25,0],[-side*26,-55,0]);
+      m.rod(jaw,silver,[side*11.8,48,-6-z],[side*11.8,48,2],3.5);
+      m.rod(jaw,grey,[side*11.8,48,-17-z],[side*11.8,48,-6-z],1.65);
+      m.rod(jaw,gun,[-side*26,-55,0],[-side*35,-115,0],5);
+      m.path(jaw,sea,7.1,[-side*23,-48,0],[-side*31,-78,0],[-side*36,-111,0],[-side*34,-119,0]);
+      m.rod(jaw,dark,[-side*25,-52,0],[-side*26,-56,0],7.6);
+      m.disk(jaw,gun,[0,0,0],10,4.3);
+    }
+    m.disk(a,silver,[0,-48,17],7.7,11);
+    m.bolt(a,[0,-48,23],4.3);
   }else if(tool==="lever"||tool==="block"){
     m.shape(a,tool==="block"?fire:sea,[0,0,3],[[-4,-8],[13,-6],[39,-9],[122,-9],[128,6],[39,9],[13,6],[-4,8]],6,1);
   }else if(shape==="gauge"){

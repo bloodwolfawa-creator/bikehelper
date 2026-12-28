@@ -7,7 +7,7 @@ const {defaults,datums,length,linkage,starting,review,validValue,checked,gearR,t
 const close=(a,b,eps=.0001)=>assert(Math.abs(a-b)<eps,[a,b]);
 function specimen(road=false,soft=true,width=58,rim=622){
   return starting({config:{s:{...defaults,road,soft,width},fit:{crank:170,stem:60,rise:5,saddle:700},
-    plan:{family:"测试车",kit:{cargo:{},parts:{}},slots:{"slot.wheelset":rim===584?"275":"29","slot.drivetrain_rear":"many"}}}});
+    plan:{family:"测试车",kit:{cargo:{},parts:{}},slots:{"slot.wheelset":rim===584?"wheelset_275_qr_tube":"wheelset_29_boost_ta_tube","slot.drivetrain_rear":"many"}}}});
 }
 for(const d of [specimen(),specimen(false,false,58,584),specimen(true,false,28),specimen(true,false,38),specimen(false,false)]){
   const g=datums(d),k=linkage(d);
@@ -23,7 +23,9 @@ for(const d of [specimen(),specimen(false,false,58,584),specimen(true,false,28),
     for(const [i,n] of d.cogs.entries()){
       const {path,slack}=tensioner(d,g,u.x,n,cogZ(i,d.cogs.length));
       close(slack,0,.12);
-      close(length(path[1],path[2]),gearR(n)+gearR(12)+10);
+      const pulley=d.cogs.length===12&&d.cogs[0]===10&&d.cogs.at(-1)>=45?13:d.cogs.at(-1)<=34?11:12;
+      close(length(path[1],path[2]),gearR(n)+gearR(pulley)+10);
+      close(path[2][3],-gearR(pulley));close(path[3][3],gearR(pulley));
       close(length(path[2],path[3]),114);
     }
   }

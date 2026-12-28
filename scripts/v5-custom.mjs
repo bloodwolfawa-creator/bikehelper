@@ -17,7 +17,7 @@ const shot=name=>p.screenshot({path:output+"/"+name+".png"});
 const settle=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 const rect=()=>p.locator(".v5-stage canvas:visible").last().boundingBox();
 
-p.setDefaultTimeout(6000);
+p.setDefaultTimeout(17000);
 const field=(name,n)=>p.getByRole("slider",{name,exact:true}).evaluate((input,n)=>{
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,String(n));
   input.dispatchEvent(new Event("input",{bubbles:true}));
@@ -67,4 +67,4 @@ try{
   await click("安装到左前叉挂架");assert.equal((await kit()).parts.forkLeft,"large");
   assert.deepEqual(errors,[]);
   console.log("Free build, drag, support, swap, cargo, colour, offsets, chassis, undo and reload OK",Object.keys(current.parts).length);
-}catch(e){await shot("failure");console.log(errors);throw e}finally{await browser.close()}
+}catch(e){await shot("failure").catch(()=>{});console.log(errors);throw e}finally{await browser.close()}

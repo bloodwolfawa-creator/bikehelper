@@ -1,57 +1,40 @@
-import {clamp,type Setup} from "../physics";
+import type {HeadTest} from "./preload";
+import {freeContact} from "./engagement";
+import {oilDrive,sealedBrake,type FluidInput,type CamInput} from "./actuation";
+import {clamp,damperLoss,dampers,spring,forkGas,shockGas,shockDrag,airCan,type Damper,type Setup} from "../physics";
 import {gearR,linkage,pitch,type Cut,type Design} from "./geometry";
 
 const tau=Math.PI*2;
-const mod=(x:number,n:number)=>((x%n)+n)%n;
 export const controls={
   hub:[["输入扭矩","N·m",0,110,1],["棘爪磨损","%",0,100,1]],
   brake:[["捏把力","N",0,160,1],["管路气泡","µL",0,470,5]],
   shock:[["压缩幅度","mm",5,55,1],["回弹阻尼","%",0,100,1]],
-  bearing:[["径向载荷","N",0,1800,10],["预紧位移","µm",0,40,1]],
+  bearing:[["径向载荷","N",0,1800,10],["等效游隙压减","µm",0,40,1]],
   chain:[["上段张力","N",0,1300,10],["节距磨损","%",0,3,.05]],
 } as const;
-export type Params={force:number;wear:number;clearance:number;drive:boolean;air:number;cog:number;split:number;arrows:boolean};
+export type ForkKind="air"|"coil"|"rigid";
+export type Params={pedal?:boolean;headset?:HeadTest;outer?:boolean;fluid?:FluidInput;shaftMM?:number;fork?:ForkKind;valve?:Damper;seal?:number;mount?:{rise:number;reach:number;head:number;span:number;quick:boolean};side?:"front"|"rear";cable?:CamInput;force:number;wear:number;clearance:number;drive:boolean;air:number;cog:number;split:number;arrows:boolean};
 export function parameters(s:Setup,d:Design,key:Cut,cog:number):Params{
   const rear=d.suspension==="full",damper=rear?s.rearDamper:s.frontDamper;
   const travel=rear?linkage(d).sample(120).compression:55;
   const torque=clamp(s.power/(tau*1.22),4,95);
   const [force,wear]={
-    hub:[torque,s.slip*100],brake:[85,s.brakeLoss*470],
+    hub:[clamp(torque*cog/d.ring,0,110),s.slip*100],brake:[85,s.brakeLoss*470],
     shock:[clamp(travel*.8,5,55),damper.rebound],
     bearing:[(s.body+s.mass)*4.9,(1-s.loose)*12],
     chain:[torque*1000/gearR(d.ring),0],
   }[key];
-  return {force:Math.round(force),wear:Math.round(wear),clearance:10,drive:false,cog,air:damper.psi,split:0,arrows:true};
+  return {shaftMM:rear&&key==="shock"?clamp(Math.round(travel),1,67):undefined,force:Math.round(key==="shock"&&rear?Math.min(force,clamp(travel,1,67)):force),wear:Math.round(wear),clearance:10,drive:false,cog,air:damper.psi,split:0,arrows:true};
 }
 export type Reading=[string,string,string?];
-const read=(key:string,value:number,unit:string,digits=0):Reading=>[key,value.toFixed(digits),unit];
+const read=(key:string,value:number,unit:string,digits=0):Reading=>[key,value.toFixed(digits).replace(/^-0(?=(?:\.0+)?$)/,"0"),unit];
 
-// t is measured in simulated seconds. A sliding fraction counts the
-// number of ratchet teeth passed, including the freewheeling intervals.
 export function ratchet(t:number,p:Params){
-  const tooth=tau/24,pivot=54,blade=29;
-  const drive=p.drive&&p.force>0;
-  const capacity=136*(1-p.wear*.01)**1.45;
-  const slip=drive&&p.force>capacity;
-  const travel=drive?slip?Math.floor(t*3)+Math.min(1,(t*3%1)*5):0:-t*6;
-  const delta=mod(travel,1);
-  const maxR=74.3-5.7*p.wear*.01;
-  const pawlAngle=(r:number)=>Math.acos(clamp((r*r-pivot*pivot-blade*blade)/(2*pivot*blade),-1,1));
-  const beta=(r:number)=>Math.asin(blade*Math.sin(pawlAngle(r))/r);
-  const phase=beta(maxR);
-  let lo=68.4,hi=maxR;
-  for(let i=0;i<14;i++){
-    const r=(lo+hi)/2;
-    const ramp=delta+(beta(r)-phase)/tooth;
-    if(r<68.4+5.9*ramp)lo=r;else hi=r;
-  }
-  const radius=drive&&(!slip||delta<.001)?maxR:(lo+hi)/2;
-  const driver=.48*t,hub=driver-travel*tooth+phase+.008;
-  const transmitted=drive&&!slip?p.force:0;
-  const state=slip?"越齿打滑":drive?"承力啮合":delta>.9?"棘爪弹起":"滑行越齿";
-  const readings:Reading[]=[read("传递扭矩",transmitted,"N·m"),read("单爪切向力",transmitted*1000/(3*radius),"N"),
-    read("抬升角",(pawlAngle(68.4)-pawlAngle(radius))*360/tau,"°",1)];
-  return {radius,driver,hub,pivot,blade,angle:pawlAngle(radius),state,readings,drive,slip,tooth};
+  const f=freeContact(t,p.force,p.wear,p.drive);
+  const state=f.slip?"失去啮合":f.drive?"承力啮合":f.radius<68.41?"压回爪槽":"滑行越齿";
+  const readings:Reading[]=[read("传递扭矩",f.transmitted,"N·m"),read("单爪切向力",f.tangential,"N"),
+    read("抬升角",Math.max(0,f.liftDeg),"°",1)];
+  return {...f,state,readings};
 }
 
 // N/mm² = MPa. Two opposed pistons consume the free stroke first. Any
@@ -59,61 +42,103 @@ export function ratchet(t:number,p:Params){
 // the stroke bound before applying the lever force bound.
 export function hydraulic(t:number,p:Params){
   const a=(1-Math.cos(t*tau/3))*.5;
-  const masterArea=Math.PI*5**2,slaveArea=Math.PI*10.5**2,arm=3.8,atmos=.1013;
-  const stroke=5.4,gap=.32,compliance=17;
-  const available=masterArea*stroke;
-  const close=2*gap*slaveArea;
-  const volume=(pressure:number)=>close+compliance*pressure+p.wear*pressure/(atmos+pressure);
-  let low=0,high=p.force*arm/masterArea;
-  for(let i=0;i<20;i++){
-    const v=(low+high)/2;
-    if(volume(v)>available)high=v;else low=v;
-  }
-  const input=Math.min(volume(p.force*arm/masterArea),available)*a;
-  const travel=p.force?Math.min(close,input):0;
-  if(p.wear)high=Math.min(high,10);
-  low=0;
-  for(let i=0;i<18;i++){
-    const v=(low+high)/2;
-    if(volume(v)>input)high=v;else low=v;
-  }
-  const pressure=low;
-  const amount=travel/close,remaining=gap*(1-amount);
-  const state=remaining>.0001?"消除间隙":p.wear>0&&input>available*.999?"行程用尽":"双侧夹紧";
-  const readings:Reading[]=[read("油压",pressure,"MPa",2),read("两侧法向力",pressure*2*slaveArea,"N"),
-    read("单侧间隙",remaining,"mm",2)];
-  return {amount,pressure,stroke:p.force?input/available:0,remaining,volume:p.wear*atmos/(atmos+pressure),
-    readings,state,area:slaveArea};
+  const input=p.fluid??sealedBrake,f=oilDrive(input,p.force,p.wear,a);
+  const readings:Reading[]=[read("油压",f.pressure,"MPa",2),read("两侧法向力",f.force*2,"N"),
+    read("主缸行程",f.stroke*5.4,"mm",2)];
+  return {...f,readings};
 }
 
+export function telescopic(t:number,p:Params){
+  const coil=p.fork==="coil",end=coil?100:120,u=t*tau/3.8;
+  const valve={...p.valve??dampers,rebound:p.wear,psi:p.air};
+  // The cutaway uses a prescribed displacement. A closed compression
+  // circuit limits that input to its small elastic take-up.
+  const peak=clamp(p.force,0,valve.locked?1.5:end);
+  const x=peak*(1-Math.cos(u))*.5,velocity=peak*Math.sin(u)*Math.PI/3.8;
+  const gas=coil?undefined:forkGas(x/1000,valve,end);
+  const load=spring(x/1000,valve,false,coil,end,p.clearance);
+  const resistance=-damperLoss(valve,velocity/1000,p.seal??0);
+  const readings:Reading[]=[read("叉腿行程",x,"mm",1),read(valve.locked?"支撑力":coil?"弹簧力":"气室合力",load,"N"),read("阻尼力",resistance,"N",1)];
+  const state=valve.locked?"压缩锁定":!coil&&p.air===0?"气室已泄压":Math.abs(velocity)<.05?"行程换向":velocity>0?"压缩阻尼":"回弹阻尼";
+  return {readings,state,gas,load,resistance,x,velocity,end};
+}
+export function rigidLoad(t:number,p:Params){
+  // Static reactions in the bicycle plane. Forces on the steering
+  // bearings form a couple, with span measured on the steering axis.
+  const g=p.mount!,weight=p.force,brake=p.wear*(1-Math.cos(t*tau/3.8))*.5;
+  const moment=(g.reach*weight-g.rise*brake)/1000;
+  const upper=-moment*1000/g.span;
+  const lower=weight*Math.cos(g.head)-brake*Math.sin(g.head)-upper;
+  const axial=weight*Math.sin(g.head)+brake*Math.cos(g.head);
+  const readings:Reading[]=[read("舵管轴向力",axial,"N"),read("冠座弯矩",moment,"N·m",1),read("上碗径向力",Math.abs(upper),"N")];
+  return {state:brake>1?"制动载荷传至头管":"轮轴承载",weight,brake,moment,upper,lower,axial,readings};
+}
 export function damper(t:number,p:Params){
-  const u=t*tau/3.8,x=p.force*(1-Math.cos(u))*.5;
-  const velocity=p.force*Math.sin(u)*Math.PI/3.8;
-  const area=714,height=83,ambient=.1013;
-  const pressure=(ambient+p.air*.00689476)*Math.pow(height/(height-x),1.28)-ambient;
-  const damping=velocity<0?220+34*p.wear:280+22*36;
-  const resistance=-velocity*damping*.001;
-  const flux=velocity*.436;
-  const readings:Reading[]=[read("气室表压",pressure,"MPa",2),read("弹簧力",area*pressure,"N"),
+  const d={...p.valve??dampers,psi:p.air,rebound:p.wear};
+  const peak=clamp(p.force,0,d.locked?1.5:p.shaftMM??67);
+  const u=t*tau/3.8,x=peak*(1-Math.cos(u))*.5;
+  const velocity=peak*Math.sin(u)*Math.PI/3.8;
+  const gas=shockGas(x/1000,d),height=airCan.positive;
+  const resistance=-shockDrag(d,velocity/1000,p.seal??0);
+  const flux=velocity*Math.PI*(airCan.bore**2-airCan.rod**2)*.001;
+  const readings:Reading[]=[read("正室表压",gas.pressure,"MPa",2),read("气室合力",gas.load,"N"),
     read("阻尼力",resistance,"N",1)];
-  return {x,velocity,pressure,resistance,flux,height,readings,state:Math.abs(velocity)<.05?"行程换向":velocity>0?"压缩阀开启":"回弹阀开启"};
+  const state=!p.air?"气室已泄压":Math.abs(velocity)<.05?"行程换向":velocity>0?"压缩阀开启":"回弹阀开启";
+  return {...gas,x,velocity,resistance,flux,height,readings,state};
 }
 
-// Fixed outer race. No slip at either rolling contact. Displacement in µm,
-// ball loads from a simplified Hertz law. The radial components must balance.
+// Quasi-static, radial loading of one deep-groove cartridge. Inner and
+// outer race velocities are signed. The ball spin is absolute, not relative
+// to the cage. Diametral clearance is halved at each radial contact.
 export function bearing(t:number,p:Params){
-  const pitchR=56,ballR=12,inner=pitchR-ballR,angle=t*1.74;
-  const cage=angle*inner/(2*pitchR),spin=-angle*inner/(2*ballR);
-  const offset=p.wear-p.clearance;
-  const normals=Array.from({length:11},(_,i)=>Math.cos(i*tau/11+cage-Math.PI/2));
-  const forces=(x:number)=>normals.map(n=>6.2*Math.max(0,x*n+offset)**1.5);
-  const balance=(x:number)=>forces(x).reduce((a,v,i)=>a+v*normals[i],0);
-  let lo=0,hi=120;
-  if(p.force)for(let i=0;i<21;i++){const x=(lo+hi)/2;if(balance(x)>p.force)hi=x;else lo=x}
-  const loads=forces(lo),drag=.0014*loads.reduce((a,v)=>a+v,0)*.012;
-  const readings:Reading[]=[read("轴心偏移",lo,"µm",1),read("最大球载",Math.max(...loads),"N"),read("摩擦矩",drag*1000,"mN·m",1)];
-  return {cage,spin,angle,loads,drag,offset,shift:lo,pitchR,ballR,readings,
-    state:offset>0?"预紧接触":offset===0?"零游隙":"存在游隙"};
+  const pitchR=56,ballR=12,inner=pitchR-ballR,outer=pitchR+ballR,angle=t*1.74;
+  const a=p.outer?0:angle,b=p.outer?angle:0;
+  const cage=(a*inner+b*outer)/(2*pitchR),spin=(b*outer-a*inner)/(2*ballR);
+  const offset=(p.wear-p.clearance)*.5;
+  const normal=Array.from({length:11},(_,i)=>{
+    const u=i*tau/11+cage;
+    return [Math.cos(u),Math.sin(u)];
+  });
+  const loads=normal.map(()=>0);
+  // Solve both transverse equilibrium equations. A row of eleven balls
+  // rarely has a ball exactly on the load line. Use the tangent stiffness
+  // of just the currently loaded contacts, with an energy line search.
+  function balance(x:number,y:number,record=false){
+    let xx=0,xy=0,yy=0,fx=0,fy=-p.force,potential=-p.force*y;
+    for(let i=0;i<normal.length;i++){
+      const [nx,ny]=normal[i],d=Math.max(0,nx*x+ny*y+offset);
+      const k=6.2*Math.sqrt(d),force=k*d;
+      if(record)loads[i]=force;
+      fx+=nx*force;fy+=ny*force;potential+=.4*force*d;
+      xx+=1.5*k*nx*nx;xy+=1.5*k*nx*ny;yy+=1.5*k*ny*ny;
+    }
+    return {fx,fy,xx,xy,yy,potential};
+  }
+  let x=0,y=p.force?Math.max(0,-offset)*1.2+Math.pow(p.force/15,2/3):0;
+  if(p.force&&offset<0){
+    // At light loads one near-vertical contact can make the tangent
+    // singular. Start from the two contacts straddling the load line.
+    const j=(Math.floor((Math.PI/2-cage)*11/tau)%11+11)%11;
+    const [ax,ay]=normal[j],[bx,by]=normal[(j+1)%11],det=ax*by-ay*bx;
+    const u=Math.pow(Math.max(0,-bx*p.force/(6.2*det)),2/3)-offset;
+    const v=Math.pow(Math.max(0, ax*p.force/(6.2*det)),2/3)-offset;
+    x=(u*by-v*ay)/det;y=(ax*v-bx*u)/det;
+  }
+  if(p.force)for(let n=0;n<36;n++){
+    const {fx,fy,xx,xy,yy,potential}=balance(x,y);
+    if(fx*fx+fy*fy<1e-12)break;
+    const pin=(xx*yy-xy*xy)<1e-6?.005:0;
+    const det=(xx+pin)*(yy+pin)-xy*xy;
+    const u=((yy+pin)*fx-xy*fy)/det,v=((xx+pin)*fy-xy*fx)/det;
+    let h=1;
+    while(h>1e-8&&balance(x-h*u,y-h*v).potential>potential-.0001*h*(u*fx+v*fy)+1e-11)h*=.5;
+    x-=h*u;y-=h*v;
+  }
+  balance(x,y,true);
+  const shift=Math.hypot(x,y),drag=.0014*loads.reduce((sum,v)=>sum+v,0)*.0112;
+  const readings:Reading[]=[read("轴心偏移",shift,"µm",1),read("最大球载",Math.max(...loads),"N"),read("摩擦矩",drag*1000,"mN·m",1)];
+  return {cage,spin,angle,innerAngle:a,outerAngle:b,loads,drag,offset,x,y,shift,pitchR,ballR,readings,
+    state:(p.outer?"外圈转动":"内圈转动")+" · "+(offset>0?"预紧接触":offset===0?"零游隙":"存在游隙")};
 }
 
 export function roller(t:number,p:Params){

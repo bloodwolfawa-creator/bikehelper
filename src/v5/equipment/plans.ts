@@ -1,5 +1,5 @@
 import {defaultSelection} from "../../data/assembly";
-import {isRoad,roadSelection,roadWidth,roadRim} from "../../data/road";
+import {isRoad,ROAD_RINGS,roadSelection,roadWidth,roadRim} from "../../data/road";
 import {loadGarage,readComponent,saveComponent,type BikeProfile} from "../../utils/garageStorage";
 import {garageSelection} from "../../v4/integration/garage";
 import type {Slots} from "../experiments";
@@ -18,6 +18,7 @@ type Spec={note:string;slots:Slots;kit?:Partial<Loadout>;fit?:Partial<RiderFit>;
 export const quick="wheelset_275_qr_tube",tube="wheelset_29_boost_ta_tube",sealed="wheelset_29_boost_ta_tubeless";
 export const air="air_suspension_120mm_boost",coil="coil_fork_100mm",rigid="rigid_carbon_fork";
 export const one="crankset_1x_32t_narrow_wide",double="crankset_2x_36_26t",single="single_speed_kit";
+export const stockRings=(slots:Slots)=>isRoad(slots)?[...ROAD_RINGS]:slots["slot.drivetrain_front"]===double?[36,26]:[32];
 export const wide="cassette_12s_10_51t_rd",cable="mechanical_disc_single_piston";
 export const soft="full_sus_horst_29";
 export const presets:Record<Recipe,Spec>={

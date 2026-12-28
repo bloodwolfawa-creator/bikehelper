@@ -1,3 +1,4 @@
+import {budget,curveReading,followLine,isLead} from "./routing";
 import {clamp} from "../physics";
 import {fault,report,type Result} from "./contact";
 import {cn,sideOf,tools,type Grip,type Tool} from "./kit";
@@ -27,6 +28,14 @@ export function readings(w:World,s:State,id:string){
   }
   if(id==="chainring"||id==="innerRing")row("齿面磨耗",pct(l.rings[+(id==="innerRing")]));
   if(id==="upperRace"||id==="lowerRace"||id==="leftCup"||id==="rightCup"||id==="driver")row("磨耗",pct(l[id]));
+  if(isLead(id)){
+    const choice=s.lines[id],r=budget(w.d,id,choice);
+    const {radius}=curveReading(followLine(w.d,id,choice,s.steer,0));
+    row("车把至首夹点",r.length+" mm");row("全转向余量",Math.floor(r.reserve)+" mm");
+    row("最小弯曲半径",Math.round(radius)+" mm");
+    if(choice.trim)row("已剪短",choice.trim+" mm");
+    if(!choice.fitted)row("管端","缺衬芯");
+  }
   if(id==="shiftCable"||id===side+"Hose"&&w.build.mechanical)row("线芯阻滞",pct(id==="shiftCable"?l.cable:c.cable));
   if(id===side+"Rotor"){
     row("厚度",c.rotor.toFixed(3)+" mm");row("表面油污",pct(c.rotorOil));row("碟温",c.temperature.toFixed(1)+" °C");
@@ -82,7 +91,7 @@ export function maintain(w:World,s:State,id:string,g:Grip,t:number):Result|undef
     if(!parked(s,"mountBolt"))return fault("拨体安装孔已被占用。","校正仪要与尾钩上安装后拨的同一个孔同轴。");
     if(!parked(s,"derailleur"))return fault("拨体仍挡着校正仪的轴肩。","后拨安装座与校正仪共用尾钩外侧的接触面。");
     if(!inPlace(w,s,"rearWheel")||!(w.build.quick?q.qr&&!parked(s,"rearAxle"):held(w,s,"rearAxle")))return fault("后轮没有固定在叉端，缺少轮圈基准。");
-    if(runsTrue(q)>.65)return fault("轮圈摆动使基准读数不稳定。");
+    if(runsTrue(w,side,q)>.65)return fault("轮圈摆动使基准读数不稳定。");
     const k=w.d.rim/70;
     const before=s.hanger;
     if(t!==0)s.hanger=+clamp(before+t*.35,-4,4).toFixed(3);

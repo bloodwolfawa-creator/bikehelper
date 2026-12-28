@@ -1,13 +1,40 @@
+import type {ForkKind} from "./mechanisms";
 import type {Cut,Zone} from "./geometry";
 
 import type {Plate} from "../sandbox/breakdown";
 
 // Links are optional. Geometry and labels have no network dependencies.
 const images={
+  trailSeat:["WTB Volt · 鞍面与减压槽","https://www.wtb.com/products/volt"],
+  shortSeat:["Selle Italia · 短鼻开孔坐垫与圆弓","https://www.selleitalia.com/model-x-comfort-plus/"],
+  alloyPost:["Ritchey · 侧夹座管与圆弓夹片","https://ritcheylogic.com/bike/seatposts/wcs-1-bolt-zero-offset-seatpost"],
+  liftParts:["OneUp V3 · 升降座管分解图","https://www.oneupcomponents.com/blogs/v3-dropper-post-service-install/v3-dropper-exploded-view-parts-list"],
+  liftSize:["OneUp V3 · 长度与最小插入量","https://cdn.shopify.com/s/files/1/0284/9430/files/OneUp-Components_V3Dropper_Dimensions_7ba44ccb-ae39-4166-a64f-b97b9f7125a9.jpg?v=1710864415"],
+  dropRemote:["OneUp · 线控扳手实物及走线","https://www.oneupcomponents.com/blogs/v3-dropper-post-service-install/v3-dropper-remote-install"],
+  shoulders:["ZFC · 拆下滚子后的内板凸肩","https://zerofrictioncycling.com.au/wp-content/uploads/2018/04/Chain-Longevity-Testing-Full-test-brief.pdf#page=4"],
+  pliers:["Park Tool MLP-1.2 · 钳口与快扣销","https://www.parktool.com/assets/doc/product/MLP-1.2_instructions.pdf#page=1"],
+  connector:["Park Tool · 快扣实拍与连接位置","https://www.parktool.com/en-us/blog/repair-help/chain-replacement-derailleur-bikes"],
+  chain12:["KMC X12 · 销长 5.2 mm","https://www.kmcchain.eu/products/x12-waxed-silver"],
+  chain11:["KMC X11 · 销长 5.65 mm","https://www.kmcchain.eu/products/x11-silver-black-long"],
+  chain10:["KMC X10 · 销长 5.88 mm","https://www.kmcchain.eu/products/x10-grey"],
+  chain9:["KMC X9 · 销长 6.6 mm","https://www.kmcchain.eu/products/x9-silver"],
+  chain8:["KMC X8 · 销长 7.3 mm","https://www.kmcchain.eu/products/x8-silver"],
+  chain1:["KMC X101 · 单速 1/8 英寸，销长 8 mm","https://www.kmcchain.eu/products/x101-silver"],
+  oneLock:["KMC 101NR · 单速两片式快扣","https://www.kmcchain.eu/products/missinglink-101nr-ept-silver"],
+  linksOnce:["KMC CL552 · 一次性连接扣","https://www.kmcchain.com/en/product/connector-missing-link-cl552-12-speed"],
+  linksMulti:["KMC CL566R · 可重连连接扣","https://www.kmcchain.com/en/product/connector-missing-link-cl566r-9-speed"],
+  housing:["Park Tool · 外管长度和走线实拍","https://www.parktool.com/en-int/blog/repair-help/cutting-and-sizing-cable-housing"],
+  fullLock:["SHIMANO · 转把余量与变速线","https://si.shimano.com/en/pdfs/si/6UU0A/SI-6UU0A-002-ENG.pdf#page=1"],
+  barbTool:["Park Tool HBT-1 · 油管切口与衬芯","https://www.parktool.com/assets/doc/product/HBT-1_instructions.pdf#page=1"],
+  wireTool:["Park Tool CN-10 · 剪线钳","https://www.parktool.com/en-us/product/professional-cable-and-housing-cutter-cn-10"],
+  cam:["Avid BB7 / BB5 · 滚珠斜坡与回位簧","https://www.sram.com/globalassets/document-hierarchy/service-manuals/sram-mtb/brakes/gen.0000000003513-rev-b-2012-bb7--bb5-service-manual-english#page=8"],
+  pinch:["Avid BB7/BB5 · 夹线与摇臂","https://www.sram.com/globalassets/document-hierarchy/service-manuals/sram-mtb/brakes/gen.0000000003513-rev-b-2012-bb7--bb5-service-manual-english#page=5"],
   breakerTool:["CT-3.3 · 截链器","https://www.parktool.com/en-us/product/chain-tool-ct-3-3"],
   pistonTools:["PP-1.2 · 活塞推片","https://www.parktool.com/en-us/product/hydraulic-brake-piston-press-pp-1-2"],
   bleedTool:["BKM-1.2 · 排气工具","https://www.parktool.com/en-us/product/hydraulic-brake-bleed-kit-mineral-bkm-1-2"],
   cassetteTool:["SR-12.2 · 链鞭","https://www.parktool.com/en-us/product/sprocket-remover-chain-whip-sr-12-2"],
+  bits:["SBS-1.2 · 内六角与梅花批头","https://www.parktool.com/en-int/product/socket-and-bit-set-sbs-1-2"],
+  throughKey:["Robert Axle · 桶轴端部 6 mm 内六角","https://robertaxleproject.com/product/lightning-bolt-axle-rear-12-mm-x-209-mm-x-1-5-thread/"],
   torqueTools:["TW-5.2 · 扭力扳手","https://www.parktool.com/en-us/product/ratcheting-click-type-torque-wrench-tw-5-2"],
   wearChain:["Park Tool · 链条磨耗尺与传动级别","https://www.parktool.com/en-us/product/chain-checker-cc-4-2"],
   wearPads:["SHIMANO · 液压碟刹摩擦面","https://si.shimano.com/en/pdfs/um/8VR0A/UM-8VR0A-010-ENG.pdf#page=4"],
@@ -17,6 +44,8 @@ const images={
   bikeThread:["Park Tool · 螺纹与扭矩","https://www.parktool.com/en-us/blog/repair-help/torque-specifications-and-concepts"],
   tubelessref:["Schwalbe · 小孔密封","https://www.schwalbe.com/en/technology-faq/puncture-protection/"],
   spokeHandle:["TM-1 · 张力计","https://www.parktool.com/en-int/product/spoke-tension-meter-tm-1"],
+  permeation:["Schwalbe · 胎压随时间变化","https://www.schwalbe.com/en/technology-faq/tire-pressure/"],
+  sealantLife:["Schwalbe · 补胎液与时效","https://www.schwalbe.com/en/technology-faq/tubeless/"],
   hangerSetup:["DAG-3 · 对边与气嘴基准","https://www.parktool.com/assets/doc/product/DAG-3_instructions.pdf#page=2"],
   wiperDrag:["RockShox · 滑动摩擦与润滑","https://www.sram.com/en/rockshox/rockshox-technology/friction-story"],
   oilCup:["SHIMANO · 排气块与油杯","https://si.shimano.com/en/pdfs/dm/RADBR10/DM-RADBR10-07-ENG.pdf#page=63"],
@@ -32,9 +61,15 @@ const images={
   rocker:["Trek · 摇臂与枢轴","https://media.trekbikes.com/image/upload/v1696528373/TK_PowerFly_FS_ServiceManual_MY23_Rev1_EN-US_2023-10-03.pdf#page=4"],
   rockerImg:["Cascade · 摇臂与轴承实物","https://cascadecomponents.bike/products/stumpjumper-alloy-link"],
   spider:["FC-M5100-1 · 四孔盘片","https://si.shimano.com/it/pdfs/ev/FC-M5100-1-4668/EV-FC-M5100-1-4668.pdf#page=1"],
-  rear:["SHIMANO RD-M8100 · 后拨分解","https://si.shimano.com/en/pdfs/ev/RD-M8100-4518/EV-RD-M8100-4518A.pdf#page=1"],
+  rear:["SHIMANO RD-M8100 · 后拨分解","https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/ev/ev/EV-RD-M8100-4518A.pdf#page=1"],
+  rdCable:["RD-M8100 · 线槽与夹线","https://si.shimano.com/en/pdfs/dm/MARD001/DM-MARD001-06-ENG.pdf#page=21"],
   cass:["RD-M8100 · 实物外形","https://bike.shimano.com/products/components/pdp.P-RD-M8100-SGS.html"],
   shifter:["SL-M8100 · 指拨","https://si.shimano.com/de/pdfs/ev/SL-M8100-4520/EV-SL-M8100-4520.pdf#page=1"],
+  keyed:["SHIMANO · HG、HG L2 与 MICRO SPLINE 键数对照","https://bike.shimano.com/en-NZ/stories/article/a-guide-to-shimanos-12-speed-freehubs-and-compatibility.html"],
+  bodyPhoto:["Santa Cruz · 塔基形状与适配","https://ridersupport.santacruzbicycles.com/what-driver-body-do-i-need"],
+  beam:["SLX · 六臂托架与大齿片","https://bike.shimano.com/en-NA/products/components/pdp.P-CS-M7100-12.html"],
+  order:["CS-M7100 · 两种垫圈与止动环","https://si.shimano.com/en/pdfs/dm/MACS001/DM-MACS001-05-ENG.pdf#page=13"],
+  splineTool:["FR-5.2 · 十二槽套筒","https://www.parktool.com/en-int/product/cassette-lockring-tool-fr-5-2"],
   cluster:["CS-M7100 · 片组与托架","https://si.shimano.com/en/pdfs/ev/CS-M7100-4598/EV-CS-M7100-4598B.pdf#page=1"],
   cassette:["CS-HG500 · 卡式飞轮","https://si.shimano.com/en/pdfs/ev/CS-HG500-10-3861/EV-CS-HG500-10-3861A.pdf#page=1"],
   single:["CT-S500 · 张链器","https://si.shimano.com/zh-CN/pdfs/ev/CT-S500-2630/EV-CT-S500-2630A.pdf#page=1"],
@@ -43,19 +78,31 @@ const images={
   brakeimg:["BR-M8100 · 实物外形","https://bike.shimano.com/products/components/pdp.P-BR-M8100.html"],
   brake2:["BL-M8100 · 刹把分解","https://si.shimano.com/en/pdfs/ev/BL-M8100-4504/EV-BL-M8100-4504B.pdf#page=1"],
   fox:["RockShox · 前叉剖面","https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/front-suspension/2023-zeb-lyrik-pike-service-manual.pdf#page=25"],
+  rearAir:["RockShox · 正负气室与密封头","https://www.sram.com/en/rockshox/rockshox-technology/rear-shock-debonair"],
+  rearStack:["Monarch · 活塞杆与浮动活塞","https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/rear-suspension/2015-monarch-rt3-r-service-manual.pdf#page=5"],
+  rearSize:["FOX · 眼距和行程","https://tech.ridefox.com/bike/service-procedures/679/measuring-a-rear-shock"],
   shock:["RockShox · 后避震器","https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/rear-suspension/2023-deluxe-service-manual.pdf#page=15"],
   hub:["DT Swiss · 花鼓维修图册","https://www.dtswiss.com/en/support/manuals"],
+  pawlKit:["White Industries · 三爪和三枚弹片","https://www.whiteind.com/product/hub-engagement-kits/"],
+  pawlCount:["White Industries · 24 与 48 齿实物对照","https://www.whiteind.com/wp-content/uploads/2021/02/24T-and-48T-ratchet-ring-Identification-1.0.pdf#page=1"],
+  clearance:["SKF · 轴承内部游隙","https://www.skf.com/au/products/rolling-bearings/principles-of-rolling-bearing-selection/general-bearing-knowledge/bearing-basics/internal-clearance"],
+  orbit:["NTN · 滚珠与保持架的运动","https://ntnamericas.com/wp-content/uploads/2020/04/frequencies.pdf#page=1"],
+  cagePhoto:["NSK · 滚动体与保持架","https://www.nsk.com/content/dam/nsk/common/catalogs/ctrgPdf/bearings/e1103b.pdf#page=10"],
   pawl:["Ritchey · 棘爪与弹簧","https://ritcheylogic.com/bike/wheels/wcs-hub-rear-service-kit-pawls-and-springs"],
   crank:["FC-M8100 · 曲柄组件","https://si.shimano.com/en/pdfs/ev/FC-M8100-4508/EV-FC-M8100-4508C.pdf#page=1"],
   bb:["FC-MT611 · 轴与轴碗","https://si.shimano.com/en/pdfs/ev/FC-MT611-1-4746/EV-FC-MT611-1-4746B.pdf#page=1"],
   bicycleimg:["SM-BB52 · 螺纹中轴","https://bike.shimano.com/products/components/pdp.P-SM-BB52.html"],
-  head:["Cane Creek · 碗组堆叠","https://canecreek.com/wp-content/uploads/2018/02/40-IS-Instructions.pdf#page=1"],
+  head:["Cane Creek · 压紧环、密封与上盖","https://cdn.shopify.com/s/files/1/0579/5987/4639/files/AAA0906_Headset-Shim-Card_2.pdf?v=1737408531#page=1"],
   bearing:["SKF · 滚动轴承剖面","https://cdn.skfmediahub.skf.com/api/public/0901d1968020b9ca/pdf_preview_medium/0901d1968020b9ca_pdf_preview_medium.pdf#page=16"],
   seat:["Ritchey · 座弓夹具","https://ritcheylogic.com/bike/seatposts/wcs-1-bolt-seatpost"],
-  rack:["Tubus · 后货架连接图","https://www.tubus.com/fileadmin/user_upload/tubus/downloads/montageanleitungen/hinterradtraeger/1711101_TU_Cargo_Evo_MA_10.0.pdf#page=1"],
+  rack:["Tubus · 后货架连接图","https://tubus.com/pdf/tubus/1711101_tu_cargo_evo_ma_10.0.pdf#page=1"],
   rim:["WH-M8100 · 轮组分解","https://si.shimano.com/en/pdfs/ev/WH-M8100-TL-R12-B-29-4525/EV-WH-M8100-TL-R12-B-29-4525C.pdf#page=1"],
   tyre:["Schwalbe · 轮胎与气门","https://www.schwalbe.com/media/32/85/58/1694006374/Schwalbe-TechInfo-2015_GB.pdf#page=38"],
   lever105:["ST-R7020 · 手变结构","https://si.shimano.com/es/pdfs/ev/ST-R7020-4341/EV-ST-R7020-4341F.pdf#page=1"],
+  wrap:["Park Tool · 缠带与绕过手变座","https://www.parktool.com/en-us/blog/repair-help/handlebar-tape-installation-drop-bars"],
+  barPlug:["SUPACAZ · 带宽与膨胀把堵","https://old.supacaz.com/product/super-sticky-kush-classic-white/"],
+  hood:["SHIMANO · 翻起胶套与夹环螺栓","https://si.shimano.com/en/pdfs/dm/GADBR01/DM-GADBR01-09-ENG.pdf#page=10"],
+  covered:["ST-R7000 · 机械手变总成","https://si.shimano.com/en/pdfs/ev/ST-R7000-4340/EV-ST-R7000-4340A.pdf#page=1"],
   leverAngle:["ST-R7020 · 手变外形","https://bike.shimano.com/products/components/pdp.P-ST-R7020-L.html"],
   frontSide:["FD-R7000 · 前拨","https://si.shimano.com/ko/pdfs/ev/FD-R7000-4332/EV-FD-R7000-4332C.pdf#page=1"],
   mechBrake:["BR-M375 · 线刹夹器","https://si.shimano.com/ko/pdfs/ev/SM-RT30-M/EV-BR-M375-F-3229.pdf#page=1"],
@@ -63,36 +110,66 @@ const images={
   sixRotor:["SM-RT66 · 六孔碟片","https://bike.shimano.com/en-NA/products/components/pdp.P-SM-RT66.html"],
   brakeParts:["BR-M7000 · 接头与六孔安装","https://si.shimano.com/ko/pdfs/ev/BR-M7000-3980/EV-BR-M7000-3980E.pdf#page=1"],
   pedals:["PD-GR500 · 脚踏组件","https://si.shimano.com/de/pdfs/ev/PD-GR500-4223/EV-PD-GR500-4223.pdf#page=1"],
-  footThread:["SHIMANO · 脚踏旋向","https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-27-ENG.pdf#page=161"],
+  footThread:["SHIMANO · 脚踏旋向","https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-30-ENG.pdf#page=161"],
   threaded:["SHIMANO · 英制轴碗","https://si.shimano.com/en/pdfs/si/0076A/SI-0076A-002-ENG.pdf#page=1"],
   arm:["SHIMANO · 防脱片与预紧盖","https://si.shimano.com/en/pdfs/dm/UAFC001/DM-UAFC001.pdf#page=15"],
-  spokeNut:["DT Swiss · 辐条帽","https://www.dtswiss.com/en/components/spokes-and-nipples/nipples/dt-pro-head"],
+  spokeJ:["DT Swiss · 弯头和直拉辐条","https://www.dtswiss.com/en/components/spokes-and-nipples/spokes/dt-champion"],
+  spokeNut:["DT Swiss · 常规辐条帽剖视","https://www.dtswiss.com/en/components/spokes-and-nipples/nipples/dt-standard"],
+  spokeLacing:["Sheldon Brown · 编轮与末交叉","https://sheldonbrown.com/wheelbuild.html"],
+  spokeTPI:["Phil Wood · 滚牙与螺距","https://philwood.com/collections/spoke-machine"],
+  spokeTension:["TM-1 · 同侧比较张力","https://www.parktool.com/assets/doc/product/TM-1_instructions.pdf#page=1"],
+  flats:["SW-0 · 辐条扳手","https://www.parktool.com/en-us/product/spoke-wrench-sw-0"],
+  tubeTape:["Schwalbe · 高压胎垫","https://www.schwalbe.com/en/High-Pressure-Rim-Tape-10870300.01"],
+  tlrTape:["Bontrager · TLR 密封胎垫","https://www.trekbikes.com/us/en_US/equipment/cycling-components/bike-rims-accessories/bike-rim-strips-tape/bontrager-tlr-rim-strip/p/W400337/"],
   cap:["Ritchey · 四孔把立","https://ritcheylogic.com/bike/stems/rl1-4-axis-84d-stem"],
+  cage:["Wolf Tooth · 壶架与 64 mm 孔距","https://www.wolftoothcomponents.com/products/morse-cage-ti"],
+  boss:["Wolf Tooth · M5 水壶架螺钉","https://www.wolftoothcomponents.com/products/water-bottle-cage-bolts"],
+  clampPost:["Profile Design · 座杆后置壶架","https://profile-design.com/products/aquarack-ii"],
+  forkBag:["Topeak · 叉腿固定带","https://www.topeak.com/us/en/product/1129-versacage"],
+  qr100:["SHIMANO · 快拆前开档 100 mm","https://bike.shimano.com/en-NA/products/components/pdp.P-HB-QB400.html"],
+  qr135:["SHIMANO · 快拆后开档 135 mm","https://bike.shimano.com/products/components/pdp.P-FH-QB400-HM.html"],
+  axle100:["SHIMANO · 前 100 × 12 mm","https://bike.shimano.com/products/components/pdp.P-HB-RS470.html"],
+  axle142:["SHIMANO · 后 142 × 12 mm","https://bike.shimano.com/products/components/pdp.P-FH-M8110.html"],
+  boost110:["SHIMANO · Boost 前 110 × 15 mm","https://bike.shimano.com/products/components/pdp.P-HB-M8110-B.html"],
+  boost148:["SHIMANO · Boost 后 148 × 12 mm","https://bike.shimano.com/products/components/pdp.P-FH-MT410-B.html"],
+  plane:["Hope · 从叉端至碟片安装面","https://www.hopetech.com/_repository/1/documents/2025DiscoffsetchartV2.pdf#page=1"],
   frontHub:["HB-QB400 · 快拆杆","https://si.shimano.com/en/pdfs/ev/HB-QB400-5060/EV-HB-QB400-5060.pdf#page=1"],
   airOff:["RockShox · 下叉总成","https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/front-suspension/2023-zeb-lyrik-pike-service-manual.pdf#page=35"],
+  springLeg:["SR SUNTOUR XCM · 弹簧叉分解图","https://www.srsuntour.com/fileadmin/user_upload/Downloads/Consumer/Bike/Exploded%20views/2011/Suspension%20Fork/SF11-XCM/SF11-XCM-V3-P-PM-HLO-26-80%2C100%2C120-%281%29.PDF#page=1"],
+  springFit:["Judy / 30 / Recon · 弹簧与预压","https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/front-suspension/2018-2023-judy-30-recon-service-manual-english.pdf#page=17"],
+  airFit:["Pike · 气簧与阻尼器分件","https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/front-suspension/2023-zeb-lyrik-pike-service-manual.pdf#page=29"],
+  positive:["DebonAir · 正负气室","https://www.sram.com/en/rockshox/learn/fork-deep-dives/debonair"],
+  forkMould:["ENVE · 硬叉与轮轴","https://support.enve.com/hc/en-us/article_attachments/7183022512283#page=1"],
+  flatPedal:["SHIMANO PD-EF202 · 脚踏轴与两列滚珠","https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/ev/ev/EV-PD-EF202-4722.pdf#page=1"],
+  leftCrank:["Park Tool · 左曲柄开槽与防脱片","https://www.parktool.com/en-us/blog/repair-help/crank-removal-and-installation-two-piece-compression-slotted"],
+  keyPin:["FC-M8100 · 夹紧螺栓与轴套","https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/ev/ev/EV-FC-M8100-4508C.pdf#page=1"],
+  is52:["Enduro · IS42 / IS52 上下碗组尺寸","https://cycling.endurobearings.com/products/hdk-0012-is-42-52-45x45-drop-in-headset"],
+  anchors:["Park Tool · 太阳花与膨胀塞","https://www.parktool.com/en-us/blog/repair-help/star-fangled-nut-and-expansion-plug-installation"],
+  headSet:["Park Tool · 无牙碗组与预紧","https://www.parktool.com/en-int/blog/repair-help/how-to-adjust-a-threadless-headset"],
+  integrated:["Cane Creek · 内藏式碗组","https://www.canecreek.com/pages/how-to-install-an-integrated-is-headset"],
   forkLook:["RockShox · 前叉外形","https://www.sram.com/en/service/models/fs-pike-ult-c1"],
-  forkLeg:["Pike · 下叉连接桥照片","https://vbike.co.nz/products/rockshox-pike-lower-legs"],
+  forkLeg:["RockShox · 下叉连接桥结构","https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/front-suspension/2023-zeb-lyrik-pike-service-manual.pdf#page=32"],
   hangerQ:["快拆尾钩 · 结构照片","https://velofix.com.au/collections/derailleur-hangers"],
   hangerT:["桶轴尾钩 · 结构照片","https://soshanger.com/en/accueil/260-gh-199-derailleur-hanger-ktm-8590966391998.html"],
 };
 export const plates={
-  frame:["head","seat","bb"],wheel:["rim","tyre","frontHub","spokeNut","pawl","hub"],
-  drive:["cass","rear","shifter","cluster","cassette","frontSide","single","crank","pedals","chain"],
-  cockpit:["leverAngle","lever105","brakeimg","brake2","shifter","cap","head"],link:["forkLook","forkLeg","fox","airOff","shock","stayPin","linkPins"],rack:["rack"],
-  hub:["pawl","hub","rim"],brake:["brakeimg","brake","brake2"],bearing:["bearing","head","bicycleimg"],
-  chain:["chain","rear","cluster","cassette"],shock:["fox","shock"],
+  frame:["head","seat","bb","cage","boss","trailSeat","shortSeat","alloyPost","liftParts","liftSize"],wheel:["rim","tyre","frontHub","axle100","axle142","boost110","boost148","qr135","plane","spokeJ","spokeNut","spokeLacing","spokeTPI","spokeTension","flats","tubeTape","tlrTape","pawl","hub"],
+  drive:["cass","rear","shifter","cluster","order","keyed","cassette","frontSide","single","crank","pedals","chain"],
+  cockpit:["leverAngle","lever105","covered","hood","wrap","barPlug","brakeimg","brake2","shifter","cap","head","is52","anchors","housing","fullLock"],link:["forkLook","forkLeg","fox","airOff","shock","stayPin","linkPins"],rack:["rack","cage","boss","clampPost","forkBag"],
+  hub:["pawlCount","pawlKit","pawl","hub"],brake:["brakeimg","brake","brake2","cam","pinch","mechBrake","cableLook"],bearing:["bearing","orbit","cagePhoto","clearance","head","wearHub","is52","integrated","anchors","headSet"],
+  chain:["shoulders","connector","pliers","keyed","order","chain","rear","cluster","cassette"],shock:["rearAir","shock","rearStack","rearSize","fox"],
 } satisfies Record<Cut|Zone,(keyof typeof images)[]>;
-const brake=["sixRotor","brakeParts","brakeimg","brake","oilCup","cableLook","mechBrake"] as const;
+const brake=["sixRotor","plane","brakeParts","brakeimg","brake","oilCup","cableLook","mechBrake","pinch","cam","barbTool"] as const;
 const subsystems={
-  body:["seat","head","hangerQ","hangerT"],head:["head","cap","bearing"],bar:["leverAngle","lever105","shifter","brake2","cap"],
-  fork:["forkLook","forkLeg","fox","airOff"],shock:["stayPin","linkPins","shock","rocker","rockerImg","bearing"],
-  front:["frontHub","tyre","spokeNut","rim","hub"],rear:["rim","tyre","spokeNut","frontHub","hub"],
-  frontBrake:brake,rearBrake:brake,driver:["cluster","cassette","pawl","hub"],
-  shift:["cass","rear","single","hangerT","hangerQ"],frontShift:["frontSide","lever105"],
-  chain:["chain","cluster"],cranks:["spider","arm","crank","bb","bicycleimg","threaded","pedals","footThread"],
-  cables:["brakeParts","brake2","mechBrake","frontSide","rear","shifter"],load:["rack"],
+  body:["alloyPost","trailSeat","shortSeat","liftParts","liftSize","seat","head","hangerQ","hangerT"],head:["integrated","is52","anchors","headSet","head","cap","bearing"],bar:["dropRemote","leverAngle","lever105","covered","hood","wrap","barPlug","shifter","brake2","cap"],
+  fork:["forkLook","forkLeg","fox","airOff"],shock:["stayPin","linkPins","shock","rearStack","rearSize","rocker","rockerImg","bearing"],
+  front:["frontHub","qr100","axle100","boost110","throughKey","plane","tyre","spokeJ","spokeNut","spokeLacing","spokeTPI","spokeTension","flats","tubeTape","tlrTape","rim","hub"],rear:["rim","tyre","spokeJ","spokeNut","spokeLacing","spokeTPI","spokeTension","flats","tubeTape","tlrTape","qr135","axle142","boost148","throughKey","plane","hub"],
+  frontBrake:brake,rearBrake:brake,driver:["cluster","order","beam","keyed","bodyPhoto","splineTool","cassette","pawlCount","pawlKit","pawl","hub"],
+  shift:["cass","rear","rdCable","single","hangerT","hangerQ"],frontShift:["frontSide","lever105"],
+  chain:["chain","connector","pliers","shoulders","linksOnce","linksMulti","chain12","chain11","chain10","chain9","chain8","chain1","oneLock","cluster"],cranks:["leftCrank","keyPin","spider","arm","crank","bb","bicycleimg","threaded","flatPedal","pedals","footThread"],
+  cables:["housing","fullLock","barbTool","wireTool","pinch","brakeParts","brake2","mechBrake","frontSide","rear","rdCable","shifter"],load:["rack","cage","boss","clampPost","forkBag"],
 } satisfies Record<Plate,readonly (keyof typeof images)[]>;
-const upkeep=["breakerTool","pistonTools","bleedTool","cassetteTool","torqueTools","wearChain","wearCog","wearDirty","wearPads","brakesReset","chainOil","wearHeat","wearTire","wearHub","toolsPatch","tubelessref","bikeThread","threadFix","spokeHandle","hangerTool","hangerSetup","wiperDrag","oilCup"] as const;
+const upkeep=["housing","fullLock","wireTool","barbTool","breakerTool","pistonTools","bleedTool","cassetteTool","bits","torqueTools","wearChain","wearCog","wearDirty","wearPads","brakesReset","chainOil","wearHeat","wearTire","wearHub","toolsPatch","tubelessref","bikeThread","threadFix","spokeHandle","spokeTension","flats","tubeTape","tlrTape","hangerTool","hangerSetup","wiperDrag","oilCup","permeation","sealantLife"] as const;
 export function ServiceSources(){
   return <details className="ds-reference">
     <summary>量具与维修资料</summary>
@@ -100,9 +177,14 @@ export function ServiceSources(){
     {upkeep.map(k=><a key={k} href={images[k][1]} target="_blank" rel="noopener noreferrer">{images[k][0]} ↗</a>)}
   </details>;
 }
-export function Reference({section,assembly,mechanical}:{section:Cut|Zone;assembly?:Plate;mechanical?:boolean}){
-  const links=assembly?subsystems[assembly]:plates[section];
-  const visible=links.filter(key=>mechanical===undefined||!(mechanical?["brake","brakeimg","brake2","brakeParts","oilCup"]:["mechBrake","cableLook"]).includes(key));
+const forks={
+  rigid:["forkMould","integrated","cap","head"],coil:["springLeg","springFit","integrated"],
+  air:["forkLook","positive","airFit","forkLeg","fox","airOff"],
+} satisfies Record<ForkKind,(keyof typeof images)[]>;
+export function Reference({section,assembly,mechanical,fork,pedal,headset}:{pedal?:boolean;headset?:boolean;section:Cut|Zone;assembly?:Plate;mechanical?:boolean;fork?:ForkKind}){
+  const links:readonly (keyof typeof images)[]=pedal?["flatPedal","pedals","footThread"]:headset?subsystems.head:fork&&(assembly==="fork"||!assembly&&section==="shock")?forks[fork]:
+    assembly?subsystems[assembly]:section==="link"&&fork?[...forks[fork],"shock","stayPin","linkPins"]:plates[section];
+  const visible=links.filter(key=>mechanical===undefined||!(mechanical?["brake","brakeimg","brake2","brakeParts","oilCup","barbTool"]:["mechBrake","cableLook","pinch","cam"]).includes(key));
   return <details className="ds-reference" open={assembly?true:undefined}>
     <summary>对照原厂图</summary>
     <small>联网查看外形与装配关系。图中型号仅供对照，仿真车采用通用结构。</small>

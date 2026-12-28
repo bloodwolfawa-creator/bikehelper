@@ -23,6 +23,17 @@ async function check(){
         seen.add(n.host);n=b.w.parts.get(n.host);
       }
     }
+    const m=v.bike;
+    for(const side of ["front","rear"]){
+      const wheel=side==="front"?m.frontWheel:m.rearWheel,a=wheel.spec;
+      const local=(parent,id)=>parent.worldToLocal(m.items.get(id).getWorldPosition(m.items.get(id).position.clone()));
+      const endpoint=letter=>local(wheel.axle,side+"End"+letter).z;
+      const width=endpoint("R")-endpoint("L"),quick=b.w.build.quick;
+      if(Math.abs(width-a.width)>.0001)bad.push(["wrong OLD",width,a.width]);
+      if(Math.abs(local(wheel.axle,side+"Rotor").z-wheel.block.position.z)>.0001)bad.push(["disc plane",side]);
+      if(!quick&&b.w.bolts.get(side+"Axle").diameter!==a.diameter)bad.push(["diameter",a]);
+      if(!m.items.get(side+"Axle").localToWorld(m.root.position.clone().set(0,0,a.head)).toArray().every(Number.isFinite))bad.push("axle");
+    }
     return {missing,bad,blocked:b.notices.stop};
   }),{missing:[],bad:[],blocked:[]});
 }
@@ -53,4 +64,4 @@ try{
   await click("撤销操作");assert(await p.evaluate(()=>studio.bench.s.threads.postBolt===undefined));
   assert.deepEqual(errors,[]);
   console.log("All models mounted, whole/ride round-trip, quick-release clearance, quiet mode and denied storage OK");
-}catch(e){await shot("failed");console.log(errors);throw e}finally{await browser.close()}
+}catch(e){console.log(errors);await shot("failed").catch(cause=>console.warn(cause.message));throw e}finally{await browser.close()}

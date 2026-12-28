@@ -69,6 +69,22 @@ try{
   await pick("后桶轴");await choose("工具尺寸",6);await tick("逆时针");await verify();
   assert((await state()).tray.rearAxle);await close();await tool("手");await pick("后轮");await tick("取下");await shot("02-tray");
   await tick("单独查看");await verify();await shot("03-rear");
+  const wheelMarks=()=>p.evaluate(()=>{
+    const m=studioStage.bike;
+    const at=id=>m.items.get(id).getWorldPosition(m.root.position.clone());
+    const c=at("rearWheel"),v=at("rearValve").sub(c);
+    return {c:c.toArray(),r:v.length(),a:Math.atan2(v.y,v.x)};
+  });
+  const a=await wheelMarks();
+  await tick("向右转动");await wait();
+  const turn=await wheelMarks();
+  assert((await state()).tray.rearWheel.angle>0);
+  assert(a.c.every((n,i)=>Math.abs(turn.c[i]-n)<1e-5));
+  assert(Math.abs(a.r-turn.r)<1e-5);
+  assert(Math.abs(Math.cos(turn.a-a.a)-Math.cos((await state()).tray.rearWheel.angle*Math.PI/180))<1e-4);
+  await tick("向左转动");await wait();
+  assert.equal((await state()).tray.rearWheel.angle,0);
+  assert(Math.abs(Math.cos((await wheelMarks()).a-a.a)-1)<1e-4);
   await pick("飞轮锁环");await tool("飞轮套筒");await tick("逆时针");await verify();
   assert((await state()).spin<0);assert(!(await state()).tray.lockring);
   await shot("04-socket");await tool("链鞭");await tick("顺时针");assert((await state()).whip);

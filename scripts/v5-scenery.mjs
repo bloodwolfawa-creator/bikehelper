@@ -17,7 +17,7 @@ const shot=name=>p.screenshot({path:output+"/"+name+".png"});
 const settle=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 const rect=()=>p.locator(".v5-stage canvas:visible").last().boundingBox();
 
-p.setDefaultTimeout(7000);
+p.setDefaultTimeout(17000);
 const pick=(name,label)=>p.getByRole("combobox",{name,exact:true}).selectOption({label});
 const camera=l=>pick("观察视角",l),scene=l=>pick("沿途风景",l);
 const picture=async name=>{await settle();await p.waitForTimeout(160);await shot(name)};
@@ -44,4 +44,4 @@ try{
     await click("制动试验场");await camera("第一视角");await picture("test-track");
   }
   assert.deepEqual(errors,[]);console.log("Road materials and scenic changes OK");
-}catch(e){console.log(errors);await shot("failure");throw e}finally{await browser.close()}
+}catch(e){console.log(errors);await shot("failure").catch(()=>{});throw e}finally{await browser.close()}

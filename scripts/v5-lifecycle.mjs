@@ -106,6 +106,9 @@ console.log("Thread yield, stripped hole, extractor, old screw identity, inserts
 {
   const {w,s,apply,install,spin,lift}=sample();
   s.life.front.inboard=.34;s.life.front.outboard=.28;
+  const first=apply("frontLever");
+  assert(first.fault&&s.life.front.takeup>0&&s.life.front.takeup<1.23);
+  for(let n=0;n<4;n++)apply("frontLever");
   good(apply("frontLever"));assert(s.life.front.takeup>3);
   refuse(apply("frontPads","caliper"));
   good(spin("frontAxle",-15,6));good(lift("frontWheel"));

@@ -26,6 +26,15 @@ async function check(){
           const d=v.clone().sub(u.home);
           if(!u.node.visible||!Number.isFinite(d.length())||!f&&d.length()>1e-5)bad.push(["drift",group,id,f]);
           if(f===1&&group&&d.distanceTo(u.push.offset)>1e-5)bad.push(["axis",group,id,d.length()]);
+          const b=a.b.w.bolts.get(id);
+          if(group&&b){
+            const {initial,offset,stage}=u.push;
+            if(initial.length()+1e-6<b.length||initial.dot(u.axis)<initial.length()-.0001)
+              bad.push(["bolt",id,initial.toArray(),u.axis.toArray()]);
+            if(id.endsWith("Axle")&&offset.z>=0)bad.push(["exit",id]);
+            const t=(f-stage*.207)/.379;
+            if(t<.355&&d.clone().cross(u.axis).length()>1e-4)bad.push(["oblique",id]);
+          }
         }
       }
       if(!group)continue;
@@ -36,6 +45,19 @@ async function check(){
           const u=c.units.get(id),center=u.node.position.clone().project(c.camera);
           if(ids.has(id)||!u.node.visible||!Number.isFinite(u.node.scale.x)||u.node.scale.x<=0||
               ![center.x,center.y,center.z].every(x=>Math.abs(x)<1))bad.push(["unreadable",group,id]);
+          // Every mesh, including off-axis parts, should stay inside its
+          // own card. Measure the real projected corners at default zoom.
+          const {columns,rows,pad,top,bottom}=a.grid,x=a.cells.findIndex(it=>it.id===id);
+          const w=(c.width-pad*2)/columns,h=(c.height-top-bottom)/rows;
+          const sx=pad+(x%columns+.5)*w,sy=top+(Math.floor(x/columns)+.5)*h-12;
+          for(const {mesh} of u.surfaces){
+            const {min,max}=mesh.isInstancedMesh?mesh.boundingBox:mesh.geometry.boundingBox;
+            for(const xx of [min.x,max.x])for(const yy of [min.y,max.y])for(const z of [min.z,max.z]){
+              const pos=copy(min).set(xx,yy,z).applyMatrix4(mesh.matrixWorld).project(c.camera);
+              const dx=Math.abs((1+pos.x)*c.width*.5-sx),dy=Math.abs((1-pos.y)*c.height*.5-sy);
+              if(!Number.isFinite(dx+dy)||dx>w*.5-14||dy>h*.5-15)bad.push(["cell",id,dx,dy,w,h]);
+            }
+          }
           ids.add(id);
         }
       }

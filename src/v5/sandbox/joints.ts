@@ -1,3 +1,4 @@
+import {axleSpec} from "../design/standards";
 import {clamp} from "../physics";
 import type {Design} from "../design/geometry";
 import {cn,pivots,serial,sides,type Build,type Grip,type Inventory,type Tool} from "./kit";
@@ -11,25 +12,31 @@ export type Joint={
 };
 export function joints(parts:Inventory,d:Design,build:Build){
   const map=new Map<string,Joint>();
-  const reach:Record<string,number>={postBolt:29,saddleBolt:40,capBolt:25,clamp:12,triggerBolt:13,leftTriggerBolt:13,fdAnchor:11,
-    leftGripBolt:10,rightGripBolt:10,leftRackBolt:14,rightRackBolt:14,hangerBolt:12,fdMount:18,
+  const reach:Record<string,number>={postBolt:29,saddleBolt:build.dropper?32:56,saddleFrontBolt:32,remoteBolt:13,dropAnchor:11,capBolt:25,preload:11,clamp:12,triggerBolt:13,leftTriggerBolt:13,fdAnchor:11,
+    leftGripBolt:10,rightGripBolt:10,leftPlugBolt:22,rightPlugBolt:22,leftRackBolt:14,rightRackBolt:14,hangerBolt:12,fdMount:18,
     mountBolt:22,mainPivot:69,rockerPivot:76,swingEye:22,rockerEye:22,leftSwingEye:22,leftRockerEye:22,shockEye:60,shockFoot:60};
   const bolt=(id:string,name:string,host:string,size:number,target:number,diameter=6,pitch=1,threads=8,
     drive:Tool="hex",hand:1|-1=1)=>{
     const p=parts.get(host)!;
     const length=reach[id]??(/stemPinch/.test(id)?24:/faceBolt|Caliper|LeverBolt/.test(id)?(id.endsWith("LeverBolt")&&d.bars==="drop"?22:20):/DiscBolt/.test(id)?9:
-      /armPinch/.test(id)?31:/ringBolt/.test(id)?parts.has("innerRing")?12:9:/upperBolt|lowerBolt|Foot/.test(id)?18:
+      /armPinch/.test(id)?21:/ringBolt/.test(id)?parts.has("innerRing")?12:9:/upperBolt|lowerBolt|Foot/.test(id)?18:
       /PadPin/.test(id)?40:/Union/.test(id)?build.mechanical?12:9:Math.round(pitch*threads));
     map.set(id,{id,host,length,drive,size,diameter,pitch,threads,target,hand,yieldAt:target*1.56,stiffness:target/.17});
     if(!parts.has(id))parts.set(id,{id,name,host,cut:p.cut,zone:p.zone,size:"M"+diameter+" × "+Number(pitch.toFixed(2))+" · "+length+" mm",family:"M"+diameter});
   };
   bolt("postBolt","座管夹螺栓","seatClamp",4,5,5,.8);
-  bolt("saddleBolt","座弓夹紧螺栓","post",5,10);
+  if(build.dropper){
+    bolt("saddleBolt","座弓后螺栓","post",5,8);
+    bolt("saddleFrontBolt","座弓前螺栓","post",5,8);
+    bolt("remoteBolt","升降线控夹环螺栓","dropRemote",4,3,5,.8);
+    bolt("dropAnchor","升降线控压线螺钉","dropRemote",3,2,4,.7);
+  }else bolt("saddleBolt","座弓夹紧螺栓","post",5,10);
   bolt("capBolt","顶盖预紧螺栓","cap",5,2,6,1,11);
   for(const [i,id] of serial("stemPinch",2).entries())bolt(id,"把立夹管螺栓 "+(i+1),"stem",4,5,5,.8,10);
   for(const [i,id] of serial("faceBolt",4).entries())bolt(id,"面盖螺栓 "+(i+1),"face",4,5,5,.8,9);
   for(const [hand,l] of [["left","左"],["right","右"]]){
     if(d.bars==="flat")bolt(hand+"GripBolt",l+"把套锁环螺钉",hand+"Grip",3,2,4,.7,6);
+    else bolt(hand+"PlugBolt",l+"把堵膨胀螺栓",hand+"Plug",3,2,4,.7,8);
     bolt(hand+"Pedal",l+"脚踏",hand+"Arm",15,37,14.29,25.4/20,9,"wrench",l==="左"?-1:1);
     // Standard threaded English shell. The drive-side cup is left handed.
     bolt(hand+"Cup",l+"中轴杯","frame",0,40,34.8,25.4/24,11,"bb",l==="左"?1:-1);
@@ -51,7 +58,11 @@ export function joints(parts:Inventory,d:Design,build:Build){
     bolt(side+"LeverBolt",label+"刹把夹环螺栓",side+"Lever",d.bars==="drop"?5:4,5,5,.8,9);
     if(build.mechanical)bolt(side+"Union",label+"刹车夹线螺栓",host,5,6);
     else bolt(side+"Union",label+"油管接头",host,8,5,8,.75,7,"wrench");
-    if(!build.quick)bolt(side+"Axle",label+"桶轴",side==="front"?"lowers":"swing",6,12,12,1.5,7);
+    if(!build.quick){
+      const a=axleSpec(d,false,side==="front");
+      reach[side+"Axle"]=a.outer*2;
+      bolt(side+"Axle",label+"桶轴",side==="front"?"lowers":"swing",6,12,a.diameter,1.5,7);
+    }
   }
   bolt("lockring","飞轮锁环","cassette",0,40,30,1,5,"socket");
   bolt("preload","曲柄预紧盖","leftArm",0,1,20,1,7,"preload");
@@ -69,6 +80,16 @@ export function joints(parts:Inventory,d:Design,build:Build){
       bolt("fdAnchor","前拨夹线螺栓","fd",4,6,5,.8);
       if(d.bars==="flat")bolt("leftTriggerBolt","左指拨夹环螺栓","leftShift",4,4,5,.8);
     }
+  }
+  for(const id of ["fitBottleCage","fitReserveCage"])if(parts.has(id)){
+    for(const i of [0,1]){
+      const key=id+"Bolt"+i;reach[key]=15;
+      bolt(key,parts.get(id)!.name+"螺钉 "+(i+1),id,4,3,5,.8,10);
+    }
+  }
+  if(parts.has("postAdapter")){
+    reach.postAdapterBolt=22;
+    bolt("postAdapterBolt","后置转接架夹紧螺栓","postAdapter",4,4,5,.8,10);
   }
   return map;
 }

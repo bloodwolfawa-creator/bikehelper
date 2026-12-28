@@ -1,39 +1,26 @@
 import {along,gearR,plus,ray,type Datums,type Design,type XY} from "../design/geometry";
-import {black,bright,carbon,dark,grey,gun,ink,polar,silver,tau,xyz,type Drawing,type Node,type XYZ} from "../design/art";
-import {aim,bearingUnit,screw,threadMesh} from "./fasteners";
+import {black,carbon,dark,grey,gun,ink,polar,silver,tau,xyz,type Drawing,type Node,type XYZ} from "../design/art";
+import {aim,keyHead,screw} from "./fasteners";
+import {bottom as dims} from "../design/interfaces";
+import {toothedPlate} from "../design/gearStack";
+import {bottomBracket,leftCrank,shaft} from "./bracket";
+import {platform} from "./platform";
 import {ringsFor} from "./kit";
 
 // This model represents a four arm spider on a two-piece crank and BSA
 // external cups. The axle and spider stay permanently with the right arm.
 export function crankset(m:Drawing,d:Design,g:Datums){
   const rings=ringsFor(d,m.b.gear?.rings);
-  const bottom=m.group(m.root,...g.bb,0,"bb");
-  m.washer(bottom,black,[0,0,0],14.9,12.9,64,32);
-  for(const s of [-1,1]){
-    const cup=aim(m.group(m.root,...g.bb,s*34,s>0?"rightCup":"leftCup"),[0,0,s]);
-    m.washer(cup,gun,[0,0,-6],16.96,15,12,42);
-    const helix=m.group(cup);threadMesh(m,helix as Node,17.4,12,25.4/24,-s);
-    m.washer(cup,gun,[0,0,4.6],21.3,18.8,9.2,42);
-    const unit=m.group(cup,0,0,4.6);
-    bearingUnit(m,unit,18.87,12,8.9);
-    for(let i=0;i<16;i++){
-      const a=tau*i/16;
-      m.box(cup,grey,polar(a,21.4,4),[1.8,4.2,8],.35,a);
-    }
-    m.batch(cup);
-  }
+  bottomBracket(m,g.bb);
   const crank=m.group(m.root,...g.bb,0,"crank");
-  m.washer(crank,silver,[0,0,0],11.96,9.5,148,42);
-  for(let i=0;i<24;i++){
-    const a=tau*i/24;
-    m.box(crank,grey,polar(a,12,-62),[.8,1.3,22],0,a);
-  }
+  shaft(m,crank);
   const bcd=Math.min(rings.length===2?55:48,gearR(rings.at(-1)!)-16);
   const mount=(i:number)=>tau*(i+.5)/4+.17;
   const zOuter=54;
   for(const [j,n] of rings.entries()){
     const plate=m.group(crank,0,0,zOuter-7.5*j,j?"innerRing":"chainring"),r=gearR(n);
-    m.gear(plate,j?grey:carbon,[0,0,0],r+3.2,n,r-11,2.35);
+    const width=d.cogs.length===1?2.6:d.cogs.length<=8?1.93:1.76;
+    m.shape(plate,j?grey:carbon,[0,0,0],toothedPlate(n,r),width,0,[[0,0,r-11]]);
     for(let i=0;i<4;i++){
       const a=mount(i),pos=polar(a,bcd);
       const p=m.group(plate,...pos);p.rotation.z=a;
@@ -51,44 +38,22 @@ export function crankset(m:Drawing,d:Design,g:Datums){
       m.disk(plate,silver,polar(a,r-7,-2.2),1.8,2.8,10);
     }
   }
-  m.washer(crank,gun,[0,0,54],19,11.9,16,32);m.batch(crank);
+  m.washer(crank,gun,[0,0,55.4],19,16.55,10.2,44);m.batch(crank);
   const pedals:Node[]=[];
+  const l=d.crank;
   for(const side of [-1,1]){
     const right=side>0;
-    const arm=m.group(crank,0,0,side*65,right?"rightArm":"leftArm");
-    const l=d.crank;
-    const outline:XY[]=[[-13,-15],[1,-20],[l-8,-13],[l+7,-12],[l+13,-7],[l+13,7],[l+6,12],[l-9,13],[0,20],[-14,15],[-19,3]];
-    const body=m.group(arm);if(!right)body.rotation.z=Math.PI;
-    m.shape(body,carbon,[0,0,0],outline,17,2.1,[[0,0,right?11:14],[l,0,8.95]]);
-    m.box(body,gun,[l*.5,0,side*8.5],[l*.62,7.5,1.1],.5);
-    m.washer(arm,gun,[0,0,side*2],18,12.1,21,28);
-    m.washer(arm,silver,[side*l,0,0],10,7.1,17.6,24);
-    if(!right){
-      m.box(arm,dark,[-17,0,1],[13,36,24],3);
-      const tab=m.group(arm,-18,1,0,"safetyPlate");
-      m.box(tab,gun,[0,0,0],[11,2.8,25],1);m.rod(tab,silver,[0,0,2],[9,0,2],1.6);
-      for(const [i,h] of [-1,1].entries())screw(m,arm,"armPinch"+i,[-18,h*18,h*6.5],6,31,[0,h,0]);
-      const cap=aim(m.group(arm,0,0,-12.5,"preload"),[0,0,-1]);
-      m.washer(cap,black,[0,0,1],13,7.7,3.2,32);
-      threadMesh(m,cap,10,7,1);m.washer(cap,ink,[0,0,-3.5],9.56,7.5,7,26);
-      for(let i=0;i<8;i++)m.box(cap,carbon,polar(i*tau/8,7.3,1),[2.8,2.3,3.2],.3,i*tau/8);
-    }else m.washer(arm,black,[0,0,13],14,9.1,2.2,26);
-    // The wrench engages flats next to the crank, not the cage centre.
-    const spindle=aim(m.group(arm,side*l,0,side*10,right?"rightPedal":"leftPedal"),[0,0,side]);
-    threadMesh(m,spindle,7.145,14,1.27,side);
-    m.disk(spindle,gun,[0,0,40],6.62,108,20);
-    m.disk(spindle,silver,[0,0,5.5],8.65,10,6);
-    const pedal=m.group(spindle,0,0,59);
-    m.disk(pedal,grey,[0,0,0],8,93);
-    for(const sign of [-1,1]){
-      m.box(pedal,dark,[sign*38,0,0],[12,14,91],3);
-      m.box(pedal,dark,[0,0,sign*43],[82,15,10],3);
-      m.rod(pedal,gun,[sign*36,0,-27],[0,0,-6],4.3);
-      m.rod(pedal,gun,[sign*36,0,27],[0,0,6],4.3);
-      for(const z of [-35,-11,11,35])m.rod(pedal,silver,[sign*38,-9,z],[sign*38,9,z],1.9,7);
-      m.box(pedal,"#dc8c24",[sign*44,0,0],[1.2,7,51],.4);
-    }
-    m.batch(pedal);pedals.push(pedal);
+    const arm=m.group(crank,0,0,right?dims.right:-dims.left,right?"rightArm":"leftArm");
+    if(right){
+      const outline:XY[]=[[-13,-15],[1,-20],[l-8,-13],[l+7,-12],[l+13,-7],[l+13,7],[l+6,12],[l-9,13],[0,20],[-14,15],[-19,3]];
+      m.shape(arm,carbon,[0,0,0],outline,17,1.45,[[0,0,12.55],[l,0,10.98]]);
+      m.box(arm,gun,[l*.5,0,8.5],[l*.62,7.5,1.1],.5);
+      m.washer(arm,gun,[0,0,0],12.1,10.06,17,38);
+      m.washer(arm,silver,[l,0,0],9.68,7.16,19,40);
+      m.washer(arm,black,[0,0,9.12],14,9.1,1.42,38);
+    }else leftCrank(m,arm,l);
+    const spindle=aim(m.group(arm,side*l,0,side*dims.pedal-arm.position.z,right?"rightPedal":"leftPedal"),[0,0,side]);
+    pedals.push(platform(m,spindle,side));
   }
   return {crank,rings,pedals};
 }
@@ -121,9 +86,8 @@ export function frontChanger(m:Drawing,d:Design,g:Datums,big:number){
   screw(m,lug,"fdAnchor",[0,0,4],5,11);
   for(const j of [0,1]){
     const limit=aim(m.group(fd,8+j*7,14,24,j?"fdHigh":"fdLow"),[0,1,0]);
-    m.disk(limit,grey,[0,0,-5],2.5,12,13);
-    m.disk(limit,silver,[0,0,1],3.25,2,14);
-    for(const a of [0,Math.PI/2])m.box(limit,black,[0,0,2],[5.5,.7,.3],0,a);
+    m.disk(limit,grey,[0,0,-6],2.5,12,13);
+    keyHead(m,limit,"driver",2,3.25,2);
   }
   return {lug,place(t:number,trim=0){
     const z=54-7.5*t+trim;guard.position.z=z;

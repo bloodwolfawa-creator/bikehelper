@@ -1,3 +1,4 @@
+import {isLead,neutral} from "./routing";
 import {blankBolt,service,type Spare} from "./life";
 import {sideOf} from "./kit";
 import {boltIn,checkedState,fresh,parked,type State,type World} from "./state";
@@ -36,6 +37,12 @@ function piece(w:World,s:State,key:string){
   }
   if(id==="upperRace"||id==="lowerRace"||id==="leftCup"||id==="rightCup"||id==="driver")
     take(l[id],n=>{l[id]=n});
+  if(isLead(id)){
+    const q=s.lines[id];
+    take(q.trim,n=>{q.trim=n;q.feed=-n||0;q.cross=neutral()[id].cross});
+    take(+q.fitted,n=>{q.fitted=!!n});
+    spec=id.endsWith("Hose")?(w.build.mechanical?"机械制动外管":"液压油管"):"变速线组";
+  }
   if(id==="shiftCable")take(l.cable,n=>{l.cable=n});
   if(id===side+"Tube"){
     take(c.patches,n=>{c.patches=n});take(q.leak,n=>{q.leak=n});

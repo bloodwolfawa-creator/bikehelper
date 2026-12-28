@@ -64,5 +64,5 @@ try{
     console.log(mode,"physical install, cancellation, removal, inventory, modal reason, cost and 3 undos OK");
   }
   assert.deepEqual(errors,[]);
-}catch(e){await shot("failure");console.log(errors,(await work())?.v,(await work())?.message);throw e}
+}catch(e){console.log(errors);await shot("failure").catch(()=>{});throw e}
 finally{await browser.close()}

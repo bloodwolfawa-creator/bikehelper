@@ -1,36 +1,51 @@
+import {seatPose,seatSpec} from "./seat";
+import {frontTarget,rearTarget,signal} from "./selector";
 import type {RoadWear} from "../sandbox/age";
 import {advance,clamp,initial,step,support,type Frame,type Link,type Setup} from "../physics";
-import {along,cogZ,datums,gearR,length,linkage,matched,pitch,rad,tensioner,type Design,type XY,type Zone} from "./geometry";
+import {laceTable} from "./spokes";
+import {axleSpec} from "./standards";
+import {downClearance} from "./members";
+import {forkLength,forkStroke,along,cogZ,datums,gearR,length,linkage,matched,pitch,rad,tensioner,type Design,type XY,type Zone} from "./geometry";
 
 export type Issue={zone:Zone;message:string;stop:boolean;point:XY};
 function distance(p:XY,a:XY,b:XY){
   const t=((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/Math.max(.001,length(a,b)**2);
   return length(p,along(a,b,clamp(t,0,1)));
 }
-export function review(d:Design){
+export function review(d:Design,coil=false,quick=d.rim===584,dropper=false,rings?:number[]){
   const g=datums(d),k=linkage(d,g);
   const issues:Issue[]=[];
   function flag(zone:Zone,message:string,point:XY,stop=false){issues.push({zone,message,point,stop})}
   const {front,rear,tube,crown,bb,trail,r,deck}=g;
+  const limit=forkStroke(d,coil);
   const full=d.suspension==="full",frontEnd:XY=d.suspension==="rigid"?front:
-    [front[0]-60*Math.cos(g.head),front[1]+60*Math.sin(g.head)];
+    [front[0]-limit*Math.cos(g.head),front[1]+limit*Math.sin(g.head)];
   const travel=full?Array.from({length:25},(_,i)=>k.sample(i*5)):[k.sample(0)];
-  const clearance=Math.min(...travel.map(p=>distance(p.x,bb,tube)))-r-17;
-  const forkGap=length(crown,frontEnd)-r-17;
-  const lower=Math.min(...[front,frontEnd].map(p=>distance(p,bb,crown)))-r-24;
+  const clearance=Math.min(...travel.map(p=>distance(p.x,bb,tube)))-r-19;
+  const {hand}=forkLength(d,g);
+  const forkGap=length(hand,frontEnd)-r-(limit?22:19);
+  const sweep=Array.from({length:limit?9:1},(_,j)=>downClearance(d,g,along(front,frontEnd,j/8)));
+  const tight=sweep.reduce((a,b)=>a.gap<b.gap?a:b),lower=tight.gap;
   const gap=d.bb-d.crank-11;
   if(bb[0]<=0||g.top[0]>=d.wheelbase)flag("frame","车轴落在车架两支点之间，前后中心无法闭合",bb,true);
   if(d.wheelbase<=2*r)flag("frame","前后轮胎重叠",along(rear,front,.5),true);
   if(clearance<0)flag("frame","后胎与座管干涉 "+Math.ceil(-clearance)+" mm"+(full?"（含压缩行程）":""),along(bb,tube,.28),true);
   if(forkGap<0)flag("link","叉肩侵入胎面 "+Math.ceil(-forkGap)+" mm",crown,true);
-  if(lower<0)flag("frame","前胎与下管干涉 "+Math.ceil(-lower)+" mm",along(bb,crown,.72),true);
+  if(lower<0)flag("frame","前胎与下管干涉 "+Math.ceil(-lower)+" mm",tight.point,true);
+  const bladeClear=axleSpec(d,quick,true).shoulder-(limit?21:12)-d.width*.5;
+  if(bladeClear<0)flag("link","两侧叉腿之间容不下这条外胎",along(hand,front,.48),true);
   if(gap<=0)flag("drive","脚踏最低点到达地面",[bb[0],gap],true);
   else if(gap<(full?119:64))flag("drive","静态脚踏间隙仅 "+gap+" mm",[bb[0],gap]);
-  if(d.saddle<d.seatTube+49)flag("frame","座管上端与鞍座重叠",tube,true);
+  const seatTube=seatSpec(d,dropper);
+  if(seatTube.minHeight>0)flag("frame",dropper?"升降座管叠高或插入深度超限":"座管与夹环或五通重叠",tube,true);
+  if(seatTube.limit<0)flag("frame","最低插入线高出车架 "+Math.ceil(-seatTube.limit)+" mm",tube,true);
+  const headEnd=along(g.top,crown,-61/length(g.top,crown));
+  if(distance(g.bar,headEnd,crown)<30.2)
+    flag("cockpit","车把中心管与舵管相碰",g.bar,true);
   if(trail<10||trail>150)flag("cockpit","拖曳距 "+Math.round(trail)+" mm，转向几何超出常规范围",front);
   const lacing=720*d.cross/d.spokes;
   if(lacing>90)flag("wheel","编法使辐条从花鼓内侧穿过",front,true);
-  const gear=matched(d);
+  const gear=matched(d,quick,rings);
   if(gear.min>gear.max)flag("drive","当前飞轮跨度超出导轮架收链范围",rear);
   if(d.links<gear.min)flag("drive","大齿片链长不足 "+(gear.min-d.links)+" 节",rear);
   if(d.links>gear.max)flag("drive","小齿片余链 "+(d.links-gear.max)+" 节",rear);
@@ -51,8 +66,8 @@ export function review(d:Design){
     if(d.rackX+d.rackLength/2>g.saddle[0]&&deck[1]>=g.saddle[1]-55)flag("rack","平台与鞍座有重叠",deck);
     if(d.load*(100-d.frontLoad)>(d.rack==="post"?500:2000))flag("rack","后载超出本模型的货架载荷范围",deck);
   }
-  const spokeRadius=d.rim/2-d.depth,spokeLength=Math.sqrt(spokeRadius**2+26**2+29**2-2*spokeRadius*26*Math.cos(lacing*rad));
-  return {issues,gear,clearance,lower,forkGap,gap,spokeLength,closed:!issues.some(i=>i.stop)};
+  const wheels=[true,false].map(front=>laceTable(d,axleSpec(d,quick,front)));
+  return {issues,gear,clearance,lower,forkGap,gap,wheels,closed:!issues.some(i=>i.stop)};
 }
 
 export function loads(d:Design){
@@ -73,16 +88,17 @@ export function settings(d:Design,base:Setup,cog:number){
   const load=base.payload??{mass:rack+back+front,mx:((back+rack)*d.rackX+front*g.bar[0])/1000,
     my:((back+rack)*g.deck[1]+front*(g.bar[1]-96))/1000,mz:(right-left)*.175,
     wind:(front?.032:0)+(right?.021:0)+(left?.021:0),side:(front?.027:0)+(back?.052:0)};
-  const mass=bare+load.mass,fulcrum=d.wheelbase/1000;
-  const bikeX=(bare*fulcrum*.46+load.mx)/mass;
-  const bikeY=(bare*(d.bb+120)/1000+load.my)/mass;
+  const mass=bare+load.mass+(base.dropper?.18:0),fulcrum=d.wheelbase/1000;
+  const bikeX=(bare*fulcrum*.46+load.mx+(base.dropper?.18*g.tube[0]/1000:0))/mass;
+  const bikeY=(bare*(d.bb+120)/1000+load.my+(base.dropper?.18*g.tube[1]/1000:0))/mass;
   const bikeZ=load.mz/mass;
-  const comX=(.53*g.saddle[0]+.28*g.bar[0]+.19*g.bb[0])/1000;
-  const comY=(.61*g.saddle[1]+.24*g.bar[1]+.15*g.bb[1]+90)/1000;
+  const perch=base.saddleSet?seatPose(g,base.saddleSet).top:g.saddle;
+  const comX=(.53*perch[0]+.28*g.bar[0]+.19*g.bb[0])/1000;
+  const comY=(.61*perch[1]+.24*g.bar[1]+.15*g.bb[1]+90)/1000;
   const rings=base.ringSet,ring=rings?.[1]?rings[0]+(rings[1]-rings[0])*(base.frontIndex??0):d.ring;
   const s:Setup={...base,road,wheelbase:fulcrum,tyreRadius:g.r/1000,width:d.width,rim:d.depth,
     bar:d.bar,mass,comX,comY,bikeX,bikeY,bikeZ,front:0,rear:0,shift:0,
-    soft:d.suspension==="full",rigid:d.suspension==="rigid",coil:base.coil&&d.suspension==="front",
+    soft:d.suspension==="full",rigid:d.suspension==="rigid",coil:base.coil&&d.suspension!=="rigid",forkMM:forkStroke(d,base.coil),
     wear:base.wear&&{...base.wear},frontDamper:{...base.frontDamper},rearDamper:{...base.rearDamper},
     gravelTyre:road&&d.width>=37,ring,cog,bagDrag:load.wind,bagSide:load.side,forkSweep:Math.cos(g.head)/1000,
     area:clamp(base.area+(d.stack-605)*.00025-(d.reach+d.stem-520)*.00023,.2,.74)};
@@ -137,7 +153,7 @@ export class Trial{
     this.gear=this.request=nearest(drawing,base.cog);
     this.s=settings(drawing,base,drawing.cogs[this.gear]);
     this.slip=base.slip;
-    this.inner=base.frontIndex??0;this.innerTarget=base.frontAim??this.inner;
+    this.inner=base.frontIndex??0;this.innerTarget=frontTarget(this.s,base.frontAim??this.inner,this.inner);
     this.k=linkage(drawing,this.g);this.link=motionRatio(this.k,this.s,drawing);
     this.f=initial(this.s);this.reset();
   }
@@ -151,16 +167,22 @@ export class Trial{
   }
   private syncDrive(){
     const d=this.drawing;
-    const slack=tensioner(d,this.g,this.k.home.x,this.s.cog,cogZ(this.gear,d.cogs.length),this.s.ring,54-7.5*this.inner).slack;
-    this.s.slip=Math.max(this.slip,clamp(Math.abs(slack)/60,0,1));
+    const slack=tensioner(d,this.g,this.k.home.x,this.s.cog,cogZ(this.gear,d.cogs.length,axleSpec(d,this.s.qrAxles??d.rim===584,false).offset),this.s.ring,54-7.5*this.inner).slack;
+    let slip=this.slip;
+    if(this.s.selector){
+      const sig=signal(this.s.selector,this.position,this.inner);
+      this.s.index=sig.index;slip=sig.slip;
+    }
+    this.s.slip=Math.max(slip,clamp(Math.abs(slack)/60,0,1));
   }
   front(){
     if(!this.s.canShiftFront||this.s.ringSet?.length!==2)return;
-    this.innerTarget=1-this.innerTarget;
+    this.innerTarget=frontTarget(this.s,1-this.innerTarget,this.inner);
   }
   // The guide follows the cable at rest. A fractional chain position is
   // preserved across the workstand, pauses and back-to-back reversals.
   seat(position:number,target:number,turns:number,travel:number,frontAngle:number,rearAngle:number){
+    target=rearTarget(this.s,target,this.drawing.cogs.length-1);
     this.gear=target>=position?Math.floor(position):Math.ceil(position);
     this.shift=Math.abs(position-this.gear);
     this.request=target;
@@ -172,7 +194,7 @@ export class Trial{
     advance(this.f,this.s,this.link,0);
   }
   target(i:number){
-    const dest=this.s.canShiftRear===false?0:clamp(i,0,this.drawing.cogs.length-1);
+    const dest=rearTarget(this.s,i,this.drawing.cogs.length-1);
     if(this.shift&&dest!==this.request&&Math.sign(dest-this.gear)!==Math.sign(this.request-this.gear)){
       this.gear+=Math.sign(this.request-this.gear);this.shift=1-this.shift;
     }
@@ -192,7 +214,9 @@ export class Trial{
       if(this.request!==this.gear&&s.power>0&&!s.disconnected&&s.route!=="stop"){
         this.shift+=step*clamp(f.rpm/22,0,6)/(1+s.index);
         if(this.shift>=1){
+          const more=this.shift-1;
           this.shift=0;this.gear+=Math.sign(this.request-this.gear);
+          if(this.gear!==this.request)this.shift=more;
           s.cog=this.drawing.cogs[this.gear];this.syncDrive();
         }
       }else if(this.request===this.gear)this.shift=0;
@@ -204,7 +228,7 @@ export class Trial{
       }
       const cogs=this.drawing.cogs,pos=this.position;
       s.cog=cogs[Math.floor(pos)]+(cogs[Math.ceil(pos)]-cogs[Math.floor(pos)])*(pos%1);
-      s.shift=this.shift||this.inner!==this.innerTarget?1:0;
+      s.shift=this.request!==this.gear||this.inner!==this.innerTarget?1:0;
       const old=f.turns,x=f.x,energy=f.energy;
       advance(f,s,this.link);
       if(!s.disconnected)this.travel+=(f.turns-old)*s.ring/this.drawing.ring;

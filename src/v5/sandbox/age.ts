@@ -73,9 +73,10 @@ function roll(w:World,s:State,x:Exposure,side:Side,km:number,speed:number){
       e.leak=Math.max(0,last-x.distance*.006);
       c.latex=Math.max(0,c.latex-(last-e.leak)*19);
     }
-    c.latex=Math.max(0,c.latex-reservoir(w.d.width)*dt/1.8e6);
+    // Storage time and active mileage both dry the simulated sealant.
+    c.latex=Math.max(0,c.latex-reservoir(w.d.width)*(dt/(150*86400)+km/2900));
   }
-  if(e.leak>0||km>0)e.bar=Math.max(0,e.bar*Math.exp(-dt*(e.leak/68+1/4.8e6)));
+  if(e.bar>0)e.bar=Math.max(0,e.bar*Math.exp(-dt*(e.leak/68+1/11.4e6)));
 }
 export function accrue(w:World,s:State,x:Exposure){
   const l=s.life,t=x.seconds,km=x.distance*.001;

@@ -12,6 +12,7 @@ export const supplies={
 export type Supply=keyof typeof supplies;
 export const fluids=Object.keys(supplies) as Supply[];
 export const supply=(k:string):k is Supply=>Object.hasOwn(supplies,k);
+export type Interval={name:string;km:number;day:number;wear:number;rubber:number;lining:number;run:number;peak:number};
 export type RecordEntry={km:number;action:string;item:string};
 export type Spare={id:string;spec:string;values:number[]};
 export const freshBrake=2, freshRotor=1.8, minPad=.5, minRotor=1.5;
@@ -32,7 +33,7 @@ export type Damage={socket:number;thread:number;lubed:number};
 export type Life=ReturnType<typeof unused>;
 export function unused(w:World){
   return {
-    km:0,seconds:0,wetKm:0,gritKm:0,
+    clips:5,cycles:0,km:0,seconds:0,wetKm:0,gritKm:0,days:0,intervals:[] as Interval[],
     stretch:0,film:.94,dirt:0,driver:0,cable:0,leftCup:0,rightCup:0,upperRace:0,lowerRace:0,
     sprockets:w.d.cogs.map(()=>0),rings:w.rings.map(()=>0),
     front:corner(w),rear:corner(w),bolts:{} as Record<string,Damage>,holes:{} as Record<string,number>,
@@ -57,6 +58,19 @@ export function checkedLife(w:World,raw:unknown){
     const v=src[k];
     if(!between(v,k==="km"?1e8:k==="seconds"?1e11:k==="stretch"?3:k==="wetKm"||k==="gritKm"?out.km:1))return;
     out[k]=v;
+  }
+  if(src.clips!==undefined||src.cycles!==undefined){
+    if(!between(src.clips,5)||!Number.isInteger(src.clips)||!between(src.cycles,3)||!Number.isInteger(src.cycles))return;
+    out.clips=src.clips;out.cycles=src.cycles;
+  }
+  if(src.days!==undefined){
+    if(!between(src.days,1e8)||!Number.isInteger(src.days)||!Array.isArray(src.intervals)||src.intervals.length>36)return;
+    out.days=src.days;
+    for(const e of src.intervals){
+      if(!record(e)||!text(e.name,30)||!between(e.km,out.km)||!Number.isInteger(e.day)||!between(e.day,out.days)||
+         !between(e.wear,3)||!between(e.rubber)||!between(e.lining,2)||!between(e.run,10000)||!between(e.peak,700,ambient))return;
+      out.intervals.push({name:e.name,km:e.km,day:e.day,wear:e.wear,rubber:e.rubber,lining:e.lining,run:e.run,peak:e.peak});
+    }
   }
   for(const k of ["rings","sprockets"] as const){
     const a=src[k];

@@ -42,6 +42,34 @@ export function leader(el:HTMLElement,dx:number,dy:number){
   el.style.setProperty("--line",Math.hypot(dx,dy).toFixed(1)+"px");
   el.style.setProperty("--angle",Math.atan2(dy,dx)+"rad");
 }
+// A cutaway has four numbered landmarks. Pair them with the four
+// perimeter positions after projection so an orbit or a turning carrier
+// cannot drag an annotation through the others. Hysteresis keeps names
+// in place when two assignments differ by only a few screen pixels.
+export function leaderSlots(points:XY[],ends:XY[],previous:number[]){
+  const order:number[]=[];
+  let best=Infinity,result:number[]=[];
+  const side=(a:XY,b:XY,c:XY)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const search=(cost:number)=>{
+    const i=order.length;
+    if(cost>=best)return;
+    if(i===points.length){best=cost;result=order.slice();return}
+    const a=points[i];
+    for(let j=0;j<ends.length;j++){
+      if(order.includes(j))continue;
+      const b=ends[j];
+      let score=cost+Math.hypot(a[0]-b[0],a[1]-b[1])+((previous[i]??i)===j?0:19);
+      for(let k=0;k<i;k++){
+        const c=points[k],d=ends[order[k]];
+        if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0)score+=2000;
+      }
+      order.push(j);search(score);order.pop();
+    }
+  };
+  search(0);
+  return result;
+}
+
 // Keep callouts apart and on screen without moving their 3D anchors.
 export function layout(el:HTMLElement,w:number,h:number,x:number,y:number,px:number,py:number,boxes:XY[],pad=34){
   const size=el.offsetWidth*.5;

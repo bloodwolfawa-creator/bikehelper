@@ -25,6 +25,8 @@ export function ToolIcon({id}:{id:Tool}){
     nipple:"M6 8h9v9h8V8h10v23H6zM17 31v-6h7v6",
     socket:"M7 4h23l3 8-2 19q-12 6-24 0L5 12zM6 12h26M7 7h24M11 15v8m5-8v8m6-8v8m5-8v8",
     whip:"M7 31c-8-16 5-30 15-26m2 0q6 1 8 5M6 31h29v6H7zM4 24l5-2m-5-6 5 1m-2-8 4 3m3-8 2 5",
+    cutters:"M13 3q-7 0-5 9l18 21q5 5 7 1L19 15Q17 9 23 4Q27 1 29 7L13 30Q9 38 5 34l12-20Q12 11 13 3zm5 8h1",
+    hoseTool:"M4 9h13V5h9v5l10 1v7H4zM13 19l-4 16h5l5-16m6 0l7 15M24 6v11",
     pliers:"M12 4l-2 8 21 24M26 4l3 8L7 36m13-16h-1M4 34l7-11m23 11-7-11",
     breaker:"M5 7h28v27h-23V21h11v5h6V13H6zM2 20h16M4 14v13",
     caliper:"M3 9h34v6H3zM6 3v28l5-8v-9m9-11v28l-4-8V11m7 0v3m5-3v3m5-3v3",

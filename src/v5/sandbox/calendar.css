@@ -1,0 +1,25 @@
+.period,.period-field,.period-graph,.period-values {display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
+.period-field,.period-values {gap:5px}
+.period b,.period-ok {display:inline-flex;align-items:center;gap:6px}
+.period-ok {padding:10px;color:#01624f;border-radius:9px;background:#dff7ef}
+.lab .period select{max-width:65%;min-width:0;text-overflow:ellipsis}
+.period .fw-line{flex-wrap:wrap;row-gap:5px}
+.lab .period input[type=range]{width:100%;min-width:0;padding:0;border:0;accent-color:#007f74;cursor:pointer;min-height:20px}
+.period-courses{display:flex;gap:4px;flex-wrap:wrap}
+.lab .period-courses button{padding:7px 9px;font-size:12px}
+.period-graph,.period-totals{background:#ecf5f3;border-radius:13px;padding:10px;font-size:12px;gap:5px}
+.lab .fw-ui .period-graph>svg{width:100%;height:auto;display:block}
+.period .period-a{color:#a64417}
+.period .period-b{color:#006f61}
+.period-a:before,.period-b:before{content:"";display:inline-block;width:16px;margin:0 6px 4px 0;border-top:2px dashed}
+.period-b:before {border-top-style:solid}
+.period-totals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px;color:#51696e}
+.period-totals b{font-size:16px;color:#143f46}
+.period-values .fw-line {display:grid;grid-template-columns:minmax(76px,1fr) auto 14px 83px;gap:4px;font-size:12px}
+.period-values b{justify-content:flex-end}
+.period-values .fw-line small{color:#688389}
+@container stage (max-width:400px) {
+  .period-values .fw-line{grid-template-columns:1fr auto 12px 75px;font-size:11px}
+  .period-values small{font-size:11px}
+  .lab .period select{max-width:60%}
+}

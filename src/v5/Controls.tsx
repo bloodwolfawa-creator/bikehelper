@@ -32,14 +32,14 @@ export function Track({b}:{b:TestBike}){
     <div className="v5-routes">{(Object.keys(routes) as Route[]).map(k=>{
       return <button key={k} aria-pressed={s.route===k} onClick={()=>set({route:k},true)}><RouteArt kind={k}/>{routes[k]}</button>;
     })}</div>
-    {(s.route==="hill"||s.route==="down")&&<Range label="道路坡度" value={s.grade} min={1} max={18} unit="%" set={grade=>set({grade})}/>}
-    {(s.route==="bumps"||s.route==="gravel")&&<Range label={s.route==="bumps"?"凸起高度":"起伏强度"} value={s.bump} min={10} max={95} unit={s.route==="bumps"?"mm":"%"} set={bump=>set({bump})}/>}
+    {(s.route==="hill"||s.route==="down")&&<Range label="道路坡度" value={s.grade} min={0} max={20} unit="%" set={grade=>set({grade})}/>}
+    {(s.route==="bumps"||s.route==="gravel")&&<Range label={s.route==="bumps"?"凸起高度":"起伏强度"} value={s.bump} min={0} max={95} unit={s.route==="bumps"?"mm":"%"} set={bump=>set({bump})}/>}
     {stop&&<div className="v5-note">滑行 0.7 秒后自动制动。{b.f.stopping>=0?"制动距离 "+b.f.stopping.toFixed(2)+" m":""}</div>}
     <Daylight b={b}/>
     <div className="v5-title">骑行输入<button aria-pressed={s.wet} onClick={()=>set({wet:!s.wet})}>{s.wet?"湿路":"干路"}</button></div>
     <Range label="初速度" value={s.start} max={55} unit="km/h" set={start=>set({start},true)}/>
     {!stop&&<>
-      <Range label="踩踏功率" value={s.power} max={600} step={5} unit="W" set={power=>set({power})}/>
+      <Range label="踩踏功率" value={s.power} max={650} step={5} unit="W" set={power=>set({power})}/>
       <div className="v5-row">{[100,200,400].map(p=><button key={p} aria-pressed={s.power===p} onClick={()=>set({power:p})}>{p} W</button>)}
         <button aria-pressed={!s.power} onClick={()=>{if(s.power)setPower(s.power);set({power:s.power?0:power})}}>{s.power?"滑行":"恢复踩踏"}</button></div>
     </>}
@@ -49,7 +49,7 @@ export function Track({b}:{b:TestBike}){
     </div>
     {!!s.frontPressure&&<Range label="前胎压" value={s.frontPressure} min={s.road?2:.8} max={s.road?8:3.8} step={.1} unit="bar" set={frontPressure=>set({frontPressure})}/>}
     <Range label={s.frontPressure?"后胎压":"胎压"} value={s.pressure} min={s.road?2:.8} max={s.road?8:3.8} step={.1} unit="bar" set={pressure=>set({pressure})}/>
-    <Range label="逆风" value={s.wind} min={-30} max={45} unit="km/h" set={wind=>set({wind})}/>
+    <Range label="逆风" value={s.wind} min={-30} max={55} unit="km/h" set={wind=>set({wind})}/>
     <Range label="侧风" value={s.sideWind} min={-40} max={40} unit="km/h" set={sideWind=>set({sideWind})}/>
     <div className="v5-title">制动力 <small>按住下方刹把可全力制动</small></div>
     <Range label="前刹力度" value={Math.round(100*s.front)} unit="%" set={v=>set({front:v*.01})}/>

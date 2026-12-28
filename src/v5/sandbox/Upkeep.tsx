@@ -1,3 +1,4 @@
+import {Calendar} from "./Calendar";
 import {useState} from "react";
 import {Bike,ChevronRight,Clock3,History,PackagePlus,Recycle} from "lucide-react";
 import {ServiceSources} from "../design/Reference";
@@ -54,7 +55,9 @@ function Log({b}:Props){
 export function Pantry({b}:Props){
   return <>
     <div className="fw-line"><b>车库库存</b><button onClick={()=>b.refill()}><PackagePlus/>全部补足</button></div>
-    <div className="fw-list">{fluids.map(k=><button key={k} onClick={()=>b.take(k)} aria-label={"取用"+supplies[k][0]}>
+    <div className="fw-list">
+      <button onClick={()=>b.take("pliers")} aria-label="取用备用快扣"><ToolIcon id="pliers"/><span>备用快扣</span><small>{b.s.life.clips} / 5 对</small><ChevronRight/></button>
+      {fluids.map(k=><button key={k} onClick={()=>b.take(k)} aria-label={"取用"+supplies[k][0]}>
       <ToolIcon id={k}/><span>{supplies[k][0]}</span>
       <small>{format(b.s.life.stock[k])} / {supplies[k][2]} {supplies[k][1]}</small><ChevronRight/>
     </button>)}</div>
@@ -90,11 +93,11 @@ export function Upkeep({b}:Props){
   const [section,open]=useState(0);
   const l=b.s.life;
   return <>
-    <div className="life-odo"><div className="fw-line"><span><History/>累计里程</span><span>{(l.seconds/3600).toFixed(1)} h</span></div>
+    <div className="life-odo"><div className="fw-line"><span><History/>累计里程</span><span>{l.days?"累计 "+l.days+" 个行程日":(l.seconds/3600).toFixed(1)+" h"}</span></div>
       <strong>{km(l.km)}</strong> km
       <div className="fw-line"><span>湿路 {km(l.wetKm)} km</span><span>颠簸路 {km(l.gritKm)} km</span></div>
     </div>
-    <nav className="fw-tabs">{["记录","耗材","旧件","二手车"].map((t,i)=><button key={t} aria-pressed={i===section} onClick={()=>open(i)}>{t}</button>)}</nav>
-    {section===0?<Log b={b}/>:section===1?<Pantry b={b}/>:section===2?<Bin b={b}/>:<Used b={b}/>}
+    <nav className="fw-tabs">{["记录","耗材","旧件","二手车","长期"].map((t,i)=>!(b.order&&i===3)&&<button key={t} aria-pressed={i===section} onClick={()=>open(i)}>{t}</button>)}</nav>
+    {section===0?<Log b={b}/>:section===1?<Pantry b={b}/>:section===2?<Bin b={b}/>:section===3?<Used b={b}/>:<Calendar b={b}/>}
   </>;
 }

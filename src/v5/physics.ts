@@ -22,7 +22,7 @@ export type WearForces={
   front:number;rear:number;rubF:number;rubR:number;cable:boolean;
   gripF:number;gripR:number;loss:number;skip:number;drag:number;sealF?:number;sealR?:number;
 };
-export type Setup=typeof defaults & {wear?:WearForces;ringSet?:number[];frontIndex?:number;frontAim?:number;canShiftFront?:boolean;canShiftRear?:boolean;payload?:Payload;wheelbase?:number; forkSweep?:number; frontLoss?:number; rearLoss?:number; disconnected?:boolean};
+export type Setup=typeof defaults & {selector?:import("./design/selector").Selector;wear?:WearForces;ringSet?:number[];frontIndex?:number;frontAim?:number;canShiftFront?:boolean;canShiftRear?:boolean;saddleSet?:import("./design/seat").SeatSet;dropper?:boolean;payload?:Payload;wheelbase?:number; qrAxles?:boolean;forkSweep?:number;forkMM?:number;coilPreload?:number; frontLoss?:number; rearLoss?:number; disconnected?:boolean};
 // A zero override keeps earlier one-pressure saves and synchronized controls.
 // The rear always reads pressure. Only an independent front wheel overrides it.
 export const tyrePressure=(s:Setup,rear=false)=>rear||!(s.frontPressure>0)?s.pressure:s.frontPressure;
@@ -65,11 +65,25 @@ export function initial(s:Setup){
     cog:s.cog,ring:s.ring,kick:0,shiftShock:0,loss:0,climb:0,frontFlat:0,rearFlat:0};
 }
 export type Frame=ReturnType<typeof initial>;
-export function spring(q:number,d:Damper,rear:boolean,coil:boolean){
+// A sealed dual-air fork. Positive volume decreases along the stanchion,
+// negative volume increases. The effective negative piston area is
+// smaller due to the shaft. A completely vented unit has no spring force.
+export function forkGas(q:number,d:Damper,stroke:number){
+  const z=clamp(q*1000/Math.max(1,stroke),0,1),atm=.101325;
+  if(!d.psi)return {positive:0,negative:0,force:0};
+  const p=d.psi*.00689476+atm,n=clamp(d.negative*.01,0,1.25);
+  const positive=p*Math.pow(1-.77*z,-1.28)-atm;
+  const negative=p*Math.pow(1+4*z,-1.28)-atm;
+  return {positive,negative,force:Math.max(0,Math.PI*13.4**2*(positive-n*negative))};
+}
+export function spring(q:number,d:Damper,rear:boolean,coil:boolean,forkMM=64,preload=0){
   // Equalised positive and negative chambers, approximate polytropic law.
-  const z=clamp(q/(rear?.12:.064),0,1);
+  const z=clamp(q/(rear?.12:.001*Math.max(1,forkMM)),0,1);
   const p=d.psi/(rear?172:76);
-  const force=coil?z*1250:p*(rear?740:530)*(Math.pow(1-.72*z,-1.28)-d.negative*.01*Math.pow(1+2.4*z,-1.28));
+  // Retain the response of recorded 60 mm legacy test rigs.
+  const force=coil?(z+preload/Math.max(1,forkMM))*1250:
+    !rear&&forkMM!==64?forkGas(q,d,forkMM).force:
+    p*(rear?740:530)*(Math.pow(1-.72*z,-1.28)-d.negative*.01*Math.pow(1+2.4*z,-1.28));
   return Math.max(0,force)+(d.locked?320000*q:0);
 }
 export function damperLoss(d:Damper,rate:number,seal=0){
@@ -78,6 +92,26 @@ export function damperLoss(d:Damper,rate:number,seal=0){
   // estimate for dirty wipers, independent of the oil-valve adjusters.
   const oil=rate<=.23?rate*damping:.23*damping+(rate-.23)*(110+11*d.high);
   return oil+(seal>0?36*seal*seal*Math.tanh(rate/.017):0);
+}
+// Inline rear shock. x is the actual reduction in eye-to-eye length (m).
+// Areas in mm², pressures in MPa. Effective chamber lengths include the
+// extra volume around the sleeve. Account for the rod and sliding body
+// separately. The chosen top-out balance includes the negative spring.
+export const airCan={inner:19.4,body:12.4,rod:4.7,bore:10.6,positive:82,negative:42};
+export function shockGas(x:number,d:Damper){
+  const c=airCan,atm=.101325,mm=clamp(x*1000,0,72);
+  const a=Math.PI*(c.inner**2-c.rod**2),b=Math.PI*(c.inner**2-c.body**2);
+  const start=d.psi*.00689476,ratio=clamp(d.negative*.01,0,1.25);
+  const pressure=start?(atm+start)*(1-mm/c.positive)**-1.28-atm:0;
+  const negative=start?(atm+start*ratio*a/b)*(1+mm/c.negative)**-1.28-atm:0;
+  const load=Math.max(0,pressure*a-negative*b)+(d.locked?320000*x:0);
+  // Rod intrusion displaces oil towards the gas-backed floating piston.
+  return {pressure,negative,load,floating:mm*(c.rod/c.bore)**2};
+}
+export function shockDrag(d:Damper,speed:number,seal=0){
+  // The valve coefficients were specified at the wheel for a 2.1:1
+  // fixture. Transform back to the shock, preserving dissipated power.
+  return 2.1*damperLoss(d,speed*2.1,seal);
 }
 export function staticFork(force:number,damper:Damper,rear=false){
   let lo=0,hi=rear?.12:.06;
@@ -95,19 +129,26 @@ function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,he
   const oldBase=rear?f.rearBase:f.frontBase;
   let q=(rear?f.rear:f.front)*.001;
   let v=rear?f.w:f.u;
-  const max=rear?.120:.060;
+  const max=rear?.120:(s.forkMM??60)*.001;
+  // Project the vertical reaction and longitudinal brake force onto
+  // the fork axis. In vertical coordinates ds/dy = 1/sin(head).
+  const fore=rear?0:clamp((s.forkSweep??0)*1000,-.8,.8);
+  const vertical=Math.sqrt(1-fore*fore);
+  const inline=rear&&s.forkMM!==undefined;
   function suspension(x:number){
     // Rear load already includes the drive-induced weight transfer.
     // The chain counteracts part of that transfer through the linkage.
     // It does not contribute a second time to tyre compression.
     const p=rear?link(x*1000):null;
-    const factor=p?clamp(2.1/p.leverage,.55,1.7):1;
+    const factor=p?(inline?1/p.leverage:clamp(2.1/p.leverage,.55,1.7)):1;
     const bob=p?f.push*(.31*Math.sin(4*Math.PI*f.turns)-height/(s.wheelbase??span)*p.antiSquat*.01):0;
     // Stroke is the integral of the changing motion ratio, not the final
     // slope multiplied by travel. Legacy links only supply a local ratio.
-    const stroke=p?.compression===undefined?x*factor:clamp(p.compression*.0021,.55*x,1.7*x);
-    const net=Math.max(0,load+bob)-spring(stroke,d,rear,s.coil&&!rear)*factor;
-    return {net,factor};
+    const stroke=p?.compression===undefined?x*factor:inline?p.compression*.001:clamp(p.compression*.0021,.55*x,1.7*x);
+    const support=inline?shockGas(stroke,d).load:spring(stroke,d,rear,s.coil&&!rear,s.forkMM,s.coilPreload);
+    const ratio=factor/vertical;
+    const net=Math.max(0,load+bob+fore*f.frontBrake/vertical)-support*ratio;
+    return {net,factor:ratio};
   }
   if(fixed){q=0;v=0}
   else if(!h){
@@ -124,10 +165,10 @@ function wheel(f:Frame,s:Setup,rear:boolean,load:number,road:number,link:Link,he
     const speed=(base-oldBase)/h;
     // v is the downward sprung-mass speed in the road reference frame.
     const rate=v+speed;
-    const loss=damperLoss(d,rate*factor,rear?s.wear?.sealR:s.wear?.sealF);
+    const loss=(inline?shockDrag:damperLoss)(d,rate*factor,rear?s.wear?.sealR:s.wear?.sealF);
     const m=(s.body+s.mass)*(rear?.53:.47);
     v+=h*(net-loss*factor)/m;
-    q+=h*(v+speed);
+    q+=h*(v+speed)/vertical;
     if(q>=max){q=max;v=Math.min(-speed,v,0);f.impact=Math.max(f.impact,.18)}
     if(q<=0){q=0;v=Math.max(0,v)}
     v=clamp(v,-3,3);

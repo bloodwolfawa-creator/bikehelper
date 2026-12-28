@@ -44,7 +44,7 @@ try{
   for(const target of [version+"-update",version]){
     if(target===version){
       await page.goto("http://127.0.0.1:"+server.address().port+base);
-      await ready();await button("检查飞轮").waitFor();
+      await ready();await button("多级分解").waitFor();
     }
     const title=await page.title();
     revision=target;
@@ -62,6 +62,8 @@ try{
     assert.ok(reload.fromServiceWorker());
     assert.ok((await page.title()).startsWith(revision));
     if(target===version){
+      await button("多级分解").waitFor();
+      await button("整车工作台").click();
       await button("检查飞轮").click();
       await button("接单拆装卡式飞轮").click();
       await button("操作后指拨").press("ArrowDown");
@@ -71,7 +73,7 @@ try{
       await button("转曲柄").click();
       await page.waitForFunction(()=>document.querySelector(".pt-pins [data-tested=true]"));
       await button("结束本车检查").click();
-    }
+    }else await button("合拢整车").click();
     await button("分解整车").waitFor();
     await button("急救").click();
     await page.getByRole("region",{name:"安全急救"}).waitFor();

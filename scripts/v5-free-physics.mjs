@@ -29,8 +29,9 @@ const {effects,thread,grip,operate,fresh,checkedState,ridingSetup,Trial,runsTrue
   close(thread(w,s,"lockring").torque,40);assert(s.spin<0);
   apply("cassette","whip");apply("lockring","socket",-6);assert(s.tray.lockring);
   assert(lift("carrier").fault);
-  for(const id of w.outer.slice(0,3))assert(!lift(id).fault);
-  assert(s.tray.spacer1);install("cog1");install("cog0");
+  assert.deepEqual(w.outer.slice(0,4),["cog0","cog1","cog2","spacer2"]);
+  for(const id of w.outer.slice(0,4))assert(!lift(id).fault);
+  assert(s.tray.spacer2);install("cog2");install("cog1");install("cog0");
   install("lockring");apply("lockring","socket",7);install("rearWheel");install("rearAxle");spin("rearAxle",8,6);
   assert(read().play>0&&read().slip>.5&&read().stop.length===0);assert(!s.whip);
   apply("barrel","hand",-4);apply("frontCaliper","bleed",-2);apply("frontValve","hand",1.4);apply("rearSpokes","nipple",1,3.23);
@@ -42,6 +43,7 @@ const {effects,thread,grip,operate,fresh,checkedState,ridingSetup,Trial,runsTrue
   apply("quickLink","pliers",-1);assert(read().lost);
   const coast=new Trial(w.d,ridingSetup(w,s));coast.tick(.35);
   assert.equal(coast.f.push,0);assert(coast.f.turns>0);
+  assert(apply("quickLink","pliers",1).fault);apply("quickLink","hand",1);assert(read().lost);
   apply("quickLink","pliers",1);assert(!read().lost);
 }
 {
@@ -70,7 +72,7 @@ const {effects,thread,grip,operate,fresh,checkedState,ridingSetup,Trial,runsTrue
     const id=ids[rng(ids.length)],act=rng(12),tool=act<4?g:grip(all[rng(all.length)]);
     operate(w,s,id,tool,{amount:(rng(80)-40)/4,action:act===0?"lift":act===1?"install":"use",source:id,spoke:rng(64)});
     assert(checkedState(w,s),"invalid state after "+i+" "+id);
-    assert(Number.isFinite(effects(w,s).rub+runsTrue(s.front)));
+    assert(Number.isFinite(effects(w,s).rub+runsTrue(w,'front',s.front)));
   }
 }
 {

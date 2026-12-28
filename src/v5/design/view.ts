@@ -1,3 +1,4 @@
+import {groundPitch,isLead,steeringHand,steerAxis} from "../sandbox/routing";
 import {Cutscene} from "../sandbox/cutscene";
 import {WorkView,ownerOf} from "../sandbox/workview";
 import {sideOf} from "../sandbox/kit";
@@ -10,7 +11,7 @@ import {slope,clamp} from "../physics";
 import {roadPose} from "./analysis";
 import {Bicycle} from "./bicycle";
 import {Section} from "./sections";
-import {handles,layout,position,leader,zoneOf,type Handle} from "./projection";
+import {handles,layout,position,leader,leaderSlots,zoneOf,type Handle} from "./projection";
 import {datums,type XY} from "./geometry";
 import type {Studio} from "./studio";
 
@@ -25,9 +26,10 @@ export class StudioView{
   private inside?:Section;
   private tools?:WorkView;
   private plate?:Cutscene;
-  private held?:{id:string;x:number;y:number;angle:number;radians:number;cx:number;cy:number;turn:boolean;sign:number;capture:number};
+  private held?:{id:string;x:number;y:number;angle:number;radians:number;pan?:[number,number];cx:number;cy:number;turn:boolean;sign:number;capture:number};
   private nextFocus?:string;
   private section="";
+  private slots:number[]=[];
   private mode="";
   private width=0;
   private height=0;
@@ -142,10 +144,22 @@ export class StudioView{
       const [x,y]=this.project(p.clone(),this.scene),cx=x+r.left,cy=y+r.top;
       const turn=b.rotatable&&Math.hypot(e.clientX-cx,e.clientY-cy)>20;
       const side=/Caliper|Pads|Rotor|leftPedal/.test(id)?-1:1;
-      const work=this.bike?.items.get(id);
-      const axis=work&&b.w.bolts.has(id)?new T.Vector3(0,0,1).applyQuaternion(work.getWorldQuaternion(new T.Quaternion())):new T.Vector3(0,0,side);
+      const wheel=id.startsWith("front")?this.bike?.frontWheel:this.bike?.rearWheel;
+      const wire=b.grip.tool==="nipple"&&/(Spokes|Spoke\d+|Nipple\d+|Rim)$/.test(id)?
+        wheel?.rays[+(id.match(/\d+$/)?.[0]??b.spoke)]?.nipple:undefined;
+      const work=wire??this.bike?.items.get(id);
+      const axis=work&&(wire||b.w.bolts.has(id))?new T.Vector3(0,0,1).applyQuaternion(work.getWorldQuaternion(new T.Quaternion())):new T.Vector3(0,0,side);
       const sign=Math.sign(this.camera.position.clone().sub(p).dot(axis))||1;
-      this.held={id,cx,cy,x:e.clientX,y:e.clientY,capture:e.pointerId,turn,sign,radians:0,angle:Math.atan2(e.clientY-cy,e.clientX-cx)};
+      let pan:[number,number]|undefined;
+      if(this.bike&&b.grip.tool==="hand"&&steeringHand(id)&&!(b.w.d.bars==="drop"&&id.endsWith("Grip"))&&!b.isolated){
+        const m=this.bike,o=new T.Vector3(...m.g.top,0);
+        const finger=m.root.worldToLocal(hit.point.clone());
+        finger.sub(o).applyAxisAngle(steerAxis(m.g),.1).add(o);
+        const [a,z]=this.project(m.root.localToWorld(finger),this.scene);
+        const dx=a+r.left-e.clientX,dy=z+r.top-e.clientY,mag=Math.hypot(dx,dy);
+        if(mag>1.5)pan=[dx/mag,dy/mag];
+      }
+      this.held={id,cx,cy,pan,x:e.clientX,y:e.clientY,capture:e.pointerId,turn,sign,radians:0,angle:Math.atan2(e.clientY-cy,e.clientX-cx)};
       return;
     }
     const part=s.mode==="inside";
@@ -165,8 +179,13 @@ export class StudioView{
       const a=Math.atan2(e.clientY-hand.cy,e.clientX-hand.cx);
       hand.radians+=Math.atan2(Math.sin(a-hand.angle),Math.cos(a-hand.angle))*hand.sign;
       hand.angle=a;
-      const t=hand.turn?hand.radians/(2*Math.PI):(Math.abs(dx)>Math.abs(dy)?dx:-dy)/(bench.rotatable?48:68);
-      bench.preview(t);return;
+      const t=hand.pan?(hand.pan[0]*dx+hand.pan[1]*dy)/58:hand.turn?hand.radians/(2*Math.PI):(Math.abs(dx)>Math.abs(dy)?dx:-dy)/(bench.rotatable?48:68);
+      if(hand.id==="saddle"&&bench.grip.tool==="hand"&&!bench.isolated){
+        if(Math.abs(dx)>Math.abs(dy))bench.preview(dx/38*hand.sign,"rail");
+        else if((bench.s.threads.postBolt??.17)>0&&(bench.s.threads.saddleBolt??.17)<=0)bench.preview(-dy/38,"slide");
+        else bench.preview(t);
+      }else bench.preview(t);
+      return;
     }
     const drag=this.drag,pt=this.pointer;
     if(drag){
@@ -260,12 +279,17 @@ export class StudioView{
         if(!found)el.hidden=true;
       }
     }else if(s.mode==="inside"&&this.inside){
-      this.inside.labels.forEach(({node,point,x,y},i)=>{
+      if(!s.labels)return;
+      const marks=this.inside.labels;
+      const points=marks.map(({point,node})=>this.project(local.set(...point),node));
+      const ends:XY[]=marks.map(({x,y})=>[w*(.5+.446*x),h*.5+y*(h*.5-pad)]);
+      this.slots=leaderSlots(points,ends,this.slots);
+      points.forEach(([px,py],i)=>{
         const el=this.tags.children[i] as HTMLElement;
         if(!el)return;
-        const [px,py]=this.project(local.set(...point),node);
         mark(el,px,py);
-        if(!el.hidden)layout(el,w,h,w*(.5+.446*x),h*.5+y*(h*.5-pad),px,py,used,pad);
+        const [x,y]=ends[this.slots[i]??i];
+        if(!el.hidden)layout(el,w,h,x,y,px,py,used,pad);
       });
     }else if(s.mode==="design"&&this.bike){
       const grips=handles(s);
@@ -323,10 +347,10 @@ export class StudioView{
     }
     let focus=sceneChanged;
     if(s.mode==="inside"){
-      const id=s.cut+(s.cut==="chain"?s.params.cog:"");
+      const id=s.cut+(s.params.fork??(s.params.pedal?"-pedal":s.params.headset?"-head"+s.params.headset.span+Number(s.params.headset.plug)+(s.params.headset.focus??"all"):s.params.cable?"-cable":s.cut==="chain"?s.params.cog+"."+s.drawing.cogs.length:""));
       if(this.section!==id){
-        this.section=id;
-        this.inside?.dispose();this.inside=new Section(s.b,s.cut,s.params);
+        this.section=id;this.slots=[];
+        this.inside?.dispose();this.inside=new Section(s.b,s.cut,s.params,s.drawing.cogs);
         this.modelRoot.add(this.inside.root);focus=true;
         this.tags.replaceChildren(...this.inside.labels.map(l=>{
           const el=document.createElement("span");el.className="ds-label";el.textContent=l.name;return el;
@@ -435,17 +459,32 @@ export class StudioView{
     }else{
       const a=-s.turns*2*Math.PI*d.ring/s.cog;
       const active=s.mode==="free"&&b;
-      const front=active?active.deflection.front.q*1000:s.stroke*60;
+      const front=active?active.deflection.front.q*1000:s.stroke*s.strokeMM;
       const rear=active?active.deflection.rear.q*1000:s.stroke*120;
       const {nose,back}=this.bike!.pose(d.suspension==="rigid"?0:front,d.suspension==="full"?rear:0,
         s.turns,active?active.s.guide:s.gear,active?-active.s.front.wheel:0,active?-active.s.rear.wheel:a,
         active?this.tools?.drive(active.s.guide,false):undefined);
       root.rotation.z=0;root.position.set(-d.wheelbase*.5*unit,0,0);
-      const q=-Math.atan2(nose[1]-back[1],nose[0]-back[0]);
+      const q=groundPitch(d,g,back,nose,active&&!active.isolated&&!parked(active.s,"frontWheel")?active.s.steer:0);
       o.rotation.z=q;
       o.position.set(unit*(-back[0]*Math.cos(q)+back[1]*Math.sin(q)),unit*(g.r-back[1]*Math.cos(q)-back[0]*Math.sin(q)),0);
     }
     if(b&&s.mode!=="design")this.tools?.after(s.riding);
+    if(s.mode==="free"&&b?.isolated&&this.tools){
+      // Rotate the entire detached assembly about its own centre. It may
+      // own parts in different transform trees (e.g. a freewheeling cassette).
+      // Base placement above clears the old angle before every frame.
+      const angle=b.s.tray[b.isolated]?.angle;
+      if(angle){
+        const pivot=this.tools.centre(b.isolated);
+        if(pivot){
+          const p=o.worldToLocal(pivot).multiply(o.scale),before=p.clone().applyQuaternion(o.quaternion);
+          o.rotation.z-=angle*Math.PI/180;
+          o.position.add(before).sub(p.applyQuaternion(o.quaternion));
+          o.updateWorldMatrix(true,true);
+        }
+      }
+    }
     if(this.nextFocus!==undefined&&s.mode==="free"){
       const id=this.nextFocus;this.nextFocus=undefined;
       if(id)this.zoomTo(id);else this.cameraAt("whole");
@@ -457,26 +496,71 @@ export class StudioView{
     let p=tools.point(id);
     if(!p)return;
     let width=375;
-    if(/(Rim|Wheel|Tyre|Tube|Spokes)$/.test(id)){
+    if(!b.isolated&&(id==="quickLink"||id==="chain")&&(b.s.open&&!b.s.staged||b.s.cut)){
+      const {g}=this.bike!;
+      // Keep both free ends on screen even when one hangs down to the
+      // ground and the other stays up near the chainring.
+      p=this.bike!.root.localToWorld(new T.Vector3(g.bb[0]*.45,g.r*.68,45));
+      width=Math.max(711,g.bb[0]+336);
+    }else if(/(Spokes|Spoke\d+|Nipple\d+|Rim)$/.test(id)&&b.grip.tool==="nipple"){
+      width=153;
+    }else if(/(Rim|Wheel|Tyre|Tube|Tape|Spokes)$/.test(id)){
       width=this.bike!.g.r*2.48;
       p=tools.point(sideOf(id)+"Wheel")??p;
-    }else if(id==="chain"&&["chainGauge","breaker","oil","wash","pliers"].includes(b.grip.tool))width=318;
+    }else if(id==="quickLink"&&b.isolated===id)width=68;
+    else if(id==="chain"&&b.isolated===id){
+      width=Math.max(391,b.w.d.links*3.95);
+      p=this.bike!.root.localToWorld(new T.Vector3(this.bike!.g.bb[0]-168,286,65));
+    }else if(isLead(id)||id==="dropWire"){
+      const cutting=id!=="dropWire"&&(b.grip.tool==="cutters"||b.grip.tool==="hoseTool");
+      width=cutting?290:b.isolated===id?334:760;
+      if(b.isolated===id&&!cutting)p=tools.centre(id)??p;
+    }
+    else if(id.endsWith("Grip")&&b.w.d.bars==="drop"){
+      const tape=this.bike!.bars.tapes[+(id==="rightGrip")];
+      if(b.isolated===id)width=118;
+      else{
+        const middle=tape.at(tape.end*.48);
+        middle.x-=48;
+        p=tape.strip.localToWorld(middle);
+        width=Math.max(306,tape.end*.89);
+      }
+    }else if(/(Plug|Hood|Band)$/.test(id))width=id.endsWith("Plug")?148:223;
+    else if(steeringHand(id))width=Math.max(890,b.w.d.bar*1.5);
+    else if((id==="quickLink"||id==="chain")&&(b.grip.tool==="pliers"||b.s.staged))width=b.grip.tool==="pliers"?248:125;
+    else if(id==="chain"&&["chainGauge","breaker","oil","wash","pliers"].includes(b.grip.tool))width=318;
+    else if(id==="post")width=556;
+    else if(id==="dropRemote"||id.endsWith("Cradle")||id==="jawL"||id==="jawR")width=193;
+    else if(id==="saddle")width=368;
+    else if(["forkLock","forkPreload","forkRebound","shockRebound"].includes(id))width=206;
     else if(id==="hanger"&&b.grip.tool==="hangerGauge")width=1250;
     else if(id.endsWith("Caliper")&&b.grip.tool==="bleed")width=570;
     else if(/Spoke\d+|Nipple\d+/.test(id)&&b.grip.tool==="tension")width=490;
     else if(["frame","swing","chain","bar","rack"].includes(id))width=1180;
-    else if(b.w.bolts.has(id)||["barrel","H","L","B","clamp","quickLink"].includes(id)||id.endsWith("Valve"))width=id==="lockring"?410:280;
+    else if(["H","L","B","fdLow","fdHigh","upperBolt","lowerBolt","clamp","upperPulley","lowerPulley"].includes(id))width=191;
+    else if(b.w.bolts.has(id)||["barrel","quickLink"].includes(id)||id.endsWith("Valve"))width=id==="lockring"?410:280;
     else if(/^(spacer|cog)/.test(id))width=169;
     const c=this.camera;
     this.orbit.target.copy(p);
     const half=Math.max(.43,this.height<375?.54:.74);
     const dist=Math.max(width/c.aspect,width/half)*unit/(2*Math.tan(c.fov*Math.PI/360));
-    const reverse=/Caliper|Inboard|Outboard|InPad|PadSpring|PadPin|Union|Hose|Pads|Rotor|DiscBolt|(^left)|^frontLever|Block|^airValve|armPinch|preload|safetyPlate|EndL|BearingL/.test(id);
+    const reverse=/^jawL|^dropRemote|^remoteBolt|Axle|Caliper|Inboard|Outboard|InPad|PadSpring|PadPin|Union|Hose|Pads|Rotor|DiscBolt|(^left)|^front(Lever|Hood|Band)|Block|^airValve|^forkPreload|shockRebound|armPinch|preload|safetyPlate|EndL|BearingL/.test(id);
     const sign=b.grip.tool==="tension"&&/(Spokes|Spoke\d+|Nipple\d+|Rim)$/.test(id)?
       (+(id.match(/\d+$/)?.[0]??b.spoke)%2?1:-1):reverse?-1:1;
     const aim=new T.Vector3(-.25,.18,sign);
+    if(b.w.d.bars==="drop"&&id.endsWith("Grip"))aim.set(-.55,.29,sign);
+    if(id.endsWith("Hood"))aim.set(.42,.49,sign);
+    if(id.endsWith("Plug"))aim.set(-1.15,.18,sign);
+    if(id==="forkLock"||id==="forkPreload"||id==="airValve")aim.set(-.44,1.32,.69*sign);
+    if(id==="forkRebound")aim.set(.5,-.68,1);
+    if(isLead(id)&&b.isolated===id)aim.set(.08,.12,1);
     const part=this.bike!.items.get(id);
-    if(part&&b.w.bolts.has(id)&&!id.endsWith("Axle")&&!id.endsWith("Pedal")){
+    if(part&&["H","L","B","fdLow","fdHigh"].includes(id)){
+      // Sight along the recess, from just outside the handle's silhouette.
+      aim.set(0,0,1).applyQuaternion(part.getWorldQuaternion(new T.Quaternion()));
+      aim.add(new T.Vector3(-.11,.16,.61));
+    }else if(id==="upperBolt"||id==="lowerBolt"||id==="innerPlate")aim.set(-.78,.07,-1);
+    else if(part&&b.w.bolts.has(id)&&!id.endsWith("Axle")&&!id.endsWith("Pedal")){
       const axis=new T.Vector3(0,0,1).applyQuaternion(part.getWorldQuaternion(new T.Quaternion()));
       if(!id.startsWith("armPinch"))aim.addScaledVector(axis,1.6);
       else aim.addScaledVector(axis,.47);

@@ -1,6 +1,7 @@
+import {safeRead,safeWrite} from "../sandbox/storage";
 import type {TestBike} from "../runtime";
 import {offset} from "../equipment/catalog";
-import {signature} from "../equipment/plans";
+import {quick,stockRings,signature,type Plan} from "../equipment/plans";
 import {autoSize,colors,datums,fields,parseCogs,presets,validValue,type Design,type Key} from "./geometry";
 
 // A drawing inherits the selected build and fit once. Re-opening it must not
@@ -30,35 +31,38 @@ export function starting(b:TestBike):Design{
   const stay=s.road?gravel?430:411:s.soft?454:travel?462:443;
   d.wheelbase=Math.round(stay-datums(d).bb[0]);
   for(const key of Object.keys(fields) as Key[])d[key]=validValue(key,d[key]);
-  return autoSize(d);
+  return autoSize(d,slots["slot.wheelset"]===quick,b.gear?.rings??stockRings(slots));
 }
 
 type Copy={name:string;drawing:Design};
 export type Project={draft:Design;copies:Copy[]};
 export function projectKey(b:TestBike){
-  const {family,slots,kit}=b.config.plan!;
+  return planKey(b.config.plan!);
+}
+export function planKey({family,slots,kit}:Plan){
   return "BikeHelper/draw/v1/"+family+"/"+signature(slots)+"/"+JSON.stringify(kit);
 }
-export function checked(raw:unknown){
+export function checked(raw:unknown,qr?:boolean,rings?:number[]){
   if(!raw||typeof raw!=="object")return;
   const d=raw as Design;
   if(!["full","front","rigid"].includes(d.suspension)||!["flat","drop"].includes(d.bars)||
     !["none","post","stay"].includes(d.rack)||!colors.includes(d.paint)||typeof d.auto!=="boolean"||
     !Array.isArray(d.cogs)||!d.cogs.every(v=>Number.isInteger(v))||!parseCogs(d.cogs.join(",")))return;
   for(const k of Object.keys(fields) as Key[])if(d[k]!==validValue(k,d[k]))return;
-  return autoSize(d);
+  const values=Object.fromEntries(Object.keys(fields).map(k=>[k,d[k as Key]])) as Record<Key,number>;
+  return autoSize({...values,paint:d.paint,auto:d.auto,cogs:d.cogs.slice(),rack:d.rack,bars:d.bars,suspension:d.suspension},qr,rings);
 }
-export function openProject(key:string,stock:Design):Project{
+export function openProject(key:string,stock:Design,qr?:boolean,rings?:number[]):Project{
   try{
-    const data=JSON.parse(localStorage.getItem(key)??"null") as Partial<Project>|null;
+    const data=JSON.parse(safeRead(key)??"null") as Partial<Project>|null;
     const copies:Copy[]=[];
     if(Array.isArray(data?.copies))for(const item of data.copies.slice(0,12)){
-      const drawing=checked(item?.drawing);
+      const drawing=checked(item?.drawing,qr,rings);
       if(drawing&&typeof item.name==="string")copies.push({name:item.name.slice(0,26),drawing});
     }
-    return {draft:checked(data?.draft)??stock,copies};
+    return {draft:checked(data?.draft,qr,rings)??stock,copies};
   }catch{return {draft:stock,copies:[]}}
 }
 export function saveProject(key:string,p:Project){
-  try{localStorage.setItem(key,JSON.stringify(p));return true}catch{return false}
+  try{return safeWrite(key,JSON.stringify(p))}catch{return false}
 }

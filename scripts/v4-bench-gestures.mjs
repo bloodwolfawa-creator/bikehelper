@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
-const file=pathToFileURL(resolve("dist-preview/BikeHelper-V5.html"));
+const file=pathToFileURL(resolve(process.env.BIKE_LAB_FILE||"dist-preview/BikeHelper-V5.html"));
 file.search="?structure";
 const shots=process.env.V4_SCREENSHOTS||process.env.V5_SCREENSHOTS;
 if(shots)await mkdir(shots,{recursive:true});

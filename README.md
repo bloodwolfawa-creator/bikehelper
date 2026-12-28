@@ -1,20 +1,24 @@
-# BikeHelper V5.8 · 整车工作台
+# BikeHelper V6.2 · 自由车库与维修挑战
 
 [打开车库](https://bloodwolfawa-creator.github.io/bikehelper/) · 单文件 `BikeHelper-V5.html` 可离线使用。
 
-进入车库就能转动整车，踩踏换挡，点选实车上的零件。每个部件把结构、可做的动作、适配的精调和维修项目放在一起。看原理、分解总成和演示检修步骤都沿用这一辆车。保存调校后，试骑会用新的设置。
+从自由车库开始。选工具，直接在车上试动、拆装、测量和调校。带着这辆车去试骑，或看几周通勤之后的变化。维修顺序由你决定，接触、预紧、干涉、磨损和载荷共同决定结果。
 
-[版本记录与模型边界](V5.md) · [维修车库代码](src/v5/garage) · [整车与试骑代码](src/v5) · [保留的 V4 分支](https://github.com/bloodwolfawa-creator/bikehelper/tree/codex/v4-takeover)
+[版本记录](V5.md) · [实物对照与模型边界](docs/MECHANICS.md) · [自由维修](src/v5/sandbox) · [整车、剖面与试骑](src/v5/design) · [保留的 V4 分支](https://github.com/bloodwolfawa-creator/bikehelper/tree/codex/v4-takeover)
 
-- **整车检修**　本车上架有最多 11 个检查点，10 项调校可按车型保存并试骑。从路上点「停车检修」，只检查时保留回放，保存后可重测并原路复骑。手势控制转动、抽拉、压送和复查。双手模式支持双指或空格配合鼠标。
-- **练习**　35 个维修情境、16 个押后接车情境、27 张试骑诊断单。18 张诊断单可带工具修复后回到相同路况验收。工坊支持从零装车、预算挑战和飞轮零件盘。
+- **设计与分解**　八款车可以分别修改尺寸、传动、轮组和附件。查看整车、总成、逐件、单件四级分解，按需要放大螺纹、轴承座、花键或簧片。内部剖面对照当前配置，原厂图链接按部位提供。
+- **维修挑战**　诊断支持随机接车、自选故障和用本车出题。50 种故障与 12 种装车项目按实装配置筛选。修好后验收整车，检查装配、传动和制动，原因可以自己选择何时查看。
+- **长期养护**　五类路线，单次模拟 1 至 60 天。比较只骑行、每周补气和每周补气清洁上油的差异。保留零件里程、旧件、耗材与维修记录。
+- **车辆收藏**　通过车辆文件、分享码或链接传递当前设计与机械状态。导入的车辆独立保存，网页不向项目服务器上传车辆。
+- **整车工位**　本车上架有最多 11 个检查点，10 项调校可按车型保存并试骑。从路上点「停车检修」，只检查时保留回放，保存后可重测并原路复骑。手势控制转动、抽拉、压送和复查。双手模式支持双指或空格配合鼠标。
+- **情境练习**　35 个维修情境、16 个押后接车情境、27 张试骑诊断单。18 张诊断单可带工具修复后回到相同路况验收。工坊支持从零装车、预算挑战和飞轮零件盘。
 - **自由组车**　8 套预设和 3 种车架平台，可换轮轴、传动、前叉和制动等。31 款附件有 20 个安装位置。山地车可装后货架、驮包、前叉包和休息把。
 - **试骑与对比**　六条路况、四种风景、三种光线。调骑手和悬架，试试干湿路制动、连续换挡和满载爬坡，拖时间轴回看。
 - **本地运行**　用 Node.js 22 执行 `npm ci`、`npm run dev`。用 `npm run build:preview` 生成单文件，`npm run test:v5` 运行完整回归。浏览器测试需要 Edge 或设置 `BROWSER_CHANNEL=chrome`。
 
 所有工序、压力、扭矩、制动和配件适配均为教学模拟。实车操作请按对应型号的说明书和专业人员意见进行。
 
-## 整车与局部
+## 整车工位与情境练习
 
 - 打开部件时，视角可以留在整车，也可以移近总成或单件。按住前叉、转动车把、试转轮组或刹车，可以观察安装状态下的动作。
 - 车库汇集零件检索、检修资料、测量工具和配色。检修手册按车型区分可用工序，查看演示不换件。7 个精调项目与动手工位共用本车参数，只有明确应用时才写入。
@@ -31,7 +35,7 @@ npm run dev
 
 | 目标 | 命令 |
 | --- | --- |
-| 单文件离线试用 | `npm run build:preview`，直接打开 `dist-preview/BikeHelper-V5.html` |
+| 单文件离线运行 | `npm run build:preview`，直接打开 `dist-preview/BikeHelper-V5.html` |
 | 可安装站点 | 先按托管路径设置 `VITE_BASE_PATH`，再运行 `npm run build`，产物在 `dist/` |
 | 类型与资料绑定 | `npm run typecheck` 和 `node scripts/asset-check.mjs` |
 | V5 综合回归 | `npm run test:v5`，覆盖整车、车库、装车、诊断、试骑和存档 |
@@ -40,6 +44,12 @@ npm run dev
 | 离线站点 | 构建站点后运行 `npm run test:offline -- --native` |
 
 ## 工程入口
+
+- [统一车辆入口](src/v5/Lab.tsx) 管理工作区与当前车辆。[设计器](src/v5/design/studio.ts) 复用 [整车模型](src/v5/design/bicycle.ts)、[自由维修状态](src/v5/sandbox/state.ts) 与 [试骑求解](src/v5/design/analysis.ts)。
+- [操作](src/v5/sandbox/operations.ts)、[机械约束](src/v5/sandbox/constraints.ts)、[分解路径](src/v5/sandbox/release.ts) 和 [内部剖面](src/v5/design/sections.ts) 从同一套配件生成。调整结构时同步检查实际接触、分解和回装。
+- [长期模拟](src/v5/sandbox/season.ts)、[故障定义](src/v5/sandbox/missions.ts)、[验收](src/v5/sandbox/inspection.ts) 与 [车辆交换](src/v5/sandbox/portable.ts) 共用车型及零件状态校验。
+
+### 整车工位与历史资料
 
 - [应用入口](src/main.tsx) 加载 [整车场景](src/v5/Lab.tsx)。[车库工作台](src/v5/garage/Reception.tsx) 按实装零件关联操作、工具与资料。
 - [整车](src/v4/integration/Bike.ts) 与 [精调](src/v5/garage/PrecisionScene.tsx) 复用同一个渲染画布。[查看与试动](src/v5/garage/scope.ts) 管理临时取景、零件高亮和传动恢复。

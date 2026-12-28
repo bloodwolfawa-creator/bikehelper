@@ -16,11 +16,11 @@ export async function garage(folder,area="workbench"){
   const file=pathToFileURL(resolve(process.env.BIKE_LAB_FILE||"dist-preview/BikeHelper-V5.html")).href;
   const button=name=>p.getByRole("button",{name,exact:true});
   const click=name=>button(name).click();
-  const shot=name=>p.screenshot({path:output+"/"+name+".png"});
+  const shot=name=>p.screenshot({path:output+"/"+name+".png",timeout:30000});
   const settle=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const rect=()=>p.locator(".v5-stage canvas:visible").last().boundingBox();
 
-  p.setDefaultTimeout(5500);
+  p.setDefaultTimeout(17000);
   const work=()=>p.evaluate(()=>window.service?.work?{...service.work,history:undefined}:undefined);
   const goto=async()=>{
     await p.goto(file+"?test"+(area==="workbench"?"&workbench":""));

@@ -1,12 +1,19 @@
+import {finishRefit} from "../sandbox/carry";
+import {projectOf,type Access} from "../sandbox/vault";
 import {RoadWear} from "../sandbox/age";
 import {playAt} from "../sandbox/life";
-import {pedal} from "../sandbox/state";
+import {drawOf,gapOf} from "./preload";
+import {stemBolts} from "../sandbox/constraints";
+import {held,capPosition,pedal,cableSpec,fluidSpec,type State} from "../sandbox/state";
+import {quick} from "../equipment/plans";
+import {mechanical} from "../../data/assembly";
+import {nominal} from "./actuation";
 import {FreeBench} from "../sandbox/bench";
 import type {TestBike} from "../runtime";
 import {clamp} from "../physics";
 import {nearest,review,settings,Trial} from "./analysis";
-import {autoSize,datums,mapCut,validValue,type Cut,type Design,type Key,type Zone} from "./geometry";
-import {parameters,type Params,type Reading} from "./mechanisms";
+import {gearR,forkStroke,autoSize,cuts,datums,mapCut,validValue,type Cut,type Design,type Key,type Zone} from "./geometry";
+import {parameters,type ForkKind,type Params,type Reading} from "./mechanisms";
 import {openProject,projectKey,saveProject,starting,type Project} from "./project";
 
 export type Mode="free"|"design"|"inside"|"ride";
@@ -20,6 +27,7 @@ export const group:Record<Zone,Key[]>={
 };
 export const cutAt=(zone:Zone)=>mapCut[zone];
 
+type Revision={drawing:Design;state?:State};
 export class Studio{
   bench?:FreeBench;
   stock:Design;
@@ -38,8 +46,9 @@ export class Studio{
   zone:Zone;
   current:Key="wheelbase";
   last?:{key:string;t:number};
-  history:Design[]=[];
-  future:Design[]=[];
+  history:Revision[]=[];
+  future:Revision[]=[];
+  private stamp?:string;
   mode:Mode;
   cut:Cut;
   params:Params;
@@ -53,16 +62,21 @@ export class Studio{
   change=()=>{};
   camera=(_mode:string)=>{};
   paint=()=>{};
+  get dropper(){return this.b.config.plan?.slots["slot.seatpost"]==="dropper_post_internal"}
+  get quick(){return this.b.config.plan?.slots["slot.wheelset"]===quick}
+  get strokeMM(){return forkStroke(this.drawing,this.b.s.coil)}
   get drawing(){return this.data.draft}
   get cog(){return this.drawing.cogs[this.gear]}
   get riding(){return this.mode==="ride"}
   get running(){if(this.bench?.exploded)return this.bench.exploded.auto;return this.riding?this.trial!.rolling:this.mode==="inside"?this.active:this.spinning||this.spring||this.mode==='free'&&!!this.bench?.active}
-  constructor(public b:TestBike,visit:Visit,private navigate:(v?:Visit)=>void){
-    this.key=projectKey(b);
-    this.stock=starting(b);
-    this.data=openProject(this.key,this.stock);
+  constructor(public b:TestBike,visit:Visit,private navigate:(v?:Visit)=>void,readonly access?:Access){
+    const bay=access?.visiting;
+    this.key=bay?projectOf(bay.id):projectKey(b);
+    this.stock=bay?.origin.drawing??starting(b);
+    if(!bay)finishRefit(b,this.stock);
+    this.data=openProject(this.key,this.stock,this.quick,b.gear?.rings);
     this.datums=datums(this.drawing);
-    this.review=review(this.drawing);
+    this.review=review(this.drawing,this.b.s.coil,this.quick,this.dropper,this.b.gear?.rings);
     this.gear=nearest(this.drawing,b.s.cog);
     this.zone=visit.zone??"frame";
     this.current=group[this.zone][0];
@@ -77,11 +91,21 @@ export class Studio{
   }
   save(){this.written=saveProject(this.key,this.data)}
   replaceDrawing(d:Design){this.history=[];this.future=[];this.apply(d)}
-  private apply(d:Design){
+  private revision():Revision{
+    if(!this.bench)return {drawing:this.drawing};
+    // Returning from the stand or the road must never rewind real work
+    // done since the edit. Older entries still restore their dimensions.
+    if(this.stamp!==undefined&&this.stamp!==JSON.stringify(this.bench.s)){
+      for(const v of [...this.history,...this.future])v.state=undefined;
+    }
+    return this.bench.current;
+  }
+  private apply(d:Design,state?:State){
     const cog=this.cog;
     this.data.draft=d;
-    this.gear=nearest(d,cog);this.review=review(d);this.datums=datums(d);
-    this.trial=undefined;this.bench?.reconfigure(d);
+    this.gear=nearest(d,cog);this.review=review(d,this.b.s.coil,this.quick,this.dropper,this.b.gear?.rings);this.datums=datums(d);
+    this.trial=undefined;this.bench?.reconfigure(d,state);
+    this.stamp=this.bench&&JSON.stringify(this.bench.s);
     this.save();this.change();
   }
   set(key:Key,n:number,dragging=false){
@@ -95,17 +119,18 @@ export class Studio{
   edit(next:Partial<Design>,key="",dragging=false){
     const t=performance.now();
     if(!key||this.last?.key!==key||(!dragging&&t-this.last.t>550)){
-      this.history.push(this.drawing);
+      this.history.push(this.revision());
       if(this.history.length>88)this.history.shift();
     }
     this.last={key,t};this.future=[];
-    this.apply(autoSize({...this.drawing,...next}));
+    this.apply(autoSize({...this.drawing,...next},this.quick,this.b.gear?.rings));
   }
   undo(back=true){
+    const current=this.revision();
     const item=(back?this.history:this.future).pop();
     if(!item)return;
-    (back?this.future:this.history).push(this.drawing);this.last=undefined;
-    this.apply(item);
+    (back?this.future:this.history).push(current);this.last=undefined;
+    this.apply(item.drawing,item.state);
   }
   select(zone:Zone,key?:Key){
     this.zone=zone;this.current=key??group[zone][0];this.change();
@@ -119,38 +144,92 @@ export class Studio{
     }
     this.change();
   }
-  initialParams(){
+  get cableBrake(){return this.bench?.w.build.mechanical??this.b.config.plan?.slots["slot.brakes"]===mechanical}
+  get forkType():ForkKind{return this.drawing.suspension==="rigid"?"rigid":this.b.s.coil?"coil":"air"}
+  cutName(cut:Cut){
+    if(cut==="brake"&&this.cableBrake)return "线拉碟刹";
+    if(cut==="shock"&&this.drawing.suspension!=="full")
+      return this.forkType==="rigid"?"硬叉":this.forkType==="coil"?"弹簧叉":"气叉";
+    return cuts[cut];
+  }
+  initialParams(sideOverride?:"front"|"rear",bearing?:"head"|"axle"|"hub"|"pedal"){
     const trial=this.trial;
     const settingsNow=trial?.s??settings(this.drawing,this.bench?.setup??this.b.s,this.cog);
     const p=parameters(settingsNow,this.drawing,this.cut,settingsNow.cog);
-    const b=this.bench;
+    const b=this.bench,id=b?.selected??"";
+    const side=this.cut==="shock"&&this.drawing.suspension!=="full"?"front":
+      sideOverride??(/^(front|fork)|^(lowers|airValve)$/.test(id)?"front":"rear");
+    p.side=side;
+    if(this.cut==="bearing"){
+      p.outer=bearing?bearing==="hub":/^(front|rear)/.test(id);
+      if(bearing?bearing==="pedal":id.endsWith("Pedal")){
+        p.pedal=true;p.force=370;p.wear=54;
+      }
+      if(bearing?bearing==="head":/^(cap|headset|upperRace|lowerRace|splitRing|spacers|stem)/.test(id)){
+        const {top,crown}=this.datums;
+        p.headset={span:Math.round(Math.hypot(top[0]-crown[0],top[1]-crown[1])),
+          plug:this.drawing.suspension==="rigid"&&this.drawing.bars==="drop",
+          locked:!!b&&stemBolts.some(key=>held(b.w,b.s,key)),retained:drawOf(b?.s.head??1),turn:b?.s.steer??0};
+        p.force=0;
+        p.wear=drawOf(b?capPosition(b.w,b.s):1);
+        p.clearance=gapOf(b?.s.life.upperRace??0,b?.s.life.lowerRace??0);
+      }
+    }
+    if(this.cut==="hub"&&trial?.f.t&&trial.f.tension>0)
+      p.force=clamp(Math.round(trial.f.tension*gearR(settingsNow.cog)/1000),0,110);
+    if(this.cut==="shock"&&side==="front"){
+      p.fork=this.forkType;
+      p.valve={...settingsNow.frontDamper};
+      p.seal=b?.s.life.front.seal;
+      p.air=p.valve.psi;p.wear=p.valve.rebound;
+      p.force=Math.round(this.strokeMM*.69);p.clearance=settingsNow.coilPreload??2;
+      if(p.fork==="rigid"){
+        const g=this.datums;
+        p.mount={head:g.head,rise:g.crown[1]-g.front[1],reach:g.front[0]-g.crown[0],
+          span:Math.hypot(g.top[0]-g.crown[0],g.top[1]-g.crown[1]),quick:this.quick};
+        p.force=Math.round(trial?.f.frontLoad||(settingsNow.mass+settingsNow.body)*4.61);
+        p.wear=Math.round(trial?.f.frontBrake||175);
+      }
+    }
+    if(this.cut==="shock"&&side==="rear"){
+      p.valve={...settingsNow.rearDamper};p.seal=b?.s.life.rear.seal;
+    }
+    if(this.cut==="brake"&&this.cableBrake){
+      const sample=b?cableSpec(b.w,b.s,side):nominal;
+      p.cable=sample;
+      p.wear=Number(sample.out.toFixed(2));
+      p.clearance=Number(sample.inside.toFixed(2));
+    }
     if(b){
-      const {life:l}=b.s,front=b.selected.startsWith("front")||["fork","lowers","airValve"].includes(b.selected);
-      const side=front?"front":"rear",c=l[side];
+      const {life:l}=b.s,c=l[side];
       if(this.cut==="chain"){
         p.wear=Number(l.stretch.toFixed(3));
         p.cog=this.drawing.cogs[b.s.gear];
       }
       if(this.cut==="hub")p.wear=Math.round(l.driver*100);
-      if(this.cut==="brake"&&!b.w.build.mechanical)p.wear=Math.round(b.s[side].air*470);
-      if(this.cut==="bearing"){
+      if(this.cut==="brake"&&!b.w.build.mechanical){
+        p.fluid=fluidSpec(b.w,b.s,side);
+        p.wear=Math.round(b.s[side].air*470);
+      }
+      if(this.cut==="bearing"&&!p.headset&&!p.pedal){
         const id=b.selected;
         const worn=id==="leftCup"||id==="rightCup"||id==="lowerRace"||id==="upperRace"?l[id]:
           id.endsWith("BearingL")?c.bearingL:id.endsWith("BearingR")?c.bearingR:playAt(c);
         p.clearance=Math.round(10+30*worn);
-        if(/Race|headset/.test(id))p.wear=clamp(Math.round(12*b.s.head),0,40);
+        if(!p.outer)p.wear=Math.round(clamp(12*b.s.bbDraw,0,40));
       }
-      if(this.cut==="shock"){
-        const rear=this.drawing.suspension==="full"&&!front;
-        p.air=b.s[rear?"rear":"front"].gas;
-        p.wear=(rear?settingsNow.rearDamper:settingsNow.frontDamper).rebound;
+      if(this.cut==="shock"&&side==="rear"){
+        p.air=b.s.rear.gas;p.wear=settingsNow.rearDamper.rebound;
       }
     }
     if(trial?.f.t&&this.cut==="chain"&&trial.f.tension>0)p.force=Math.min(1300,Math.round(trial.f.tension));
     return p;
   }
-  choose(cut:Cut){
-    this.cut=cut;this.clock=0;this.params=this.initialParams();
+  bearing(key:"head"|"hub"|"axle"|"pedal"){
+    this.params=this.initialParams(undefined,key);this.clock=0;this.change();
+  }
+  choose(cut:Cut,side?:"front"|"rear"){
+    this.cut=cut;this.clock=0;this.params=this.initialParams(side);
     this.change();
   }
   private makeTrial(){
@@ -219,9 +298,9 @@ export class Studio{
   }
   back(){
     const prev=this.parents.pop();
-    if(prev)this.go(prev,undefined,true);else this.navigate();
+    if(prev)this.go(prev,undefined,true);else if(this.access?.visiting)this.go("free");else this.navigate();
   }
-  close(){this.navigate()}
+  close(){if(this.access?.visiting)this.access.switchBike();else this.navigate()}
   tick(dt:number){
     const atlas=this.bench?.exploded;
     if(atlas){

@@ -1,0 +1,33 @@
+import {garage} from "./garage-harness.mjs";
+import assert from "node:assert/strict";
+const mobile=process.argv.includes("--mobile");
+const {p,goto,click,shot,button,browser,errors,settle}=await garage(mobile?"v6-calendar-mobile":"v6-calendar","free");
+p.setDefaultTimeout(20000);
+const read=()=>p.evaluate(()=>structuredClone(studio.bench.s));
+try{
+  if(mobile)await p.setViewportSize({width:390,height:833});
+  await goto();await settle();
+  const initial=await read();
+  await click("养护与翻新");await click("长期");
+  await click("起伏山路");await p.getByLabel("行程天气").selectOption("wet");
+  await shot("initial");await click("对照模拟");
+  const nav=p.locator(".period-graph");
+  await nav.waitFor();assert.deepEqual(await read(),initial);
+  await p.getByLabel("磨耗指标").selectOption("lining");
+  await p.getByLabel("对照日期").focus();await p.keyboard.press("ArrowLeft");
+  assert(await p.getByText("第 13 天",{exact:true}).count());
+  await nav.scrollIntoViewIfNeeded();await shot("compare");
+  await click("只骑行");await click("每周补气、清洁上油");
+  const apply=button("将这个方案写入本车");
+  await apply.scrollIntoViewIfNeeded();await shot("results");
+  assert(await p.evaluate(()=>{const el=document.querySelector(".fw-scroll");return el.scrollWidth<=el.clientWidth+2}));
+  await apply.click();await settle();
+  const after=await read();assert.equal(after.life.km,308);assert.equal(after.life.wetKm,308);
+  assert(after.life.stretch>0&&after.life.front.inboard<2);
+  await click("收起抽屉");await click("撤销操作");assert.deepEqual(await read(),initial);
+  await click("重做操作");assert.deepEqual(await read(),after);
+  await goto();await settle();assert.deepEqual(await read(),after);
+  await click("养护与翻新");await click("长期");await p.locator(".period .life-log").scrollIntoViewIfNeeded();
+  await shot("history");assert.deepEqual(errors,[]);
+  console.log("Maintenance, day selection, curves, inventory, 308 km wear and undo / reload",mobile?"mobile":"desktop","OK");
+}catch(e){await shot("failure");throw e}finally{await browser.close()}

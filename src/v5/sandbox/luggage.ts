@@ -1,6 +1,12 @@
+import {axleSpec} from "../design/standards";
+import {quick} from "../equipment/plans";
+import {seatFrame,seatSpec} from "../design/seat";
+import {cageSite} from "../design/members";
+import {formed,type Station} from "../design/tubes";
+import {aim,screw} from "./fasteners";
 import {emptyKit,offset,isFork,type Mount,type Loadout} from "../equipment/catalog";
 import {along,ray,plus,type Design,type Datums,type XY} from "../design/geometry";
-import {gun,grey,bright,carbon,silver,ink,black,fire,gold,ice,sea,dark,rubber,tau,xyz,polar,type Node,type Drawing} from "../design/art";
+import {gun,grey,bright,carbon,silver,ink,black,fire,gold,ice,sea,dark,rubber,tau,xyz,polar,type Node,type XYZ,type Drawing} from "../design/art";
 import {baggageLoads,extras,kitId,unitColor} from "./equipment";
 
 function boxBag(m:Drawing,p:Node,color:string,length:number,h:number,w:number){
@@ -31,17 +37,41 @@ function basket(m:Drawing,p:Node,l:number,w:number,h:number){
     m.rod(p,gun,[side*l*.5,0,t*w*.5],[side*(l*.5+19),h,t*(w*.5+17)],2.5,8);
   }
 }
-function bottle(m:Drawing,p:Node,color:string,big:boolean){
+function hydration(m:Drawing,p:Node,color:string,big:boolean){
   const h=big?212:169;
-  m.rod(p,color,[0,7,0],[0,h-36,0],35,32);
-  m.rod(p,bright,[0,h*.31,0],[0,h*.5,0],35.5,32);
-  for(let j=0;j<5;j++)m.rod(p,color,[0,h-36+j*4,0],[0,h-32+j*4,0],34-j*2.6,24);
-  m.rod(p,black,[0,h-18,0],[0,h-1,0],26,22);
+  const a:XYZ=[0,8,0],b:XYZ=[0,h-16,0];
+  const stations:Station[]=[[0,31.5,31.5],[.034,35,35],[.52,35,35],[.6,32.5,32.5],[.65,32.5,32.5],
+    [.7,35,35],[.82,35,35],[.89,33,33],[1,20,20]];
+  formed(m,p,color,a,b,stations);
+  formed(m,p,bright,a,b,stations,1,.28,.45,.17);
+  formed(m,p,carbon,a,b,stations,1,.48,.496,.17);
+  m.rod(p,black,[0,h-19,0],[0,h-2,0],25.5,30);
+  m.rod(p,grey,[0,h-2,0],[0,h+1,0],23,30);
+  for(let j=0;j<24;j++){
+    const [x,z]=polar(tau*j/24,25.5);
+    m.box(p,gun,[x,h-11,z],[2,12,2],.3);
+  }
   m.rod(p,dark,[0,h,0],[0,h+9,0],11,16);
   m.rod(p,red,[0,h+9,0],[0,h+19,0],8,16);
-  for(const s of [-1,1])m.path(p,gun,4,[24,5,s*13],[-30,5,s*17],[-35,97,s*18],[-1,118,s*37],[28,93,s*21],[37,82,0]);
-  m.rod(p,gun,[-36,7,0],[-36,123,0],8);
-  for(const y of [20,88])m.rod(p,black,[-36,y,0],[-63,y,0],6);
+  m.rod(p,black,[0,h+19,0],[0,h+20,0],5,14);
+  for(const side of [-1,1]){
+    const tag=m.label(p,big?"750":"500",[0,h*.325,35.4*side],25,12,ink);
+    if(side<0)tag.rotation.y=Math.PI;
+  }
+}
+function holder(m:Drawing,p:Node,id?:string){
+  // A stamped back plate, two mounting slots, spring arms and heel stop.
+  const backing=m.group(p,-42.6,0,0);backing.rotation.y=Math.PI/2;
+  m.shape(backing,carbon,[0,0,0],[[-8,6],[-13,18],[-9,43],[-10,91],[-13,119],[0,126],
+    [13,119],[10,91],[9,43],[13,18],[8,6]],2.5,.45,[[0,23,2.78],[0,87,2.78]],
+    [[[-5,41],[-4,68],[4,68],[5,41]]]);
+  if(id)for(const [i,y] of [23,87].entries())screw(m,p,id+"Bolt"+i,[-40.95,y,0],5,15,[1,0,0]);
+  for(const s of [-1,1]){
+    m.path(p,gun,2.42,[-41,17,s*7],[-36,38,s*18],[-32,87,s*23],[-41,115,s*9],
+      [-24,125,s*30],[4,123,s*39],[27,104,s*29],[38,98,s*13],[38,97,0]);
+    m.path(p,carbon,2.74,[-42,20,s*7],[-39,4,s*14],[-4,4,s*20],[16,4,s*9],[18,4,0]);
+  }
+  m.box(p,black,[37,96,0],[5,9,17],2);
 }
 
 const red="#d94b34";
@@ -49,6 +79,7 @@ export function accessories(m:Drawing,d:Design,g:Datums,kit:Loadout=emptyKit()){
   const {parts}=kit;
   const part=(id:string)=>m.items.get(id)!;
   const {bb,crown,bar,tube,seat,saddle,rear,r}=g;
+  const dropper=m.b.config.plan?.slots["slot.seatpost"]==="dropper_post_internal";
   const upper=ray(tube,seat,-32),face=ray(g.top,-g.head,21);
   const slope=Math.atan2(face[1]-upper[1],face[0]-upper[0]);
   const carrier=part("rack"),cargo=baggageLoads(d,kit);
@@ -90,13 +121,39 @@ export function accessories(m:Drawing,d:Design,g:Datums,kit:Loadout=emptyKit()){
       }
       for(const s of [-1,1])m.box(p,black,[l*.29*s,0,0],[17,48,46],6);
     }else if(key==="bottle"||key==="reserve"){
-      const down=key==="bottle",base=down?along(bb,crown,.22):along(bb,tube,.21);
-      const beta=down?Math.atan2(crown[1]-bb[1],crown[0]-bb[0]):seat;
-      const point=ray(base,beta+(down?1:-1)*Math.PI/2,down?62:55);
-      p=m.group(part("frame"),...point,0,id);
-      p.rotation.set(0,down?Math.PI:0,beta-Math.PI/2,"ZYX");
-      // The cage's negative X face rests against its mounting tube.
-      bottle(m,p,color,style==="large");
+      const site=cageSite(d,g,key);
+      let carrier=part("frame"),x=0,y=0;
+      if(site.back){
+        // A seatpost clamp carries a single offset cage clear of the
+        // shock at full travel, leaving the saddle bag on the centreline.
+        if(dropper){
+          // The adapter hangs from the rail, never clamps to a sliding shaft.
+          const {rail}=seatFrame(g);x=rail[0]-36;y=rail[1];
+          carrier=m.group(part("saddle"),x-saddle[0],y-saddle[1],0,"postAdapter");
+          const ring=aim(m.group(carrier,0,0,-21.5),[1,0,0]);
+          m.arc(ring,carbon,[0,0,0],8.25,3.58,12,.08,tau-.08,26);
+          m.box(carrier,gun,[-3,-9,-18],[13,13,21],2.2);
+          screw(m,carrier,"postAdapterBolt",[-3,-10,-7.5],5,22);
+        }else{
+          [x,y]=ray(g.saddle,g.seat,-95);
+          carrier=m.group(part("post"),x,y,0,"postAdapter");
+          const loop=aim(m.group(carrier),xyz(ray([0,0],g.seat,1)));
+          m.arc(loop,carbon,[0,0,0],21.6,16,21,.075,tau-.075,36);
+          m.box(carrier,carbon,[-21,-4,0],[14,18,25],2.5);
+          screw(m,carrier,"postAdapterBolt",[-23,-3,12.5],5,22);
+        }
+        for(const [i,hole] of site.holes.entries()){
+          const end:XYZ=[hole[0]-x,hole[1]-y,site.z];
+          m.path(carrier,gun,5,dropper?[-3,-10,-20]:[-8,0,-12],[-39,-6,-43],[-69,i*18-7,-73],end);
+          const insert=aim(m.group(carrier,...end),xyz(ray([0,0],site.normal,1)));
+          m.washer(insert,black,[0,0,-4.5],8,2.2,9,24);
+        }
+      }
+      const cage=m.group(carrier,site.at[0]-x,site.at[1]-y,site.z,id+"Cage");
+      cage.rotation.set(0,site.down?Math.PI:0,site.tilt-Math.PI/2,"ZYX");
+      holder(m,cage,id+"Cage");
+      p=m.group(cage,0,0,0,id);
+      hydration(m,p,color,style==="large");
     }else if(key==="saddle"){
       p=m.group(part("saddle"),-113,-126,0,id);
       p.rotation.z=.12;
@@ -104,7 +161,7 @@ export function accessories(m:Drawing,d:Design,g:Datums,kit:Loadout=emptyKit()){
       m.rod(p,gun,[-28,91,0],[43,99,0],7);
       m.rod(p,black,[55,48,0],[148,66,0],9);
     }else if(key==="tail"){
-      const point=carrier?[g.deck[0]-d.rackLength*.5,g.deck[1]-20] as XY:along(tube,saddle,.51);
+      const point=carrier?[g.deck[0]-d.rackLength*.5,g.deck[1]-20] as XY:dropper?ray(tube,g.seat,Math.max(5,(seatSpec(d,true).exposed-seatSpec(d,true).stack-10)*.5)):along(tube,saddle,.51);
       p=m.group(carrier??part("post"),...point,0,id);
       m.rod(p,ink,[4,carrier?19:0,0],[-37,0,0],10);
       m.box(p,dark,[-39,0,0],[24,35,style==="wide"?92:38],8);
@@ -161,12 +218,26 @@ export function accessories(m:Drawing,d:Design,g:Datums,kit:Loadout=emptyKit()){
       }
     }else if(isFork(key)){
       const s=key==="forkLeft"?-1:1;
-      p=m.group(part("forkMount"),...ray([0,0],Math.PI-g.head,107+move),s*130,id);
-      p.rotation.z=Math.PI/2-g.head;
-      m.rod(p,carbon,[0,78,-s*71],[0,78,0],8);
-      if(style==="dry")boxBag(m,p,color,106,184,92);
-      else bottle(m,p,color,style==="large");
-      for(const v of [43,128])m.rod(p,gun,[0,v,-s*69],[0,v,0],7);
+      const a:XY=[g.front[0],g.front[1]],h=ray(g.crown,-g.head,28);
+      const tilt=d.suspension==="rigid"?Math.atan2(h[1]-a[1],h[0]-a[0]):Math.PI-g.head;
+      const span=axleSpec(d,m.b.config.plan?.slots["slot.wheelset"]===quick,true).shoulder;
+      const rigid=d.suspension==="rigid",t=rigid?span+3.4:span,depth=rigid?12:22;
+      const base=ray(ray([0,0],tilt,107+move),tilt+Math.PI/2,rigid?-7:0);
+      p=m.group(part("forkMount"),...base,s*(t+depth+47),id);
+      p.rotation.set(0,-s*Math.PI/2,tilt-Math.PI/2,"ZYX");
+      for(const y of [23,87]){
+        const strap=m.ring(p,black,[-47-depth,y,0],depth+2,2.6,32);
+        strap.rotation.x=-Math.PI/2;strap.scale.y=rigid?1.43:1;
+        m.rod(p,gun,[-50,y,0],[-42,y,0],6);
+      }
+      if(style==="dry"){
+        boxBag(m,p,color,88,184,103);
+        for(const y of [30,112])m.box(p,black,[0,y,0],[92,15,107],4);
+      }else{
+        holder(m,p);
+        for(const y of [23,87])m.disk(p,silver,[-41,y,0],4.5,3,6).rotation.y=Math.PI/2;
+        hydration(m,p,color,style==="large");
+      }
     }else continue;
     m.batch(p);
   }

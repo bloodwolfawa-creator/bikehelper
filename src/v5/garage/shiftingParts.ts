@@ -1,8 +1,10 @@
 import {quick} from "../equipment/plans";
-import {screw} from "../sandbox/fasteners";
+import {aim,keyHead,screw,threadMesh} from "../sandbox/fasteners";
+import {toothedPlate} from "../design/gearStack";
+import {armLengths,cageAngle,cageArm,jointPose,mountPoint,platePin,pulleyWidth} from "../design/rearAxis";
 import type {Drawing} from "../design/art";
 import {black,grey,gun,silver,ink,amber,type Rig,type Node,type XYZ} from "./rig";
-import {gearR,plus,ray,type XY} from "../design/geometry";
+import {gearR,ray,type XY} from "../design/geometry";
 
 // A pressed link swings in the plane of the hanger and inclines across
 // the sprocket stack. The bosses and web follow the same two pin centres.
@@ -23,7 +25,7 @@ function link(m:Rig,parent:Node,finish:string,reach:number,wide=false){
 // A cable-operated long-cage derailleur. The hanger fixes a B-knuckle.
 // A second pair of parallel links carries the clutch and pulley plates
 // *together* sideways. All attachments below are in a common mm frame.
-export function rearMech(m:Rig,root:Node,working?:{m:Drawing;single:boolean}){
+export function rearMech(m:Rig,root:Node,working?:{m:Drawing;single:boolean;hanger:number;pulley:number;largest:number}){
   const housing=m.group(root,0,0,0,"derailleur");
   const hanger=m.group(housing,0,0,0,"hanger");
   const base=m.group(housing,0,0,0,working?undefined:"mountBolt");base.name="shift.mount";
@@ -35,7 +37,8 @@ export function rearMech(m:Rig,root:Node,working?:{m:Drawing;single:boolean}){
   const tension=m.group(cage,0,0,0,"lowerPulley");
   const outer=m.group(cage,0,0,0,"outerPlate"),inner=m.group(cage,0,0,0,"innerPlate");
   const shank=(o:Node,c:string,r:number)=>m.stay(o,c,[0,0,0],[0,1,0],r,14);
-  const mount=working?undefined:shank(hanger,gun,10),bKnuckle=working?.single?undefined:link(m,housing,ink,70,true);
+  const [upper,sideArm]=working?armLengths(working.largest):[70,104];
+  const mount=working?undefined:shank(hanger,gun,10),bKnuckle=working?.single?undefined:link(m,housing,ink,upper,true);
   if(working){
     const view=working.m,qr=view.b.config.plan?.slots["slot.wheelset"]===quick;
     const edge:XY[]=qr?[[-10,-4],[-6,-7],[-6,0],[-4,4],[0,6],[4,4],[6,0],[6,-8],[12,-8],[14,-3]]:
@@ -49,7 +52,7 @@ export function rearMech(m:Rig,root:Node,working?:{m:Drawing;single:boolean}){
     if(!qr)view.washer(hanger,gun,[0,0,-3.5],9.7,6.14,5,24);
     view.rod(hanger,gun,[-13,-6,3.1],[-24,-22,3.1],1.2,8);
   }
-  const arms=working?.single?[]:[-1,1].map(side=>link(m,housing,side===1?gun:black,104));
+  const arms=working?.single?[]:[-1,1].map(side=>link(m,housing,side===1?gun:black,sideArm));
   const span=[0,9,0] as XYZ;
   m.washer(base,ink,[0,0,0],13,5.05,18);
   if(working)screw(working.m,base,"mountBolt",[0,0,9],10,22);
@@ -80,19 +83,20 @@ export function rearMech(m:Rig,root:Node,working?:{m:Drawing;single:boolean}){
     m.disk(clutch,ink,[0,side*9,-6],8.5,16);
     m.bolt(moving,[0,side*9,13],3);
   }
+  const n=working?.pulley??12;
   for(const [i,o] of [guide,tension].entries()){
-    const n=12,x=i?114:0;
+    const x=i?114:0;
     o.position.set(x,0,0);
-    m.gear(o,black,[0,0,0],gearR(n)+3.3,n,16,4.8);
+    m.shape(o,black,[0,0,0],toothedPlate(n,gearR(n)),pulleyWidth(!!working?.single),0,[[0,0,14.8]]);
     for(let j=0;j<6;j++){
-      const v=ray([0,0],j*Math.PI/3,19);
-      m.rod(o,gun,[...ray([0,0],j*Math.PI/3+.21,7),0],[...v,0],2.65,10);
+      const v=ray([0,0],j*Math.PI/3,16.1);
+      m.rod(o,gun,[...ray([0,0],j*Math.PI/3+.21,7),0],[...v,0],2,10);
     }
     m.washer(o,gun,[0,0,0],9,5.7,8,24);
     m.washer(o,grey,[0,0,0],5.84,2.55,11.4,24);
     for(const face of [-1,1])m.washer(o,black,[0,0,4.4*face],8.4,5,.9,24);
     const id=i?"lowerBolt":"upperBolt";
-    if(working)screw(working.m,outer,id,[x,0,9],5,18);
+    if(working)screw(working.m,inner,id,[x,0,-9.43],5,18,[0,0,-1]);
     else m.bolt(m.group(outer,x,0,9,id),[0,0,0],5.5);
   }
   for(const [i,plate] of [inner,outer].entries()){
@@ -106,31 +110,71 @@ export function rearMech(m:Rig,root:Node,working?:{m:Drawing;single:boolean}){
     const pockets:XY[][]=i?[opening,shield]:[
       [[13,-4],[23,-8],[49,-7],[43,4],[20,5],[14,2]],
       [[50,4],[56,-7],[88,-7],[94,-1],[85,4]],shield];
-    m.shape(plate,ink,[0,0,z],outside,3.1,.5,[[0,0,2.65],[114,0,2.61]],pockets);
+    m.shape(plate,ink,[0,0,z],outside,3.1,.5,[[0,0,3.08],[114,0,3.08]],pockets);
     m.washer(plate,gun,[0,0,z+s*1.6],6,2.6,1.2,23);
     m.washer(plate,gun,[114,0,z+s*1.6],5,2.6,1.2,23);
     m.rod(plate,gun,[15,7.5,z+s*1.6],[88,7.5,z+s*1.6],1,7);
   }
+  if(working&&!working.single){
+    m.shape(outer,gun,[0,0,7.2],[[-11,0],[-20,29],[-18,36],[-12,39],[-6,38],
+      [27,8],[18,6],[-5,8]],3.1,.32,[[...platePin,4.45]]);
+    m.washer(outer,gun,[...platePin,10.6],8,3.95,5);
+    m.disk(outer,grey,[...platePin,6.3],3.91,4.5,20);
+  }
   // The two cage plates share both pulley bolts and a chain keeper.
   m.disk(cage,silver,[64,-11,0],2.2,17);
   const stop=m.group(base,-9,-16,6,"B");
-  const screws=[stop,m.group(moving,-7,-4,16,"H"),m.group(moving,6,-5,16,"L")];
-  for(const s of screws){
-    m.disk(s,gun,[0,0,0],5.1,12);
-    m.disk(s,silver,[0,0,7],4.4,3);
-    for(const a of [0,Math.PI/2])m.box(s,black,[0,0,8.6],[6,1.1,.7],0,a);
+  const screws=[stop,...(working?
+    [m.group(moving,-19,-7,3,"H"),m.group(moving,-18,4,3,"L")]:
+    [m.group(moving,-7,-4,16,"H"),m.group(moving,6,-5,16,"L")])];
+  for(const [i,s] of screws.entries()){
+    if(working){
+      aim(s,i?[-1,0,.04]:[-.68,-.73,.1]);
+      if(i)m.rod(moving,gun,[-18,i===1?-7:4,3],[-7,i===1?-7:4,2.6],4.4,14);
+      m.disk(s,gun,[0,0,-1.4],1.78,14,14);
+      const shaft=m.group(s,0,0,5.6);
+      threadMesh(working.m,shaft,2,14,.55);
+      keyHead(working.m,s,"driver",2,3.58,2.8,5.6);
+    }else{
+      m.disk(s,gun,[0,0,0],5.1,12);
+      m.disk(s,silver,[0,0,7],4.4,3);
+    }
+    if(!working)for(const a of [0,Math.PI/2])m.box(s,black,[0,0,8.43],[5.4,1.1,.35],0,a);
   }
-  const clamp=m.group(moving,6,11,14,"clamp");
-  m.box(clamp,grey,[0,1,0],[16,14,4],2);m.bolt(clamp,[0,0,3],5.4);
-  const ferrule=m.group(base,-20,-8,2,"ferrule");
-  if(!working?.single)m.rod(base,gun,[-4,-2,1],[-22,-9,1],6);
+  const clamp=working?screw(working.m,moving,"clamp",[7,11,17],5,12):m.group(moving,6,11,14,"clamp");
+  if(working){
+    m.washer(clamp,grey,[0,0,-1.27],7.7,2.6,2.5,18);
+    m.washer(moving,gun,[7,11,10.9],8.6,2.6,4.7,18);
+    m.rod(moving,gun,[3,10,6],[7,11,7],6,14);
+  }else{
+    m.box(clamp,grey,[0,1,0],[16,14,4],2);m.bolt(clamp,[0,0,3],5.4);
+  }
+  const ferrule=working?m.group(base,-44,5,14,"ferrule"):m.group(base,-20,-8,2,"ferrule");
+  if(working&&!working.single){
+    m.shape(base,ink,[-22,1,7],[[20,-7],[16,9],[8,12],[-16,13],[-22,9],[-23,0],
+      [-13,-5],[5,-12]],8,.7,[],[[[6,5],[-11,7],[-13,3],[-5,-1],[4,-3]]]);
+    m.rod(base,gun,[-39,3,9],[-44,5,14],5,12);
+    m.rod(base,gun,[-42,6,11],[-18,10,11],1.26,8);
+  }else if(!working)m.rod(base,gun,[-4,-2,1],[-22,-9,1],6);
   m.disk(ferrule,black,[0,0,-2],5,14);
   const bare=m.group(housing,0,0,0,working?"shiftCable":undefined);
-  const wire=shank(bare,grey,1.2),mountCage=shank(clutch,gun,7);
+  const wire=working?undefined:shank(bare,grey,1.2),mountCage=shank(clutch,gun,working?3.88:7);
+  if(working&&!working.single){
+    // Keep the last run tangent to the side of the M5 fastener. The tail
+    // is a continuation of the inner cable, not a child of the bolt head.
+    const end=m.group(moving,11.25,11,13.88);
+    m.hose(bare,silver,.61,ferrule,[0,0,-9],[0,0,-7],end,[0,8,0],[0,8,0]);
+    const tail=shank(bare,silver,.61),crimp=shank(bare,grey,1.2);
+    const start=m.pin(bare,end,[0,8,0]),tip=m.pin(bare,end,[0,-17,0]),cap=m.pin(bare,end,[0,-21,0]);
+    m.follow(()=>{
+      const a=start().toArray(),b=tip().toArray(),c=cap().toArray();
+      tail(a,b);crimp(b,c);
+    });
+  }
   const up=m.group(moving,0,0,0,"parallelEar"),lower=m.group(clutch,0,0,0,"parallelEnd");
   up.position.set(...span);lower.position.set(...span);
   const fixed=working?.single;
-  const mountZ=working?93.5:82;
+  const hangerZ=working?.hanger??80,mountZ=working?hangerZ+13.5:82;
   const bracket=fixed?link(m,housing,ink,106,true):undefined;
   if(fixed){
     for(const o of [clamp,bare,moving,ferrule,...screws])o.visible=false;
@@ -139,31 +183,38 @@ export function rearMech(m:Rig,root:Node,working?:{m:Drawing;single:boolean}){
     for(const o of clutch.children)if(o.type==="Mesh"&&o.position.y>12)o.visible=false;
   }
   const set=(axle:XY,G:XY,J:XY,z:number,turns:number,tilt=0,swing=0)=>{
-    const h:XY=plus(axle,[-23*Math.cos(swing)+27*Math.sin(swing),-23*Math.sin(swing)-27*Math.cos(swing)]),p=plus(G,[-17,-10]),dz=z+18-mountZ;
-    const len=Math.hypot(p[0]-h[0],p[1]-h[1]);
-    const a=70,b=104;
-    const angle=Math.atan2(p[1]-h[1],p[0]-h[0]);
-    const open=Math.acos(Math.max(-1,Math.min(1,(len*len+a*a+dz*dz-b*b)/(2*a*Math.max(.01,len)))));
-    const elbow=ray(h,angle+open,a);
+    const h=mountPoint(axle,swing);
+    const pose=working&&!fixed?jointPose(h,mountZ,G,J,z,tilt,working.largest):undefined;
+    const alpha=pose?.angle??cageAngle(G,J,working?tilt:0);
+    const v:XYZ=pose?.v??(fixed?cageArm(alpha,tilt,true):[-17,-10,18]);
+    const pin:XYZ=pose?.pin??[G[0]+v[0],G[1]+v[1],z+v[2]];
+    const [x,y,Z]=pin,dx=x-h[0],dy=y-h[1],dz=Z-mountZ;
+    let elbow=pose?.hinge;
+    if(!elbow){
+      const len=Math.hypot(dx,dy),a=upper,b=sideArm;
+      const open=Math.acos(Math.max(-1,Math.min(1,(len*len+a*a+dz*dz-b*b)/(2*a*Math.max(.01,len)))));
+      elbow=ray(h,Math.atan2(dy,dx)+open,a);
+    }
     if(working){
-      hanger.position.set(...axle,80);hanger.rotation.z=swing;
+      hanger.position.set(...axle,hangerZ);hanger.rotation.z=swing;
       hangerSeat.position.set(-10,8,3.7);
     }
     mount?.([...axle,76],[...h,77]);base.position.set(...h,mountZ);
     bKnuckle?.([...h,mountZ],[...elbow,mountZ]);
-    bracket?.([...h,mountZ],[...p,z+18]);
+    bracket?.([...h,mountZ],pin);
     moving.position.set(...elbow,mountZ);
-    clutch.position.set(...p,z+18);
-    lead.position.set(17,10,-18);lead.rotation.y=tilt;
-    mountCage([0,0,0],[17,10,-10]);
+    clutch.position.set(...pin);
+    lead.position.set(-v[0],-v[1],-v[2]);lead.rotation.y=tilt;
+    mountCage([0,0,0],working?[-16*Math.sin(tilt),0,-16*Math.cos(tilt)]:[17,10,-10]);
     for(const [i,bind] of arms.entries()){
-      const y=i?9:-9;
-      bind([elbow[0],elbow[1]+y,mountZ],[p[0],p[1]+y,z+18]);
+      const yOffset=i?9:-9;
+      bind([elbow[0],elbow[1]+yOffset,mountZ],[x,y+yOffset,Z]);
     }
-    wire([h[0]-20,h[1]-8,mountZ+2],[elbow[0]+6,elbow[1]+11,mountZ+14]);
-    cage.rotation.z=Math.atan2(J[1]-G[1],J[0]-G[0]);
-    guide.rotation.z=turns*Math.PI/6-cage.rotation.z;
-    tension.rotation.z=-turns*Math.PI/6-cage.rotation.z;
+    wire?.([h[0]-20,h[1]-8,mountZ+2],[elbow[0]+6,elbow[1]+11,mountZ+14]);
+    cage.rotation.z=alpha;
+    guide.rotation.z=turns*Math.PI*2/n-alpha;
+    tension.rotation.z=-turns*Math.PI*2/n-alpha;
+    return pose?.shift;
   };
   return {set,housing,base,guide,tension,moving,clutch,ferrule,lead,screws,clamp,cage};
 }

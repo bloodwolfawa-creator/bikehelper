@@ -1,3 +1,4 @@
+import type {linkSize} from "./chainShape";
 import {Color,Matrix4} from "three";
 import {amber,gun,grey,silver,bright,type XYZ,type Node,type Rig} from "./rig";
 
@@ -51,10 +52,10 @@ export function closedRoute(way:Wheel[]){
   return path;
 }
 
-export function runningChain(m:Rig,root:Node,pitch:number,width:number,fixedLinks?:number){
+export function runningChain(m:Rig,root:Node,pitch:number,width:number,fixedLinks?:number,size?:ReturnType<typeof linkSize>){
   const group=m.group(root);group.name="chain.run";
   const capacity=Math.max(144,(fixedLinks??0)+2);
-  const plates=m.instances(group,bright,"plate",capacity*2);
+  const plates=m.instances(group,bright,size?"link":"plate",capacity*2);
   const rollers=m.instances(group,gun,"roller",capacity);
   const rivets=m.instances(group,gun,"roller",capacity);
   plates.name="chain.plates";rollers.name="chain.rollers";rivets.name="chain.pins";
@@ -63,7 +64,7 @@ export function runningChain(m:Rig,root:Node,pitch:number,width:number,fixedLink
   const pins=Array.from({length:capacity},():XYZ=>[0,0,0]);
   // Re-sample by length. Adjacent plates share the exact same pin, even
   // at a pulley tangent, on a tilted chain line, or at a stiff link.
-  return (path:XYZ[],phase=0,mark=-1,stiff=false,open=false)=>{
+  return (path:XYZ[],phase=0,mark=-1,stiff=false,open=false,split=-1,tray=false,shorten=0)=>{
     let total=0;
     for(let i=1;i<path.length;i++){
       const [x,y,z]=path[i],p=path[i-1];
@@ -71,14 +72,14 @@ export function runningChain(m:Rig,root:Node,pitch:number,width:number,fixedLink
       lengths[i]=total;
     }
     const closed=path[0]===path[path.length-1];
-    const links=closed?Math.min(capacity-2,Math.max(4,fixedLinks??2*Math.round(total/(pitch*2)))):Math.min(capacity-1,Math.max(1,Math.round(total/pitch)));
-    const stride=total/links;
+    const links=closed?Math.min(capacity-2,Math.max(4,fixedLinks??2*Math.round(total/(pitch*2)))):Math.min(capacity-1,Math.max(1,fixedLinks?fixedLinks-1:Math.round(total/pitch)));
+    const stride=(total+shorten)/links;
     // End links run through the edge of the cutaway rather than stretching.
     const whole=Math.floor(phase),shift=phase-whole;
     let index=1;
     for(let i=0;i<=links;i++){
       if(closed&&i===links){for(let j=0;j<3;j++)pins[i][j]=pins[0][j];break}
-      const dist=(i+shift)*stride;
+      const dist=(i+shift)*stride-(i>mark?shorten:0);
       while(index<path.length-1&&dist>lengths[index])index++;
       const a=path[index-1],b=path[index],k=(dist-lengths[index-1])/Math.max(.00001,lengths[index]-lengths[index-1]);
       // Retain pin identity across the seam. Fractional travel alone
@@ -91,7 +92,16 @@ export function runningChain(m:Rig,root:Node,pitch:number,width:number,fixedLink
         p[0]+=dy*h;p[1]-=dx*h;
       }
     }
-    let count=0;
+    // The two separated connectors can coexist (pliers and a chain
+    // tool). The short loose tail is no longer supported by its neighbour.
+    if(!closed&&split>0){
+      const [x,y,z]=pins[0];
+      for(let i=0;i<=split;i++){
+        pins[i][0]=tray?x+29:x-i*pitch;
+        pins[i][1]=tray?y+(i-split*.5)*pitch:4.4;pins[i][2]=tray?z:z+19;
+      }
+    }
+    let count=0,heads=0;
     for(let i=0;i<=links;i++){
       const [x,y,z]=pins[i];
       const end=i===links;
@@ -103,13 +113,20 @@ export function runningChain(m:Rig,root:Node,pitch:number,width:number,fixedLink
       const pin=(r:number,h:number)=>{
         pose.set(ux*r,-cy*r,nx*h,x, uy*r,cx*r,ny*h,y, uz*r,0,nz*h,z, 0,0,0,1);
       };
-      pin(width*.79,width*1.75);rollers.setMatrixAt(i,pose);
-      pin(width*.43,width*2.62);rivets.setMatrixAt(i,pose);
-      if(end||(open&&i===mark))continue;
+      if(!end||!closed){
+        pin(size?3.76:width*.79,size?size.roller:width*1.75);rollers.setMatrixAt(i,pose);
+        // Master-link studs belong to the two slotted plates. They
+        // leave the rollers together with the connector halves.
+        const atStud=size&&open&&(i===mark||i===mark+1);
+        if(!atStud&&(closed||!size||i!==0&&!end&&i!==split&&i!==split+1)){
+          pin(size?1.86:width*.43,size?size.pin:width*2.62);rivets.setMatrixAt(heads++,pose);
+        }
+      }
+      if(end||i===split||(open&&i===mark))continue;
       const odd=(closed?i:i-whole)&1;
-      const span=d+width*.63,h=width*1.5,depth=width*.39;
+      const span=d+(size?8.04:width*.63),h=size?8.04:width*1.5,depth=size?size.wall:width*.39;
       for(const side of [-1,1]){
-        const off=side*width*(odd?1.02:.69);
+        const off=side*(size?(odd?size.outer:size.inner):width*(odd?1.02:.69));
         pose.set(ux*span,-cy*h,nx*depth,x+dx*.5+nx*off,
           uy*span,cx*h,ny*depth,y+dy*.5+ny*off,
           uz*span,0,nz*depth,z+dz*.5+nz*off, 0,0,0,1);
@@ -117,7 +134,7 @@ export function runningChain(m:Rig,root:Node,pitch:number,width:number,fixedLink
         plates.setColorAt(count++,colors[i===mark?2:odd]);
       }
     }
-    plates.count=count;rollers.count=rivets.count=closed?links:links+1;
+    plates.count=count;rollers.count=closed?links:links+1;rivets.count=heads;
     plates.instanceColor!.needsUpdate=true;
     for(const mesh of [plates,rollers,rivets]){
       mesh.instanceMatrix.needsUpdate=true;

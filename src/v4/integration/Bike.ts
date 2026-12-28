@@ -136,7 +136,7 @@ export class Bike extends Stage {
   private stopListening:()=>void;
   private life=new AbortController();
 
-  constructor(canvas:HTMLCanvasElement,private initial?:BikeView,private returns:Returns={},private readonly desk=false,private readonly visit=false) {
+  constructor(canvas:HTMLCanvasElement,private initial?:BikeView,private returns:Returns={},private readonly desk=false,private readonly visit=false,private readonly scopedSlots?:Record<string,string>) {
     super(canvas,"");
     this.facing="auto";
     gestures(this,id=>{
@@ -201,8 +201,8 @@ export class Bike extends Stage {
   private async init(){
     this.loading=true;
     try{
-      const selection=useView.getState().slotSelection;
-      await this.load(selection["slot.fork"]);
+      const selection=this.scopedSlots??useView.getState().slotSelection;
+      await this.load(selection["slot.fork"],selection["slot.wheelset"]);
     }catch(e){this.failed(e)}
     finally{this.loading=false}
   }
@@ -212,7 +212,7 @@ export class Bike extends Stage {
     this.error="装入失败，请重试或打开急救。";
     this.change();
   }
-  async load(fork:string,wheelset=useView.getState().slotSelection["slot.wheelset"]){
+  async load(fork:string,wheelset=(this.scopedSlots??useView.getState().slotSelection)["slot.wheelset"]){
     if(this.disposed||this.shifting)return;
     this.stop();
     this.stopDrive();
@@ -221,7 +221,7 @@ export class Bike extends Stage {
     if(this.disposed || swap!==this.swapping)return;
     this.pending?.clear();
     const query=new URLSearchParams(location.search);
-    const selection:Record<string,string>={...(this.preview??useView.getState().slotSelection),"slot.fork":fork,"slot.wheelset":wheelset};
+    const selection:Record<string,string>={...(this.preview??this.scopedSlots??useView.getState().slotSelection),"slot.fork":fork,"slot.wheelset":wheelset};
     const slot=this.pending=openSlot(fork,this.layout.safeArea,query.has("test")?query.get("fail")||"":"",isRoad(selection),roadBar(selection));
     try{
       const level=this.frame?.level??this.initial?.level??"assembly";
@@ -245,7 +245,7 @@ export class Bike extends Stage {
       this.motion?.trial?.reset();
       this.motion?.rolling.dispose();
       this.body?.close();
-      if(this.model && (fork!==useView.getState().slotSelection["slot.fork"] || choice.detail==="builtin"))
+      if(this.model && (fork!==(this.scopedSlots??useView.getState().slotSelection)["slot.fork"] || choice.detail==="builtin"))
         this.front={angleDeg:0,compressionMm:0};
       const trial=query.has("test") && query.get("chainRelease")==="1";
       const hold=choice.detail==="high" && query.has("test") && query.get("holdPhase")==="1";
@@ -513,7 +513,7 @@ export class Bike extends Stage {
     this.draw();
     this.change();
     if(!this.preview && level!=="assembly" && this.detail==="low" && !this.failures.length && !this.pending)
-      void this.load(useView.getState().slotSelection["slot.fork"]);
+      void this.load((this.scopedSlots??useView.getState().slotSelection)["slot.fork"]);
   }
   stop(){
     cancelAnimationFrame(this.playing);

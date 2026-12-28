@@ -19,7 +19,9 @@ export function solid(w:World,id:string){
   const side=id.startsWith("front")?"front":"rear";
   if(id==="frame"||id==="linkMount"||id==="swing"&&w.d.suspension!=="full")return "frame";
   if(id==="lowers"&&w.d.suspension==="rigid"||id==="airValve")return "fork";
-  if(id==="shockValve")return "shock";
+  if(id==="forkLock"||id==="forkPreload")return "fork";
+  if(id==="forkRebound")return "rightFoot";
+  if(id==="shockValve"||id==="shockRebound")return "shock";
   if(id==="rightArm")return "crank";
   if(id==="fdGuard")return "fd";
   if(id==="shifter"&&w.d.bars==="drop")return "rearLever";
@@ -32,8 +34,8 @@ export function solid(w:World,id:string){
 export function plateOf(w:World,id:string):Plate{
   const part=w.parts.get(id)!;
   if(part.zone==="rack")return "load";
-  if(/Hose$|Cable$/.test(id))return "cables";
-  if(/Lever|^leftGrip|^rightGrip|^bar$|^barrel$|^shifter$|^leftShift$|riggerBolt/.test(id))return "bar";
+  if(id==="dropWire"||/Hose$|Cable$/.test(id))return "cables";
+  if(/dropRemote|dropAnchor|remoteBolt|Lever|Hood|Band|Plug|^leftGrip|^rightGrip|^bar$|^barrel$|^shifter$|^leftShift$|riggerBolt/.test(id))return "bar";
   if(part.zone==="cockpit")return "head";
   if(part.zone==="wheel"){
     const front=id.startsWith("front");
@@ -96,6 +98,9 @@ export class Blueprint{
   height=0;
   last:Depth=3;
   flip=false;
+  detail="";
+  details=new Map<string,string[]>();
+  inspect(name:string){this.detail=name;this.refresh()}
   constructor(readonly b:FreeBench,from:string){
     this.list=brokenDown(b);
     this.sections=(Object.keys(plates) as Plate[]).filter(k=>this.list.some(it=>it.plate===k));
@@ -139,7 +144,7 @@ export class Blueprint{
   focus(id:string,depth:Depth=this.level){
     if(this.level!==4)this.last=this.level;
     this.source=false;this.auto=false;
-    this.part=id;this.level=depth;
+    this.part=id;this.level=depth;this.detail="";
     this.page=Math.floor(this.index/this.capacity);
     if(depth!==1&&depth!==2||this.last!==depth)this.spread=1;
     this.refresh();

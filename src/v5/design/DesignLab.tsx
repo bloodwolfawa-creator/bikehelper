@@ -4,7 +4,7 @@ import {ArrowLeft,CheckCircle2,ChevronRight,FastForward,Focus,FolderOpen,Layers,
 import {Studio,type Visit,type Mode} from "./studio";
 import {StudioView} from "./view";
 import {CheckList,Geometry,Gears,Internals,Library,RoadPanel,type Panel} from "./controls";
-import {cuts,fields} from "./geometry";
+import {fields} from "./geometry";
 import {handles} from "./projection";
 import "./design.css";
 import {Workbench} from "../sandbox/Workbench";
@@ -23,7 +23,7 @@ function PlayBar({s}:Panel){
   const name=inside?active?"暂停剖视":"播放剖视":s.riding?active?"暂停试骑":"开始试骑":active?"停止踩踏":"踩踏";
   return <div className="ds-motion">
     <button className="ds-run" aria-label={name} title={name} aria-pressed={active} onClick={()=>s.toggle()}>
-      {active?<Pause/>:<Play/>}<span>{inside?(s.rate<1?"慢放":"播放"):s.riding?"试骑":"踩踏"}</span></button>
+      {active?<Pause/>:<Play/>}<span>{active?"暂停":inside?(s.rate<1?"慢放":"播放"):s.riding?"试骑":"踩踏"}</span></button>
     {inside?<><button title="单步前进 10 毫秒" aria-label="剖视单步" onClick={()=>{s.active=false;s.clock+=.01;s.change()}}><StepForward/></button>
       <input aria-label="剖视时间" type="range" value={Math.round((s.clock%12)*1000)} min={0} max={11999} step={1}
         onChange={e=>{s.active=false;s.clock=e.target.valueAsNumber*.001;s.change()}}/>
@@ -99,7 +99,7 @@ export function DesignLab({s}:Panel){
       <div ref={node} className="ds-canvas" role="group" aria-label={names[mode]+"三维模型"}/>
       {free?<Workbench b={s.bench!}/>:<>
       <div className="ds-corner">
-        <b>{inside?cuts[s.cut]:s.riding?(f!.v*3.6).toFixed(1)+" km/h":family}</b>
+        <b>{inside?s.cutName(s.cut):s.riding?(f!.v*3.6).toFixed(1)+" km/h":family}</b>
         <span>{inside?s.info.state+" · "+s.clock.toFixed(3)+" s":s.riding?f!.slipping?"传动打滑":f!.skid?"车轮抱死":
           f!.x.toFixed(1)+" m · "+f!.rpm.toFixed(0)+" rpm":s.drawing.wheelbase+" mm · "+s.drawing.ring+" × "+s.drawing.cogs.length+" 速"}</span>
       </div>

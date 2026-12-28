@@ -1,4 +1,6 @@
 import {clamp} from "../physics";
+import {axleSpec} from "./standards";
+import {gearStep} from "./gearStack";
 import {pitchLength,type Wheel} from "../garage/train";
 
 export const zones={frame:"车架",wheel:"轮组",drive:"传动",link:"悬架",cockpit:"操控",rack:"装载"};
@@ -79,6 +81,7 @@ export function datums(d:Design){
   return {bb,head,seat,front,rear,top,tube,saddle,crown,stem,bar,pivot,axis,foot,down,mountSeat,incline,deck,r,trail};
 }
 export type Datums=ReturnType<typeof datums>;
+export const forkStroke=(d:Design,coil=false)=>d.suspension==="rigid"?0:coil?100:120;
 export function forkLength(d:Design,g=datums(d)){
   const hand=ray(g.crown,-g.head,28),shoulder=ray(hand,Math.PI/2-g.head,d.offset);
   const shaft=length(g.front,shoulder);
@@ -140,50 +143,69 @@ export function linkage(d:Design,g=datums(d)){
   return {pose,sample,home,link};
 }
 
-export const cogZ=(i:number,n:number)=>n===1?53:67-i*Math.min(4.1,44/(n-1));
+export const cogZ=(i:number,n:number,offset=0)=>n===1?53:67+offset-i*gearStep(n);
 // A reverse-wrap guide and a swinging cage take up the spare chain.
 // Each candidate uses the same pitch line as the rendered links.
-export function upperCentre(rear:XY,cog:number,gap=10):XY{
-  const reach=gearR(cog)+gearR(12)+gap;
+export function ringsFor(d:Design,rings:number[]=[]){
+  const stock=[...new Set(rings)].sort((a,b)=>b-a);
+  if(stock.length<2||d.cogs.length===1)return [d.ring];
+  const gap=Math.min(18,stock[0]-stock.at(-1)!);
+  // Preserve the nominal tooth difference when a stock double is resized.
+  const outer=d.ring===stock.at(-1)?stock[0]:d.ring;
+  return outer-gap>=20?[outer,outer-gap]:[outer];
+}
+// Cage travel in degrees from plumb. Keep both plates below the
+// outgoing upper chain and leave wrap on the reverse guide.
+export const cageReturn=-76;
+export const pulleySize=(d:Pick<Design,"cogs">)=>d.cogs.length===1?12:
+  d.cogs.length===12&&d.cogs[0]===10&&d.cogs.at(-1)!>=45?13:d.cogs.at(-1)!<=34?11:12;
+export type GuidePose={error:number;tilt:number;offset:number};
+const normalGuide:GuidePose={error:0,tilt:0,offset:0};
+export function upperCentre(rear:XY,cog:number,gap=10,pulley=12):XY{
+  const reach=gearR(cog)+gearR(pulley)+gap;
   const dx=-29+(cog-10)*.67;
   return plus(rear,[dx,-Math.sqrt(Math.max(0,reach*reach-dx*dx))]);
 }
 // Beyond the tangent the guide would stop touching the chain. The
 // mathematical wrapped length jumps by an entire turn there.
-function cageStop(cog:number){
-  const [x,y]=upperCentre([0,0],cog);
-  const angle=Math.atan2(y,x)+Math.asin((gearR(cog)+gearR(12))/Math.hypot(x,y));
-  return Math.min(73,(angle+Math.asin(2*gearR(12)/114))/rad+85);
+function cageStop(cog:number,pulley:number,offset=0){
+  const [x,y]=upperCentre([0,0],cog,Math.max(1,10+offset),pulley);
+  const angle=Math.atan2(y,x)+Math.asin((gearR(cog)+gearR(pulley))/Math.hypot(x,y));
+  return Math.min(73,(angle+Math.asin(2*gearR(pulley)/114))/rad+85);
 }
-export function chainPath(d:Design,bb:XY,rear:XY,cog:number,cage:number,z:number,ring=d.ring,ringZ=54):Wheel[]{
+export function chainPath(d:Design,bb:XY,rear:XY,cog:number,cage:number,z:number,ring=d.ring,ringZ=54,pose:GuidePose=normalGuide):Wheel[]{
   const r=gearR(cog),[x,y]=rear;
-  const guide:XY=upperCentre(rear,cog),end=ray(guide,(cage-90)*rad,114);
-  return [[...bb,ringZ,gearR(ring)],[x,y,z,r],[...guide,z,-gearR(12)],[...end,z,gearR(12)]];
+  const n=pulleySize(d),p=gearR(n);
+  const guide=upperCentre(rear,cog,Math.max(1,10+pose.offset),n),angle=(cage-90)*rad;
+  const dx=114*Math.cos(angle),plane=z-pose.error;
+  return [[...bb,ringZ,gearR(ring)],[x,y,z,r],[...guide,plane,-p],
+    [guide[0]+dx*Math.cos(pose.tilt),guide[1]+114*Math.sin(angle),plane-dx*Math.sin(pose.tilt),p]];
 }
-export function chainLimits(d:Design,g:Datums,axle:XY){
-  const spans=d.cogs.map((t,i)=>{
-    const n=(a:number)=>pitchLength(chainPath(d,g.bb,axle,t,a,cogZ(i,d.cogs.length)))/pitch;
-    return {min:n(cageStop(t)),max:n(-68)};
-  });
+export function chainLimits(d:Design,g:Datums,axle:XY,qr=d.rim===584,rings?:number[]){
+  const offset=axleSpec(d,qr,false).offset;
+  const spans=ringsFor(d,rings).flatMap((ring,j)=>d.cogs.map((t,i)=>{
+    const n=(a:number)=>pitchLength(chainPath(d,g.bb,axle,t,a,cogZ(i,d.cogs.length,offset),ring,54-7.5*j))/pitch;
+    return {min:n(cageStop(t,pulleySize(d))),max:n(cageReturn)};
+  }));
   return {min:Math.max(...spans.map(p=>p.min)),max:Math.min(...spans.map(p=>p.max))};
 }
-export function tensioner(d:Design,g:Datums,axle:XY,cog:number,z:number,ring=d.ring,ringZ=54){
-  let lo=-68,hi=cageStop(cog);
+export function tensioner(d:Design,g:Datums,axle:XY,cog:number,z:number,ring=d.ring,ringZ=54,shorten=0,pose:GuidePose=normalGuide){
+  let lo=cageReturn,hi=cageStop(cog,pulleySize(d),pose.offset);
   for(let i=0;i<12;i++){
-    const a=(lo+hi)/2,path=chainPath(d,g.bb,axle,cog,a,z,ring,ringZ);
-    if(pitchLength(path)>pitch*d.links)lo=a;else hi=a;
+    const a=(lo+hi)/2,path=chainPath(d,g.bb,axle,cog,a,z,ring,ringZ,pose);
+    if(pitchLength(path)>pitch*d.links-shorten)lo=a;else hi=a;
   }
-  const path=chainPath(d,g.bb,axle,cog,(lo+hi)/2,z,ring,ringZ);
-  return {path,slack:pitch*d.links-pitchLength(path)};
+  const path=chainPath(d,g.bb,axle,cog,(lo+hi)/2,z,ring,ringZ,pose);
+  return {path,slack:pitch*d.links-shorten-pitchLength(path)};
 }
-export function matched(d:Design){
-  const g=datums(d),limits=chainLimits(d,g,g.rear),range=[limits];
+export function matched(d:Design,qr=d.rim===584,rings?:number[]){
+  const g=datums(d),limits=chainLimits(d,g,g.rear,qr,rings),range=[limits];
   if(d.suspension==="full"){
     const k=linkage(d,g);
-    for(const travel of [40,80,120])range.push(chainLimits(d,g,k.pose(travel).x));
+    for(const travel of [40,80,120])range.push(chainLimits(d,g,k.pose(travel).x,qr,rings));
   }
   const min=2*Math.ceil(Math.max(...range.map(l=>l.min))/2),max=2*Math.floor(Math.min(...range.map(l=>l.max))/2);
   const recommended=validValue("links",min<=max?Math.round((min+max)/4)*2:min);
   return {min,max,recommended};
 }
-export const autoSize=(d:Design)=>d.auto?{...d,links:matched(d).recommended}:d;
+export const autoSize=(d:Design,qr=d.rim===584,rings?:number[])=>d.auto?{...d,links:matched(d,qr,rings).recommended}:d;

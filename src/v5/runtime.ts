@@ -22,7 +22,7 @@ import { applyFit,type Plan } from "./equipment/plans";
 export const views=["侧面","跟随","第一视角","前叉","后轮","链路","后胆"] as const;
 export type Lens=typeof views[number]|"自由";
 export type SeatView={fit:RiderFit;turns:number;measuring:boolean;lean:number;yaw:number;pitch:number;zoom:number;x:number;y:number};
-export interface Config {s:Setup;fit:RiderFit;design:Design;tune:RideTune;plan?:Plan}
+export interface Config {s:Setup;fit:RiderFit;design:Design;tune:RideTune;plan?:Plan;scoped?:boolean}
 type RecordPoint={frame:Frame;restore:()=>void;input:Setup;fit:RiderFit;design:Design};
 const vec=new Vector3(),pitch=new Matrix4();
 
@@ -66,7 +66,7 @@ export class TestBike extends Bike {
   get s(){return this.config.s}
   get gear(){return this.body?.drive.gearing}
   constructor(canvas:HTMLCanvasElement,public config:Config,public shop:boolean,public publish:()=>void,private deferInitialRender=false){
-    super(canvas,undefined,{},true,true);
+    super(canvas,undefined,{},true,true,config.scoped?config.plan!.slots:undefined);
     this.f=initial(this.s);
     this.change=()=>{
       if(this.error){publish();return}

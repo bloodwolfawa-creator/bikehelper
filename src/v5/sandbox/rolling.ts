@@ -1,13 +1,17 @@
 import * as T from "three";
-import {wall,black,bright,carbon,dark,fire,grey,gun,ink,polar,silver,tau,type Drawing,type Node,type XYZ} from "../design/art";
-import {quick} from "../equipment/plans";
+import {wall,black,bright,carbon,dark,grey,gun,polar,silver,tau,type Drawing,type Node,type XYZ} from "../design/art";
+import {hubRing} from "../design/floating";
+import {bridge} from "./rim";
+import {lacedWire} from "./wire";
+import {quick,sealed} from "../equipment/plans";
 import type {Design} from "../design/geometry";
-import {aim,bearingUnit,screw} from "./fasteners";
+import {axleSpec,type AxleSpec} from "../design/standards";
+import {aim,bearingUnit,keyHead,screw,threadMesh} from "./fasteners";
 import type {Side} from "./kit";
 
 // Revolve the actual U section rather than a solid torus. This leaves
 // an opening for the tube, a pair of beads and a separate recessed rim bed.
-export function wheelSection(m:Drawing,d:Design,rim:Node,tyre:Node){
+export function wheelSection(m:Drawing,d:Design,rim:Node,tyre:Node,tape:Node){
   const half=d.width/2,bead=d.rim/2,inner=bead-d.depth,wide=d.width>38;
   const flank=Math.min(wide?15.5:12.5,half*.98),seat=flank-2.5;
   const shell=(p:Node,c:string,profile:[number,number][],closed=true)=>{
@@ -32,10 +36,18 @@ export function wheelSection(m:Drawing,d:Design,rim:Node,tyre:Node){
     m.ring(tyre,black,[0,0,sign*(half+.21)],bead+half,.39,106);
   }
   const hook=flank-1.8,mid=bead-5.6,heel=Math.min(6,flank-3);
-  shell(rim,carbon,[[inner,-heel],[inner+d.depth*.16,-flank*.76],[mid,-flank],[bead+3,-flank],
-    [bead+3,-hook+.7],[bead+1.6,-hook+.7],[bead+1.6,-hook],[bead-1.4,-hook],[bead-1.4,-heel],
-    [bead-3.5,-heel+.8],[bead-3.5,heel-.8],[bead-1.4,heel],[bead-1.4,hook],[bead+1.6,hook],
-    [bead+1.6,hook-.7],[bead+3,hook-.7],[bead+3,flank],[mid,flank],[inner+d.depth*.16,flank*.76],[inner,heel]]);
+  // Separate the two structural bridges. The outer one takes a nipple
+  // head during service. The inner one bears against its underside.
+  for(const side of [-1,1]){
+    const profile:[number,number][]=[[inner,heel],[inner+d.depth*.16,flank*.76],[mid,flank],[bead+3,flank],
+      [bead+3,hook+.7],[bead+1.6,hook+.7],[bead+1.6,hook],[bead-1.4,hook],[bead-1.4,heel],
+      [bead-3.5,heel-.8],[bead-4.7,heel-.8],[mid-.1,flank-1.3],
+      [inner+1.8+d.depth*.16,flank*.76-1.1],[inner+1.8,heel]];
+    shell(rim,carbon,profile.map(([x,y])=>[x,side*y]),false);
+  }
+  bridge(m,rim,inner,inner+1.8,heel,d.spokes,2.32);
+  bridge(m,rim,bead-4.7,bead-3.5,heel-.8,d.spokes,3.5);
+  bridge(m,tape,bead-3.5,bead-2.92,heel-.7,d.spokes,0,m.b.config.plan?.slots["slot.wheelset"]===sealed?"#223641":"#779eae");
   return flank;
 }
 function flange(m:Drawing,p:Node,c:string,at:number,n:number,r:number,pitch:number,bore:number,t:number,hole:number,angle:number){
@@ -52,50 +64,44 @@ function flange(m:Drawing,p:Node,c:string,at:number,n:number,r:number,pitch:numb
 }
 export function hubAndRays(m:Drawing,d:Design,side:Side,hub:Node,spokes:Node,fixed:Node){
   const front=side==="front",qr=m.b.config.plan?.slots["slot.wheelset"]===quick;
-  const start=front?-34:-37,end=front?34:18,centre=(start+end)/2,length=end-start;
-  const axleRadius=qr?5:7.75,bore=qr?2.75:6.15;
+  const spec=axleSpec(d,qr,front);
+  const start=spec.leftFlange-4,end=spec.rightFlange+3,shoulder=front?end:end-6.83,centre=(start+shoulder)/2,length=shoulder-start;
+  const axleRadius=spec.core,bore=spec.diameter/2+.15;
   m.washer(hub,gun,[0,0,centre],16.6,14,length,36);
+  if(!front)hubRing(m,hub,end);
   const spindle=m.group(hub,0,0,0,side+"Spindle");
-  const tip=front?50:70;
+  const tip=spec.half;
   m.washer(spindle,grey,[0,0,0],axleRadius,bore,2*(tip-3),28);
   for(const s of [-1,1]){
-    const z=s*(front?30:s>0?15:33),label=s>0?"R":"L";
-    flange(m,hub,carbon,z,d.spokes/2,29,25,15,4.25,1.22,tau*(s>0?1.5:.5)/d.spokes);
+    const z=s>0?spec.rightFlange:spec.leftFlange,label=s>0?"R":"L";
+    flange(m,hub,carbon,z,d.spokes/2,29,25,!front&&s>0?20.86:15,2.6,1.22,tau*(s>0?1.5:.5)/d.spokes);
     m.ring(hub,d.paint,[0,0,z],28,1.75,48);
-    const unit=m.group(hub,0,0,s>0?end-3:start+3,side+"Bearing"+label);
+    const unit=m.group(hub,0,0,s>0?shoulder-3:start+3,side+"Bearing"+label);
     bearingUnit(m,unit,14,axleRadius,6);
-    const outer=s>0?front?end:65:-start;
+    const outer=s>0?front?end:d.cogs.length===1?52:65+spec.offset:-start;
     const cap=aim(m.group(hub,0,0,s*tip,side+"End"+label),[0,0,s]);
-    m.washer(cap,gun,[0,0,-(tip-outer)/2],10.1,axleRadius+.08,tip-outer,26);
-    m.washer(cap,silver,[0,0,-1],11.2,bore,2,28);
+    m.washer(cap,gun,[0,0,-(tip-outer)/2],!front&&s>0?9.24:10.1,axleRadius+.08,tip-outer,26);
+    m.washer(cap,silver,[0,0,-1],!front&&s>0?9.33:11.2,bore,2,28);
     if(qr)m.washer(cap,grey,[0,0,3],front?4.5:5,bore,6,24);
   }
-  flange(m,hub,gun,(start-44)/2,6,25.8,22,13,start+44,2.52,0);
+  flange(m,hub,gun,(start+spec.mount)/2,6,25.8,22,13,start-spec.mount,2.52,0);
   // One spoke per rim hole. Alternate both flanges and the elbow side
   // within each flange. The spoke nut shares the spoke's actual axis.
-  const inner=d.rim*.5-d.depth;
-  const rays=[];
-  for(let i=0;i<d.spokes;i++){
-    const a=tau*(i+.5)/d.spokes,s=i%2?1:-1,lead=i%4<2?1:-1;
-    const b=a+lead*d.cross*2*tau/d.spokes;
-    const z=s*(front?30:s>0?15:33),from=polar(b,25,z+lead*2.7),to=polar(a,inner+1);
-    const p=m.group(spokes,...from,side+"Spoke"+i);
-    const dx=to[0]-from[0],dy=to[1]-from[1],dz=-from[2];
-    const ray=m.rod(p,i===0?fire:gun,[0,0,0],[dx,dy,dz],1.07,7);
-    m.disk(p,silver,[0,0,-lead*3],1.12,6,9);
-    m.disk(p,gun,[0,0,-lead*5.7],1.96,1.1,12);
-    const nipple=aim(m.group(spokes,...to,side+"Nipple"+i),[dx,dy,dz]);
-    m.box(nipple,grey,[0,0,-6],[3.23,3.23,8]);
-    m.disk(nipple,silver,[0,0,-1],2.68,4,10);
-    rays.push({p,ray,nipple,to,from});
-  }
-  const head=front?66:87;
+  const rays=Array.from({length:d.spokes},(_,i)=>lacedWire(m,spokes,side,d,spec,i));
+  const {outer,head,diameter}=spec;
   if(!qr){
-    m.disk(fixed,gun,[0,0,head-3],10,6);
-    m.disk(fixed,black,[0,0,head],3.5,.35,6);
-    m.washer(fixed,grey,[0,0,-3],6,3.5,2*head,24);
-  }else m.disk(fixed,grey,[0,0,0],2.5,2*(head+8),16);
-  return {rays,quick:qr};
+    // Insert from the non-drive side into the threaded far dropout. Both
+    // the draw direction and the socket face use the bolt's local +Z.
+    fixed.rotation.y=Math.PI;
+    keyHead(m,fixed,"hex",6,diameter*.78,5,outer,gun,true);
+    m.washer(fixed,grey,[0,0,5.25],diameter/2,3.5,2*outer-10.5,32);
+    m.washer(fixed,gun,[0,0,10.5-outer-5.25],diameter/2-.65,3.5,10.5,32);
+    threadMesh(m,m.group(fixed,0,0,10.5-outer),diameter/2,10.5,1.5);
+  }else{
+    m.disk(fixed,grey,[0,0,0],2.5,2*(head+8),16);
+    threadMesh(m,m.group(fixed,0,0,head+8),2.6,19,.8);
+  }
+  return {rays,quick:qr,spec};
 }
 
 export function rotor(m:Drawing,p:Node,key:Side,r:number){
@@ -140,13 +146,13 @@ export function rotor(m:Drawing,p:Node,key:Side,r:number){
   m.label(p,String(r*2),polar(.12,31,-1.08),9,3.8,bright).rotation.y=Math.PI;
   return surface;
 }
-export function axleClasp(m:Drawing,fixed:Node,key:Side,isQuick:boolean){
-  const h=key==="front"?66:87;
+export function axleClasp(m:Drawing,fixed:Node,key:Side,spec:AxleSpec){
+  const {head:h,quick:isQuick}=spec;
   const nut=m.group(fixed,0,0,h,key+"Nut");nut.visible=isQuick;
-  m.washer(nut,black,[0,0,4],10,2.56,11,16);m.washer(nut,silver,[0,0,10],4,2.52,1,6);
+  m.washer(nut,black,[0,0,-.5],10,2.56,11,16);m.washer(nut,silver,[0,0,5.5],4,2.52,1,6);
   const qr=m.group(fixed,0,0,-h);
   qr.visible=isQuick;
-  m.disk(qr,silver,[0,0,0],11,14);
+  m.disk(qr,silver,[0,0,0],11,12);
   m.path(qr,gun,5,[0,0,-6],[-9,18,-12],[-8,43,-11],[-14,57,-9]);
   m.box(qr,dark,[-12,49,-11],[14,32,9],4,.17);
   if(isQuick){

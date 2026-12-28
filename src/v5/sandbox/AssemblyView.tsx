@@ -11,6 +11,7 @@ export function AssemblyView({a}:{a:Blueprint}){
   const plate=level===3,solo=level===4,whole=level===1;
   const link=piece.id,style={left:grid.pad,right:grid.pad,top:grid.top,bottom:grid.bottom,
     gridTemplateColumns:"repeat("+grid.columns+",1fr)",gridTemplateRows:"repeat("+grid.rows+",1fr)"};
+  const details=solo?a.details.get(link):undefined;
   const primary=whole?names(group):piece.name;
   const markers=whole?sections.map(key=>a.list.find(x=>x.plate===key)!):items.filter((p,i)=>{
     if(/(Spoke|Nipple|DiscBolt|faceBolt|ringBolt|armPinch)\d+$/.test(p.id))return !/\d0$/.test(p.id)&&p.id.endsWith("0");
@@ -52,8 +53,12 @@ export function AssemblyView({a}:{a:Blueprint}){
         <button aria-label={"放大"+x.name} onClick={()=>a.focus(x.id,4)} title={x.name}><span>{x.name}</span></button>
       </div>)}
     </div>}
+    {!!details?.length&&<div className="ex-lens fw-row" role="group" aria-label="零件特写">
+      {["",...details].map(key=><button key={key} aria-pressed={key===a.detail}
+        onClick={()=>a.inspect(key)}>{key||"全貌"}</button>)}
+    </div>}
     <div className="ex-info">
-      <strong>{title}</strong>
+      <strong>{solo?piece.name:title}</strong>
       <small>{plate?"逐件等框 · 独立放大":solo?piece.size??"原位外形":"参考装配 · 示意间距"}</small>
     </div>
     <div className="ex-lower">
@@ -86,7 +91,7 @@ export function AssemblyView({a}:{a:Blueprint}){
       <header><strong>{primary}</strong><button aria-label="关闭结构来源" onClick={()=>a.back()}><X/></button></header>
       {piece.size&&<p>{piece.size}</p>}
       {joint&&<p>{joint.hand===-1?"左旋":"右旋"} · 螺距 {+joint.pitch.toFixed(3)} mm</p>}
-      <Reference section={plates[group][1]} assembly={group} mechanical={b.w.build.mechanical}/>
+      <Reference section={plates[group][1]} assembly={group} fork={b.owner.forkType} mechanical={b.w.build.mechanical}/>
     </aside>}
   </div>
 }

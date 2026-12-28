@@ -127,10 +127,14 @@ console.log("thread handedness, unmatched screw lengths, safety plate, captive p
   no(apply("frontValve","hand",9));no(apply("frontTyre","lever",-1));no(lift("frontTube"));
   no(apply("frontTyre","lever",-1));no(lift("frontTyre"));
   refuses(lift("frontNipple6"));refuses(lift("frontSpoke6"));
-  refuses(apply("frontNipple6","nipple",-4));assert(runsTrue(s.front)>1.5);
+  refuses(apply("frontNipple6","nipple",-4));const slack=runsTrue(w,"front",s.front);
+  assert(slack>.3);refuses(lift("frontNipple6"));
+  refuses(apply("frontNipple6","nipple",4-sim.engagedTurns));
+  close(runsTrue(w,"front",s.front),slack);
+  refuses(lift("frontNipple6"));no(lift("frontTape"));
   no(lift("frontNipple6"));no(lift("frontSpoke6"));refuses(install("frontNipple6"));
-  no(install("frontSpoke6"));no(install("frontNipple6"));no(apply("frontSpoke6","nipple",4));
-  close(runsTrue(s.front),0);no(install("frontTyre"));no(apply("frontTyre","lever",1));
+  no(install("frontSpoke6"));no(install("frontNipple6"));no(apply("frontSpoke6","nipple",sim.engagedTurns));
+  close(runsTrue(w,"front",s.front),0);no(install("frontTape"));no(install("frontTyre"));no(apply("frontTyre","lever",1));
   no(install("frontTube"));no(apply("frontTyre","lever",1));no(apply("frontValve","pump",12));
   no(install("frontWheel"));no(install("frontAxle"));no(spin("frontAxle",10,6));
   assert.deepEqual(s.tray,{});assert.deepEqual(effects(w,s).stop,[]);

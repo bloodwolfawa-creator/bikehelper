@@ -249,8 +249,9 @@ try{
     console.log("aero reach, accessory dependencies, single speed, expanded tyres, bumpy replay and loaded brake passed");
   }
   assert.deepEqual(errors,[]);
-  console.log("5.8 standalone build passed",flag||"full fleet");
+  console.log("Standalone build passed",flag||"full fleet");
 }catch(e){
-  console.log((await p.locator("body").innerText()).slice(0,525),errors.slice(0,2));
-  await shot("fleet-failed");throw e;
+  // Preserve the actual interaction error if the diagnostic page is unresponsive.
+  console.log((await p.locator("body").innerText({timeout:2500}).catch(()=>"")).slice(0,525),errors.slice(0,2));
+  await p.screenshot({path:out+"/fleet-failed.png",timeout:8000}).catch(()=>{});throw e;
 }finally{await browser.close()}

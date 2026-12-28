@@ -1,3 +1,6 @@
+import {changing} from "./sandbox/carry";
+import {inBay,resumeBay,type Bay,type Access} from "./sandbox/vault";
+import {bikeSetup} from "./sandbox/portable";
 import {lazy,Suspense,useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import { Activity,Warehouse,Bike,ChartNoAxesCombined,ChevronDown,ChevronsDownUp, HeartPulse, Crosshair, Eye, EyeOff,Route,Search,UserRound,Volume2,VolumeX,Wrench,X } from "lucide-react";
 import {Boxes} from "lucide-react";
@@ -45,12 +48,16 @@ const tabs=[
 type Tab=typeof tabs[number][0];
 const Safety=lazy(()=>import("../ui/safety").then(m=>({default:m.SafetyHubPanel})));
 type Props={slots:Slots;restored:boolean};
-type Editor={choose:(next:Plan,stay:boolean,scene?:Tab)=>void;editing:Tab;undo:Plan[];activate:(slots:Slots)=>boolean};
+type Editor={openFree:{current:boolean};visiting?:Bay;switchBike:Access["switchBike"];choose:(next:Plan,stay:boolean,scene?:Tab)=>void;editing:Tab;undo:Plan[];activate:(slots:Slots)=>boolean};
 const variant=(plan:Plan)=>plan.family===baseType(plan.slots)?"":plan.family+"/";
 function make(plan:Plan):Config{
   const {slots}=plan,stock=recipe(plan),tune=readTuning(slots);
   const s=Object.assign(configure(slots,tune),stock.start);
   return loadProfile(slots,{s,fit:{...defaultFit,...stock.fit},design:{...stockDesign},tune,plan},variant(plan));
+}
+function guestConfig({origin}:Bay):Config{
+  const plan=structuredClone(origin.plan),stock=recipe(plan);
+  return {scoped:true,plan,tune:{},fit:{...defaultFit,...stock.fit},design:{...stockDesign},s:bikeSetup(plan,origin.base)};
 }
 function Cameras({b}:{b:TestBike}){
   const [err,error]=useState(false);
@@ -101,12 +108,12 @@ function useBike(canvas:React.RefObject<HTMLCanvasElement|null>,config:Config,sh
   },[config,shop,enabled,garageEntry]);
   return bike;
 }
-function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
-  const [base]=useState(()=>make(forSelection(slots)));
+function Session({slots,restored,choose,editing,undo,activate,visiting,switchBike,openFree}:Props&Editor){
+  const [base]=useState(()=>visiting?guestConfig(visiting):make(forSelection(slots)));
   const [tab,to]=useState<Tab>(editing);
   const plan=base.plan!;
   const [studio,workWith]=useState<Studio>();
-  const openFree=useRef(!new URLSearchParams(location.search).has("workbench"));
+  const classic=useRef<Access["classic"]>(()=>{});
   const booted=useRef(false);
   const fitting=tab==="配车",garage=tab==="车库"||!!studio;
   const [service]=useState(()=>new Service());
@@ -114,7 +121,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   const [handoff,linkTo]=useState<{from:"诊断"|"装车";key?:Fault;part?:string;checkpoint?:BenchVisit}>();
   const [written,stored]=useState(true);
   const recent=useRef<{group?:string;t:number}>({t:0});
-  useEffect(()=>{stored(remember(base.plan!))},[base]);
+  useEffect(()=>{if(!visiting)stored(remember(base.plan!))},[base,visiting]);
   const shop=tab==="装车",compare=tab==="对比";
   const [p,practice]=useState<Practice>();
   const [focus,target]=useState<string>();
@@ -154,19 +161,40 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
     if(!b?.body||p||service.work||service.call)return;
     if(visit.mode==="free")openFree.current=true;
     b.pause();b.scope?.dispose();
-    const next=new Studio(b,visit,v=>{
+    const integrated=openFree.current&&visit.mode!=="free";
+    const next=new Studio(b,integrated?{...visit,mode:"free"}:visit,v=>{
       if(!v){openFree.current=false;workWith(undefined);service.focus=visit.part;to("车库")}
       else to(v.mode==="ride"?"试骑":"车库");
-    });
+    },{visiting,switchBike,saveRide:visiting?undefined:()=>saveProfile(slots,base,variant(plan)),classic:t=>classic.current(t)});
+    if(visiting?.origin.order&&next.bench)next.bench.layer="exam";
     workWith(next);to("车库");
+    if(integrated)next.go(visit.mode,visit.cut);
+    return next;
   }
   useLayoutEffect(()=>{
     if(!b?.body||booted.current)return;
     booted.current=true;
-    if(openFree.current&&tab==="车库")design({mode:"free"});
+    if(openFree.current&&(tab==="车库"||tab==="试骑"))design({mode:tab==="试骑"?"ride":"free"});
   },[b,ready,tab]);
-  const move=(t:Tab,part?:string)=>{
+  useEffect(()=>{
+    const receive=()=>{
+      if(!location.hash.startsWith("#bh="))return;
+      if(!studio?.bench){
+        if(b?.body&&!p&&!service.work&&!service.call)design({mode:"free"});
+        return;
+      }
+      studio.bench.incoming=location.hash.slice(4);
+      studio.bench.open("import");
+      try{history.replaceState(history.state,"",location.pathname+location.search)}catch{/* Local file URL */}
+    };
+    receive();window.addEventListener("hashchange",receive);
+    return ()=>window.removeEventListener("hashchange",receive);
+  },[studio]);
+  const move=(t:Tab,part?:string,previous=false)=>{
     if(studio){
+      if(studio.bench&&!previous&&(t==="诊断"||t==="装车")){
+        studio.bench.open(t==="装车"?"assembly":"jobs");return;
+      }
       if(t==="试骑"){studio.go("ride");return}
       if(t==="车库"){
         if(studio.bench){if(studio.mode==="free")studio.bench.resetSelection();else studio.go("free")}
@@ -193,6 +221,12 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
       service.restore();b.pause();service.rejoin(b,plan);target(part);service.focus=part;
       if(openFree.current&&!part&&!p&&!service.work&&!service.call){design({mode:"free"});return}
     }
+    if(!studio&&openFree.current&&!previous&&!part&&!p&&!shop&&!service.work&&!service.call){
+      if(t==="试骑"){design({mode:"ride"});return}
+      if(t==="装车"||t==="诊断"){
+        design({mode:"free"})?.bench?.open(t==="装车"?"assembly":"jobs");return;
+      }
+    }
     if(t!=="试骑"&&t!=="车库")service.restore();
     if(t==="配车"){
       if(p&&!packing){p.restore();practice(undefined)}
@@ -209,6 +243,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
     if(t==="试骑"&&["前叉","后胆","链路","后轮"].includes(b.lens))b.viewAt("侧面");
     to(t);
   };
+  classic.current=t=>{if(!visiting)move(t,undefined,true)};
   const repair=(key?:Fault)=>{
     if(!p||!b||p.run)return;
     const task=orderSpec(p,key);if(!task)return;
@@ -262,6 +297,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
       if(undo.length>24)undo.shift();
     }
     recent.current={group,t:now};
+    if(!p&&!visiting)changing(b,next);
     if(next.family!==plan.family||signature(next.slots)!==signature(slots)){
       choose(next,true);return;
     }
@@ -273,6 +309,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   function grip(gripping:boolean){
     if(!b||!b.config.plan?.kit.parts.extension||p&&p.order.goal!=="aerobar")return;
     const next={...b.config.plan,kit:{...b.config.plan.kit,gripping}};
+    if(!p&&!visiting)changing(b,next);
     b.config.plan=next;
     if(!p)stored(remember(next));
     b.config.fit={...b.config.fit,visible:true,pose:"seated"};
@@ -296,6 +333,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   const journey=b&&p?{b,p,move,leave,hands:repair}:undefined;
   const search=()=>{
     if(!b?.body||p||service.work||service.call||desk||aid)return;
+    if(studio?.bench){studio.bench.open("parts");return}
     if(studio)studio.close();else if(!garage)move("车库");
     requestSearch(n=>n+1);
   };
@@ -309,10 +347,11 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
   });
   return <div className="lab">
     <div className="v5-bar">
-      <div className="v5-logo"><Bike/>BikeHelper <span>6.1</span></div>
-      <div className="v5-tabs">{tabs.map(([t,Icon])=><button key={t} aria-pressed={tab===t}
+      <div className="v5-logo"><Bike/>BikeHelper <span>6.2</span></div>
+      <div className="v5-tabs">{tabs.filter(([t])=>!visiting||["车库","装车","诊断","试骑"].includes(t)).map(([t,Icon])=><button key={t} aria-pressed={tab===t}
         disabled={!b?.body} onClick={()=>move(t)}><Icon/>{t}</button>)}</div>
       <div className="v5-right">
+        {visiting?<button aria-label="回到我的车" className="bay-exit" onClick={()=>switchBike()}><Warehouse/><span>回到我的车</span></button>:
         <select aria-label="选择车型" value={plan.family} onChange={e=>{
           const family=e.target.value as Family;
           const next=family===free?storedPlan(free)??reframe(plan,baseType(plan.slots)):recall(family);
@@ -320,7 +359,7 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
         }}>
           <option value={free}>{free}</option>
           {families.map(t=><option key={t}>{t}</option>)}
-        </select>
+        </select>}
         {p?<button onClick={leave} aria-label="结束练习并恢复原车"><X/><span>结束练习</span></button>:
          !garage&&service.work?<button onClick={()=>move("车库")} aria-label="回到当前工位"><Wrench/><span>回工位</span></button>:
          !desk&&!service.work&&!service.call?<button aria-label="搜索零件与故障" title="搜索零件与故障 (Ctrl+K)" className="gb-search" disabled={!b?.body} onClick={search}><Search/><span>查找</span></button>:null}
@@ -386,6 +425,15 @@ function Session({slots,restored,choose,editing,undo,activate}:Props&Editor){
 export default function Lab({slots,restored}:Props){
   const editing=useRef<Tab>("车库"),undo=useRef<Plan[]>([]);
   const [index,bump]=useState(0);
+  const query=new URLSearchParams(location.search),workbench=query.has("workbench")||query.has("structure");
+  const [visiting,visit]=useState<Bay|undefined>(()=>workbench?undefined:resumeBay());
+  // Changing the vehicle remounts its WebGL session. Preserve the
+  // rider's chosen workbench and road controls across that remount.
+  const openFree=useRef(!!visiting||location.hash.startsWith("#bh=")||!workbench);
+  const switchBike=(bay?:Bay)=>{
+    openFree.current=true;
+    inBay(bay);visit(bay);editing.current="车库";undo.current.length=0;bump(i=>i+1);
+  };
   const choose=(next:Plan,stay:boolean,scene:Tab="车库")=>{
     if(!activateGarageBike(next.slots))return;
     if(!stay)undo.current.length=0;
@@ -399,6 +447,7 @@ export default function Lab({slots,restored}:Props){
     editing.current="车库";undo.current.length=0;bump(i=>i+1);
     return true;
   };
-  return <Session key={index} slots={slots} restored={restored||index>0} choose={choose}
+  return <Session key={index} slots={visiting?.origin.plan.slots??slots} restored={restored||index>0||!!visiting} choose={choose}
+    visiting={visiting} switchBike={switchBike} openFree={openFree}
     editing={editing.current} undo={undo.current} activate={activate}/>;
 }

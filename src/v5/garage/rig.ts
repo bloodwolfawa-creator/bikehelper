@@ -1,4 +1,5 @@
 import * as T from "three";
+import {plateProfile} from "./chainShape";
 import type {XY} from "../design/geometry";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type {TestBike} from "../runtime";
@@ -86,7 +87,7 @@ export class Rig{
   }
   // Sweep a single reusable tube along moving attachments. Keep tangents
   // local to each ferrule. No new geometry is allocated while dragging.
-  hose(parent:Node,c:string,radius:number,from:Node,a:XYZ,out:XYZ,to:Node,b:XYZ,into:XYZ){
+  hose(parent:Node,c:string,radius:number,from:Node,a:XYZ,out:XYZ,to:Node,b:XYZ,into:XYZ,shape?:(at:T.Vector3[])=>void){
     const curve=new T.CubicBezierCurve3();
     const pinA=this.pin(parent,from,a),pinB=this.pin(parent,to,b);
     const control=(p:XYZ,d:XYZ):XYZ=>[p[0]+d[0],p[1]+d[1],p[2]+d[2]];
@@ -94,12 +95,15 @@ export class Rig{
     const segments=36,sides=9,geo=new T.TubeGeometry(new T.LineCurve3(new T.Vector3(),up),segments,radius,sides,false);
     this.geometries.set("hose/"+geo.id,geo);
     const obj=this.mesh(parent,geo,c,[0,0,0]);obj.name="hose";obj.frustumCulled=false;
+    // TubeGeometry's placeholder axis is not its moving centreline.
+    obj.userData.centreline=curve;
     const {position,normal}=geo.attributes;
     const prev=[curve.v0,curve.v1,curve.v2,curve.v3];
     const p=new T.Vector3(),axis=p.clone(),u=p.clone(),v=p.clone(),rad=p.clone(),old=p.clone();
     let changed=true;
     this.follow(()=>{
       const at=[pinA(),first(),last(),pinB()];
+      shape?.(at);
       if(!changed&&prev.every((z,i)=>z.distanceToSquared(at[i])<1e-10))return;
       changed=false;prev.forEach((z,i)=>z.copy(at[i]));
       for(let i=0;i<=segments;i++){
@@ -128,8 +132,13 @@ export class Rig{
     if(!m){m=material(color);this.coatings.set(color,m)}
     return m;
   }
-  instances(r:Node,c:string,shape:"roller"|"plate",count:number){
+  instances(r:Node,c:string,shape:"roller"|"plate"|"link",count:number){
     const geo=shape==="roller"?this.geo("pin",()=>new T.CylinderGeometry(1,1,1,12).rotateX(Math.PI/2)):
+      shape==="link"?this.geo("link",()=>{
+        const outline=new T.Shape(plateProfile().map(p=>new T.Vector2(...p)));
+        const solid=new T.ExtrudeGeometry(outline,{depth:.67,bevelThickness:.165,bevelSize:.09,bevelSegments:1,bevelEnabled:true});
+        return solid.translate(0,0,-.335).scale(1/20.74,1/8.04,1);
+      }):
       this.geo("plate",()=>new RoundedBoxGeometry(1,1,1,1,.17));
     const obj=new T.InstancedMesh(geo,this.skin(c),count);
     obj.instanceMatrix.setUsage(T.DynamicDrawUsage);

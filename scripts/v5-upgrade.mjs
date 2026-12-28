@@ -40,7 +40,7 @@ async function exercise(source) {
     assert.equal(await button("站姿").getAttribute("aria-pressed"), "true");
     await click("试骑");
     await click("开始试骑");
-    await click("暂停");
+    await click(await button("暂停试骑").isVisible()?"暂停试骑":"暂停");
     assert.equal(await page.evaluate(() => !!window.lab), false);
   }
   try {

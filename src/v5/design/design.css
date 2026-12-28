@@ -39,8 +39,8 @@
 .lab .ds-shift select{border-inline:none;height:36px;padding:4px}
 .ds-shift button:first-child{border-radius:10px 0 0 10px}
 .ds-shift button:last-child{border-radius:0 10px 10px 0}
-.lab .ds-motion .ds-run,.lab .ds-motion .ds-run[aria-pressed=true]{color:#f4fffa;background:#085957;border-color:#06534f;min-height:36px}
-.lab .ds-motion .ds-run[aria-pressed=true]{background:#146c66}
+.lab .garage-stage .ds-motion .ds-run[aria-pressed],.lab .garage-stage .ds-motion .ds-run:hover{color:#f4fffa;background:#085957;border-color:#06534f;min-height:36px}
+.lab .garage-stage .ds-motion .ds-run[aria-pressed=true]{background:#146c66}
 .lab .ds-motion .ds-brake{touch-action:none}
 .lab .ds-motion .ds-brake[aria-pressed=true]{background:#ffefe1;border-color:#e09560;color:#984215}
 .ds-markers{inset:0;pointer-events:none}

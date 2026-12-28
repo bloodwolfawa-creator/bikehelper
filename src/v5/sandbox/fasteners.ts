@@ -1,4 +1,5 @@
 import * as T from "three";
+import {keyProfile,keySize,type KeyType} from "../design/interfaces";
 import {black,carbon,gun,grey,silver,tau,polar,type Drawing,type Node,type XYZ} from "../design/art";
 
 const Z=new T.Vector3(0,0,1);
@@ -8,10 +9,10 @@ export const aim=(node:Node,direction:XYZ)=>{
 };
 // Geometry is built once per size and shared. The pitch here is also used
 // by the joint to turn revolutions into actual axial translation in mm.
-export function threadMesh(m:Drawing,p:Node,r:number,length:number,pitch:number,hand=1){
-  const g=m.geo("screw/"+[r,length,pitch,hand],()=>{
+export function threadMesh(m:Drawing,p:Node,r:number,length:number,pitch:number,hand=1,n=16){
+  const g=m.geo("screw/"+[r,length,pitch,hand,n],()=>{
     const v:number[]=[],index:number[]=[];
-    const n=16,steps=Math.max(n,Math.floor((length/pitch-1)*n)),count=4;
+    const steps=Math.max(n,Math.floor((length/pitch-1)*n)),count=4;
     for(let i=0;i<=steps;i++){
       const a=i/n*tau*hand;
       for(const [j,t] of [0,.3,.43,.78].entries()){
@@ -26,7 +27,19 @@ export function threadMesh(m:Drawing,p:Node,r:number,length:number,pitch:number,
     geo.setAttribute("position",new T.Float32BufferAttribute(v,3));geo.setIndex(index);geo.computeVertexNormals();
     return geo;
   });
-  m.mesh(p,g,grey,[0,0,0]);
+  const thread=m.mesh(p,g,grey,[0,0,0]);thread.userData.inspect="螺纹";return thread;
+}
+
+// The recess and the tool share an angular datum, including the shaft
+// of a thru axle. The floor limits insertion even before torque is applied.
+export function keyHead(m:Drawing,p:Node,type:KeyType,size:number,r:number,h:number,z=0,finish=silver,hollow=false){
+  const rim=Array.from({length:32},(_,i)=>polar(i*tau/32,r).slice(0,2) as [number,number]);
+  const base=type==="driver" ? .16 : h*.23;
+  const head=m.shape(p,finish,[0,0,z+h*.5],rim,h,.065,[],[keyProfile(type,size,true)]);
+  head.userData.socket={R:r,h,size,type,seat:z+base+.19,top:z+h};
+  head.userData.inspect=type==="driver"?"十字槽":type==="star"?"梅花孔":"内六角";
+  if(!hollow)m.disk(p,black,[0,0,z+base],r*.91,.34,20);
+  return head;
 }
 
 // Nominal hole centre is at the underside of the cap. Local +Z is its
@@ -35,26 +48,16 @@ export function screw(m:Drawing,parent:Node,id:string,pos:XYZ,diam=5,length=12,
   dir:XYZ=[0,0,1],drive:"hex"|"star"|"union"="hex",pitch=diam===5?.8:diam===4?.7:1,hand=1){
   const p=aim(m.group(parent,...pos,id),dir);
   const r=diam/2,R=r*(drive==="star"?1.93:1.7),h=r*(drive==="star"?.96:1.62);
-  m.disk(p,grey,[0,0,-length*.5],r-pitch*.42,length,16);
+  if(drive==="union")m.washer(p,grey,[0,0,-length*.5],r-pitch*.42,2.76,length,18);
+  else m.disk(p,grey,[0,0,-length*.5],r-pitch*.42,length,16);
   threadMesh(m,p,r,length,pitch,hand);
-  m.disk(p,gun,[0,0,.13],R+.4,.56,20);
   if(drive==="union"){
-    m.washer(p,grey,[0,0,h*.5],R,2.8,h,6);
+    const rim=Array.from({length:6},(_,i)=>polar(i*tau/6,8/Math.sqrt(3)).slice(0,2) as [number,number]);
+    m.shape(p,grey,[0,0,h*.5],rim,h,.1,[[0,0,2.8]]).userData.inspect="对边 8 mm";
     return p;
   }
-  const geo=m.geo("socket/"+[R,h,drive],()=>{
-    const body=new T.Shape(),hole=new T.Path();
-    body.absarc(0,0,R,0,tau,false);
-    const star=drive==="star",n=star?48:6;
-    for(let i=0;i<n;i++){
-      const a=-i*tau/n+Math.PI/6;
-      const [x,y]=polar(a,star?R*(.463+.088*Math.cos(6*a)):R*.533);
-      if(!i)hole.moveTo(x,y);else hole.lineTo(x,y);
-    }
-    hole.closePath();body.holes.push(hole);
-    return new T.ExtrudeGeometry(body,{depth:h,bevelEnabled:true,bevelSegments:1,bevelThickness:.14,bevelSize:.11,curveSegments:10});
-  });
-  m.mesh(p,geo,drive==="star"?gun:silver,[0,0,0]).userData.socket={R,h};m.disk(p,black,[0,0,h*.23],R*.63,.35,12);
+  m.disk(p,gun,[0,0,.13],R+.4,.56,20);
+  keyHead(m,p,drive,drive==="star"?25:keySize(id,diam,length),R,h);
   return p;
 }
 export function bearingUnit(m:Drawing,p:Node,r:number,bore:number,h:number){
